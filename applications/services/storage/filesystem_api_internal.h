@@ -20,6 +20,7 @@ struct File {
     FileType type;
     FS_Error error_id; /**< Standard API error from FS_Error enum */
     int32_t internal_error_id; /**< Internal API error value */
+    File* dir; /**< Directory being read, see storage_file_set_dir() */
     void* storage;
     uint32_t timestamp; /**< FAT date and time of the entry returned by the last directory read */
 };

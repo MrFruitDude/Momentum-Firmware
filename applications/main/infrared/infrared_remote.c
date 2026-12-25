@@ -12,10 +12,18 @@
 #define INFRARED_LIBRARY_HEADER "IR library file"
 #define INFRARED_FILE_VERSION   (1)
 
+// Remembering positions is optional, leave this much memory free
+#define POSITIONS_MIN_FREE_HEAP (32 * 1024)
+// Searching is faster for signals closer to the start of the file
+#define POSITIONS_MIN_NAME_END  (512)
+
 ARRAY_DEF(StringArray, const char*, M_CSTR_DUP_OPLIST); //-V575
+ARRAY_DEF(PositionArray, uint32_t, M_DEFAULT_OPLIST); //-V658
 
 struct InfraredRemote {
     StringArray_t signal_names;
+    PositionArray_t name_ends; // Where the name lines end in the file, empty if not known
+    size_t file_size; // At the time of name_ends
     FuriString* name;
     FuriString* path;
 };
@@ -41,6 +49,7 @@ typedef InfraredErrorCode (
 InfraredRemote* infrared_remote_alloc(void) {
     InfraredRemote* remote = malloc(sizeof(InfraredRemote));
     StringArray_init(remote->signal_names);
+    PositionArray_init(remote->name_ends);
     remote->name = furi_string_alloc();
     remote->path = furi_string_alloc();
     return remote;
@@ -48,13 +57,21 @@ InfraredRemote* infrared_remote_alloc(void) {
 
 void infrared_remote_free(InfraredRemote* remote) {
     StringArray_clear(remote->signal_names);
+    PositionArray_clear(remote->name_ends);
     furi_string_free(remote->path);
     furi_string_free(remote->name);
     free(remote);
 }
 
+static void infrared_remote_forget_positions(InfraredRemote* remote) {
+    // Unlike a reset, this frees the memory
+    PositionArray_clear(remote->name_ends);
+    PositionArray_init(remote->name_ends);
+}
+
 void infrared_remote_reset(InfraredRemote* remote) {
     StringArray_reset(remote->signal_names);
+    infrared_remote_forget_positions(remote);
     furi_string_reset(remote->name);
     furi_string_reset(remote->path);
 }
@@ -81,6 +98,31 @@ const char* infrared_remote_get_signal_name(const InfraredRemote* remote, size_t
     return *StringArray_cget(remote->signal_names, index);
 }
 
+// Returns false if the signal has to be searched instead
+static bool infrared_remote_read_signal_at_position(
+    const InfraredRemote* remote,
+    InfraredSignal* signal,
+    FlipperFormat* ff,
+    size_t index) {
+    // The file may have been changed over USB
+    if(!flipper_format_seek(ff, 0, FlipperFormatOffsetFromEnd) ||
+       flipper_format_tell(ff) != remote->file_size)
+        return false;
+
+    const char* signal_name = infrared_remote_get_signal_name(remote, index);
+    const size_t name_end = *PositionArray_cget(remote->name_ends, index);
+    const size_t name_start = name_end - strlen(signal_name) - strlen("\nname: ");
+    if(!flipper_format_seek(ff, name_start, FlipperFormatOffsetFromStart)) return false;
+
+    FuriString* tmp = furi_string_alloc();
+    const bool is_same_name = infrared_signal_read_name(ff, tmp) == InfraredErrorCodeNone &&
+                              furi_string_equal(tmp, signal_name) &&
+                              flipper_format_tell(ff) == name_end;
+    furi_string_free(tmp);
+
+    return is_same_name && infrared_signal_read_body(signal, ff) == InfraredErrorCodeNone;
+}
+
 InfraredErrorCode infrared_remote_load_signal(
     const InfraredRemote* remote,
     InfraredSignal* signal,
@@ -97,6 +139,12 @@ InfraredErrorCode infrared_remote_load_signal(
         if(!flipper_format_buffered_file_open_existing(ff, path)) {
             error = InfraredErrorCodeFileOperationFailed;
             break;
+        }
+
+        if(index < PositionArray_size(remote->name_ends) &&
+           *PositionArray_cget(remote->name_ends, index) >= POSITIONS_MIN_NAME_END) {
+            if(infrared_remote_read_signal_at_position(remote, signal, ff, index)) break;
+            flipper_format_rewind(ff);
         }
 
         error = infrared_signal_search_by_index_and_read(signal, ff, index);
@@ -163,6 +211,9 @@ static InfraredErrorCode infrared_remote_batch_start(
     InfraredRemote* remote,
     InfraredBatchCallback batch_callback,
     const InfraredBatchTarget* target) {
+    // The file is about to be rewritten
+    infrared_remote_forget_positions(remote);
+
     FuriString* tmp = furi_string_alloc();
     Storage* storage = furi_record_open(RECORD_STORAGE);
 
@@ -356,6 +407,9 @@ InfraredErrorCode
     InfraredErrorCode error = InfraredErrorCodeNone;
     if(index == new_index) return error;
 
+    // Search the signal like the one that is deleted below, so that it is always the same
+    infrared_remote_forget_positions(remote);
+
     InfraredSignal* signal = infrared_signal_alloc();
     char* signal_name = strdup(infrared_remote_get_signal_name(remote, index));
 
@@ -441,9 +495,33 @@ InfraredErrorCode infrared_remote_load(InfraredRemote* remote, const char* path)
 
         infrared_remote_set_path(remote, path);
         StringArray_reset(remote->signal_names);
+        infrared_remote_forget_positions(remote);
 
         while(infrared_signal_read_name(ff, tmp) == InfraredErrorCodeNone) {
+            const size_t count = StringArray_size(remote->signal_names);
+            // Once forgotten, the sizes differ and no more positions are added
+            if(PositionArray_size(remote->name_ends) == count) {
+                // Leave room for both arrays to double in size
+                if(count % 16 != 0 ||
+                   memmgr_heap_get_max_free_block() >= POSITIONS_MIN_FREE_HEAP + count * 32) {
+                    PositionArray_push_back(remote->name_ends, flipper_format_tell(ff));
+                } else {
+                    infrared_remote_forget_positions(remote);
+                }
+            }
+
             StringArray_push_back(remote->signal_names, furi_string_get_cstr(tmp));
+        }
+
+        remote->file_size = flipper_format_tell(ff);
+
+        // A search starts before the header. If the header is odd, it can find another first name
+        if(PositionArray_size(remote->name_ends) > 0) {
+            flipper_format_rewind(ff);
+            infrared_signal_read_name(ff, tmp);
+            if(flipper_format_tell(ff) != *PositionArray_cget(remote->name_ends, 0)) {
+                infrared_remote_forget_positions(remote);
+            }
         }
     } while(false);
 
