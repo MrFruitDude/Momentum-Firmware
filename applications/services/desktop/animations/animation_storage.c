@@ -60,7 +60,7 @@ static bool animation_storage_load_single_manifest_info(
 
     bool result = false;
     Storage* storage = furi_record_open(RECORD_STORAGE);
-    FlipperFormat* file = flipper_format_file_alloc(storage);
+    FlipperFormat* file = flipper_format_buffered_file_alloc(storage);
     flipper_format_set_strict_mode(file, true);
     FuriString* read_string;
     read_string = furi_string_alloc();
@@ -68,7 +68,7 @@ static bool animation_storage_load_single_manifest_info(
     do {
         uint32_t u32value;
         if(FSE_OK != storage_sd_status(storage)) break;
-        if(!flipper_format_file_open_existing(file, ANIMATION_MANIFEST_FILE)) break;
+        if(!flipper_format_buffered_file_open_existing(file, ANIMATION_MANIFEST_FILE)) break;
 
         if(!flipper_format_read_header(file, read_string, &u32value)) break;
         if(furi_string_cmp_str(read_string, "Flipper Animation Manifest")) break;
@@ -100,6 +100,7 @@ static bool animation_storage_load_single_manifest_info(
 
     if(!result && manifest_info->name) {
         free((void*)manifest_info->name);
+        manifest_info->name = NULL;
     }
     furi_string_free(read_string);
     flipper_format_free(file);
@@ -115,7 +116,7 @@ void animation_storage_fill_animation_list(StorageAnimationList_t* animation_lis
     animation_handler_select_manifest();
 
     Storage* storage = furi_record_open(RECORD_STORAGE);
-    FlipperFormat* file = flipper_format_file_alloc(storage);
+    FlipperFormat* file = flipper_format_buffered_file_alloc(storage);
     /* Forbid skipping fields */
     flipper_format_set_strict_mode(file, true);
     FuriString* read_string;
@@ -126,7 +127,7 @@ void animation_storage_fill_animation_list(StorageAnimationList_t* animation_lis
         StorageAnimation* storage_animation = NULL;
 
         if(FSE_OK != storage_sd_status(storage)) break;
-        if(!flipper_format_file_open_existing(file, ANIMATION_MANIFEST_FILE)) break;
+        if(!flipper_format_buffered_file_open_existing(file, ANIMATION_MANIFEST_FILE)) break;
         if(!flipper_format_read_header(file, read_string, &u32value)) break;
         if(furi_string_cmp_str(read_string, "Flipper Animation Manifest")) break;
         do {
@@ -319,7 +320,7 @@ static bool animation_storage_load_frames(
 
     bool frames_ok = false;
     File* file = storage_file_alloc(storage);
-    FileInfo file_info;
+    uint64_t file_size = 0;
     FuriString* filename;
     filename = furi_string_alloc();
     size_t max_filesize = ROUND_UP_TO(width, 8) * height + 1;
@@ -328,26 +329,25 @@ static bool animation_storage_load_frames(
         frames_ok = false;
         furi_string_printf(filename, "%s/%s/frame_%d.bm", ANIMATION_DIR, name, i);
 
-        if(storage_common_stat(storage, furi_string_get_cstr(filename), &file_info) != FSE_OK)
-            break;
-        if(file_info.size > max_filesize) {
-            FURI_LOG_E(
-                TAG,
-                "Filesize %llu, max: %zu (width %u, height %u)",
-                file_info.size,
-                max_filesize,
-                width,
-                height);
-            break;
-        }
         if(!storage_file_open(
                file, furi_string_get_cstr(filename), FSAM_READ, FSOM_OPEN_EXISTING)) {
             FURI_LOG_E(TAG, "Can't open file \'%s\'", furi_string_get_cstr(filename));
             break;
         }
+        file_size = storage_file_size(file);
+        if(file_size > max_filesize) {
+            FURI_LOG_E(
+                TAG,
+                "Filesize %llu, max: %zu (width %u, height %u)",
+                file_size,
+                max_filesize,
+                width,
+                height);
+            break;
+        }
 
-        FURI_CONST_ASSIGN_PTR(icon->frames[i], malloc(file_info.size));
-        if(storage_file_read(file, (void*)icon->frames[i], file_info.size) != file_info.size) {
+        FURI_CONST_ASSIGN_PTR(icon->frames[i], malloc(file_size));
+        if(storage_file_read(file, (void*)icon->frames[i], file_size) != file_size) {
             FURI_LOG_E(TAG, "Read failed: \'%s\'", furi_string_get_cstr(filename));
             break;
         }
@@ -362,8 +362,7 @@ static bool animation_storage_load_frames(
             furi_string_get_cstr(filename),
             width,
             height,
-            file_info.size);
-        animation_storage_free_frames(animation);
+            file_size);
     } else {
         furi_check(animation->icon_animation.frames);
         for(int i = 0; i < animation->icon_animation.frame_count; ++i) {
@@ -464,7 +463,7 @@ static BubbleAnimation* animation_storage_load_animation(const char* name) {
     uint32_t width = 0;
     uint32_t* u32array = NULL;
     Storage* storage = furi_record_open(RECORD_STORAGE);
-    FlipperFormat* ff = flipper_format_file_alloc(storage);
+    FlipperFormat* ff = flipper_format_buffered_file_alloc(storage);
     /* Forbid skipping fields */
     flipper_format_set_strict_mode(ff, true);
     FuriString* str;
@@ -478,7 +477,7 @@ static BubbleAnimation* animation_storage_load_animation(const char* name) {
         if(FSE_OK != storage_sd_status(storage)) break;
 
         furi_string_printf(str, "%s/%s/" ANIMATION_META_FILE, ANIMATION_DIR, name);
-        if(!flipper_format_file_open_existing(ff, furi_string_get_cstr(str))) break;
+        if(!flipper_format_buffered_file_open_existing(ff, furi_string_get_cstr(str))) break;
         if(!flipper_format_read_header(ff, str, &u32value)) break;
         if(furi_string_cmp_str(str, "Flipper Animation")) break;
 
@@ -530,11 +529,7 @@ static BubbleAnimation* animation_storage_load_animation(const char* name) {
     }
 
     if(!success) { //-V547
-        if(animation->frame_order) {
-            free((void*)animation->frame_order);
-        }
-        free(animation);
-        animation = NULL;
+        animation_storage_free_animation(&animation);
     }
 
     return animation;
