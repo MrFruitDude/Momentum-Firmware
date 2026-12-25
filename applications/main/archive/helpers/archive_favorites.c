@@ -65,15 +65,16 @@ static void archive_favorites_temp_append(ArchiveFavoritesTemp* temp, const char
 
     // Full SD card is not an error, it only writes less
     temp->failed =
-        !storage_file_open(temp->file, ARCHIVE_FAV_TEMP_PATH, FSAM_WRITE, FSOM_OPEN_APPEND) ||
+        (!storage_file_is_open(temp->file) &&
+         !storage_file_open(temp->file, ARCHIVE_FAV_TEMP_PATH, FSAM_WRITE, FSOM_OPEN_APPEND)) ||
         storage_file_write(temp->file, furi_string_get_cstr(line), size) != size;
-    if(!storage_file_close(temp->file)) temp->failed = true;
 
     furi_string_free(line);
 }
 
 // Old favorites are removed only when all of the new ones are on the SD card
 static void archive_favorites_temp_finish(ArchiveFavoritesTemp* temp, FS_Error read_error) {
+    if(storage_file_is_open(temp->file) && !storage_file_close(temp->file)) temp->failed = true;
     storage_file_free(temp->file);
 
     if(!temp->failed && (read_error == FSE_OK || read_error == FSE_NOT_EXIST)) {
