@@ -301,10 +301,11 @@ bool subghz_history_add_to_history(
     furi_string_set(item->preset->name, preset->name);
     item->preset->data = preset->data;
     item->preset->data_size = preset->data_size;
-    furi_hal_rtc_get_datetime(&item->datetime);
-    if(skipped_ms >= 1000) {
+    if(skipped_ms) {
         datetime_timestamp_to_datetime(
-            datetime_datetime_to_timestamp(&item->datetime) + skipped_ms / 1000, &item->datetime);
+            furi_hal_rtc_get_timestamp() + skipped_ms / 1000, &item->datetime);
+    } else {
+        furi_hal_rtc_get_datetime(&item->datetime);
     }
     item->hash_data = hash_data;
     item->protocol = decoder_base->protocol;
