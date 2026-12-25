@@ -232,7 +232,7 @@ void archive_scene_browser_on_enter(void* context) {
     browser->is_root = true;
 
     archive_browser_set_callback(browser, archive_scene_browser_callback, archive);
-    if(archive_get_tab(browser) == ArchiveTabFavorites && archive_favorites_is_empty()) {
+    if(archive_get_tab(browser) == ArchiveTabFavorites && archive_favorites_count(browser) < 1) {
         archive_switch_tab(browser, TAB_LEFT);
     }
     archive_update_focus(browser, archive->text_store);
