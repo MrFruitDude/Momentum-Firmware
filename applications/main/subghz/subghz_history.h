@@ -7,6 +7,9 @@
 #include <lib/flipper_format/flipper_format.h>
 #include <lib/subghz/types.h>
 
+// Size of one entry in the receiver menu, which lists the same items
+#define SUBGHZ_HISTORY_MENU_ITEM_SIZE 12
+
 typedef struct SubGhzHistory SubGhzHistory;
 
 /** Allocate SubGhzHistory

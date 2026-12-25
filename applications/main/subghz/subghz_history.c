@@ -7,6 +7,8 @@
 #define SUBGHZ_HISTORY_MAX       65535 // uint16_t index max, ram limit below
 // #define SUBGHZ_HISTORY_FREE_HEAP (23624 * (1 - MIN(rpc_get_sessions_count(instance->rpc), 1U)))
 #define SUBGHZ_HISTORY_FREE_HEAP (4 * 1024)
+// Heap block header and alignment
+#define SUBGHZ_HISTORY_OVERHEAD  16
 
 #define TAG "SubGhzHistory"
 
@@ -39,6 +41,26 @@ struct SubGhzHistory {
     SubGhzHistoryStruct* history;
     Rpc* rpc;
 };
+
+// True if there is not enough memory for one more item
+static bool subghz_history_memory_full(SubGhzHistory* instance) {
+    size_t reserve = SUBGHZ_HISTORY_FREE_HEAP;
+    size_t block = 0;
+
+    // Arrays grow to double size (16, 32, 64...) in one new block, while the old one is still used
+    const size_t size = SubGhzHistoryItemArray_size(instance->history->data);
+    if(size == SubGhzHistoryItemArray_capacity(instance->history->data)) {
+        // The receiver menu may grow too, it fits where the old array was
+        block = MAX(size, 8u) * 2 * sizeof(SubGhzHistoryItem);
+        reserve += block / 2;
+    } else if((size & (size - 1)) == 0) {
+        // Only the receiver menu may grow
+        block = size * 2 * SUBGHZ_HISTORY_MENU_ITEM_SIZE;
+    }
+
+    if(memmgr_get_free_heap() < reserve) return true;
+    return block && memmgr_heap_get_max_free_block() < block + SUBGHZ_HISTORY_OVERHEAD;
+}
 
 SubGhzHistory* subghz_history_alloc(void) {
     SubGhzHistory* instance = malloc(sizeof(SubGhzHistory));
@@ -199,7 +221,7 @@ bool subghz_history_get_text_space_left(
     uint8_t sats) {
     furi_assert(instance);
     if(!ignore_full) {
-        if(memmgr_get_free_heap() < SUBGHZ_HISTORY_FREE_HEAP) {
+        if(subghz_history_memory_full(instance)) {
             if(output != NULL) furi_string_set(output, "Memory is FULL");
             return true;
         }
@@ -376,7 +398,7 @@ void subghz_history_remove_duplicates(SubGhzHistory* instance) {
 }
 
 bool subghz_history_full(SubGhzHistory* instance) {
-    if(memmgr_get_free_heap() < SUBGHZ_HISTORY_FREE_HEAP) return true;
+    if(subghz_history_memory_full(instance)) return true;
     if(instance->last_index_write >= SUBGHZ_HISTORY_MAX) return true;
     return false;
 }
