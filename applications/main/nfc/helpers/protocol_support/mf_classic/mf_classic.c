@@ -40,12 +40,13 @@ static void nfc_scene_more_info_on_enter_mf_classic(NfcApp* instance) {
     const NfcDevice* device = instance->nfc_device;
     const MfClassicData* mfc_data = nfc_device_get_data(device, NfcProtocolMfClassic);
 
-    furi_string_reset(instance->text_box_store);
-    nfc_render_mf_classic_dump(mfc_data, instance->text_box_store);
-
-    text_box_set_font(instance->text_box, TextBoxFontHex);
-    text_box_set_text(instance->text_box, furi_string_get_cstr(instance->text_box_store));
-    view_dispatcher_switch_to_view(instance->view_dispatcher, NfcViewTextBox);
+    raw_data_view_set_framed_data(
+        instance->raw_data_view,
+        (const uint8_t*)mfc_data->block,
+        mf_classic_get_total_block_num(mfc_data->type) * MF_CLASSIC_BLOCK_SIZE,
+        nfc_render_mf_classic_is_read,
+        mfc_data);
+    view_dispatcher_switch_to_view(instance->view_dispatcher, NfcViewRawData);
 }
 
 static NfcCommand nfc_scene_read_poller_callback_mf_classic(NfcGenericEvent event, void* context) {
