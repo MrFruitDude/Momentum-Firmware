@@ -11,6 +11,8 @@
 #include "mjs_primitive.h"
 #include "mjs_util.h"
 
+#include <furi.h>
+
 // No UTF
 typedef unsigned short Rune;
 static int chartorune(Rune* rune, const char* str) {
@@ -34,6 +36,54 @@ MJS_PRIVATE void embed_string(
     const char* p,
     size_t len,
     uint8_t /*enum embstr_flags*/ flags);
+
+/*
+ * Grows the buffer to `size` bytes. If no free block is large enough, realloc()
+ * would crash. Then the content is parked in small pieces, so that the old
+ * block can become a part of the new one.
+ */
+static void grow_owned_strings(struct mbuf* m, size_t size) {
+    struct piece {
+        struct piece* next;
+        char data[508];
+    };
+    struct piece* pieces = NULL;
+    struct piece** next = &pieces;
+    const size_t block_size = ((size + 7) & ~(size_t)7) + 8; /* aligned, with its header */
+    size_t pos;
+
+    if(memmgr_heap_get_max_free_block() >= block_size) {
+        mbuf_resize(m, size);
+        return;
+    }
+
+    for(pos = 0; pos < m->len; pos += sizeof(pieces->data)) {
+        *next = malloc(sizeof(struct piece));
+        memcpy((*next)->data, m->buf + pos, MIN(m->len - pos, sizeof(pieces->data)));
+        next = &(*next)->next;
+    }
+    *next = NULL;
+    free(m->buf);
+
+    if(memmgr_heap_get_max_free_block() < block_size) {
+        /* The pieces may split the free space: move them down into the old block */
+        for(next = &pieces; *next; next = &(*next)->next) {
+            struct piece* piece = malloc(sizeof(struct piece));
+            memcpy(piece, *next, sizeof(struct piece));
+            free(*next);
+            *next = piece;
+        }
+    }
+
+    m->buf = malloc(size);
+    m->size = size;
+    for(pos = 0; pos < m->len; pos += sizeof(pieces->data)) {
+        struct piece* piece = pieces;
+        memcpy(m->buf + pos, piece->data, MIN(m->len - pos, sizeof(pieces->data)));
+        pieces = piece->next;
+        free(piece);
+    }
+}
 
 /* TODO(lsm): NaN payload location depends on endianness, make crossplatform */
 #define GET_VAL_NAN_PAYLOAD(v) ((char*)&(v))
@@ -92,9 +142,16 @@ mjs_val_t mjs_mk_string(struct mjs* mjs, const char* p, size_t len, int copy) {
        * so, perform the reallocation by calling `mbuf_resize` manually, since
        * we need to preallocate some extra space (`MJS_STRING_BUF_RESERVE`)
        */
-            if((m->len + len) > m->size) {
+            size_t size = m->len + cs_varint_llen(len) + len + 1;
+            if(size > m->size) {
                 char* prev_buf = m->buf;
-                mbuf_resize(m, m->len + len + MJS_STRING_BUF_RESERVE);
+                if((m->len + len) > m->size) {
+                    size = m->len + len + MJS_STRING_BUF_RESERVE;
+                } else {
+                    /* Only its length or terminator do not fit: as mbuf_insert() */
+                    size += MIN(size / 2, (size_t)MBUF_SIZE_MAX_HEADROOM);
+                }
+                grow_owned_strings(m, size);
 
                 /*
          * There is a corner case: when the source pointer is located within
