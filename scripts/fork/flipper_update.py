@@ -3,7 +3,8 @@
 
     flipper_update.py check      find, download and copy over a new release
     flipper_update.py install    install the release that is waiting on the Flipper
-    flipper_update.py verify     compare the Flipper with the release it runs
+    flipper_update.py verify     compare every file on the card with the release it runs
+    flipper_update.py repair     the same, and send the files that are wrong
     flipper_update.py status     show what is installed, waiting and skipped
     flipper_update.py auto-on    let `check` install releases without asking
     flipper_update.py auto-off   ask before every install again
@@ -13,12 +14,18 @@
 It only talks to the Flipper through flipctl. A release is offered once: if you go back to
 an older firmware afterwards, you stay there until a newer release comes out.
 
+If the card holds a release that was checked file by file, the next one is a quick update: it
+sends the firmware and only the files that changed, and checks only those. A file that you
+changed or that got damaged stays that way until `repair` or the next full update. Whenever
+something doesn't fit, everything is sent, installed and checked.
+
 Installing without asking is off until you turn it on. It tries each release once, and turns
 itself off if an install fails or leaves wrong files on the card.
 """
 
 import argparse
 import fcntl
+import gzip
 import hashlib
 import json
 import os
@@ -46,6 +53,14 @@ VERSION = re.compile(r"mntm-f\d{3,}")
 MAX_SIZE = 64 * 1024 * 1024
 MIN_BATTERY = 50
 KEEP_ON_CARD = 2
+MANIFEST = "/ext/Manifest"
+QUICK = "-quick"
+# flipctl stops a command after 50 seconds, and the Flipper unpacks this much well before that.
+MAX_UNPACK = 4 * 1024 * 1024
+# Creating a file takes the Flipper at most as long as unpacking this much.
+FILE_SIZE = 8 * 1024
+# Starting flipctl takes about as long as the Flipper needs to hash this much.
+CALL_SIZE = 330_000
 
 
 class Wait(Exception):
@@ -56,8 +71,16 @@ class Busy(Wait):
     """Another program is using the Flipper."""
 
 
+class Unreachable(Wait):
+    """flipctl could not talk to the Flipper, so nothing is known about its files."""
+
+
 class Problem(Exception):
     """Something is wrong and a person should know."""
+
+
+class SendAll(Exception):
+    """A quick update isn't safe here."""
 
 
 # Flipper
@@ -72,10 +95,21 @@ def flipctl(*args, timeout=600):
             timeout=timeout,
         )
     except subprocess.TimeoutExpired:
-        raise Wait(f"flipctl {args[0]} took too long")
+        raise Unreachable(f"flipctl {args[0]} took too long")
     if run.returncode:
-        raise Wait((run.stderr or run.stdout).strip() or f"flipctl {args[0]} failed")
+        reason = (run.stderr or run.stdout).strip() or f"flipctl {args[0]} failed"
+        raise (Unreachable if run.returncode == 3 else Wait)(reason)
     return json.loads(run.stdout) if run.stdout.strip() else None
+
+
+def attempt(*args):
+    """Like flipctl, but None if the Flipper says no, for example because a file is missing."""
+    try:
+        return flipctl(*args)
+    except Unreachable:
+        raise
+    except Wait:
+        return None
 
 
 def connected():
@@ -86,10 +120,14 @@ def ready(status):
     """Raise Wait unless the Flipper can take an update right now."""
     if status["firmware"]["fork"] != "Momentum":
         raise Wait("the Flipper isn't running Momentum")
-    if status["app"]:
-        raise Wait("an app is open on the Flipper")
+    no_app(status)
     if int(status["battery"]["percent"]) < MIN_BATTERY:
         raise Wait(f"the battery is below {MIN_BATTERY}%")
+
+
+def no_app(status):
+    if status["app"]:
+        raise Wait("an app is open on the Flipper")
 
 
 def runs(status, release):
@@ -180,75 +218,218 @@ def unpack(archive_path, top, target):
 # Card
 
 
-def card_folder(release):
-    return f"/ext/update/{package_folder(release)}"
+def card_folder(state):
+    quick = QUICK if "quick" in state else ""
+    return f"/ext/update/{package_folder(state['waiting'])}{quick}"
 
 
-def listing(path, *flags):
-    return {
-        entry["name"]: entry
-        for entry in flipctl("storage", "list", path, *flags)["entries"]
-    }
+def card_md5s(path):
+    """Map a file, or every file in a folder, to its MD5. Empty if there is nothing."""
+    found = attempt("storage", "list", path, "--md5") or {"entries": []}
+    if "entries" not in found:
+        return {path: found.get("md5")}
+    return {f"{path}/{entry['name']}": entry.get("md5") for entry in found["entries"]}
 
 
-def manifest(release):
-    return f"{card_folder(release)}/update.fuf"
-
-
-def copy_to_card(release, folder):
+def copy_to_card(folder, target):
     """Copy the package over. update.fuf goes last, so a half copy can't be installed."""
-    target = card_folder(release)
-    updates = listing("/ext/update") if "update" in listing("/ext") else {}
-    present = listing(target, "--md5") if package_folder(release) in updates else {}
+    present = card_md5s(target)
     files = sorted(
         folder.iterdir(), key=lambda file: (file.name == "update.fuf", file.name)
     )
     for file in files:
-        entry = present.get(file.name)
-        if entry and entry.get("md5") == hashlib.md5(file.read_bytes()).hexdigest():
-            continue
-        if entry:
-            flipctl("storage", "delete", f"{target}/{file.name}")
-        flipctl("storage", "write", f"{target}/{file.name}", "--from-file", str(file))
+        path = f"{target}/{file.name}"
+        if path in present:
+            if present[path] == hashlib.md5(file.read_bytes()).hexdigest():
+                continue
+            flipctl("storage", "delete", path)
+        flipctl("storage", "write", path, "--from-file", str(file))
 
 
 def tidy_card(state):
-    """Delete this fork's older packages. Other firmware packages are left alone."""
-    ours = [
-        name
-        for name in listing("/ext/update")
-        if VERSION.fullmatch(name[len("f7-update-") :])
+    """Delete this fork's older packages and all quick ones, which can't restore any files.
+    Other firmware packages are left alone."""
+    names = [
+        entry["name"] for entry in flipctl("storage", "list", "/ext/update")["entries"]
     ]
+    ours = [name for name in names if VERSION.fullmatch(name[len("f7-update-") :])]
     ours.sort(key=lambda name: int(name.rsplit("f", 1)[1]))
-    for name in ours[:-KEEP_ON_CARD]:
-        if name != f"f7-update-{state.get('installed')}":
-            flipctl("storage", "delete", f"/ext/update/{name}", "--recursive")
+    old = [
+        name
+        for name in ours[:-KEEP_ON_CARD]
+        if name != f"f7-update-{state.get('installed')}"
+    ]
+    old += [
+        name
+        for name in names
+        if name.endswith(QUICK)
+        and VERSION.fullmatch(name[len("f7-update-") : -len(QUICK)])
+    ]
+    for name in old:
+        flipctl("storage", "delete", f"/ext/update/{name}", "--recursive")
 
 
-def expected_resources(folder):
-    """Map each folder on the card to the files and MD5s the release puts there."""
-    expected = {}
+# Files on the card
+
+
+def read_resources(folder):
+    """Map each file the release puts on the card to its MD5 and size."""
+    files = {}
     with tarfile.open(folder / "resources.tar.gz") as archive:
         for member in archive:
             if member.isfile():
-                path = pathlib.PurePosixPath("/ext") / member.name.lstrip("./")
                 digest = hashlib.md5(archive.extractfile(member).read()).hexdigest()
-                expected.setdefault(str(path.parent), {})[path.name] = digest
-    return expected
+                files[f"/ext/{member.name}"] = (digest, member.size)
+    return files
 
 
-def check_resources(folder):
-    wrong, count = [], 0
-    for path, files in sorted(expected_resources(folder).items()):
-        try:
-            found = listing(path, "--md5")
-        except Wait:
-            found = {}
-        for name, digest in files.items():
-            count += 1
-            if found.get(name, {}).get("md5") != digest:
-                wrong.append(f"{path}/{name}")
-    return count, wrong
+def parents(paths):
+    return {
+        str(folder) for path in paths for folder in pathlib.PurePosixPath(path).parents
+    }
+
+
+def check_resources(files, only=None):
+    """Return the paths that are wrong or missing on the card, out of all files or `only` some."""
+    folders, wrong = {}, []
+    for path in files:
+        folders.setdefault(path.rpartition("/")[0], []).append(path)
+    for folder, inside in sorted(folders.items()):
+        wanted = [path for path in inside if only is None or path in only]
+        together = CALL_SIZE + sum(files[path][1] for path in inside)
+        one_by_one = sum(CALL_SIZE + files[path][1] for path in wanted)
+        found = {}
+        # /ext itself also has files of the user, so never hash all of it.
+        if folder != "/ext" and together <= one_by_one:
+            found = card_md5s(folder)
+        else:
+            for path in wanted:
+                found.update(card_md5s(path))
+        wrong += [path for path in wanted if found.get(path) != files[path][0]]
+    return wrong
+
+
+def pack(folder, paths, target):
+    """Put some of the release's files in an archive that the Flipper can unpack."""
+    wanted = parents(paths) | set(paths)
+    # No date or name in the header, so that packing the same files gives the same archive.
+    with tarfile.open(folder / "resources.tar.gz") as source, open(
+        target, "wb"
+    ) as raw, gzip.GzipFile("", "wb", fileobj=raw, mtime=0) as packed, tarfile.open(
+        fileobj=packed, mode="w", format=tarfile.USTAR_FORMAT
+    ) as archive:
+        members = [m for m in source if m.name and f"/ext/{m.name}" in wanted]
+        # The Manifest says which release the files belong to, so it goes last.
+        for member in sorted(members, key=lambda m: f"/ext/{m.name}" == MANIFEST):
+            data = source.extractfile(member) if member.isfile() else None
+            archive.addfile(member, data)
+
+
+def unpack_size(files, paths):
+    return sum(files[path][1] + FILE_SIZE for path in paths)
+
+
+def unpack_on_card(archive):
+    """Overwrite files on the card. Only an MD5 check afterwards tells if it worked."""
+    try:
+        flipctl("raw", f"storage extract {archive} /ext", "--seconds", "50")
+    except Wait as reason:
+        log(f"unpacking on the Flipper: {reason}")
+
+
+def send_files(folder, files, paths):
+    """Send some of the release's files again."""
+    parts, size = [], MAX_UNPACK
+    for path in sorted(paths, key=lambda path: path == MANIFEST):
+        size += unpack_size(files, [path])
+        if size > MAX_UNPACK:
+            parts.append([])
+            size = unpack_size(files, [path])
+        parts[-1].append(path)
+    local, card = DATA / "repair.tar.gz", "/ext/update/repair.tar.gz"
+    for part in parts:
+        pack(folder, part, local)
+        attempt("storage", "delete", card)
+        flipctl("storage", "write", card, "--from-file", str(local))
+        unpack_on_card(card)
+        flipctl("storage", "delete", card)
+        local.unlink()
+
+
+# Quick update
+
+
+def fingerprint(folder):
+    return hashlib.sha256((folder / "resources.tar.gz").read_bytes()).hexdigest()
+
+
+def plan_quick(state, folder, status):
+    """Compare the release with the one on the card. Raise SendAll unless that is reliable."""
+    basis = state.get("checked")
+    if not basis:
+        raise SendAll("the files on the card have not been checked")
+    if not runs(status, basis):
+        raise SendAll(f"the Flipper isn't running {basis['version']}")
+    old = folder.with_name(package_folder(basis))
+    try:
+        if fingerprint(old) != basis["resources"]:
+            raise SendAll(f"{basis['version']} has changed on this Mac")
+        before, after = read_resources(old), read_resources(folder)
+    except (OSError, tarfile.TarError) as error:
+        raise SendAll(f"{basis['version']} can't be read on this Mac: {error}")
+    changed = [path for path in after if before.get(path) != after[path]]
+    removed = [path for path in before if path not in after]
+    # An app is built for one API version, so a new one changes every app and ends up here too.
+    if unpack_size(after, changed) > MAX_UNPACK:
+        raise SendAll("too much has changed")
+    # The card ignores case, so removing "A" would also remove a new "a".
+    names = {name.lower() for name in parents(after) | set(after)}
+    if parents(before) - parents(after) or names & {path.lower() for path in removed}:
+        raise SendAll("folders were removed or files renamed")
+    if card_md5s(MANIFEST).get(MANIFEST) != before[MANIFEST][0]:
+        raise SendAll(f"the files on the card aren't from {basis['version']}")
+    return {"basis": before[MANIFEST][0], "changed": changed, "removed": removed}
+
+
+def quick_package(folder, changed):
+    """Make a package with the same firmware, and only the changed files next to it."""
+    # The line must stay, empty and with its space, as in fbt's updater_minpackage. Without
+    # it the Flipper finds none of the fields that follow, such as the option bytes.
+    fields, count = re.subn(
+        rb"(?m)^Resources: \S+$", b"Resources: ", (folder / "update.fuf").read_bytes()
+    )
+    if count != 1:
+        raise SendAll("update.fuf looks different than expected")
+    target = folder.with_name(folder.name + QUICK)
+    shutil.rmtree(target, ignore_errors=True)
+    target.mkdir()
+    for file in folder.iterdir():
+        if file.name not in ("resources.tar.gz", "update.fuf"):
+            shutil.copyfile(file, target / file.name)
+    pack(folder, changed, target / "changed.tar.gz")
+    (target / "update.fuf").write_bytes(fields)
+    return target
+
+
+def place_changes(state, folder, files):
+    """Bring the card to the release that a quick update installed. Can be run again at any
+    point. Return how many files were checked, and the wrong ones."""
+    basis, checked, removed = (
+        state["quick"][k] for k in ("basis", "changed", "removed")
+    )
+    if card_md5s(MANIFEST).get(MANIFEST) not in (basis, files[MANIFEST][0]):
+        log("the files on the card were replaced, so all of them are checked")
+        checked = list(files)
+    for path in removed:
+        attempt("storage", "delete", path)
+        if card_md5s(path):
+            raise Wait(f"{path} can't be deleted")
+    unpack_on_card(f"{card_folder(state)}/changed.tar.gz")
+    wrong = check_resources(files, checked)
+    if wrong:
+        send_files(folder, files, wrong)
+        wrong = check_resources(files, wrong)
+    return len(checked), wrong
 
 
 # State
@@ -285,30 +466,54 @@ def check(state):
     if not connected():
         return
     status = flipctl("status")
-    waiting = state.get("waiting")
-    if waiting and runs(status, waiting):
-        finish(state)
+    if state.get("waiting") and runs(status, state["waiting"]):
+        finish(state, status)
     release = parse_release(fetch("update.json", 64 * 1024))
     if runs(status, release):
         if state.get("installed") != release["version"]:
             state["installed"] = release["version"]
             save_state(state)
         return
-    if release["version"] in (state.get("offered"), state.get("installed")):
-        if state.get("auto") and state.get("waiting") == release:
-            auto_install(state)
+    known = release["version"] in (state.get("offered"), state.get("installed"))
+    if known and not (
+        state.get("auto")
+        and state.get("waiting") == release
+        and state.get("tried") != release["version"]
+    ):
         return
     ready(status)
-    log(f"found {release['version']}")
-    copy_to_card(release, download(release))
-    state.update(waiting=release, offered=release["version"])
-    save_state(state)
+    if not known:
+        log(f"found {release['version']}")
+    send(state, release, status)
     if state.get("auto"):
         auto_install(state)
     else:
         notify(
             f"{release['version']} is ready. Run flipper-update install to install it."
         )
+
+
+def send(state, release, status):
+    """Copy the release to the card, or only what changed if that is enough."""
+    folder = download(release)
+    try:
+        quick = plan_quick(state, folder, status)
+        folder = quick_package(folder, quick["changed"])
+    except SendAll as reason:
+        log(f"sending everything: {reason}")
+        quick = None
+    if "quick" in state and not (quick and state["waiting"] == release):
+        # It no longer fits the card, so nobody should install it from the Flipper's menu.
+        attempt("storage", "delete", card_folder(state), "--recursive")
+        del state["quick"], state["waiting"]
+    # Saved before the copy: once update.fuf is there, someone can install it by hand.
+    state["waiting"] = release
+    if quick:
+        state["quick"] = quick
+    save_state(state)
+    copy_to_card(folder, card_folder(state))
+    state["offered"] = release["version"]
+    save_state(state)
 
 
 def auto_install(state):
@@ -322,15 +527,15 @@ def auto_install(state):
     save_state(state)
     log(f"installing {release['version']} without asking")
     try:
-        confirm_update(manifest(release))
-        wait_for(release)
-        finish(state)
+        confirm_update(f"{card_folder(state)}/update.fuf")
+        finish(state, wait_for(state))
     except Busy:
         del state["tried"]
         save_state(state)
         raise
     except Problem as problem:
         state["auto"] = False
+        state.pop("checked", None)  # The next try sends everything.
         save_state(state)
         raise Problem(f"{problem} Installing without asking is now off.")
 
@@ -386,38 +591,60 @@ def install(state):
     status = flipctl("status")
     if not runs(status, release):
         ready(status)
-        copy_to_card(release, download(release))
+        send(state, release, status)
         # flipctl asks for a typed confirmation in this terminal.
-        command = [str(FLIPCTL), "danger", "update", manifest(release)]
-        if subprocess.run(command).returncode:
+        manifest = f"{card_folder(state)}/update.fuf"
+        if subprocess.run([str(FLIPCTL), "danger", "update", manifest]).returncode:
             raise Problem("the update did not start.")
-        wait_for(release)
-    finish(state)
+        status = wait_for(state)
+    finish(state, status)
 
 
-def wait_for(release, minutes=15):
+def wait_for(state, minutes=15):
+    """Return the Flipper's status once it runs the waiting release."""
     log("Installing. Keep the cable connected.")
+    release = state["waiting"]
     deadline = time.time() + minutes * 60
     while time.time() < deadline:
-        time.sleep(10)
+        # Looking for the port costs the Flipper nothing. It appears when the update is done.
+        time.sleep(2)
         try:
-            if connected() and runs(flipctl("status", timeout=30), release):
-                return
+            if connected():
+                status = flipctl("status", timeout=30)
+                if runs(status, release):
+                    return status
         except Wait:
             pass
+    state.pop("checked", None)  # The next try sends everything.
+    save_state(state)
     raise Problem(
         f"the Flipper isn't running {release['version']} after {minutes} minutes."
     )
 
 
-def finish(state):
-    """Record the installed release, then check its files on the card."""
-    release = state.pop("waiting")
-    state["installed"] = release["version"]
-    state.pop("problem", None)
-    save_state(state)
+def finish(state, status):
+    """Bring the files on the card to the installed release if needed, and check them."""
+    release = state["waiting"]
     folder = download(release)
-    count, wrong = check_resources(folder)
+    files = read_resources(folder)
+    if "quick" in state:
+        no_app(status)
+        # From here on the card is between two releases, until all changed files are right.
+        state.pop("checked", None)
+        save_state(state)
+        count, wrong = place_changes(state, folder, files)
+        if wrong:
+            no_app(flipctl("status"))  # An app may have kept its files open.
+        done = f"The {count} files that changed are right."
+    else:
+        count, wrong = len(files), check_resources(files)
+        done = f"All {count} files on the card are right."
+    for key in ("waiting", "quick", "checked", "problem"):
+        state.pop(key, None)
+    state["installed"] = release["version"]
+    if not wrong:
+        mark_checked(state, release, folder)
+    save_state(state)
     if wrong:
         shown = ", ".join(wrong[:5])
         raise Problem(
@@ -428,20 +655,43 @@ def finish(state):
     for other in folder.parent.iterdir():
         if other != folder:
             shutil.rmtree(other)
-    notify(
-        f"{release['version']} is installed. All {count} files on the card are right."
-    )
+    notify(f"{release['version']} is installed. {done}")
 
 
-def verify(state):
+def mark_checked(state, release, folder):
+    """Remember that every file on the card is right, so the next update can be quick."""
+    state["checked"] = {**release, "resources": fingerprint(folder)}
+
+
+def verify(state, fix=False):
     release = state.get("waiting") or parse_release(fetch("update.json", 64 * 1024))
-    if not runs(flipctl("status"), release):
+    status = flipctl("status")
+    if not runs(status, release):
         raise Problem(f"the Flipper isn't running {release['version']}.")
-    count, wrong = check_resources(download(release))
+    folder = download(release)
+    files = read_resources(folder)
+    wrong = check_resources(files)
     for path in wrong:
         print(path)
-    print(f"{release['version']}: {count - len(wrong)} of {count} files are right.")
+    if wrong:
+        state.pop("checked", None)  # Also if sending them is cut off.
+        save_state(state)
+    if wrong and fix:
+        no_app(status)
+        print(f"Sending {len(wrong)} files again.")
+        send_files(folder, files, wrong)
+        wrong = check_resources(files, wrong)
+    print(
+        f"{release['version']}: {len(files) - len(wrong)} of {len(files)} files are right."
+    )
+    if not wrong:
+        mark_checked(state, release, folder)
+        save_state(state)
     return 1 if wrong else 0
+
+
+def repair(state):
+    return verify(state, fix=True)
 
 
 def show(state):
@@ -496,6 +746,7 @@ COMMANDS = {
     "check": check,
     "install": install,
     "verify": verify,
+    "repair": repair,
     "status": show,
     "auto-on": auto_on,
     "auto-off": auto_off,
