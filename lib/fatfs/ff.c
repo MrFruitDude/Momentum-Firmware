@@ -542,6 +542,13 @@ typedef struct {
 } DIRHINT;
 static DIRHINT DirHint[DIR_HINTS];	/* Directories starting with a long run of deleted entries */
 static BYTE DirHintNext;		/* Next item to be replaced */
+
+#define PARENT_LEN	64
+static struct {
+	_FDID obj;		/* Directory the path leads to (fs == NULL:blank) */
+	UINT len;		/* Length of the path */
+	TCHAR path[PARENT_LEN];	/* Path without heading separator, not terminated */
+} Parent;						/* Parent directory of the last accessed object */
 #endif
 
 #if _FS_RPATH != 0 && _VOLUMES >= 2
@@ -1596,12 +1603,14 @@ FRESULT dir_next (	/* FR_OK(0):succeeded, FR_NO_FILE:End of table, FR_DENIED:Cou
 /* Directory handling - Skip leading entries that cannot match any name  */
 /*-----------------------------------------------------------------------*/
 /* Entries only become valid again through dir_alloc() or a remount, and both
-/  clear all hints, so a search from the hint finds what a full search finds. */
+/  clear all hints, so a search from the hint finds what a full search finds.
+/  dir_remove() can only change where a path leads, so it clears just Parent. */
 
 static
 void clear_dir_hints (void)
 {
 	mem_set(DirHint, 0, sizeof DirHint);
+	Parent.obj.fs = 0;
 }
 
 
@@ -2482,6 +2491,7 @@ FRESULT dir_remove (	/* FR_OK:Succeeded, FR_DISK_ERR:A disk error */
 #if _USE_LFN != 0	/* LFN configuration */
 	DWORD last = dp->dptr;
 
+	Parent.obj.fs = 0;
 	res = (dp->blk_ofs == 0xFFFFFFFF) ? FR_OK : dir_sdi(dp, dp->blk_ofs);	/* Goto top of the entry block if LFN is exist */
 	if (res == FR_OK) {
 		do {
@@ -2501,6 +2511,7 @@ FRESULT dir_remove (	/* FR_OK:Succeeded, FR_DISK_ERR:A disk error */
 	}
 #else			/* Non LFN configuration */
 
+	Parent.obj.fs = 0;
 	res = move_window(fs, dp->sect);
 	if (res == FR_OK) {
 		dp->dir[DIR_Name] = DDEM;
@@ -2899,6 +2910,10 @@ FRESULT follow_path (	/* FR_OK(0): successful, !=0: error code */
 	BYTE ns;
 	_FDID *obj = &dp->obj;
 	FATFS *fs = obj->fs;
+#if !_FS_READONLY && _FS_RPATH == 0
+	const TCHAR *top, *seg;
+	UINT i, len;
+#endif
 
 
 #if _FS_RPATH != 0
@@ -2932,6 +2947,17 @@ FRESULT follow_path (	/* FR_OK(0): successful, !=0: error code */
 		res = dir_sdi(dp, 0);
 
 	} else {								/* Follow path */
+#if !_FS_READONLY && _FS_RPATH == 0
+		top = path;
+		for (i = len = 0; (UINT)top[i] >= ' '; i++) {	/* Find the last separator */
+			if (top[i] == '/' || top[i] == '\\') len = i;
+		}
+		seg = len ? top + len + 1 : 0;		/* Last segment (NULL:it is in the root directory) */
+		if (seg && Parent.obj.fs == fs && Parent.obj.id == fs->id && Parent.len == len && !mem_cmp(Parent.path, top, len * sizeof (TCHAR))) {
+			*obj = Parent.obj;				/* Same parent directory as last time */
+			path = seg;
+		}
+#endif
 		for (;;) {
 			res = create_name(dp, &path);	/* Get a segment name of the path */
 			if (res != FR_OK) break;
@@ -2967,6 +2993,14 @@ FRESULT follow_path (	/* FR_OK(0): successful, !=0: error code */
 			{
 				obj->sclust = ld_clust(fs, fs->win + dp->dptr % SS(fs));	/* Open next directory */
 			}
+#if !_FS_READONLY && _FS_RPATH == 0
+			if (path == seg && len <= PARENT_LEN) {	/* Is it the parent directory? */
+				mem_cpy(Parent.path, top, len * sizeof (TCHAR));
+				Parent.len = len;
+				Parent.obj = *obj;
+				Parent.obj.id = fs->id;
+			}
+#endif
 		}
 	}
 
