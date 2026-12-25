@@ -3,6 +3,7 @@
 #include <core/record.h>
 #include <rpc/rpc.h>
 #include <rpc/rpc_i.h>
+#include <storage/storage_file_dir_i.h>
 #include <storage/filesystem_api_defines.h>
 #include <storage/storage.h>
 #include <lib/toolbox/md5_calc.h>
@@ -283,6 +284,7 @@ static void rpc_system_storage_list_process(const PB_Main* request, void* contex
     FuriString* md5 = furi_string_alloc();
     FuriString* md5_path = furi_string_alloc();
     File* file = storage_file_alloc(rpc_storage->api);
+    storage_file_set_dir(file, dir);
 
     bool finish = false;
     int i = 0;

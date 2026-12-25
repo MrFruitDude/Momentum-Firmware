@@ -2207,8 +2207,9 @@ FRESULT dir_read (
 /*-----------------------------------------------------------------------*/
 
 static
-FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
-	DIR* dp			/* Pointer to the directory object with the file name */
+FRESULT dir_find_from (	/* FR_OK(0):succeeded, !=0:error */
+	DIR* dp,		/* Pointer to the directory object with the file name */
+	DWORD ofs		/* Offset of the entry to start from */
 )
 {
 	FRESULT res;
@@ -2218,7 +2219,7 @@ FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
 	BYTE a, ord, sum;
 #endif
 
-	res = dir_sdi(dp, 0);			/* Rewind directory object */
+	res = dir_sdi(dp, ofs);			/* Set directory object to the first entry */
 	if (res != FR_OK) return res;
 #if _FS_EXFAT
 	if (fs->fs_type == FS_EXFAT) {	/* On the exFAT volume */
@@ -2278,6 +2279,15 @@ FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
 	} while (res == FR_OK);
 
 	return res;
+}
+
+
+static
+FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
+	DIR* dp			/* Pointer to the directory object with the file name */
+)
+{
+	return dir_find_from(dp, 0);
 }
 
 
@@ -2810,12 +2820,14 @@ FRESULT create_name (	/* FR_OK: successful, FR_INVALID_NAME: could not create */
 /*-----------------------------------------------------------------------*/
 
 static
-FRESULT follow_path (	/* FR_OK(0): successful, !=0: error code */
+FRESULT follow_path_near (	/* FR_OK(0): successful, !=0: error code */
 	DIR* dp,			/* Directory object to return last directory and found object */
-	const TCHAR* path	/* Full-path string to find a file or directory */
+	const TCHAR* path,	/* Full-path string to find a file or directory */
+	const DIR* near		/* Open directory on this volume that has just read the object (NULL:none) */
 )
 {
 	FRESULT res;
+	DWORD ofs;
 	BYTE ns;
 	_FDID *obj = &dp->obj;
 	FATFS *fs = obj->fs;
@@ -2855,8 +2867,14 @@ FRESULT follow_path (	/* FR_OK(0): successful, !=0: error code */
 		for (;;) {
 			res = create_name(dp, &path);	/* Get a segment name of the path */
 			if (res != FR_OK) break;
-			res = dir_find(dp);				/* Find an object with the segment name */
 			ns = dp->fn[NSFLAG];
+			ofs = 0;
+			if (near && (ns & NS_LAST) && near->obj.sclust == obj->sclust) {	/* Try the item it has just read first */
+				ofs = near->blk_ofs;
+				if (ofs == 0xFFFFFFFF && near->dptr) ofs = near->dptr - SZDIRE;	/* No LFN, dptr is at the next entry */
+			}
+			res = dir_find_from(dp, ofs);	/* Find an object with the segment name */
+			if (ofs && res != FR_OK && res != FR_DISK_ERR) res = dir_find(dp);	/* Not there, search the whole directory */
 			if (res != FR_OK) {				/* Failed to find the object */
 				if (res == FR_NO_FILE) {	/* Object is not found */
 					if (_FS_RPATH && (ns & NS_DOT)) {	/* If dot entry is not exist, stay there */
@@ -2891,6 +2909,16 @@ FRESULT follow_path (	/* FR_OK(0): successful, !=0: error code */
 	}
 
 	return res;
+}
+
+
+static
+FRESULT follow_path (	/* FR_OK(0): successful, !=0: error code */
+	DIR* dp,			/* Directory object to return last directory and found object */
+	const TCHAR* path	/* Full-path string to find a file or directory */
+)
+{
+	return follow_path_near(dp, path, 0);
 }
 
 
@@ -3305,10 +3333,11 @@ FRESULT f_mount (
 /* Open or Create a File                                                 */
 /*-----------------------------------------------------------------------*/
 
-FRESULT f_open (
+FRESULT f_open_near (
 	FIL* fp,			/* Pointer to the blank file object */
 	const TCHAR* path,	/* Pointer to the file name */
-	BYTE mode			/* Access mode and file open mode flags */
+	BYTE mode,			/* Access mode and file open mode flags */
+	const DIR* near		/* Open directory whose last read item is probably this file (NULL:none) */
 )
 {
 	FRESULT res;
@@ -3329,7 +3358,8 @@ FRESULT f_open (
 	if (res == FR_OK) {
 		dj.obj.fs = fs;
 		INIT_NAMBUF(fs);
-		res = follow_path(&dj, path);	/* Follow the file path */
+		if (near && (near->obj.fs != fs || near->obj.id != fs->id || fs->wflag)) near = 0;	/* Other volume or mount, or unsaved changes */
+		res = follow_path_near(&dj, path, near);	/* Follow the file path */
 #if !_FS_READONLY	/* R/W configuration */
 		if (res == FR_OK) {
 			if (dj.fn[NSFLAG] & NS_NONAME) {	/* Origin directory itself? */
@@ -3499,6 +3529,16 @@ FRESULT f_open (
 	if (res != FR_OK) fp->obj.fs = 0;	/* Invalidate file object on error */
 
 	LEAVE_FF(fs, res);
+}
+
+
+FRESULT f_open (
+	FIL* fp,			/* Pointer to the blank file object */
+	const TCHAR* path,	/* Pointer to the file name */
+	BYTE mode			/* Access mode and file open mode flags */
+)
+{
+	return f_open_near(fp, path, mode, 0);
 }
 
 
