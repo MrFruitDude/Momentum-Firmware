@@ -594,6 +594,7 @@ static bool storage_ext_dir_read(
     SDFileInfo _fileinfo;
     file->internal_error_id = f_readdir(file_data, &_fileinfo);
     file->error_id = storage_ext_parse_error(file->internal_error_id);
+    file->timestamp = (uint32_t)_fileinfo.fdate << 16 | _fileinfo.ftime;
 
     if(fileinfo != NULL) {
         fileinfo->size = _fileinfo.fsize;
