@@ -39,6 +39,54 @@ static bool archive_favorites_read_line(ArchiveFavoritesReader* reader, FuriStri
     }
 }
 
+typedef struct {
+    Storage* storage;
+    File* file;
+    bool is_leftover;
+    bool failed;
+} ArchiveFavoritesTemp;
+
+static void archive_favorites_temp_init(ArchiveFavoritesTemp* temp, Storage* storage) {
+    FileInfo file_info;
+    FS_Error error = storage_common_stat(storage, ARCHIVE_FAV_TEMP_PATH, &file_info);
+
+    temp->storage = storage;
+    temp->file = storage_file_alloc(storage);
+    // Interrupted save can leave entries here that are nowhere else
+    temp->is_leftover = error == FSE_OK ? file_info.size > 0 : error != FSE_NOT_EXIST;
+    temp->failed = false;
+}
+
+static void archive_favorites_temp_append(ArchiveFavoritesTemp* temp, const char* path) {
+    if(temp->failed) return;
+
+    FuriString* line = furi_string_alloc_printf("%s\n", path);
+    size_t size = furi_string_size(line);
+
+    // Full SD card is not an error, it only writes less
+    temp->failed =
+        !storage_file_open(temp->file, ARCHIVE_FAV_TEMP_PATH, FSAM_WRITE, FSOM_OPEN_APPEND) ||
+        storage_file_write(temp->file, furi_string_get_cstr(line), size) != size;
+    if(!storage_file_close(temp->file)) temp->failed = true;
+
+    furi_string_free(line);
+}
+
+// Old favorites are removed only when all of the new ones are on the SD card
+static void archive_favorites_temp_finish(ArchiveFavoritesTemp* temp, FS_Error read_error) {
+    storage_file_free(temp->file);
+
+    if(!temp->failed && (read_error == FSE_OK || read_error == FSE_NOT_EXIST)) {
+        storage_common_remove(temp->storage, ARCHIVE_FAV_PATH);
+        FS_Error error =
+            storage_common_rename(temp->storage, ARCHIVE_FAV_TEMP_PATH, ARCHIVE_FAV_PATH);
+        // Old favorites are still there, after any other error temp file can be the only copy
+        if(error == FSE_EXIST) storage_common_remove(temp->storage, ARCHIVE_FAV_TEMP_PATH);
+    } else if(!temp->is_leftover && storage_file_exists(temp->storage, ARCHIVE_FAV_PATH)) {
+        storage_common_remove(temp->storage, ARCHIVE_FAV_TEMP_PATH);
+    }
+}
+
 uint16_t archive_favorites_count(void* context) {
     furi_assert(context);
 
@@ -80,6 +128,8 @@ static bool archive_favourites_rescan(void) {
     Storage* storage = furi_record_open(RECORD_STORAGE);
     File* file = storage_file_alloc(storage);
     ArchiveFavoritesReader* reader = archive_favorites_reader_alloc(file);
+    ArchiveFavoritesTemp temp;
+    archive_favorites_temp_init(&temp, storage);
 
     bool result = storage_file_open(file, ARCHIVE_FAV_PATH, FSAM_READ, FSOM_OPEN_EXISTING);
     if(result) {
@@ -93,13 +143,11 @@ static bool archive_favourites_rescan(void) {
 
             if(furi_string_search(buffer, "/app:") == 0) {
                 if(archive_app_is_available(NULL, furi_string_get_cstr(buffer))) {
-                    archive_file_append(
-                        ARCHIVE_FAV_TEMP_PATH, "%s\n", furi_string_get_cstr(buffer));
+                    archive_favorites_temp_append(&temp, furi_string_get_cstr(buffer));
                 }
             } else {
                 if(storage_file_exists(storage, furi_string_get_cstr(buffer))) {
-                    archive_file_append(
-                        ARCHIVE_FAV_TEMP_PATH, "%s\n", furi_string_get_cstr(buffer));
+                    archive_favorites_temp_append(&temp, furi_string_get_cstr(buffer));
                 }
             }
         }
@@ -107,12 +155,11 @@ static bool archive_favourites_rescan(void) {
 
     furi_string_free(buffer);
 
+    FS_Error read_error = storage_file_get_error(file);
     storage_file_close(file);
-    storage_common_remove(storage, ARCHIVE_FAV_PATH);
-    storage_common_rename(storage, ARCHIVE_FAV_TEMP_PATH, ARCHIVE_FAV_PATH);
-    storage_common_remove(storage, ARCHIVE_FAV_TEMP_PATH);
-
     free(reader);
+    archive_favorites_temp_finish(&temp, read_error);
+
     storage_file_free(file);
     furi_record_close(RECORD_STORAGE);
 
@@ -195,6 +242,8 @@ bool archive_favorites_delete(const char* format, ...) {
     Storage* fs_api = furi_record_open(RECORD_STORAGE);
     File* file = storage_file_alloc(fs_api);
     ArchiveFavoritesReader* reader = archive_favorites_reader_alloc(file);
+    ArchiveFavoritesTemp temp;
+    archive_favorites_temp_init(&temp, fs_api);
 
     bool result = storage_file_open(file, ARCHIVE_FAV_PATH, FSAM_READ, FSOM_OPEN_EXISTING);
 
@@ -208,7 +257,7 @@ bool archive_favorites_delete(const char* format, ...) {
             }
 
             if(!furi_string_equal(buffer, filename)) {
-                archive_file_append(ARCHIVE_FAV_TEMP_PATH, "%s\n", furi_string_get_cstr(buffer));
+                archive_favorites_temp_append(&temp, furi_string_get_cstr(buffer));
             }
         }
     }
@@ -216,12 +265,11 @@ bool archive_favorites_delete(const char* format, ...) {
     furi_string_free(buffer);
     furi_string_free(filename);
 
+    FS_Error read_error = storage_file_get_error(file);
     storage_file_close(file);
-    storage_common_remove(fs_api, ARCHIVE_FAV_PATH);
-    storage_common_rename(fs_api, ARCHIVE_FAV_TEMP_PATH, ARCHIVE_FAV_PATH);
-    storage_common_remove(fs_api, ARCHIVE_FAV_TEMP_PATH);
-
     free(reader);
+    archive_favorites_temp_finish(&temp, read_error);
+
     storage_file_free(file);
     furi_record_close(RECORD_STORAGE);
 
@@ -276,6 +324,8 @@ bool archive_favorites_rename(const char* src, const char* dst) {
     Storage* fs_api = furi_record_open(RECORD_STORAGE);
     File* file = storage_file_alloc(fs_api);
     ArchiveFavoritesReader* reader = archive_favorites_reader_alloc(file);
+    ArchiveFavoritesTemp temp;
+    archive_favorites_temp_init(&temp, fs_api);
 
     FuriString* path;
     FuriString* buffer;
@@ -292,22 +342,19 @@ bool archive_favorites_rename(const char* src, const char* dst) {
                 continue;
             }
 
-            archive_file_append(
-                ARCHIVE_FAV_TEMP_PATH,
-                "%s\n",
-                !furi_string_equal(buffer, path) ? furi_string_get_cstr(buffer) : dst);
+            archive_favorites_temp_append(
+                &temp, !furi_string_equal(buffer, path) ? furi_string_get_cstr(buffer) : dst);
         }
     }
 
     furi_string_free(buffer);
     furi_string_free(path);
 
+    FS_Error read_error = storage_file_get_error(file);
     storage_file_close(file);
-    storage_common_remove(fs_api, ARCHIVE_FAV_PATH);
-    storage_common_rename(fs_api, ARCHIVE_FAV_TEMP_PATH, ARCHIVE_FAV_PATH);
-    storage_common_remove(fs_api, ARCHIVE_FAV_TEMP_PATH);
-
     free(reader);
+    archive_favorites_temp_finish(&temp, read_error);
+
     storage_file_free(file);
     furi_record_close(RECORD_STORAGE);
 
@@ -325,18 +372,16 @@ void archive_favorites_save(void* context) {
 
     ArchiveBrowserView* browser = context;
     Storage* fs_api = furi_record_open(RECORD_STORAGE);
-    File* file = storage_file_alloc(fs_api);
+    ArchiveFavoritesTemp temp;
+    archive_favorites_temp_init(&temp, fs_api);
 
     for(size_t i = 0; i < archive_file_get_array_size(browser); i++) {
         ArchiveFile_t* item = archive_get_file_at(browser, i);
-        archive_file_append(ARCHIVE_FAV_TEMP_PATH, "%s\n", furi_string_get_cstr(item->path));
+        archive_favorites_temp_append(&temp, furi_string_get_cstr(item->path));
     }
 
-    storage_common_remove(fs_api, ARCHIVE_FAV_PATH);
-    storage_common_rename(fs_api, ARCHIVE_FAV_TEMP_PATH, ARCHIVE_FAV_PATH);
-    storage_common_remove(fs_api, ARCHIVE_FAV_TEMP_PATH);
+    archive_favorites_temp_finish(&temp, FSE_OK);
 
-    storage_file_free(file);
     furi_record_close(RECORD_STORAGE);
 }
 
