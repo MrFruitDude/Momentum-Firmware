@@ -1,5 +1,6 @@
-# Builds this fork, and publishes a GitHub release for every change that lands on dev.
-# Pull requests and integration branches are built too, but never published.
+# Builds this fork. Every change on dev, on integration branches and in pull requests is built
+# as a check, but not published. A release is only published when this workflow is started by
+# hand on dev: gh workflow run fork-release.yml --ref dev
 # scripts/fork/flipper_update.py on Simon's Mac reads update.json from the latest release.
 name: "Fork Release"
 
@@ -12,9 +13,10 @@ on:
   workflow_dispatch:
 
 # One build per branch at a time. If several merges land during a build, only the newest one
-# is built next. A new push to a pull request replaces its older build.
+# is built next. A new push to a pull request replaces its older build. Releases started by hand
+# have their own group, so a merge never replaces a waiting release.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -84,7 +86,7 @@ jobs:
 
   publish:
     needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
