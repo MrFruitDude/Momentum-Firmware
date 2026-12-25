@@ -23,6 +23,8 @@ typedef struct {
     uint16_t repeats;
 } SubGhzReceiverMenuItem;
 
+static_assert(sizeof(SubGhzReceiverMenuItem) <= SUBGHZ_HISTORY_MENU_ITEM_SIZE);
+
 ARRAY_DEF(SubGhzReceiverMenuItemArray, SubGhzReceiverMenuItem, M_POD_OPLIST) //-V658
 
 #define M_OPL_SubGhzReceiverMenuItemArray_t() \
