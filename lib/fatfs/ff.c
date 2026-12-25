@@ -4630,7 +4630,7 @@ FRESULT f_unlink (
 		}
 		DirHint.use = 1;
 		res = follow_path(&dj, path);		/* Follow the file path */
-		if (res != FR_OK && DirHint.use == 2) {	/* Let a full search decide */
+		if (res != FR_OK && res != FR_DISK_ERR && DirHint.use == 2) {	/* Let a full search decide */
 			DirHint.use = 0;
 			res = follow_path(&dj, path);
 		}
