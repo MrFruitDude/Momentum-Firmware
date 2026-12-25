@@ -28,6 +28,11 @@ struct ELFSection {
 
 DICT_DEF2(ELFSectionDict, const char*, M_CSTR_OPLIST, ELFSection, M_POD_OPLIST)
 
+typedef struct {
+    size_t names_size;
+    Elf32_Shdr headers[]; // All section headers, followed by all section names
+} ELFHeaderCache;
+
 struct ELFFile {
     size_t sections_count;
     off_t section_table;
@@ -43,6 +48,7 @@ struct ELFFile {
     AddressCache_t trampoline_cache;
 
     File* fd;
+    ELFHeaderCache* header_cache;
     const ElfApiInterface* api_interface;
     ELFDebugLinkInfo debug_link_info;
 

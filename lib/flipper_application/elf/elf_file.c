@@ -14,6 +14,10 @@
 #define RESOLVER_THREAD_YIELD_STEP 30
 #define FAST_RELOCATION_VERSION    1
 
+#define ELF_HEADER_CACHE_MAX_SIZE     2048
+// Heap left for everything but the cache and section data: load bookkeeping, then app stack
+#define ELF_HEADER_CACHE_HEAP_RESERVE (12 * 1024)
+
 // #define ELF_DEBUG_LOG 1
 
 #ifndef ELF_DEBUG_LOG
@@ -64,6 +68,11 @@ static void elf_file_maybe_release_fd(ELFFile* elf) {
         storage_file_free(elf->fd);
         elf->fd = NULL;
     }
+}
+
+static void elf_file_free_header_cache(ELFFile* elf) {
+    free(elf->header_cache);
+    elf->header_cache = NULL;
 }
 
 static ELFSection* elf_file_get_section(ELFFile* elf, const char* name) {
@@ -118,7 +127,18 @@ static bool elf_read_string_from_offset(ELFFile* elf, off_t offset, FuriString* 
     return result;
 }
 
+static const char* elf_get_cached_section_name(ELFFile* elf, Elf32_Word offset) {
+    if(!elf->header_cache || offset >= elf->header_cache->names_size) return NULL;
+    return (const char*)&elf->header_cache->headers[elf->sections_count] + offset;
+}
+
 static bool elf_read_section_name(ELFFile* elf, off_t offset, FuriString* name) {
+    const char* cached_name = elf_get_cached_section_name(elf, offset);
+    if(cached_name) {
+        furi_string_cat(name, cached_name);
+        return true;
+    }
+
     return elf_read_string_from_offset(elf, elf->section_table_strings + offset, name);
 }
 
@@ -127,6 +147,11 @@ static bool elf_read_symbol_name(ELFFile* elf, off_t offset, FuriString* name) {
 }
 
 static bool elf_read_section_header(ELFFile* elf, size_t section_idx, Elf32_Shdr* section_header) {
+    if(elf->header_cache && section_idx < elf->sections_count) {
+        *section_header = elf->header_cache->headers[section_idx];
+        return true;
+    }
+
     off_t offset = SECTION_OFFSET(elf, section_idx);
     return storage_file_seek(elf->fd, offset, true) &&
            storage_file_read(elf->fd, section_header, sizeof(Elf32_Shdr)) == sizeof(Elf32_Shdr);
@@ -657,6 +682,54 @@ static SectionTypeInfo elf_preload_section(
     return info;
 }
 
+// Read all section headers and names at once, so that scans do not have to go to the file.
+// Without the cache (unusual file, low memory) every section is read separately.
+static void elf_file_fill_header_cache(ELFFile* elf, size_t names_idx, const Elf32_Shdr* names) {
+    const size_t headers_size = elf->sections_count * sizeof(Elf32_Shdr);
+    if(names_idx >= elf->sections_count || headers_size > ELF_HEADER_CACHE_MAX_SIZE) return;
+    if(names->sh_size == 0 || names->sh_size > ELF_HEADER_CACHE_MAX_SIZE - headers_size) return;
+    const size_t cache_size = sizeof(ELFHeaderCache) + headers_size + names->sh_size;
+
+    furi_kernel_lock();
+    if(memmgr_heap_get_max_free_block() >= cache_size + ELF_HEADER_CACHE_HEAP_RESERVE) {
+        elf->header_cache = malloc(cache_size);
+    }
+    furi_kernel_unlock();
+    if(!elf->header_cache) return;
+
+    Elf32_Shdr* headers = elf->header_cache->headers;
+    char* names_data = (char*)&headers[elf->sections_count];
+    elf->header_cache->names_size = names->sh_size;
+
+    if(!storage_file_seek(elf->fd, names->sh_offset, true) ||
+       storage_file_read(elf->fd, names_data, names->sh_size) != names->sh_size ||
+       names_data[names->sh_size - 1] != '\0' ||
+       !storage_file_seek(elf->fd, elf->section_table, true) ||
+       storage_file_read(elf->fd, headers, headers_size) != headers_size) {
+        elf_file_free_header_cache(elf);
+    }
+}
+
+// Section data is allocated above the cache, which leaves a hole once the cache is freed.
+// Drop the cache before loading if memory is tight, so that it can't make a difference.
+static void elf_file_drop_header_cache_if_low_memory(ELFFile* elf) {
+    if(!elf->header_cache) return;
+
+    uint64_t required = ELF_HEADER_CACHE_HEAP_RESERVE;
+    for(size_t i = 1; i < elf->sections_count; i++) {
+        const Elf32_Shdr* header = &elf->header_cache->headers[i];
+        const char* name = elf_get_cached_section_name(elf, header->sh_name);
+        if((header->sh_flags & SHF_ALLOC) || !name || str_prefix(name, ".fast.rel") ||
+           strcmp(name, ".gnu_debuglink") == 0) {
+            required += (uint64_t)header->sh_size + header->sh_addralign;
+        }
+    }
+
+    if(memmgr_heap_get_max_free_block() < required) {
+        elf_file_free_header_cache(elf);
+    }
+}
+
 static Elf32_Addr elf_address_of_by_hash(ELFFile* elf, uint32_t hash) {
     Elf32_Addr addr = 0;
     if(elf->api_interface->resolver_callback(elf->api_interface, hash, &addr)) {
@@ -857,6 +930,7 @@ void elf_file_free(ELFFile* elf) {
         free(elf->debug_link_info.debug_link);
     }
 
+    elf_file_free_header_cache(elf);
     elf_file_maybe_release_fd(elf);
     free(elf);
 }
@@ -877,10 +951,13 @@ bool elf_file_open(ELFFile* elf, const char* path) {
     elf->sections_count = h.e_shnum;
     elf->section_table = h.e_shoff;
     elf->section_table_strings = sH.sh_offset;
+    elf_file_fill_header_cache(elf, h.e_shstrndx, &sH);
     return true;
 }
 
 ElfLoadSectionTableResult elf_file_load_section_table(ELFFile* elf) {
+    elf_file_drop_header_cache_if_low_memory(elf);
+
     SectionType loaded_sections = 0;
     FuriString* name = furi_string_alloc();
     ElfLoadSectionTableResult result = ElfLoadSectionTableResultSuccess;
@@ -973,6 +1050,7 @@ ELFFileLoadStatus elf_file_load_sections(ELFFile* elf) {
     ELFFileLoadStatus status = ELFFileLoadStatusSuccess;
     ELFSectionDict_it_t it;
 
+    elf_file_free_header_cache(elf);
     AddressCache_init(elf->relocation_cache);
 
     for(ELFSectionDict_it(it, elf->sections); !ELFSectionDict_end_p(it); ELFSectionDict_next(it)) {
