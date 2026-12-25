@@ -181,7 +181,6 @@ static void storage_cli_tree(PipeSide* pipe, FuriString* path, FuriString* args)
 }
 
 static void storage_cli_read(PipeSide* pipe, FuriString* path, FuriString* args) {
-    UNUSED(pipe);
     UNUSED(args);
     Storage* api = furi_record_open(RECORD_STORAGE);
     File* file = storage_file_alloc(api);
@@ -195,9 +194,8 @@ static void storage_cli_read(PipeSide* pipe, FuriString* path, FuriString* args)
 
         do {
             read_size = storage_file_read(file, data, buffer_size);
-            for(size_t i = 0; i < read_size; i++) {
-                printf("%c", data[i]);
-            }
+            // Send the block as is: stdout would collect it in RAM until the next newline
+            if(pipe_send(pipe, data, read_size) != read_size) break;
         } while(read_size > 0);
         printf("\r\n");
 
@@ -269,7 +267,6 @@ static void storage_cli_write(PipeSide* pipe, FuriString* path, FuriString* args
 }
 
 static void storage_cli_read_chunks(PipeSide* pipe, FuriString* path, FuriString* args) {
-    UNUSED(pipe);
     Storage* api = furi_record_open(RECORD_STORAGE);
     File* file = storage_file_alloc(api);
 
@@ -289,9 +286,7 @@ static void storage_cli_read_chunks(PipeSide* pipe, FuriString* path, FuriString
                 getchar();
 
                 size_t read_size = storage_file_read(file, data, buffer_size);
-                for(size_t i = 0; i < read_size; i++) {
-                    putchar(data[i]);
-                }
+                if(pipe_send(pipe, data, read_size) != read_size) break;
                 file_size -= read_size;
             }
             free(data);
