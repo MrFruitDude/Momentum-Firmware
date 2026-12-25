@@ -146,14 +146,14 @@ uint16_t subghz_history_get_last_index(SubGhzHistory* instance);
  * @param instance  - SubGhzHistory instance
  * @param context    - SubGhzProtocolCommon context
  * @param preset    - SubGhzRadioPreset preset
- * @param tick      - Time the signal was received, in ms. Repeats within 600 ms are merged
+ * @param skipped_ms - Time to add to the clock, 0 for live signals
  * @return bool;
  */
 bool subghz_history_add_to_history(
     SubGhzHistory* instance,
     void* context,
     SubGhzRadioPreset* preset,
-    uint32_t tick);
+    int32_t skipped_ms);
 
 /** Get SubGhzProtocolCommonLoad to load into the protocol decoder bin data
  * 

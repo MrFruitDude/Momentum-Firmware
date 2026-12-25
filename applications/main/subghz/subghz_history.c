@@ -236,7 +236,7 @@ bool subghz_history_add_to_history(
     SubGhzHistory* instance,
     void* context,
     SubGhzRadioPreset* preset,
-    uint32_t tick) {
+    int32_t skipped_ms) {
     furi_assert(instance);
     furi_assert(context);
 
@@ -244,6 +244,7 @@ bool subghz_history_add_to_history(
 
     SubGhzProtocolDecoderBase* decoder_base = context;
     uint32_t hash_data = subghz_protocol_decoder_base_get_hash_data_long(decoder_base);
+    const uint32_t tick = furi_get_tick() + skipped_ms;
     if((instance->code_last_hash_data == hash_data) &&
        ((tick - instance->last_update_timestamp) < 600)) {
         instance->last_update_timestamp = tick;
@@ -279,6 +280,10 @@ bool subghz_history_add_to_history(
     item->preset->data = preset->data;
     item->preset->data_size = preset->data_size;
     furi_hal_rtc_get_datetime(&item->datetime);
+    if(skipped_ms >= 1000) {
+        datetime_timestamp_to_datetime(
+            datetime_datetime_to_timestamp(&item->datetime) + skipped_ms / 1000, &item->datetime);
+    }
     item->hash_data = hash_data;
     item->protocol = decoder_base->protocol;
     item->repeats = repeats;
