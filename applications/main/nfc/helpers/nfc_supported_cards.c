@@ -20,7 +20,6 @@
 // Must stay outside of the plugins folder: a file without the plugin suffix ends the scan
 #define NFC_SUPPORTED_CARDS_INDEX_PATH      APP_DATA_PATH(".plugins.idx")
 #define NFC_SUPPORTED_CARDS_INDEX_TEMP_PATH APP_DATA_PATH(".plugins.tmp")
-#define NFC_SUPPORTED_CARDS_INDEX_MAGIC     (0x3149504EUL) // "NPI1"
 #define NFC_SUPPORTED_CARDS_INDEX_MAX_FILES (128U)
 
 typedef enum {
@@ -37,21 +36,15 @@ typedef struct {
 
 ARRAY_DEF(NfcSupportedCardsPluginCache, NfcSupportedCardsPluginCache, M_POD_OPLIST); //-V658
 
-// Plugin could not be loaded, the reason may be temporary: try again every time
-#define NFC_SUPPORTED_CARDS_INDEX_UNKNOWN (0xFFU)
-
+// Result of a full scan, one entry per plugin file in folder order
 typedef struct {
-    NfcProtocol protocol;
-    uint8_t feature;
-} NfcSupportedCardsIndexEntry;
-
-// Remembers what a full scan found, one entry per plugin file in folder order.
-// The CRC covers the firmware build, the folder listing and the entries.
-typedef struct {
-    uint32_t magic;
-    uint32_t crc;
+    uint32_t firmware_crc;
+    uint32_t crc; // Firmware, folder listing and entries
     uint32_t count;
-    NfcSupportedCardsIndexEntry entries[NFC_SUPPORTED_CARDS_INDEX_MAX_FILES];
+    struct {
+        NfcProtocol protocol;
+        NfcSupportedCardsPluginFeature feature;
+    } entries[NFC_SUPPORTED_CARDS_INDEX_MAX_FILES];
 } NfcSupportedCardsIndex;
 
 typedef enum {
@@ -66,6 +59,8 @@ typedef struct {
     File* directory;
     char file_name[256];
     FlipperApplication* app;
+    uint32_t listing_crc;
+    bool date_missing;
 } NfcSupportedCardsLoadContext;
 
 struct NfcSupportedCards {
@@ -74,6 +69,8 @@ struct NfcSupportedCards {
     NfcSupportedCardsLoadState load_state;
     NfcSupportedCardsLoadContext* load_context;
     bool loaded_from_index;
+    bool save_index;
+    uint32_t listing_crc;
 };
 
 NfcSupportedCards* nfc_supported_cards_alloc(CompositeApiResolver* api_resolver) {
@@ -96,24 +93,23 @@ static void nfc_supported_cards_reset_cache(NfcSupportedCards* instance) {
     NfcSupportedCardsPluginCache_reset(instance->plugins_cache_arr);
 }
 
-void nfc_supported_cards_free(NfcSupportedCards* instance) {
-    furi_assert(instance);
+static uint32_t nfc_supported_cards_get_firmware_crc(void) {
+    const Version* version = version_get();
+    const char* strings[] = {
+        version_get_githash(version),
+        version_get_gitbranch(version),
+        version_get_version(version),
+        version_get_builddate(version),
+        version_get_firmware_origin(version),
+    };
+    const uint32_t numbers[] = {
+        NFC_SUPPORTED_CARD_PLUGIN_API_VERSION, version_get_dirty_flag(version)};
 
-    nfc_supported_cards_reset_cache(instance);
-    NfcSupportedCardsPluginCache_clear(instance->plugins_cache_arr);
-
-    free(instance);
-}
-
-static void nfc_supported_cards_open_directory(NfcSupportedCardsLoadContext* instance) {
-    if(!storage_dir_open(instance->directory, NFC_SUPPORTED_CARDS_PLUGINS_PATH)) {
-        FURI_LOG_D(TAG, "Failed to open directory: %s", NFC_SUPPORTED_CARDS_PLUGINS_PATH);
+    uint32_t crc = crc32_calc_buffer(0, numbers, sizeof(numbers));
+    for(size_t i = 0; i < COUNT_OF(strings); i++) {
+        crc = crc32_calc_buffer(crc, strings[i], strlen(strings[i]) + 1);
     }
-}
-
-static void nfc_supported_cards_reopen_directory(NfcSupportedCardsLoadContext* instance) {
-    storage_dir_close(instance->directory);
-    nfc_supported_cards_open_directory(instance);
+    return crc;
 }
 
 static NfcSupportedCardsLoadContext* nfc_supported_cards_load_context_alloc(void) {
@@ -122,7 +118,11 @@ static NfcSupportedCardsLoadContext* nfc_supported_cards_load_context_alloc(void
     instance->storage = furi_record_open(RECORD_STORAGE);
     instance->directory = storage_file_alloc(instance->storage);
 
-    nfc_supported_cards_open_directory(instance);
+    instance->listing_crc = nfc_supported_cards_get_firmware_crc();
+
+    if(!storage_dir_open(instance->directory, NFC_SUPPORTED_CARDS_PLUGINS_PATH)) {
+        FURI_LOG_D(TAG, "Failed to open directory: %s", NFC_SUPPORTED_CARDS_PLUGINS_PATH);
+    }
 
     return instance;
 }
@@ -174,106 +174,7 @@ static const NfcSupportedCardsPlugin* nfc_supported_cards_get_plugin(
     return plugin;
 }
 
-static uint32_t nfc_supported_cards_index_crc_string(uint32_t crc, const char* string) {
-    return crc32_calc_buffer(crc, string, strlen(string) + 1);
-}
-
-// Everything besides the plugin files that can change the result of a scan
-static uint32_t nfc_supported_cards_index_key(const ElfApiInterface* api_interface) {
-    const Version* version = version_get();
-    const uint32_t numbers[] = {
-        NFC_SUPPORTED_CARD_PLUGIN_API_VERSION,
-        api_interface->api_version_major,
-        api_interface->api_version_minor,
-        version_get_target(version),
-        version_get_dirty_flag(version),
-    };
-
-    uint32_t key = crc32_calc_buffer(0, numbers, sizeof(numbers));
-    key = nfc_supported_cards_index_crc_string(key, version_get_githash(version));
-    key = nfc_supported_cards_index_crc_string(key, version_get_gitbranch(version));
-    key = nfc_supported_cards_index_crc_string(key, version_get_version(version));
-    key = nfc_supported_cards_index_crc_string(key, version_get_builddate(version));
-    key = nfc_supported_cards_index_crc_string(key, version_get_firmware_origin(version));
-    key = nfc_supported_cards_index_crc_string(key, version_get_git_origin(version));
-    return key;
-}
-
-static uint32_t
-    nfc_supported_cards_index_get_crc(const NfcSupportedCardsIndex* index, uint32_t key) {
-    return crc32_calc_buffer(key, index->entries, index->count * sizeof(index->entries[0]));
-}
-
-static bool nfc_supported_cards_index_read(Storage* storage, NfcSupportedCardsIndex* index) {
-    File* file = storage_file_alloc(storage);
-    size_t size = 0;
-
-    if(storage_file_open(file, NFC_SUPPORTED_CARDS_INDEX_PATH, FSAM_READ, FSOM_OPEN_EXISTING)) {
-        size = storage_file_read(file, index, sizeof(NfcSupportedCardsIndex));
-    }
-    storage_file_free(file);
-
-    return size >= offsetof(NfcSupportedCardsIndex, entries) &&
-           index->magic == NFC_SUPPORTED_CARDS_INDEX_MAGIC &&
-           index->count <= NFC_SUPPORTED_CARDS_INDEX_MAX_FILES &&
-           size == offsetof(NfcSupportedCardsIndex, entries) +
-                       index->count * sizeof(index->entries[0]);
-}
-
-static void
-    nfc_supported_cards_index_write(Storage* storage, NfcSupportedCardsIndex* index, uint32_t key) {
-    index->magic = NFC_SUPPORTED_CARDS_INDEX_MAGIC;
-    index->crc = nfc_supported_cards_index_get_crc(index, key);
-
-    const size_t size =
-        offsetof(NfcSupportedCardsIndex, entries) + index->count * sizeof(index->entries[0]);
-    File* file = storage_file_alloc(storage);
-    bool success =
-        storage_file_open(
-            file, NFC_SUPPORTED_CARDS_INDEX_TEMP_PATH, FSAM_WRITE, FSOM_CREATE_ALWAYS) &&
-        storage_file_write(file, index, size) == size;
-    success = storage_file_close(file) && success;
-    storage_file_free(file);
-
-    if(!success ||
-       storage_common_rename(
-           storage, NFC_SUPPORTED_CARDS_INDEX_TEMP_PATH, NFC_SUPPORTED_CARDS_INDEX_PATH) !=
-           FSE_OK) {
-        FURI_LOG_W(TAG, "Failed to save plugin index");
-        storage_common_remove(storage, NFC_SUPPORTED_CARDS_INDEX_TEMP_PATH);
-    }
-}
-
-static NfcSupportedCardsIndexEntry
-    nfc_supported_cards_describe_plugin(const NfcSupportedCardsPlugin* plugin) {
-    NfcSupportedCardsIndexEntry entry = {.feature = NFC_SUPPORTED_CARDS_INDEX_UNKNOWN};
-
-    if(plugin) {
-        entry.protocol = plugin->protocol;
-        entry.feature = 0;
-        if(plugin->verify) entry.feature |= NfcSupportedCardsPluginFeatureHasVerify;
-        if(plugin->read) entry.feature |= NfcSupportedCardsPluginFeatureHasRead;
-        if(plugin->parse) entry.feature |= NfcSupportedCardsPluginFeatureHasParse;
-    }
-
-    return entry;
-}
-
-static void nfc_supported_cards_add_to_cache(
-    NfcSupportedCards* instance,
-    const char* name,
-    const NfcSupportedCardsIndexEntry* entry) {
-    NfcSupportedCardsPluginCache plugin_cache = {
-        .name = furi_string_alloc_set(name),
-        .protocol = entry->protocol,
-        .feature = entry->feature,
-    };
-    NfcSupportedCardsPluginCache_push_back(instance->plugins_cache_arr, plugin_cache);
-}
-
-// Everything that was read from the folder is added to the key
-static bool
-    nfc_supported_cards_get_next_file(NfcSupportedCardsLoadContext* instance, uint32_t* key) {
+static bool nfc_supported_cards_get_next_file(NfcSupportedCardsLoadContext* instance) {
     FileInfo file_info;
 
     if(!storage_file_is_open(instance->directory)) return false;
@@ -281,12 +182,16 @@ static bool
            instance->directory, &file_info, instance->file_name, sizeof(instance->file_name)))
         return false;
 
-    *key = nfc_supported_cards_index_crc_string(*key, instance->file_name);
-    *key = crc32_calc_buffer(*key, &file_info.size, sizeof(file_info.size));
-    *key = crc32_calc_buffer(*key, &file_info.flags, sizeof(file_info.flags));
-
     const size_t suffix_len = strlen(NFC_SUPPORTED_CARDS_PLUGIN_SUFFIX);
     const size_t file_name_len = strlen(instance->file_name);
+
+    const uint32_t numbers[] = {file_info.size, file_info.flags, file_info.timestamp};
+    instance->listing_crc = crc32_calc_buffer(instance->listing_crc, numbers, sizeof(numbers));
+    instance->listing_crc =
+        crc32_calc_buffer(instance->listing_crc, instance->file_name, file_name_len + 1);
+    // Files unpacked from an archive without dates are all from 1980, which is year 0 here
+    if((file_info.timestamp >> 25) == 0) instance->date_missing = true;
+
     if(file_name_len <= suffix_len) return false;
 
     size_t suffix_start_pos = file_name_len - suffix_len;
@@ -302,119 +207,141 @@ static bool
     return true;
 }
 
-// Storage can report a read error as the end of the folder, so a scan may have missed files
-// without noticing. List the folder again and compare before the result is saved.
-static bool
-    nfc_supported_cards_is_listing_complete(NfcSupportedCards* instance, uint32_t expected_key) {
-    NfcSupportedCardsLoadContext* load_context = instance->load_context;
-    uint32_t key =
-        nfc_supported_cards_index_key(composite_api_resolver_get(instance->api_resolver));
+static NfcSupportedCardsPluginFeature
+    nfc_supported_cards_get_feature(const NfcSupportedCardsPlugin* plugin) {
+    NfcSupportedCardsPluginFeature feature = 0;
+    if(plugin->verify) feature |= NfcSupportedCardsPluginFeatureHasVerify;
+    if(plugin->read) feature |= NfcSupportedCardsPluginFeatureHasRead;
+    if(plugin->parse) feature |= NfcSupportedCardsPluginFeatureHasParse;
+    return feature;
+}
 
-    nfc_supported_cards_reopen_directory(load_context);
-    while(nfc_supported_cards_get_next_file(load_context, &key))
-        ;
-
-    const FS_Error error = storage_file_get_error(load_context->directory);
-    return key == expected_key && (error == FSE_OK || error == FSE_NOT_EXIST);
+static void nfc_supported_cards_add_to_cache(
+    NfcSupportedCards* instance,
+    NfcProtocol protocol,
+    NfcSupportedCardsPluginFeature feature) {
+    NfcSupportedCardsPluginCache plugin_cache = {
+        .name = furi_string_alloc_set(instance->load_context->file_name),
+        .protocol = protocol,
+        .feature = feature,
+    };
+    NfcSupportedCardsPluginCache_push_back(instance->plugins_cache_arr, plugin_cache);
 }
 
 static void nfc_supported_cards_scan_plugins(NfcSupportedCards* instance) {
     NfcSupportedCardsLoadContext* load_context = instance->load_context;
     const ElfApiInterface* api_interface = composite_api_resolver_get(instance->api_resolver);
-    NfcSupportedCardsIndex* index = malloc(sizeof(NfcSupportedCardsIndex));
+    bool all_loaded = true;
 
     nfc_supported_cards_reset_cache(instance);
-    instance->loaded_from_index = false;
 
-    uint32_t key = nfc_supported_cards_index_key(api_interface);
-    while(nfc_supported_cards_get_next_file(load_context, &key)) {
+    while(nfc_supported_cards_get_next_file(load_context)) {
         const NfcSupportedCardsPlugin* plugin =
             nfc_supported_cards_get_plugin(load_context, load_context->file_name, api_interface);
-        const NfcSupportedCardsIndexEntry entry = nfc_supported_cards_describe_plugin(plugin);
-
-        if(index->count < NFC_SUPPORTED_CARDS_INDEX_MAX_FILES) {
-            index->entries[index->count] = entry;
-        }
-        index->count++;
-
         if(plugin) {
-            nfc_supported_cards_add_to_cache(instance, load_context->file_name, &entry);
+            nfc_supported_cards_add_to_cache(
+                instance, plugin->protocol, nfc_supported_cards_get_feature(plugin));
+        } else {
+            all_loaded = false;
         }
     }
 
-    if(index->count <= NFC_SUPPORTED_CARDS_INDEX_MAX_FILES &&
-       !NfcSupportedCardsPluginCache_empty_p(instance->plugins_cache_arr) &&
-       nfc_supported_cards_is_listing_complete(instance, key)) {
-        nfc_supported_cards_index_write(load_context->storage, index, key);
-    }
-
-    free(index);
-}
-
-static void nfc_supported_cards_load_unknown_plugins(
-    NfcSupportedCards* instance,
-    NfcSupportedCardsIndex* index,
-    uint32_t key) {
-    const ElfApiInterface* api_interface = composite_api_resolver_get(instance->api_resolver);
-    bool index_changed = false;
-
-    NfcSupportedCardsPluginCache_it_t iter;
-    NfcSupportedCardsPluginCache_it(iter, instance->plugins_cache_arr);
-    for(size_t i = 0; i < index->count; i++) {
-        NfcSupportedCardsPluginCache* plugin_cache = NfcSupportedCardsPluginCache_ref(iter);
-
-        if(index->entries[i].feature == NFC_SUPPORTED_CARDS_INDEX_UNKNOWN) {
-            const NfcSupportedCardsPlugin* plugin = nfc_supported_cards_get_plugin(
-                instance->load_context, furi_string_get_cstr(plugin_cache->name), api_interface);
-
-            if(plugin == NULL) {
-                furi_string_free(plugin_cache->name);
-                NfcSupportedCardsPluginCache_remove(instance->plugins_cache_arr, iter);
-                continue;
-            }
-
-            index->entries[i] = nfc_supported_cards_describe_plugin(plugin);
-            plugin_cache->protocol = index->entries[i].protocol;
-            plugin_cache->feature = index->entries[i].feature;
-            index_changed = true;
-        }
-
-        NfcSupportedCardsPluginCache_next(iter);
-    }
-
-    if(index_changed) {
-        nfc_supported_cards_index_write(instance->load_context->storage, index, key);
-    }
+    // A plugin that did not load may load next time, for example when more memory is free
+    instance->save_index = all_loaded;
+    instance->loaded_from_index = false;
+    instance->listing_crc = load_context->listing_crc;
 }
 
 static bool nfc_supported_cards_load_from_index(NfcSupportedCards* instance) {
     NfcSupportedCardsLoadContext* load_context = instance->load_context;
+    const uint32_t firmware_crc = load_context->listing_crc;
     NfcSupportedCardsIndex* index = malloc(sizeof(NfcSupportedCardsIndex));
-    bool success = false;
+    File* file = storage_file_alloc(load_context->storage);
+    size_t size = 0;
 
-    if(nfc_supported_cards_index_read(load_context->storage, index)) {
-        uint32_t key =
-            nfc_supported_cards_index_key(composite_api_resolver_get(instance->api_resolver));
+    if(storage_file_open(file, NFC_SUPPORTED_CARDS_INDEX_PATH, FSAM_READ, FSOM_OPEN_EXISTING)) {
+        size = storage_file_read(file, index, sizeof(NfcSupportedCardsIndex));
+    }
+    storage_file_free(file);
+
+    if(size >= offsetof(NfcSupportedCardsIndex, entries) && index->firmware_crc == firmware_crc &&
+       index->count <= NFC_SUPPORTED_CARDS_INDEX_MAX_FILES &&
+       size == offsetof(NfcSupportedCardsIndex, entries[index->count])) {
         size_t count = 0;
-        while(nfc_supported_cards_get_next_file(load_context, &key)) {
-            if(count++ == index->count) break;
+        while(nfc_supported_cards_get_next_file(load_context) && count++ < index->count) {
             nfc_supported_cards_add_to_cache(
-                instance, load_context->file_name, &index->entries[count - 1]);
+                instance, index->entries[count - 1].protocol, index->entries[count - 1].feature);
         }
 
-        success = count == index->count &&
-                  index->crc == nfc_supported_cards_index_get_crc(index, key);
-        if(success) {
-            nfc_supported_cards_load_unknown_plugins(instance, index, key);
-        } else {
-            FURI_LOG_D(TAG, "Plugin index is outdated");
-            nfc_supported_cards_reopen_directory(load_context);
+        instance->loaded_from_index =
+            count == index->count &&
+            index->crc ==
+                crc32_calc_buffer(
+                    load_context->listing_crc, index->entries, count * sizeof(index->entries[0]));
+        if(!instance->loaded_from_index) {
+            // Start again from the first file
+            nfc_supported_cards_load_context_free(load_context);
+            instance->load_context = nfc_supported_cards_load_context_alloc();
         }
     }
 
     free(index);
-    instance->loaded_from_index = success;
-    return success;
+    return instance->loaded_from_index;
+}
+
+static void nfc_supported_cards_save_index(NfcSupportedCards* instance) {
+    const size_t count = NfcSupportedCardsPluginCache_size(instance->plugins_cache_arr);
+    if(!instance->save_index || count == 0 || count > NFC_SUPPORTED_CARDS_INDEX_MAX_FILES) return;
+
+    // Storage can report a read error as the end of the folder, so the scan may have missed files.
+    // List the folder again and only save if nothing is different.
+    NfcSupportedCardsLoadContext* load_context = nfc_supported_cards_load_context_alloc();
+    const uint32_t firmware_crc = load_context->listing_crc;
+    while(nfc_supported_cards_get_next_file(load_context))
+        ;
+
+    if(load_context->listing_crc == instance->listing_crc && !load_context->date_missing) {
+        NfcSupportedCardsIndex* index = malloc(sizeof(NfcSupportedCardsIndex));
+        for(size_t i = 0; i < count; i++) {
+            const NfcSupportedCardsPluginCache* plugin_cache =
+                NfcSupportedCardsPluginCache_cget(instance->plugins_cache_arr, i);
+            index->entries[i].protocol = plugin_cache->protocol;
+            index->entries[i].feature = plugin_cache->feature;
+        }
+        index->firmware_crc = firmware_crc;
+        index->crc = crc32_calc_buffer(
+            instance->listing_crc, index->entries, count * sizeof(index->entries[0]));
+        index->count = count;
+
+        const size_t size = offsetof(NfcSupportedCardsIndex, entries[count]);
+        const char* temp_path = NFC_SUPPORTED_CARDS_INDEX_TEMP_PATH;
+        File* file = storage_file_alloc(load_context->storage);
+        bool saved = storage_file_open(file, temp_path, FSAM_WRITE, FSOM_CREATE_ALWAYS) &&
+                     storage_file_write(file, index, size) == size;
+        saved = storage_file_close(file) && saved;
+        storage_file_free(file);
+        free(index);
+
+        if(!saved ||
+           storage_common_rename(
+               load_context->storage, temp_path, NFC_SUPPORTED_CARDS_INDEX_PATH) != FSE_OK) {
+            FURI_LOG_W(TAG, "Failed to save plugin index");
+            storage_common_remove(load_context->storage, temp_path);
+        }
+    }
+
+    nfc_supported_cards_load_context_free(load_context);
+}
+
+void nfc_supported_cards_free(NfcSupportedCards* instance) {
+    furi_assert(instance);
+
+    nfc_supported_cards_save_index(instance);
+
+    nfc_supported_cards_reset_cache(instance);
+    NfcSupportedCardsPluginCache_clear(instance->plugins_cache_arr);
+
+    free(instance);
 }
 
 void nfc_supported_cards_load_cache(NfcSupportedCards* instance) {
@@ -445,43 +372,21 @@ void nfc_supported_cards_load_cache(NfcSupportedCards* instance) {
     } while(false);
 }
 
-// Load the next plugin that has the feature. If it is not what the index promised, the index is
-// dropped, all plugins are scanned again and the search starts over. This can only happen once,
-// because the new list does not come from the index.
-static const NfcSupportedCardsPlugin* nfc_supported_cards_load_next_plugin(
+// If a loaded plugin is not what the index says, drop the index and scan all plugins again.
+// The caller has to start over. This happens only once, the new list is not from the index.
+static bool nfc_supported_cards_fix_wrong_index(
     NfcSupportedCards* instance,
-    NfcProtocol protocol,
-    NfcSupportedCardsPluginFeature feature,
-    size_t* position,
-    bool* restarted) {
-    const ElfApiInterface* api_interface = composite_api_resolver_get(instance->api_resolver);
-    *restarted = false;
+    const NfcSupportedCardsPluginCache* plugin_cache,
+    const NfcSupportedCardsPlugin* plugin) {
+    if(!instance->loaded_from_index) return false;
+    if(plugin->protocol == plugin_cache->protocol &&
+       nfc_supported_cards_get_feature(plugin) == plugin_cache->feature)
+        return false;
 
-    while(*position < NfcSupportedCardsPluginCache_size(instance->plugins_cache_arr)) {
-        const NfcSupportedCardsPluginCache* plugin_cache =
-            NfcSupportedCardsPluginCache_cget(instance->plugins_cache_arr, (*position)++);
-        if(plugin_cache->protocol != protocol) continue;
-        if((plugin_cache->feature & feature) == 0) continue;
-
-        const NfcSupportedCardsPlugin* plugin = nfc_supported_cards_get_plugin(
-            instance->load_context, furi_string_get_cstr(plugin_cache->name), api_interface);
-        if(plugin == NULL) continue;
-
-        if(!instance->loaded_from_index) return plugin;
-
-        const NfcSupportedCardsIndexEntry actual = nfc_supported_cards_describe_plugin(plugin);
-        if(actual.protocol == plugin_cache->protocol && actual.feature == plugin_cache->feature) {
-            return plugin;
-        }
-
-        FURI_LOG_W(TAG, "Plugin index is wrong, scanning again");
-        storage_common_remove(instance->load_context->storage, NFC_SUPPORTED_CARDS_INDEX_PATH);
-        nfc_supported_cards_scan_plugins(instance);
-        *position = 0;
-        *restarted = true;
-    }
-
-    return NULL;
+    FURI_LOG_W(TAG, "Plugin index is wrong");
+    storage_common_remove(instance->load_context->storage, NFC_SUPPORTED_CARDS_INDEX_PATH);
+    nfc_supported_cards_scan_plugins(instance);
+    return true;
 }
 
 bool nfc_supported_cards_read(NfcSupportedCards* instance, NfcDevice* device, Nfc* nfc) {
@@ -490,6 +395,7 @@ bool nfc_supported_cards_read(NfcSupportedCards* instance, NfcDevice* device, Nf
     furi_assert(nfc);
 
     bool card_read = false;
+    bool start_over = false;
     NfcProtocol protocol = nfc_device_get_protocol(device);
 
     do {
@@ -497,12 +403,23 @@ bool nfc_supported_cards_read(NfcSupportedCards* instance, NfcDevice* device, Nf
 
         instance->load_context = nfc_supported_cards_load_context_alloc();
 
-        const NfcSupportedCardsPlugin* plugin;
-        size_t position = 0;
-        bool restarted;
-        while((
-            plugin = nfc_supported_cards_load_next_plugin(
-                instance, protocol, NfcSupportedCardsPluginFeatureHasRead, &position, &restarted))) {
+        NfcSupportedCardsPluginCache_it_t iter;
+        for(NfcSupportedCardsPluginCache_it(iter, instance->plugins_cache_arr);
+            !NfcSupportedCardsPluginCache_end_p(iter);
+            NfcSupportedCardsPluginCache_next(iter)) {
+            NfcSupportedCardsPluginCache* plugin_cache = NfcSupportedCardsPluginCache_ref(iter);
+            if(plugin_cache->protocol != protocol) continue;
+            if((plugin_cache->feature & NfcSupportedCardsPluginFeatureHasRead) == 0) continue;
+
+            const ElfApiInterface* api_interface =
+                composite_api_resolver_get(instance->api_resolver);
+            const NfcSupportedCardsPlugin* plugin = nfc_supported_cards_get_plugin(
+                instance->load_context, furi_string_get_cstr(plugin_cache->name), api_interface);
+            if(plugin == NULL) continue;
+
+            start_over = nfc_supported_cards_fix_wrong_index(instance, plugin_cache, plugin);
+            if(start_over) break;
+
             if(plugin->verify) {
                 if(!plugin->verify(nfc)) continue;
             }
@@ -518,6 +435,8 @@ bool nfc_supported_cards_read(NfcSupportedCards* instance, NfcDevice* device, Nf
         nfc_supported_cards_load_context_free(instance->load_context);
     } while(false);
 
+    if(start_over) return nfc_supported_cards_read(instance, device, nfc);
+
     return card_read;
 }
 
@@ -530,6 +449,8 @@ bool nfc_supported_cards_parse(
     furi_assert(parsed_data);
 
     bool card_parsed = false;
+    bool start_over = false;
+    const size_t parsed_data_len = furi_string_size(parsed_data);
     NfcProtocol protocol = nfc_device_get_protocol(device);
 
     do {
@@ -537,19 +458,22 @@ bool nfc_supported_cards_parse(
 
         instance->load_context = nfc_supported_cards_load_context_alloc();
 
-        const NfcSupportedCardsPlugin* plugin;
-        const size_t parsed_data_len = furi_string_size(parsed_data);
-        size_t position = 0;
-        bool restarted;
-        while(
-            (plugin = nfc_supported_cards_load_next_plugin(
-                 instance,
-                 protocol,
-                 NfcSupportedCardsPluginFeatureHasParse,
-                 &position,
-                 &restarted))) {
-            // Drop leftovers of plugins that are about to run again
-            if(restarted) furi_string_left(parsed_data, parsed_data_len);
+        NfcSupportedCardsPluginCache_it_t iter;
+        for(NfcSupportedCardsPluginCache_it(iter, instance->plugins_cache_arr);
+            !NfcSupportedCardsPluginCache_end_p(iter);
+            NfcSupportedCardsPluginCache_next(iter)) {
+            NfcSupportedCardsPluginCache* plugin_cache = NfcSupportedCardsPluginCache_ref(iter);
+            if(plugin_cache->protocol != protocol) continue;
+            if((plugin_cache->feature & NfcSupportedCardsPluginFeatureHasParse) == 0) continue;
+
+            const ElfApiInterface* api_interface =
+                composite_api_resolver_get(instance->api_resolver);
+            const NfcSupportedCardsPlugin* plugin = nfc_supported_cards_get_plugin(
+                instance->load_context, furi_string_get_cstr(plugin_cache->name), api_interface);
+            if(plugin == NULL) continue;
+
+            start_over = nfc_supported_cards_fix_wrong_index(instance, plugin_cache, plugin);
+            if(start_over) break;
 
             if(plugin->parse) {
                 if(plugin->parse(device, parsed_data)) {
@@ -561,6 +485,11 @@ bool nfc_supported_cards_parse(
 
         nfc_supported_cards_load_context_free(instance->load_context);
     } while(false);
+
+    if(start_over) {
+        furi_string_left(parsed_data, parsed_data_len);
+        return nfc_supported_cards_parse(instance, device, parsed_data);
+    }
 
     return card_parsed;
 }

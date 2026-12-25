@@ -597,6 +597,7 @@ static bool storage_ext_dir_read(
 
     if(fileinfo != NULL) {
         fileinfo->size = _fileinfo.fsize;
+        fileinfo->timestamp = (uint32_t)_fileinfo.fdate << 16 | _fileinfo.ftime;
         fileinfo->flags = 0;
 
         if(_fileinfo.fattrib & AM_DIR) fileinfo->flags |= FSF_DIRECTORY;
@@ -632,6 +633,7 @@ static FS_Error storage_ext_common_stat(void* ctx, const char* path, FileInfo* f
 
     if(fileinfo != NULL) {
         fileinfo->size = _fileinfo.fsize;
+        fileinfo->timestamp = (uint32_t)_fileinfo.fdate << 16 | _fileinfo.ftime;
         fileinfo->flags = 0;
 
         if(_fileinfo.fattrib & AM_DIR) fileinfo->flags |= FSF_DIRECTORY;
