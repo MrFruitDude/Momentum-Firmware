@@ -59,13 +59,23 @@ void mf_desfire_application_copy(MfDesfireApplication* data, const MfDesfireAppl
 
 // Load internal MfDesfire structures
 
+// Remembers which optional keys the file has, so that loading does not search the whole file for each
+typedef struct MfDesfireKeyIndex MfDesfireKeyIndex;
+
+// Returns NULL when the file has to be searched for each key. The position in the file does not change
+MfDesfireKeyIndex* mf_desfire_key_index_alloc(FlipperFormat* ff);
+
 bool mf_desfire_version_load(MfDesfireVersion* data, FlipperFormat* ff);
 
-bool mf_desfire_free_memory_load(MfDesfireFreeMemory* data, FlipperFormat* ff);
+bool mf_desfire_free_memory_load(
+    MfDesfireFreeMemory* data,
+    const MfDesfireKeyIndex* index,
+    FlipperFormat* ff);
 
 bool mf_desfire_key_settings_load(
     MfDesfireKeySettings* data,
     const char* prefix,
+    const MfDesfireKeyIndex* index,
     FlipperFormat* ff);
 
 bool mf_desfire_key_version_load(
@@ -74,7 +84,11 @@ bool mf_desfire_key_version_load(
     uint32_t index,
     FlipperFormat* ff);
 
-bool mf_desfire_file_count_load(uint32_t* data, const char* prefix, FlipperFormat* ff);
+bool mf_desfire_file_count_load(
+    uint32_t* data,
+    const char* prefix,
+    const MfDesfireKeyIndex* index,
+    FlipperFormat* ff);
 
 bool mf_desfire_file_ids_load(
     MfDesfireFileId* data,
@@ -87,7 +101,11 @@ bool mf_desfire_file_settings_load(
     const char* prefix,
     FlipperFormat* ff);
 
-bool mf_desfire_file_data_load(MfDesfireFileData* data, const char* prefix, FlipperFormat* ff);
+bool mf_desfire_file_data_load(
+    MfDesfireFileData* data,
+    const char* prefix,
+    const MfDesfireKeyIndex* index,
+    FlipperFormat* ff);
 
 bool mf_desfire_application_count_load(uint32_t* data, FlipperFormat* ff);
 
@@ -96,7 +114,11 @@ bool mf_desfire_application_ids_load(
     uint32_t count,
     FlipperFormat* ff);
 
-bool mf_desfire_application_load(MfDesfireApplication* data, const char* prefix, FlipperFormat* ff);
+bool mf_desfire_application_load(
+    MfDesfireApplication* data,
+    const char* prefix,
+    const MfDesfireKeyIndex* index,
+    FlipperFormat* ff);
 
 // Save internal MFDesfire structures
 

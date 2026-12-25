@@ -122,16 +122,19 @@ bool mf_desfire_load(MfDesfireData* data, FlipperFormat* ff, uint32_t version) {
     furi_check(ff);
 
     FuriString* prefix = furi_string_alloc();
+    MfDesfireKeyIndex* index = NULL;
 
     bool success = false;
 
     do {
         if(!iso14443_4a_load(data->iso14443_4a_data, ff, version)) break;
 
+        index = mf_desfire_key_index_alloc(ff);
+
         if(!mf_desfire_version_load(&data->version, ff)) break;
-        if(!mf_desfire_free_memory_load(&data->free_memory, ff)) break;
+        if(!mf_desfire_free_memory_load(&data->free_memory, index, ff)) break;
         if(!mf_desfire_key_settings_load(
-               &data->master_key_settings, MF_DESFIRE_FFF_PICC_PREFIX, ff))
+               &data->master_key_settings, MF_DESFIRE_FFF_PICC_PREFIX, index, ff))
             break;
 
         const uint32_t master_key_version_count = data->master_key_settings.max_keys;
@@ -170,7 +173,10 @@ bool mf_desfire_load(MfDesfireData* data, FlipperFormat* ff, uint32_t version) {
                     app_id->data[2]);
 
                 if(!mf_desfire_application_load(
-                       simple_array_get(data->applications, i), furi_string_get_cstr(prefix), ff))
+                       simple_array_get(data->applications, i),
+                       furi_string_get_cstr(prefix),
+                       index,
+                       ff))
                     break;
             }
 
@@ -180,6 +186,7 @@ bool mf_desfire_load(MfDesfireData* data, FlipperFormat* ff, uint32_t version) {
         success = true;
     } while(false);
 
+    free(index);
     furi_string_free(prefix);
     return success;
 }
