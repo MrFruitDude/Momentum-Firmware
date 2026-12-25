@@ -4,6 +4,11 @@
 #include <m-dict.h>
 #include <m-array.h>
 #include <flipper_format/flipper_format.h>
+#include <storage/storage.h>
+#include <toolbox/hex.h>
+#include <infrared.h>
+#include <infrared_worker.h>
+#include <furi_hal_infrared.h>
 
 #include "infrared_signal.h"
 
@@ -93,6 +98,262 @@ void infrared_brute_force_set_db_filename(InfraredBruteForce* brute_force, const
     brute_force->db_filename = db_filename;
 }
 
+// Fast scanner for library files. It makes the same checks as infrared_signal_read_body(), but reads
+// the file only once and keeps no signal data. It only knows the exact layout that library files are
+// written in. For anything else it gives up, and the regular reader starts over.
+#define SCANNER_FILE_START  "Filetype: " INFRARED_LIBRARY_HEADER "\nVersion: 1\n"
+#define SCANNER_BLOCK_SIZE  (1024) // Whole sectors, same size as the stream cache
+#define SCANNER_WINDOW_SIZE (128) // Enough for a name, and for everything from there to the data
+#define SCANNER_MAX_DIGITS  (9) // Always fits in uint32_t
+
+typedef struct {
+    File* file;
+    char* buffer; // Room for unread text (window), then one block, then the terminating zeros
+    const char* pos;
+    const char* end;
+    size_t end_position; // Position of end in the file
+} InfraredLibraryScanner;
+
+// Text is parsed up to the terminating zero, so there are no other checks for the end of the buffer
+static void infrared_library_scanner_fill(InfraredLibraryScanner* scanner) {
+    const size_t unread = scanner->end - scanner->pos;
+    if(unread >= SCANNER_WINDOW_SIZE) return;
+
+    char* block = scanner->buffer + SCANNER_WINDOW_SIZE;
+    scanner->pos = memmove(block - unread, scanner->pos, unread);
+    const size_t size = storage_file_read(scanner->file, block, SCANNER_BLOCK_SIZE);
+    block[size] = '\0';
+    block[size + 1] = '\0'; // Hex digits are read in pairs
+    scanner->end = block + size;
+    scanner->end_position += size;
+}
+
+static bool infrared_library_scanner_skip(const char** pos, const char* text) {
+    const char* current = *pos;
+    while(*text) {
+        if(*current++ != *text++) return false;
+    }
+    *pos = current;
+    return true;
+}
+
+static bool infrared_library_scanner_skip_number(const char** pos, uint32_t* value) {
+    const char* start = *pos;
+    *value = 0;
+    while(**pos >= '0' && **pos <= '9') {
+        *value = *value * 10 + (*(*pos)++ - '0');
+    }
+    const size_t digits = *pos - start;
+    return digits > 0 && digits <= SCANNER_MAX_DIGITS && *(*pos)++ == '\n';
+}
+
+static bool infrared_library_scanner_skip_hex(const char** pos, uint8_t bit_length) {
+    uint32_t value = 0;
+    for(size_t i = 0; i < 32; i += 8) {
+        uint8_t byte;
+        const char* text = *pos;
+        if(!hex_char_to_uint8(text[0], text[1], &byte)) return false;
+        if(text[2] != (i < 24 ? ' ' : '\n')) return false;
+        value |= (uint32_t)byte << i;
+        *pos += 3;
+    }
+    return bit_length >= 32 || (value >> bit_length) == 0;
+}
+
+static bool infrared_library_scanner_skip_message(const char** pos) {
+    char protocol_name[16];
+    size_t length = 0;
+    while(**pos != '\n') {
+        if(**pos == '\0' || length == sizeof(protocol_name) - 1) return false;
+        protocol_name[length++] = *(*pos)++;
+    }
+    protocol_name[length] = '\0';
+
+    const InfraredProtocol protocol = infrared_get_protocol_by_name(protocol_name);
+    return infrared_is_protocol_valid(protocol) &&
+           infrared_library_scanner_skip(pos, "\naddress: ") &&
+           infrared_library_scanner_skip_hex(
+               pos, infrared_get_protocol_address_length(protocol)) &&
+           infrared_library_scanner_skip(pos, "command: ") &&
+           infrared_library_scanner_skip_hex(pos, infrared_get_protocol_command_length(protocol));
+}
+
+static bool infrared_library_scanner_skip_timings(InfraredLibraryScanner* scanner) {
+    const char* pos = scanner->pos;
+    const char* number = pos;
+    size_t count = 0;
+    while(true) {
+        // Most of the file goes through this line
+        while(*pos >= '0' && *pos <= '9') {
+            pos++;
+        }
+
+        const size_t digits = pos - number;
+        if(digits > SCANNER_MAX_DIGITS) return false;
+
+        if(pos == scanner->end) {
+            // The number may continue in the next block
+            scanner->pos = number;
+            infrared_library_scanner_fill(scanner);
+            number = scanner->pos;
+            pos = number + digits;
+            if(pos == scanner->end) return false;
+            continue;
+        }
+
+        if(digits == 0) return false;
+        count++;
+        if(*pos != ' ') {
+            scanner->pos = pos;
+            return *pos == '\n' && count <= MAX_TIMINGS_AMOUNT;
+        }
+        number = ++pos;
+    }
+}
+
+static bool infrared_library_scanner_skip_body(InfraredLibraryScanner* scanner) {
+    infrared_library_scanner_fill(scanner);
+
+    const char** pos = &scanner->pos;
+    if(infrared_library_scanner_skip(pos, "\ntype: parsed\nprotocol: ")) {
+        return infrared_library_scanner_skip_message(pos);
+    }
+
+    uint32_t frequency, duty_cycle;
+    return infrared_library_scanner_skip(pos, "\ntype: raw\nfrequency: ") &&
+           infrared_library_scanner_skip_number(pos, &frequency) &&
+           frequency >= INFRARED_MIN_FREQUENCY && frequency <= INFRARED_MAX_FREQUENCY &&
+           infrared_library_scanner_skip(pos, "duty_cycle: 0.") &&
+           infrared_library_scanner_skip_number(pos, &duty_cycle) && duty_cycle > 0 &&
+           infrared_library_scanner_skip(pos, "data: ") &&
+           infrared_library_scanner_skip_timings(scanner);
+}
+
+static bool infrared_library_scanner_skip_comment(InfraredLibraryScanner* scanner) {
+    const char* line_end;
+    while(!(line_end = memchr(scanner->pos, '\n', scanner->end - scanner->pos))) {
+        scanner->pos = scanner->end;
+        infrared_library_scanner_fill(scanner);
+        if(scanner->pos == scanner->end) return false;
+    }
+    scanner->pos = line_end;
+    return true;
+}
+
+static bool infrared_library_scanner_read_name(InfraredLibraryScanner* scanner, FuriString* name) {
+    if(!infrared_library_scanner_skip(&scanner->pos, "name: ")) return false;
+
+    furi_string_reset(name);
+    for(; *scanner->pos != '\n'; scanner->pos++) {
+        if(*scanner->pos == '\0' || *scanner->pos == '\r') return false;
+        furi_string_push_back(name, *scanner->pos);
+    }
+    return !furi_string_empty(name);
+}
+
+static bool infrared_brute_force_scan_signals(
+    InfraredBruteForce* brute_force,
+    InfraredLibraryScanner* scanner,
+    FuriString* signal_name,
+    bool auto_detect_buttons,
+    bool ignore_unknown_buttons) {
+    infrared_library_scanner_fill(scanner);
+    if(!infrared_library_scanner_skip(&scanner->pos, SCANNER_FILE_START)) return false;
+
+    uint32_t auto_detect_button_index = 0;
+    while(true) {
+        infrared_library_scanner_fill(scanner);
+        if(scanner->pos == scanner->end) break;
+        if(*scanner->pos == '\n') {
+            scanner->pos++;
+            continue;
+        }
+        if(*scanner->pos == '#') {
+            if(!infrared_library_scanner_skip_comment(scanner)) break;
+            continue;
+        }
+
+        if(!infrared_library_scanner_read_name(scanner, signal_name)) return false;
+        // The regular reader also stops at the end of the name line
+        const size_t signal_start = scanner->end_position - (scanner->end - scanner->pos);
+        if(!infrared_library_scanner_skip_body(scanner)) return false;
+
+        InfraredBruteForceRecord* record =
+            InfraredBruteForceRecordDict_get(brute_force->records, signal_name);
+        if(!record) {
+            if(auto_detect_buttons) {
+                infrared_brute_force_add_record(
+                    brute_force, auto_detect_button_index++, furi_string_get_cstr(signal_name));
+                record = InfraredBruteForceRecordDict_get(brute_force->records, signal_name);
+            } else if(ignore_unknown_buttons) {
+                continue;
+            } else {
+                return false;
+            }
+        }
+        SignalPositionArray_push_back(record->signals, signal_start);
+    }
+
+    // Reading also stops when the card is pulled out
+    return storage_file_get_error(scanner->file) == FSE_OK &&
+           storage_file_size(scanner->file) == scanner->end_position;
+}
+
+// Returns false without having changed anything if the file has to be read by the regular reader
+static bool infrared_brute_force_scan_library(
+    InfraredBruteForce* brute_force,
+    bool auto_detect_buttons,
+    bool ignore_unknown_buttons) {
+    // Undoing an unfinished scan is only possible if there was nothing before it
+    if(auto_detect_buttons && InfraredBruteForceRecordDict_size(brute_force->records)) {
+        return false;
+    }
+    InfraredBruteForceRecordDict_it_t it;
+    for(InfraredBruteForceRecordDict_it(it, brute_force->records);
+        !InfraredBruteForceRecordDict_end_p(it);
+        InfraredBruteForceRecordDict_next(it)) {
+        if(SignalPositionArray_size(InfraredBruteForceRecordDict_cref(it)->value.signals)) {
+            return false;
+        }
+    }
+
+    InfraredLibraryScanner scanner = {0};
+    scanner.file = storage_file_alloc(furi_record_open(RECORD_STORAGE));
+    scanner.buffer = malloc(SCANNER_WINDOW_SIZE + SCANNER_BLOCK_SIZE + 2);
+    scanner.pos = scanner.end = scanner.buffer + SCANNER_WINDOW_SIZE;
+    FuriString* signal_name = furi_string_alloc();
+
+    // Same access mode as the regular reader, so that both can open the same files
+    const bool success =
+        storage_file_open(
+            scanner.file, brute_force->db_filename, FSAM_READ_WRITE, FSOM_OPEN_EXISTING) &&
+        infrared_brute_force_scan_signals(
+            brute_force, &scanner, signal_name, auto_detect_buttons, ignore_unknown_buttons);
+
+    furi_string_free(signal_name);
+    free(scanner.buffer);
+    storage_file_close(scanner.file);
+    storage_file_free(scanner.file);
+    furi_record_close(RECORD_STORAGE);
+
+    if(!success) {
+        // Clear and init also give the memory back to the regular reader, a reset would keep it
+        if(auto_detect_buttons) {
+            InfraredBruteForceRecordDict_clear(brute_force->records);
+            InfraredBruteForceRecordDict_init(brute_force->records);
+        } else {
+            for(InfraredBruteForceRecordDict_it(it, brute_force->records);
+                !InfraredBruteForceRecordDict_end_p(it);
+                InfraredBruteForceRecordDict_next(it)) {
+                InfraredBruteForceRecord* record = &InfraredBruteForceRecordDict_ref(it)->value;
+                SignalPositionArray_clear(record->signals);
+                SignalPositionArray_init(record->signals);
+            }
+        }
+    }
+    return success;
+}
+
 InfraredErrorCode infrared_brute_force_calculate_messages_ex(
     InfraredBruteForce* brute_force,
     bool auto_detect_buttons,
@@ -100,6 +361,12 @@ InfraredErrorCode infrared_brute_force_calculate_messages_ex(
     furi_check(brute_force);
     furi_assert(!brute_force->is_started);
     furi_assert(brute_force->db_filename);
+
+    if(infrared_brute_force_scan_library(
+           brute_force, auto_detect_buttons, ignore_unknown_buttons)) {
+        return InfraredErrorCodeNone;
+    }
+
     InfraredErrorCode error = InfraredErrorCodeNone;
 
     Storage* storage = furi_record_open(RECORD_STORAGE);

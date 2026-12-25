@@ -4,7 +4,7 @@
 #include <furi_hal_resources.h>
 #include <furi_hal.h>
 
-#include <gui/canvas.h>
+#include <gui/canvas_i.h>
 #include <gui/icon_i.h>
 #include <gui/icon_animation_i.h>
 
@@ -659,6 +659,41 @@ void elements_bubble_str(
     canvas_draw_line(canvas, x2, y2, x3, y3);
 }
 
+// Returns how many leading bytes of str (max_size at most) fit in width.
+// Same result as dropping bytes from the end until canvas_string_width() fits, but in one pass:
+// like there, the last glyph counts with its own width and offset instead of its advance.
+static size_t
+    elements_string_fit_size(Canvas* canvas, const char* str, size_t max_size, size_t width) {
+    u8g2_t* u8g2 = &canvas->fb;
+    uint16_t advance = 0;
+    uint16_t current_width = 0;
+    size_t fit_size = 0;
+
+    u8g2->font_decode.glyph_width = 0;
+    u8x8_utf8_init(u8g2_GetU8x8(u8g2));
+
+    for(size_t size = 1; size <= max_size; size++) {
+        uint16_t symbol = u8x8_utf8_next(u8g2_GetU8x8(u8g2), str[size - 1]);
+        if(symbol == 0xFFFF) {
+            // End of text for u8g2, what follows has no width
+            if(current_width <= width) fit_size = max_size;
+            break;
+        }
+        if(symbol != 0xFFFE) { // 0xFFFE: inside of a multi-byte symbol
+            uint16_t glyph_advance = u8g2_GetGlyphWidth(u8g2, symbol);
+            if(u8g2->font_decode.glyph_width != 0) {
+                current_width = advance + u8g2->font_decode.glyph_width + u8g2->glyph_x_offset;
+            } else {
+                current_width = advance + glyph_advance;
+            }
+            advance += glyph_advance;
+        }
+        if(current_width <= width) fit_size = size;
+    }
+
+    return fit_size;
+}
+
 void elements_string_fit_width(Canvas* canvas, FuriString* string, size_t width) {
     furi_check(canvas);
     furi_check(string);
@@ -666,10 +701,9 @@ void elements_string_fit_width(Canvas* canvas, FuriString* string, size_t width)
     size_t len_px = canvas_string_width(canvas, furi_string_get_cstr(string));
     if(len_px > width) {
         width -= canvas_string_width(canvas, "...");
-        do {
-            furi_string_left(string, furi_string_size(string) - 1);
-            len_px = canvas_string_width(canvas, furi_string_get_cstr(string));
-        } while(len_px > width);
+        size_t fit_size = elements_string_fit_size(
+            canvas, furi_string_get_cstr(string), furi_string_size(string) - 1, width);
+        furi_string_left(string, fit_size);
         furi_string_cat(string, "...");
     }
 }
@@ -747,11 +781,9 @@ void elements_scrollable_text_line_centered(
             }
         }
 
-        len_px = canvas_string_width(canvas, furi_string_get_cstr(line));
-        while(len_px > width) {
-            furi_string_left(line, furi_string_size(line) - 1);
-            len_px = canvas_string_width(canvas, furi_string_get_cstr(line));
-        }
+        size_t fit_size = elements_string_fit_size(
+            canvas, furi_string_get_cstr(line), furi_string_size(line), width);
+        furi_string_left(line, fit_size);
 
         if(ellipsis) {
             furi_string_cat(line, "...");

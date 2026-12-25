@@ -344,6 +344,94 @@ void canvas_draw_icon_animation_ex(
     _canvas_draw_icon_animation(canvas, x, y, width_scale, height_scale, icon_animation);
 }
 
+/** Transpose a 8x8 bit block: bit c of byte r becomes bit r of byte c */
+static inline void canvas_transpose_block(uint32_t block[2]) {
+    uint32_t lo = block[0];
+    uint32_t hi = block[1];
+    uint32_t t;
+
+    t = (lo ^ (lo >> 7)) & 0x00AA00AA;
+    lo ^= t ^ (t << 7);
+    t = (hi ^ (hi >> 7)) & 0x00AA00AA;
+    hi ^= t ^ (t << 7);
+
+    t = (lo ^ (lo >> 14)) & 0x0000CCCC;
+    lo ^= t ^ (t << 14);
+    t = (hi ^ (hi >> 14)) & 0x0000CCCC;
+    hi ^= t ^ (t << 14);
+
+    t = ((lo >> 4) ^ hi) & 0x0F0F0F0F;
+    hi ^= t;
+    lo ^= t << 4;
+
+    block[0] = lo;
+    block[1] = hi;
+}
+
+/** Draw an upright bitmap straight into the frame buffer, up to 8x8 pixels at a time
+ *
+ * Bitmaps are stored in rows and the frame buffer in 8 pixel high pages, so each
+ * block is transposed and then lands in a single page.
+ *
+ * @return     false if nothing was drawn because the bitmap has to go pixel by pixel:
+ *             rotated display, XOR color, or not completely inside the clip window
+ */
+static bool canvas_draw_u8g2_bitmap_blocks(
+    u8g2_t* u8g2,
+    u8g2_uint_t x,
+    u8g2_uint_t y,
+    u8g2_uint_t w,
+    u8g2_uint_t h,
+    const uint8_t* bitmap) {
+    if(u8g2->cb != U8G2_R0 || u8g2->ll_hvline != u8g2_ll_hvline_vertical_top_lsb ||
+       u8g2->draw_color > 1 || !u8g2->is_page_clip_window_intersection) {
+        return false;
+    }
+    if(x < u8g2->user_x0 || x + w > u8g2->user_x1 || y < u8g2->user_y0 || y + h > u8g2->user_y1) {
+        return false;
+    }
+
+    const bool color = u8g2->draw_color;
+    const bool transparent = u8g2->bitmap_transparency;
+    const size_t stride = (w + 7) / 8;
+    y -= u8g2->pixel_curr_row;
+
+    while(h > 0) {
+        const uint8_t shift = y % 8;
+        const uint8_t rows = MIN(h, 8 - shift);
+        const uint8_t page_mask = (0xFF >> (8 - rows)) << shift;
+        uint8_t* dest = u8g2->tile_buf_ptr + (y / 8) * u8g2->pixel_buf_width + x;
+
+        for(size_t byte = 0; byte < stride; byte++) {
+            union {
+                uint8_t bytes[8];
+                uint32_t words[2];
+            } block = {.words = {0, 0}};
+
+            const uint8_t* src = bitmap + byte;
+            for(size_t row = 0; row < rows; row++) {
+                block.bytes[shift + row] = *src;
+                src += stride;
+            }
+            canvas_transpose_block(block.words);
+
+            const size_t columns = MIN(w - byte * 8, 8u);
+            for(size_t column = 0; column < columns; column++) {
+                const uint8_t bits = block.bytes[column];
+                const uint8_t mask = transparent ? bits : page_mask;
+                *dest = (*dest & ~mask) | ((color ? bits : ~bits) & mask);
+                dest++;
+            }
+        }
+
+        bitmap += rows * stride;
+        y += rows;
+        h -= rows;
+    }
+
+    return true;
+}
+
 static void canvas_draw_u8g2_bitmap_int(
     u8g2_t* u8g2,
     u8g2_uint_t x,
@@ -353,6 +441,8 @@ static void canvas_draw_u8g2_bitmap_int(
     bool mirror,
     bool rotation,
     const uint8_t* bitmap) {
+    if(!mirror && !rotation && canvas_draw_u8g2_bitmap_blocks(u8g2, x, y, w, h, bitmap)) return;
+
     u8g2_uint_t blen;
     blen = w;
     blen += 7;
