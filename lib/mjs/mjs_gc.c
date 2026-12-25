@@ -174,6 +174,9 @@ void gc_sweep(struct mjs* mjs, struct gc_arena* a, size_t start) {
     a->alive = 0;
 #endif
 
+    /* Blocks may be freed below */
+    a->last_checked = NULL;
+
     /*
    * Before we sweep, we should mark all free cells in a way that is
    * distinguishable from marked used cells.
@@ -367,14 +370,19 @@ static void gc_mark_string(struct mjs* mjs, mjs_val_t* v) {
 }
 
 MJS_PRIVATE void gc_mark(struct mjs* mjs, mjs_val_t* v) {
-    if(mjs_is_object_based(*v)) {
+    /* Runs for every live name and value, so look at the tag only once */
+    switch(*v & MJS_TAG_MASK) {
+    case MJS_TAG_OBJECT:
+    case MJS_TAG_ARRAY:
+    case MJS_TAG_ARRAY_BUF_VIEW:
         gc_mark_object(mjs, v);
-    }
-    if(mjs_is_ffi_sig(*v)) {
+        break;
+    case MJS_TAG_FUNCTION_FFI:
         gc_mark_ffi_sig(mjs, v);
-    }
-    if((*v & MJS_TAG_MASK) == MJS_TAG_STRING_O) {
+        break;
+    case MJS_TAG_STRING_O:
         gc_mark_string(mjs, v);
+        break;
     }
 }
 
@@ -426,7 +434,9 @@ void gc_compact_strings(struct mjs* mjs) {
             /*
        * and relocate the string data by packing it to the left.
        */
-            memmove(mjs->owned_strings.buf + head, p, len);
+            if(p != mjs->owned_strings.buf + head) {
+                memmove(mjs->owned_strings.buf + head, p, len);
+            }
             mjs->owned_strings.buf[head - 1] = 0x0;
             p += len;
             head += len;
@@ -523,13 +533,21 @@ MJS_PRIVATE int gc_check_val(struct mjs* mjs, mjs_val_t v) {
     return 1;
 }
 
-MJS_PRIVATE int gc_check_ptr(const struct gc_arena* a, const void* ptr) {
+MJS_PRIVATE int gc_check_ptr(struct gc_arena* a, const void* ptr) {
     const struct gc_cell* p = (const struct gc_cell*)ptr;
-    struct gc_block* b;
-    for(b = a->blocks; b != NULL; b = b->next) {
+    /*
+   * Cells that are linked together were mostly allocated one after another, so
+   * begin with the block that held the previous one, and wrap around.
+   */
+    struct gc_block* start = a->last_checked != NULL ? a->last_checked : a->blocks;
+    struct gc_block* b = start;
+    while(b != NULL) {
         if(p >= b->base && p < GC_CELL_OP(a, b->base, +, b->size)) {
+            a->last_checked = b;
             return 1;
         }
+        b = b->next != NULL ? b->next : a->blocks;
+        if(b == start) break;
     }
     return 0;
 }
