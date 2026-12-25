@@ -1,11 +1,14 @@
 #include "subghz_last_settings.h"
 #include "subghz_i.h"
+#include <flipper_format/flipper_format_i.h>
 
 #define TAG "SubGhzLastSettings"
 
 #define SUBGHZ_LAST_SETTING_FILE_TYPE    "Flipper SubGhz Last Setting File"
 #define SUBGHZ_LAST_SETTING_FILE_VERSION 3
 #define SUBGHZ_LAST_SETTINGS_PATH        EXT_PATH("subghz/assets/last_subghz.settings")
+
+#define SUBGHZ_LAST_SETTINGS_CHECK_MIN_HEAP (4 * 1024)
 
 #define SUBGHZ_LAST_SETTING_FIELD_FREQUENCY                         "Frequency"
 #define SUBGHZ_LAST_SETTING_FIELD_PRESET                            "Preset" // AKA Modulation
@@ -189,21 +192,10 @@ void subghz_last_settings_load(SubGhzLastSettings* instance, size_t preset_count
     }
 }
 
-bool subghz_last_settings_save(SubGhzLastSettings* instance) {
-    furi_assert(instance);
-
-    bool saved = false;
-    Storage* storage = furi_record_open(RECORD_STORAGE);
-    FlipperFormat* file = flipper_format_file_alloc(storage);
+static bool subghz_last_settings_write(SubGhzLastSettings* instance, FlipperFormat* file) {
+    bool written = false;
 
     do {
-        if(FSE_OK != storage_sd_status(storage)) {
-            break;
-        }
-
-        // Open file
-        if(!flipper_format_file_open_always(file, SUBGHZ_LAST_SETTINGS_PATH)) break;
-
         // Write header
         if(!flipper_format_write_header_cstr(
                file, SUBGHZ_LAST_SETTING_FILE_TYPE, SUBGHZ_LAST_SETTING_FILE_VERSION))
@@ -292,7 +284,64 @@ bool subghz_last_settings_save(SubGhzLastSettings* instance) {
         if(!flipper_format_write_uint32(file, SUBGHZ_LAST_SETTING_FIELD_TX_POWER, &tx_power, 1)) {
             break;
         }
-        saved = true;
+        written = true;
+    } while(0);
+
+    return written;
+}
+
+bool subghz_last_settings_is_saved(SubGhzLastSettings* instance) {
+    furi_assert(instance);
+
+    // The check needs a bit more memory than saving
+    if(memmgr_heap_get_max_free_block() < SUBGHZ_LAST_SETTINGS_CHECK_MIN_HEAP) return false;
+
+    bool is_saved = false;
+    Storage* storage = furi_record_open(RECORD_STORAGE);
+    File* file = storage_file_alloc(storage);
+    FlipperFormat* text = flipper_format_string_alloc();
+    Stream* stream = flipper_format_get_raw_stream(text);
+
+    // Compare what would be written with what is in the file
+    if(subghz_last_settings_write(instance, text) &&
+       storage_file_open(file, SUBGHZ_LAST_SETTINGS_PATH, FSAM_READ, FSOM_OPEN_EXISTING) &&
+       storage_file_size(file) == stream_size(stream)) {
+        uint8_t expected[128];
+        uint8_t actual[sizeof(expected)];
+        size_t size;
+
+        stream_rewind(stream);
+        do {
+            size = stream_read(stream, expected, sizeof(expected));
+            is_saved = storage_file_read(file, actual, size) == size &&
+                       memcmp(expected, actual, size) == 0;
+        } while(is_saved && size == sizeof(expected));
+    }
+
+    flipper_format_free(text);
+    storage_file_close(file);
+    storage_file_free(file);
+    furi_record_close(RECORD_STORAGE);
+
+    return is_saved;
+}
+
+bool subghz_last_settings_save(SubGhzLastSettings* instance) {
+    furi_assert(instance);
+
+    bool saved = false;
+    Storage* storage = furi_record_open(RECORD_STORAGE);
+    FlipperFormat* file = flipper_format_file_alloc(storage);
+
+    do {
+        if(FSE_OK != storage_sd_status(storage)) {
+            break;
+        }
+
+        // Open file
+        if(!flipper_format_file_open_always(file, SUBGHZ_LAST_SETTINGS_PATH)) break;
+
+        saved = subghz_last_settings_write(instance, file);
     } while(0);
 
     if(!saved) {

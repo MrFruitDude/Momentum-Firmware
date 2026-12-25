@@ -10,5 +10,3 @@ void nfc_render_type_4_tag_info(
     const Type4TagData* data,
     NfcProtocolFormatType format_type,
     FuriString* str);
-
-void nfc_render_type_4_tag_dump(const Type4TagData* data, FuriString* str);

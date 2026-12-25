@@ -6,7 +6,7 @@
 #include <storage/storage_file_dir_i.h>
 #include <storage/filesystem_api_defines.h>
 #include <storage/storage.h>
-#include <lib/toolbox/md5_calc.h>
+#include <lib/toolbox/md5_calc_i.h>
 #include <lib/toolbox/path.h>
 #include <update_util/int_backup.h>
 #include <toolbox/tar/tar_archive.h>
@@ -97,6 +97,10 @@ PB_CommandStatus rpc_system_storage_get_error(FS_Error fs_error) {
     }
 
     return pb_error;
+}
+
+static bool rpc_system_storage_md5_should_stop(void* context) {
+    return rpc_session_is_closed(context);
 }
 
 static PB_CommandStatus rpc_system_storage_get_file_error(File* file) {
@@ -295,7 +299,7 @@ static void rpc_system_storage_list_process(const PB_Main* request, void* contex
         finish = true;
     }
 
-    while(!finish) { //-V1044
+    while(!finish && !rpc_session_is_closed(session)) { //-V1044
         FileInfo fileinfo;
         char* name = malloc(MAX_NAME_LENGTH);
         if(storage_dir_read(dir, &fileinfo, name, MAX_NAME_LENGTH)) {
@@ -315,7 +319,13 @@ static void rpc_system_storage_list_process(const PB_Main* request, void* contex
                 if(include_md5 && !file_info_is_dir(&fileinfo)) {
                     furi_string_printf(md5_path, "%s/%s", list_request->path, name); //-V576
 
-                    if(md5_string_calc_file(file, furi_string_get_cstr(md5_path), md5, NULL)) {
+                    if(md5_string_calc_file_ex(
+                           file,
+                           furi_string_get_cstr(md5_path),
+                           md5,
+                           NULL,
+                           rpc_system_storage_md5_should_stop,
+                           session)) {
                         char* md5sum = list->file[i].md5sum;
                         size_t md5sum_size = sizeof(list->file[i].md5sum);
                         snprintf(md5sum, md5sum_size, "%s", furi_string_get_cstr(md5));
@@ -327,12 +337,12 @@ static void rpc_system_storage_list_process(const PB_Main* request, void* contex
                 free(name);
             }
         } else {
-            list->file_count = i;
             finish = true;
             free(name);
         }
     }
 
+    list->file_count = i;
     response.has_next = false;
     rpc_send_and_release(session, &response);
 
@@ -397,7 +407,7 @@ static void rpc_system_storage_read_process(const PB_Main* request, void* contex
             if(fs_operation_success) {
                 rpc_send_and_release(session, response);
             }
-        } while((size_left != 0) && fs_operation_success);
+        } while((size_left != 0) && fs_operation_success && !rpc_session_is_closed(session));
     }
 
     if(!fs_operation_success) {
@@ -594,7 +604,8 @@ static void rpc_system_storage_md5sum_process(const PB_Main* request, void* cont
     FuriString* md5 = furi_string_alloc();
     FS_Error file_error;
 
-    if(md5_string_calc_file(file, filename, md5, &file_error)) {
+    if(md5_string_calc_file_ex(
+           file, filename, md5, &file_error, rpc_system_storage_md5_should_stop, session)) {
         PB_Main response = {
             .command_id = request->command_id,
             .command_status = PB_CommandStatus_OK,

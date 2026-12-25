@@ -1,9 +1,15 @@
 #include "dir_walk.h"
+#include <storage/storage_dir_position_i.h>
 #include <m-list.h>
 
 #define MAX_NAME_LEN 254
 
-LIST_DEF(DirIndexList, uint32_t);
+typedef struct {
+    uint32_t index;
+    StorageDirPosition position;
+} DirIndex;
+
+LIST_DEF(DirIndexList, DirIndex, M_POD_OPLIST);
 
 struct DirWalk {
     File* file;
@@ -121,7 +127,9 @@ static DirWalkResult
 
                 } else {
                     // step into
-                    DirIndexList_push_back(dir_walk->index_list, dir_walk->current_index);
+                    DirIndex index = {.index = dir_walk->current_index};
+                    storage_dir_tell(dir_walk->file, &index.position);
+                    DirIndexList_push_back(dir_walk->index_list, index);
                     dir_walk->current_index = 0;
                     storage_dir_close(dir_walk->file);
                     storage_dir_open(dir_walk->file, furi_string_get_cstr(dir_walk->path));
@@ -134,7 +142,7 @@ static DirWalkResult
                 end = true;
             } else {
                 // step out
-                uint32_t index;
+                DirIndex index;
                 DirIndexList_pop_back(&index, dir_walk->index_list);
                 dir_walk->current_index = 0;
 
@@ -147,9 +155,14 @@ static DirWalkResult
 
                 storage_dir_open(dir_walk->file, furi_string_get_cstr(dir_walk->path));
 
+                // continue after the folder, or count from the start if something was changed
+                if(storage_dir_seek(dir_walk->file, &index.position)) {
+                    dir_walk->current_index = index.index;
+                }
+
                 // rewind
                 while(true) {
-                    if(index == dir_walk->current_index) {
+                    if(index.index == dir_walk->current_index) {
                         result = DirWalkOK;
                         break;
                     }

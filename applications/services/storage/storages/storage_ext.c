@@ -14,6 +14,12 @@ typedef DIR SDDir;
 typedef FILINFO SDFileInfo;
 typedef FRESULT SDError;
 
+// File streams (lib/toolbox/stream/file_stream.c) keep the rest of a sector in memory. That is only
+// the same as asking again when FatFS holds one 512 byte sector for each open file.
+_Static_assert(
+    _FS_TINY == 0 && _MAX_SS == 512,
+    "file_stream.c needs a 512 byte sector buffer in each FatFS file");
+
 #define TAG "StorageExt"
 
 /********************* Definitions ********************/
@@ -601,6 +607,7 @@ static bool storage_ext_dir_read(
     SDFileInfo _fileinfo;
     file->internal_error_id = f_readdir(file_data, &_fileinfo);
     file->error_id = storage_ext_parse_error(file->internal_error_id);
+    file->timestamp = (uint32_t)_fileinfo.fdate << 16 | _fileinfo.ftime;
 
     if(fileinfo != NULL) {
         fileinfo->size = _fileinfo.fsize;
@@ -625,6 +632,27 @@ static bool storage_ext_dir_rewind(void* ctx, File* file) {
     SDDir* file_data = storage_get_storage_file_data(file, storage);
 
     file->internal_error_id = f_readdir(file_data, NULL);
+    file->error_id = storage_ext_parse_error(file->internal_error_id);
+    return file->error_id == FSE_OK;
+}
+
+static bool storage_ext_dir_tell(void* ctx, File* file, StorageDirPosition* position) {
+    StorageData* storage = ctx;
+    SDDir* file_data = storage_get_storage_file_data(file, storage);
+
+    DIRPOS pos;
+    file->internal_error_id = f_telldir(file_data, &pos);
+    file->error_id = storage_ext_parse_error(file->internal_error_id);
+    *position = (StorageDirPosition){pos.rev, pos.ofs, pos.sum};
+    return file->error_id == FSE_OK;
+}
+
+static bool storage_ext_dir_seek(void* ctx, File* file, const StorageDirPosition* position) {
+    StorageData* storage = ctx;
+    SDDir* file_data = storage_get_storage_file_data(file, storage);
+
+    DIRPOS pos = {position->revision, position->offset, position->checksum};
+    file->internal_error_id = f_seekdir(file_data, &pos);
     file->error_id = storage_ext_parse_error(file->internal_error_id);
     return file->error_id == FSE_OK;
 }
@@ -765,6 +793,8 @@ static const FS_Api fs_api = {
             .close = storage_ext_dir_close,
             .read = storage_ext_dir_read,
             .rewind = storage_ext_dir_rewind,
+            .tell = storage_ext_dir_tell,
+            .seek = storage_ext_dir_seek,
         },
     .common =
         {

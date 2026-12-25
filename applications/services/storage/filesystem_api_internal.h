@@ -1,6 +1,7 @@
 #pragma once
 #include <furi.h>
 #include "filesystem_api_defines.h"
+#include "storage_dir_position_i.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -21,6 +22,7 @@ struct File {
     int32_t internal_error_id; /**< Internal API error value */
     File* dir; /**< Directory being read, see storage_file_set_dir() */
     void* storage;
+    uint32_t timestamp; /**< FAT date and time of the entry returned by the last directory read */
 };
 
 /** File api structure
@@ -133,6 +135,12 @@ typedef struct {
  *      @brief Rewind to first object info in directory
  *      @param file pointer to file object
  *      @return success flag
+ *
+ *  @var FS_Dir_Api::tell
+ *      @brief Get position of the last read object, see storage_dir_tell()
+ *
+ *  @var FS_Dir_Api::seek
+ *      @brief Move to position, see storage_dir_seek()
  */
 typedef struct {
     bool (*const open)(void* context, File* file, const char* path);
@@ -144,6 +152,8 @@ typedef struct {
         char* name,
         uint16_t name_length);
     bool (*const rewind)(void* context, File* file);
+    bool (*const tell)(void* context, File* file, StorageDirPosition* position);
+    bool (*const seek)(void* context, File* file, const StorageDirPosition* position);
 } FS_Dir_Api;
 
 /** Common api structure

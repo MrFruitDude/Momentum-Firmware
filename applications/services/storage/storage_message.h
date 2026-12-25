@@ -1,6 +1,7 @@
 #pragma once
 #include <furi.h>
 #include <toolbox/api_lock.h>
+#include "storage_dir_position_i.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -49,6 +50,16 @@ typedef struct {
     char* name;
     uint16_t name_length;
 } SADataDRead;
+
+typedef struct {
+    File* file;
+    StorageDirPosition* position;
+} SADataDTell;
+
+typedef struct {
+    File* file;
+    const StorageDirPosition* position;
+} SADataDSeek;
 
 typedef struct {
     const char* path;
@@ -117,6 +128,8 @@ typedef union {
 
     SADataDOpen dopen;
     SADataDRead dread;
+    SADataDTell dtell;
+    SADataDSeek dseek;
 
     SADataCTimestamp ctimestamp;
     SADataCStat cstat;
@@ -158,6 +171,8 @@ typedef enum {
     StorageCommandDirClose,
     StorageCommandDirRead,
     StorageCommandDirRewind,
+    StorageCommandDirTell,
+    StorageCommandDirSeek,
     StorageCommandCommonTimestamp,
     StorageCommandCommonStat,
     StorageCommandCommonRemove,

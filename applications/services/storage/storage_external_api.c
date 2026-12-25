@@ -428,6 +428,28 @@ bool storage_dir_rewind(File* file) {
     return S_RETURN_BOOL;
 }
 
+bool storage_dir_tell(File* file, StorageDirPosition* position) {
+    S_FILE_API_PROLOGUE;
+    S_API_PROLOGUE;
+
+    SAData data = {.dtell = {.file = file, .position = position}};
+
+    S_API_MESSAGE(StorageCommandDirTell);
+    S_API_EPILOGUE;
+    return S_RETURN_BOOL;
+}
+
+bool storage_dir_seek(File* file, const StorageDirPosition* position) {
+    S_FILE_API_PROLOGUE;
+    S_API_PROLOGUE;
+
+    SAData data = {.dseek = {.file = file, .position = position}};
+
+    S_API_MESSAGE(StorageCommandDirSeek);
+    S_API_EPILOGUE;
+    return S_RETURN_BOOL;
+}
+
 bool storage_dir_exists(Storage* storage, const char* path) {
     furi_check(storage);
 

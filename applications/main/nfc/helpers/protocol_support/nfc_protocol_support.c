@@ -290,6 +290,7 @@ static bool
 }
 
 static void nfc_protocol_support_scene_more_info_on_exit(NfcApp* instance) {
+    raw_data_view_set_data(instance->raw_data_view, NULL, 0);
     text_box_reset(instance->text_box);
     widget_reset(instance->widget);
     furi_string_reset(instance->text_box_store);
@@ -503,7 +504,7 @@ static void nfc_protocol_support_scene_read_success_on_enter(NfcApp* instance) {
     widget_add_button_element(
         widget, GuiButtonTypeRight, "More", nfc_protocol_support_common_widget_callback, instance);
 
-    notification_message_block(instance->notifications, &sequence_set_green_255);
+    notification_message(instance->notifications, &sequence_set_green_255);
     view_dispatcher_switch_to_view(instance->view_dispatcher, NfcViewWidget);
 }
 

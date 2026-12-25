@@ -93,8 +93,6 @@ static ELFSection* elf_file_get_or_put_section(ELFFile* elf, const char* name) {
 static bool elf_read_string_from_offset(ELFFile* elf, off_t offset, FuriString* name) {
     bool result = false;
 
-    off_t old = storage_file_tell(elf->fd);
-
     do {
         if(!storage_file_seek(elf->fd, offset, true)) break;
 
@@ -113,7 +111,6 @@ static bool elf_read_string_from_offset(ELFFile* elf, off_t offset, FuriString* 
         }
 
     } while(false);
-    storage_file_seek(elf->fd, old, true);
 
     return result;
 }
@@ -146,6 +143,13 @@ static bool elf_read_section(
     }
 
     return true;
+}
+
+/** Where the search for this section can start: 0 if not known yet, sections_count if it does not exist */
+static uint16_t* elf_section_search_start(ELFFile* elf, const char* name) {
+    if(strcmp(name, ".fapassets") == 0) return &elf->assets_search_start;
+    if(strcmp(name, ".fapmeta") == 0) return &elf->manifest_search_start;
+    return NULL;
 }
 
 static bool elf_read_symbol(ELFFile* elf, int n, Elf32_Sym* sym, FuriString* name) {
@@ -896,6 +900,9 @@ ElfLoadSectionTableResult elf_file_load_section_table(ELFFile* elf) {
             break;
         }
 
+        uint16_t* search_start = elf_section_search_start(elf, furi_string_get_cstr(name));
+        if(search_start && *search_start == 0) *search_start = section_idx;
+
         FURI_LOG_D(
             TAG, "Preloading data for section #%d %s", section_idx, furi_string_get_cstr(name));
         SectionTypeInfo section_type_info =
@@ -925,6 +932,9 @@ ElfLoadSectionTableResult elf_file_load_section_table(ELFFile* elf) {
             IS_FLAGS_SET(loaded_sections, SectionTypeSymTab | SectionTypeStrTab) |
             IS_FLAGS_SET(loaded_sections, SectionTypeFastRelData);
         if(sections_valid) {
+            // All names were read, what was not found is not in the file
+            if(elf->assets_search_start == 0) elf->assets_search_start = elf->sections_count;
+            if(elf->manifest_search_start == 0) elf->manifest_search_start = elf->sections_count;
             return ElfLoadSectionTableResultSuccess;
         } else {
             FURI_LOG_E(TAG, "No valid sections found");
@@ -942,8 +952,10 @@ ElfProcessSectionResult elf_process_section(
     FuriString* section_name = furi_string_alloc();
     Elf32_Shdr section_header;
 
-    // find section
-    for(size_t section_idx = 1; section_idx < elf->sections_count; section_idx++) {
+    // find section, skip the ones that are known to have another name
+    const uint16_t* search_start = elf_section_search_start(elf, name);
+    size_t section_idx = search_start && *search_start ? *search_start : 1;
+    for(; section_idx < elf->sections_count; section_idx++) {
         furi_string_reset(section_name);
         if(!elf_read_section(elf, section_idx, &section_header, section_name)) {
             break;
