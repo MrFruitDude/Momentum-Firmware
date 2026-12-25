@@ -533,6 +533,17 @@ typedef struct {
 static FATFS *FatFs[_VOLUMES];	/* Pointer to the file system objects (logical drives) */
 static WORD Fsid;				/* File system mount ID */
 
+#if !_FS_READONLY
+#define DIR_HINTS	4
+typedef struct {
+	FATFS *fs;		/* Volume (NULL:blank entry) */
+	DWORD sclust;	/* Directory start cluster (0:root) */
+	DWORD ofs;		/* Offset of the first entry that can match a name */
+} DIRHINT;
+static DIRHINT DirHint[DIR_HINTS];	/* Directories starting with a long run of deleted entries */
+static BYTE DirHintNext;		/* Next item to be replaced */
+#endif
+
 #if _FS_RPATH != 0 && _VOLUMES >= 2
 static BYTE CurrVol;			/* Current drive */
 #endif
@@ -1582,6 +1593,59 @@ FRESULT dir_next (	/* FR_OK(0):succeeded, FR_NO_FILE:End of table, FR_DENIED:Cou
 
 #if !_FS_READONLY
 /*-----------------------------------------------------------------------*/
+/* Directory handling - Skip leading entries that cannot match any name  */
+/*-----------------------------------------------------------------------*/
+/* Entries only become valid again through dir_alloc() or a remount, and both
+/  clear all hints, so a search from the hint finds what a full search finds. */
+
+static
+void clear_dir_hints (void)
+{
+	mem_set(DirHint, 0, sizeof DirHint);
+}
+
+
+static
+DWORD get_dir_hint (	/* Offset to start searching the directory from */
+	const DIR* dp	/* Pointer to the directory object */
+)
+{
+	UINT i;
+
+
+	for (i = 0; i < DIR_HINTS; i++) {
+		if (DirHint[i].fs == dp->obj.fs && DirHint[i].sclust == dp->obj.sclust) return DirHint[i].ofs;
+	}
+	return 0;
+}
+
+
+static
+void set_dir_hint (
+	const DIR* dp,	/* Pointer to the directory object */
+	DWORD ofs		/* Offset of the first entry that can match a name */
+)
+{
+	UINT i;
+
+
+	if (ofs < SS(dp->obj.fs)) return;	/* No sector to skip */
+	for (i = 0; i < DIR_HINTS; i++) {
+		if (DirHint[i].fs == dp->obj.fs && DirHint[i].sclust == dp->obj.sclust) break;
+	}
+	if (i == DIR_HINTS) {
+		i = DirHintNext;
+		DirHintNext = (BYTE)((i + 1) % DIR_HINTS);
+	}
+	DirHint[i].fs = dp->obj.fs;
+	DirHint[i].sclust = dp->obj.sclust;
+	DirHint[i].ofs = ofs;
+}
+
+
+
+
+/*-----------------------------------------------------------------------*/
 /* Directory handling - Reserve a block of directory entries             */
 /*-----------------------------------------------------------------------*/
 
@@ -1596,6 +1660,7 @@ FRESULT dir_alloc (	/* FR_OK(0):succeeded, !=0:error */
 	FATFS *fs = dp->obj.fs;
 
 
+	clear_dir_hints();
 	res = dir_sdi(dp, 0);
 	if (res == FR_OK) {
 		n = 0;
@@ -2217,8 +2282,13 @@ FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
 #if _USE_LFN != 0
 	BYTE a, ord, sum;
 #endif
+#if !_FS_READONLY
+	int skip = 1;		/* 1: No entry that can match a name has been read yet */
 
+	res = dir_sdi(dp, get_dir_hint(dp));	/* Skip deleted entries at the top of the table */
+#else
 	res = dir_sdi(dp, 0);			/* Rewind directory object */
+#endif
 	if (res != FR_OK) return res;
 #if _FS_EXFAT
 	if (fs->fs_type == FS_EXFAT) {	/* On the exFAT volume */
@@ -2227,6 +2297,11 @@ FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
 		WORD hash = xname_sum(fs->lfnbuf);		/* Hash value of the name to find */
 
 		while ((res = dir_read(dp, 0)) == FR_OK) {	/* Read an item */
+#if !_FS_READONLY
+			if (skip) {
+				skip = 0; set_dir_hint(dp, dp->blk_ofs);
+			}
+#endif
 #if _MAX_LFN < 255
 			if (fs->dirbuf[XDIR_NumName] > _MAX_LFN) continue;			/* Skip comparison if inaccessible object name */
 #endif
@@ -2249,6 +2324,11 @@ FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
 		if (res != FR_OK) break;
 		c = dp->dir[DIR_Name];
 		if (c == 0) { res = FR_NO_FILE; break; }	/* Reached to end of table */
+#if !_FS_READONLY
+		if (skip && c != DDEM && c != '.') {
+			skip = 0; set_dir_hint(dp, dp->dptr);
+		}
+#endif
 #if _USE_LFN != 0	/* LFN configuration */
 		dp->obj.attr = a = dp->dir[DIR_Attr] & AM_MASK;
 		if (c == DDEM || ((a & AM_VOL) && a != AM_LFN)) {	/* An entry without valid data */
@@ -3190,6 +3270,9 @@ FRESULT find_volume (	/* FR_OK(0): successful, !=0: any error occurred */
 
 	fs->fs_type = fmt;		/* FAT sub-type */
 	fs->id = ++Fsid;		/* File system mount ID */
+#if !_FS_READONLY
+	clear_dir_hints();
+#endif
 #if _USE_LFN == 1
 	fs->lfnbuf = LfnBuf;	/* Static LFN working buffer */
 #if _FS_EXFAT
