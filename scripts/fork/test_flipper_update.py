@@ -28,7 +28,11 @@ def tar(entries, mode="w:gz"):
 def make_release(version="mntm-f012", commit=COMMIT, extra=None):
     top = f"f7-update-{version}"
     resources = tar({"Manifest": b"list", "apps/NFC/nfc.fap": b"app"})
-    files = {top: None, f"{top}/update.fuf": b"fuf", f"{top}/firmware.dfu": version.encode()}
+    files = {
+        top: None,
+        f"{top}/update.fuf": b"fuf",
+        f"{top}/firmware.dfu": version.encode(),
+    }
     files[f"{top}/resources.tar.gz"] = resources
     files.update(extra or {})
     package = tar(files)
@@ -68,7 +72,10 @@ class FakeFlipper:
             for name, data in self.files.items():
                 if name.startswith(path + "/"):
                     first, _, rest = name[len(path) + 1 :].partition("/")
-                    entries[first] = {"name": first, "type": "folder" if rest else "file"}
+                    entries[first] = {
+                        "name": first,
+                        "type": "folder" if rest else "file",
+                    }
                     if not rest and "--md5" in args:
                         entries[first]["md5"] = hashlib.md5(data).hexdigest()
             if not entries:
@@ -105,11 +112,16 @@ class Updater(unittest.TestCase):
 
     def publish(self, *args, **kwargs):
         package, self.release = make_release(*args, **kwargs)
-        self.web = {"update.json": json.dumps(self.release), self.release["package"]: package}
+        self.web = {
+            "update.json": json.dumps(self.release),
+            self.release["package"]: package,
+        }
 
     def finish_install(self):
         self.flipper.commit = self.release["commit"][:8]
-        self.flipper.files.update({"/ext/Manifest": b"list", "/ext/apps/NFC/nfc.fap": b"app"})
+        self.flipper.files.update(
+            {"/ext/Manifest": b"list", "/ext/apps/NFC/nfc.fap": b"app"}
+        )
 
     def check(self):
         state = fu.load_state()
@@ -119,7 +131,9 @@ class Updater(unittest.TestCase):
     def test_copies_a_new_release_with_the_manifest_last(self):
         state = self.check()
         self.assertEqual(state["waiting"]["version"], "mntm-f012")
-        self.assertEqual(self.flipper.writes[-1], "/ext/update/f7-update-mntm-f012/update.fuf")
+        self.assertEqual(
+            self.flipper.writes[-1], "/ext/update/f7-update-mntm-f012/update.fuf"
+        )
         self.assertEqual(len(self.notes), 1)
 
     def test_does_nothing_without_a_flipper(self):
@@ -166,7 +180,12 @@ class Updater(unittest.TestCase):
         self.assertEqual(self.flipper.writes, [])
 
     def test_refuses_files_outside_the_package_folder(self):
-        for name in ("../evil", "f7-update-mntm-f012/..", "f7-update-mntm-f012/a/b", "/etc/x"):
+        for name in (
+            "../evil",
+            "f7-update-mntm-f012/..",
+            "f7-update-mntm-f012/a/b",
+            "/etc/x",
+        ):
             with self.subTest(name):
                 self.publish(extra={name: b"x"})
                 with self.assertRaisesRegex(fu.Problem, "unexpected entry"):
@@ -189,9 +208,12 @@ class Updater(unittest.TestCase):
             self.check()
             self.finish_install()
             self.check()
-        folders = {name.split("/")[3] for name in self.flipper.files if "/update/" in name}
+        folders = {
+            name.split("/")[3] for name in self.flipper.files if "/update/" in name
+        }
         self.assertEqual(
-            folders, {"f7-update-mntm-012", "f7-update-mntm-f013", "f7-update-mntm-f014"}
+            folders,
+            {"f7-update-mntm-012", "f7-update-mntm-f013", "f7-update-mntm-f014"},
         )
 
 

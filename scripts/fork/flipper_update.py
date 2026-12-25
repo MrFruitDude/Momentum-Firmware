@@ -54,7 +54,10 @@ class Problem(Exception):
 def flipctl(*args, timeout=600):
     try:
         run = subprocess.run(
-            [str(FLIPCTL), "--json", *args], capture_output=True, text=True, timeout=timeout
+            [str(FLIPCTL), "--json", *args],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
         )
     except subprocess.TimeoutExpired:
         raise Wait(f"flipctl {args[0]} took too long")
@@ -124,7 +127,10 @@ def download(release):
     if folder.is_dir():
         return folder
     data = fetch(release["package"], release["size"])
-    if len(data) != release["size"] or hashlib.sha256(data).hexdigest() != release["sha256"]:
+    if (
+        len(data) != release["size"]
+        or hashlib.sha256(data).hexdigest() != release["sha256"]
+    ):
         # A release published between the two downloads looks like this too.
         raise Wait(f"{release['package']} does not match its checksum")
     partial = folder.with_name(folder.name + ".partial")
@@ -146,7 +152,12 @@ def unpack(archive_path, top, target):
             parts = pathlib.PurePosixPath(member.name).parts
             if member.isdir() and parts == (top,):
                 continue
-            if not member.isfile() or len(parts) != 2 or parts[0] != top or parts[1] == "..":
+            if (
+                not member.isfile()
+                or len(parts) != 2
+                or parts[0] != top
+                or parts[1] == ".."
+            ):
                 raise Problem(f"unexpected entry in the package: {member.name}")
             with open(target / parts[1], "wb") as out:
                 shutil.copyfileobj(archive.extractfile(member), out)
@@ -162,7 +173,10 @@ def card_folder(release):
 
 
 def listing(path, *flags):
-    return {entry["name"]: entry for entry in flipctl("storage", "list", path, *flags)["entries"]}
+    return {
+        entry["name"]: entry
+        for entry in flipctl("storage", "list", path, *flags)["entries"]
+    }
 
 
 def copy_to_card(release, folder):
@@ -170,7 +184,9 @@ def copy_to_card(release, folder):
     target = card_folder(release)
     updates = listing("/ext/update") if "update" in listing("/ext") else {}
     present = listing(target, "--md5") if package_folder(release) in updates else {}
-    files = sorted(folder.iterdir(), key=lambda file: (file.name == "update.fuf", file.name))
+    files = sorted(
+        folder.iterdir(), key=lambda file: (file.name == "update.fuf", file.name)
+    )
     for file in files:
         entry = present.get(file.name)
         if entry and entry.get("md5") == hashlib.md5(file.read_bytes()).hexdigest():
@@ -182,7 +198,11 @@ def copy_to_card(release, folder):
 
 def tidy_card(state):
     """Delete this fork's older packages. Other firmware packages are left alone."""
-    ours = [name for name in listing("/ext/update") if VERSION.fullmatch(name[len("f7-update-"):])]
+    ours = [
+        name
+        for name in listing("/ext/update")
+        if VERSION.fullmatch(name[len("f7-update-") :])
+    ]
     ours.sort(key=lambda name: int(name.rsplit("f", 1)[1]))
     for name in ours[:-KEEP_ON_CARD]:
         if name != f"f7-update-{state.get('installed')}":
@@ -296,7 +316,9 @@ def wait_for(release, minutes=15):
                 return
         except Wait:
             pass
-    raise Problem(f"the Flipper isn't running {release['version']} after {minutes} minutes.")
+    raise Problem(
+        f"the Flipper isn't running {release['version']} after {minutes} minutes."
+    )
 
 
 def finish(state):
@@ -317,7 +339,9 @@ def finish(state):
     for other in folder.parent.iterdir():
         if other != folder:
             shutil.rmtree(other)
-    notify(f"{release['version']} is installed. All {count} files on the card are right.")
+    notify(
+        f"{release['version']} is installed. All {count} files on the card are right."
+    )
 
 
 def verify(state):
@@ -361,7 +385,9 @@ def remove(_state):
 
 
 def domain():
-    uid = subprocess.run(["id", "-u"], capture_output=True, text=True, check=True).stdout.strip()
+    uid = subprocess.run(
+        ["id", "-u"], capture_output=True, text=True, check=True
+    ).stdout.strip()
     return f"gui/{uid}"
 
 
