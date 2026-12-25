@@ -1,9 +1,9 @@
 #include "compress.h"
+#include "gzip_inflate.h"
 
 #include <furi.h>
 #include <lib/heatshrink/heatshrink_encoder.h>
 #include <lib/heatshrink/heatshrink_decoder.h>
-#include <lib/uzlib/src/uzlib.h>
 #include <stdint.h>
 
 #define TAG "Compress"
@@ -407,18 +407,6 @@ bool compress_decode_streamed(
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-typedef struct {
-    struct uzlib_uncomp uzlib;
-    CompressStreamDecoder* sd;
-    uint32_t dict_sz;
-    uint8_t dict[];
-} gzip_decoder;
-
-/* At start since uzlib->source_read_cb has no context, so cast uzlib pointer as struct pointer */
-_Static_assert(offsetof(gzip_decoder, uzlib) == 0, "Wrong layout");
-/* At end without specifying size, can be allocated at once with struct */
-_Static_assert(offsetof(gzip_decoder, dict) == sizeof(gzip_decoder), "Wrong layout");
-
 struct CompressStreamDecoder {
     size_t stream_position;
     size_t decode_buffer_size;
@@ -429,37 +417,9 @@ struct CompressStreamDecoder {
     CompressType type;
     union {
         heatshrink_decoder* heatshrink;
-        gzip_decoder* gzip;
+        GzipInflate* gzip;
     } decoder;
 };
-
-static int gzip_decoder_read_cb(struct uzlib_uncomp* uzlib) {
-    gzip_decoder* gz_decoder = (gzip_decoder*)uzlib;
-    CompressStreamDecoder* sd = gz_decoder->sd;
-
-    int32_t read_size = sd->read_cb(sd->read_context, sd->decode_buffer, sd->decode_buffer_size);
-    if(read_size <= 0) {
-        return -1;
-    }
-
-    uzlib->source = &sd->decode_buffer[1]; /* We will return buffer[0] at exit */
-    uzlib->source_limit = sd->decode_buffer + read_size;
-    return sd->decode_buffer[0];
-}
-
-static bool gzip_decoder_reset(gzip_decoder* gz_decoder) {
-    uzlib_uncompress_init(&gz_decoder->uzlib, gz_decoder->dict, gz_decoder->dict_sz);
-    gz_decoder->uzlib.source = 0;
-    gz_decoder->uzlib.source_limit = 0;
-    gz_decoder->uzlib.source_read_cb = gzip_decoder_read_cb;
-
-    int32_t header_res = uzlib_gzip_parse_header(&gz_decoder->uzlib);
-    if(header_res != TINF_OK) {
-        return false;
-    }
-
-    return true;
-}
 
 CompressStreamDecoder* compress_stream_decoder_alloc(
     CompressType type,
@@ -495,16 +455,19 @@ CompressStreamDecoder* compress_stream_decoder_alloc(
         instance->decode_buffer_size = gz_config->input_buffer_sz;
         instance->decode_buffer = malloc(gz_config->input_buffer_sz);
 
-        gzip_decoder* gz_decoder = malloc(sizeof(gzip_decoder) + gz_config->dict_sz);
-        gz_decoder->sd = instance;
-        gz_decoder->dict_sz = gz_config->dict_sz;
-        if(!gzip_decoder_reset(gz_decoder)) {
-            free(gz_decoder);
+        GzipInflate* gzip = gzip_inflate_alloc(
+            gz_config->dict_sz,
+            instance->decode_buffer,
+            instance->decode_buffer_size,
+            read_cb,
+            read_context);
+        if(!gzip_inflate_start(gzip)) {
+            gzip_inflate_free(gzip);
             free(instance->decode_buffer);
             free(instance);
             return NULL;
         }
-        instance->decoder.gzip = gz_decoder;
+        instance->decoder.gzip = gzip;
     }
 
     return instance;
@@ -515,7 +478,7 @@ void compress_stream_decoder_free(CompressStreamDecoder* instance) {
     if(instance->type == CompressTypeHeatshrink) {
         heatshrink_decoder_free(instance->decoder.heatshrink);
     } else if(instance->type == CompressTypeGzip) {
-        free(instance->decoder.gzip);
+        gzip_inflate_free(instance->decoder.gzip);
     }
     free(instance->decode_buffer);
     free(instance);
@@ -589,24 +552,6 @@ static bool compress_decode_stream_chunk_heatshrink(
     return decomp_chunk_size == 0;
 }
 
-static bool compress_decode_stream_chunk_gzip(
-    CompressStreamDecoder* sd,
-    uint8_t* decompressed_chunk,
-    size_t decomp_chunk_size) {
-    struct uzlib_uncomp* uzlib = &sd->decoder.gzip->uzlib;
-    uzlib->dest = decompressed_chunk;
-    uzlib->dest_limit = decompressed_chunk + decomp_chunk_size;
-
-    /* Calls user-provided read_cb via uzlib->source_read_cb configured in gzip_decoder_reset() */
-    int32_t res = uzlib_uncompress_chksum(uzlib);
-    if(res < 0) {
-        return false;
-    }
-
-    size_t decomp_size = uzlib->dest - decompressed_chunk;
-    return decomp_size == decomp_chunk_size;
-}
-
 static bool compress_decode_stream_chunk(
     CompressStreamDecoder* sd,
     uint8_t* decompressed_chunk,
@@ -614,7 +559,7 @@ static bool compress_decode_stream_chunk(
     if(sd->type == CompressTypeHeatshrink) {
         return compress_decode_stream_chunk_heatshrink(sd, decompressed_chunk, decomp_chunk_size);
     } else if(sd->type == CompressTypeGzip) {
-        return compress_decode_stream_chunk_gzip(sd, decompressed_chunk, decomp_chunk_size);
+        return gzip_inflate_read(sd->decoder.gzip, decompressed_chunk, decomp_chunk_size);
     }
     return false;
 }
@@ -676,7 +621,7 @@ bool compress_stream_decoder_rewind(CompressStreamDecoder* instance) {
     if(instance->type == CompressTypeHeatshrink) {
         heatshrink_decoder_reset(instance->decoder.heatshrink);
     } else if(instance->type == CompressTypeGzip) {
-        if(!gzip_decoder_reset(instance->decoder.gzip)) {
+        if(!gzip_inflate_start(instance->decoder.gzip)) {
             return false;
         }
     }
