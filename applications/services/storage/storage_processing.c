@@ -343,31 +343,25 @@ bool storage_process_dir_rewind(Storage* app, File* file) {
     return ret;
 }
 
-static uint32_t storage_process_dir_tell(Storage* app, File* file, uint32_t* revision) {
-    uint32_t ret = 0;
-    StorageData* storage = get_storage_by_file(file, app->storage);
-
-    if(storage == NULL) {
-        file->error_id = FSE_INVALID_PARAMETER;
-    } else {
-        if(revision != NULL) *revision = storage_data_get_revision(storage);
-        FS_CALL(storage, dir.tell(storage, file));
-    }
-
-    return ret;
-}
-
-static bool storage_process_dir_seek(
-    Storage* app,
-    File* file,
-    const uint32_t position,
-    const uint32_t* revision) {
+static bool storage_process_dir_tell(Storage* app, File* file, StorageDirPosition* position) {
     bool ret = false;
     StorageData* storage = get_storage_by_file(file, app->storage);
 
     if(storage == NULL) {
         file->error_id = FSE_INVALID_PARAMETER;
-    } else if(revision != NULL && *revision != storage_data_get_revision(storage)) {
+    } else {
+        FS_CALL(storage, dir.tell(storage, file, position));
+    }
+
+    return ret;
+}
+
+static bool
+    storage_process_dir_seek(Storage* app, File* file, const StorageDirPosition* position) {
+    bool ret = false;
+    StorageData* storage = get_storage_by_file(file, app->storage);
+
+    if(storage == NULL) {
         file->error_id = FSE_INVALID_PARAMETER;
     } else {
         FS_CALL(storage, dir.seek(storage, file, position));
@@ -739,15 +733,12 @@ void storage_process_message_internal(Storage* app, StorageMessage* message) {
             storage_process_dir_rewind(app, message->data->file.file);
         break;
     case StorageCommandDirTell:
-        message->return_data->uint32_value = storage_process_dir_tell(
-            app, message->data->dtell.file, message->data->dtell.revision);
+        message->return_data->bool_value = storage_process_dir_tell(
+            app, message->data->dtell.file, message->data->dtell.position);
         break;
     case StorageCommandDirSeek:
         message->return_data->bool_value = storage_process_dir_seek(
-            app,
-            message->data->dseek.file,
-            message->data->dseek.position,
-            message->data->dseek.revision);
+            app, message->data->dseek.file, message->data->dseek.position);
         break;
 
     // Common operations

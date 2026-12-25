@@ -5,28 +5,30 @@
 extern "C" {
 #endif
 
-/** Get the position of the entry returned by the last successful storage_dir_read()
+/** Position of an entry in a directory, only valid until any directory is changed */
+typedef struct {
+    uint32_t revision;
+    uint32_t offset;
+    uint32_t checksum;
+} StorageDirPosition;
+
+/** Get the position of the entry returned by the last storage_dir_read()
  *
  * @param      file      pointer to an open directory
- * @param      revision  filled with the current revision of the storage, which changes every time
- *                       something is written to it or it is mounted. Can be NULL
+ * @param      position  filled with the position, which is never valid on failure
  *
- * @return     position for storage_dir_seek()
+ * @return     false if any directory was changed since this one was opened or rewound
  */
-uint32_t storage_dir_tell(File* file, uint32_t* revision);
+bool storage_dir_tell(File* file, StorageDirPosition* position);
 
-/** Go to a position in the directory, the next storage_dir_read() returns the entry found there
- *
- * The position is only checked to be inside of this directory. If it could have been changed since
- * storage_dir_tell(), pass the revision or check the entry that is read next.
+/** Continue after the entry at a position in the same directory
  *
  * @param      file      pointer to an open directory
  * @param      position  position from storage_dir_tell()
- * @param      revision  fail if the storage is not at this revision anymore. Can be NULL
  *
- * @return     true on success, on failure the directory stays where it was
+ * @return     false if the position is not valid anymore, the directory is rewound then
  */
-bool storage_dir_seek(File* file, uint32_t position, const uint32_t* revision);
+bool storage_dir_seek(File* file, const StorageDirPosition* position);
 
 #ifdef __cplusplus
 }

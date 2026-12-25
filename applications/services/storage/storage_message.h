@@ -1,6 +1,7 @@
 #pragma once
 #include <furi.h>
 #include <toolbox/api_lock.h>
+#include "storage_dir_position_i.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -52,13 +53,12 @@ typedef struct {
 
 typedef struct {
     File* file;
-    uint32_t* revision;
+    StorageDirPosition* position;
 } SADataDTell;
 
 typedef struct {
     File* file;
-    uint32_t position;
-    const uint32_t* revision;
+    const StorageDirPosition* position;
 } SADataDSeek;
 
 typedef struct {
@@ -151,7 +151,6 @@ typedef union {
 typedef union {
     bool bool_value;
     uint16_t uint16_value;
-    uint32_t uint32_value;
     uint64_t uint64_value;
     FS_Error error_value;
     const char* cstring_value;

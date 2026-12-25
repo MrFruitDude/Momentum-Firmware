@@ -20,7 +20,7 @@
 #define FILE_NAME_LEN_MAX   254
 #define LONG_LOAD_THRESHOLD 100
 
-#define POSITIONS_MAX        64
+#define POSITIONS_MAX        40 // Must be even
 #define POSITIONS_STEP_START 32
 
 typedef enum {
@@ -39,12 +39,11 @@ typedef enum {
 ARRAY_DEF(_IdxLastArray, int32_t) //-V658 // Unused, kept for compatibility
 ARRAY_DEF(ExtFilterArray, FuriString*, FURI_STRING_OPLIST) //-V658
 
-// Where every step-th item of the current folder is, to not read the folder from its start each time
+// Position of every step-th item in the current folder, to not read it from the start each time
 typedef struct {
-    uint32_t revision; // Positions are only valid for this storage revision
     uint32_t step;
     uint32_t count;
-    uint32_t position[POSITIONS_MAX]; // First one is for item number step, not 0
+    StorageDirPosition position[POSITIONS_MAX];
 } BrowserPositions;
 
 struct BrowserWorker {
@@ -186,55 +185,38 @@ static bool browser_folder_check_and_switch(FuriString* path) {
 }
 
 static void browser_positions_reset(BrowserPositions* positions) {
-    positions->count = 0;
     positions->step = POSITIONS_STEP_START;
+    positions->count = 0;
 }
 
-// Call before reading the first item, so changes made while reading are noticed too
-static void browser_positions_start(BrowserPositions* positions, File* directory) {
-    browser_positions_reset(positions);
-    storage_dir_tell(directory, &positions->revision);
-}
-
-// Call for each item in order, right after reading it
+// Call after reading each item, with the number of items up to and including it
 static void
-    browser_positions_add(BrowserPositions* positions, File* directory, uint32_t item_idx) {
-    if(item_idx != (positions->count + 1) * positions->step) {
-        return;
-    }
+    browser_positions_add(BrowserPositions* positions, File* directory, uint32_t items_cnt) {
+    if(items_cnt != (positions->count + 1) * positions->step) return;
 
-    if(positions->count == POSITIONS_MAX) {
-        // Keep every second position, this item is not one of them
-        positions->count /= 2;
+    if(positions->count < POSITIONS_MAX) {
+        if(storage_dir_tell(directory, &positions->position[positions->count])) positions->count++;
+    } else {
+        // Full, keep every second one
         positions->step *= 2;
+        positions->count /= 2;
         for(uint32_t i = 0; i < positions->count; i++) {
             positions->position[i] = positions->position[i * 2 + 1];
         }
-        return;
     }
-
-    uint32_t revision = 0;
-    uint32_t position = storage_dir_tell(directory, &revision);
-    if(positions->revision != revision) {
-        browser_positions_reset(positions);
-        return;
-    }
-    positions->position[positions->count++] = position;
 }
 
-// Go to the last known position that is not after the item, returns number of the item found there
+// Skip up to offset items in a just opened folder, returns how many were skipped
 static uint32_t
-    browser_positions_seek(BrowserPositions* positions, File* directory, uint32_t item_idx) {
-    uint32_t count = MIN(item_idx / positions->step, positions->count);
-    if(count > 0 &&
-       storage_dir_seek(directory, positions->position[count - 1], &positions->revision)) {
+    browser_positions_seek(BrowserPositions* positions, File* directory, uint32_t offset) {
+    uint32_t count = MIN(offset / positions->step, positions->count);
+    if(count == 0) return 0;
+    if(storage_dir_seek(directory, &positions->position[count - 1])) {
         return count * positions->step;
     }
 
-    if(count > 0 || positions->count == 0) {
-        // Something was changed on the storage, find positions again while reading from the start
-        browser_positions_start(positions, directory);
-    }
+    // Something was changed, get new positions while reading from the start
+    browser_positions_reset(positions);
     return 0;
 }
 
@@ -261,7 +243,6 @@ static bool browser_folder_init(
 
     if(storage_dir_open(directory, furi_string_get_cstr(path))) {
         state = true;
-        browser_positions_start(&browser->positions, directory);
         while(1) {
             if(!storage_dir_read(directory, &file_info, name_temp, FILE_NAME_LEN_MAX)) {
                 break;
@@ -275,8 +256,8 @@ static bool browser_folder_init(
                             *file_idx = *item_cnt;
                         }
                     }
-                    browser_positions_add(&browser->positions, directory, *item_cnt);
                     (*item_cnt)++;
+                    browser_positions_add(&browser->positions, directory, *item_cnt);
                 }
                 if(total_files_cnt == LONG_LOAD_THRESHOLD) {
                     // There are too many files in folder and counting them will take some time - send callback to app
@@ -328,8 +309,8 @@ static bool browser_folder_load_chunked(
             if(storage_file_get_error(directory) == FSE_OK) {
                 furi_string_set(name_str, name_temp);
                 if(browser_filter_by_name(browser, name_str, file_info_is_dir(&file_info))) {
-                    browser_positions_add(&browser->positions, directory, items_cnt);
                     items_cnt++;
+                    browser_positions_add(&browser->positions, directory, items_cnt);
                 }
             } else {
                 break;

@@ -67,15 +67,10 @@ const char* storage_data_status_text(StorageData* storage) {
 
 void storage_data_timestamp(StorageData* storage) {
     storage->timestamp = furi_hal_rtc_get_timestamp();
-    storage->revision++;
 }
 
 uint32_t storage_data_get_timestamp(StorageData* storage) {
     return storage->timestamp;
-}
-
-uint32_t storage_data_get_revision(StorageData* storage) {
-    return storage->revision;
 }
 
 /****************** storage glue ******************/

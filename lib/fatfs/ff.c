@@ -532,6 +532,7 @@ typedef struct {
 #endif
 static FATFS *FatFs[_VOLUMES];	/* Pointer to the file system objects (logical drives) */
 static WORD Fsid;				/* File system mount ID */
+static DWORD DirRev;			/* Directory revision, changed by adding or removing entries and by mounting */
 
 #if _FS_RPATH != 0 && _VOLUMES >= 2
 static BYTE CurrVol;			/* Current drive */
@@ -1616,6 +1617,7 @@ FRESULT dir_alloc (	/* FR_OK(0):succeeded, !=0:error */
 	}
 
 	if (res == FR_NO_FILE) res = FR_DENIED;	/* No directory entry to allocate */
+	DirRev++;
 	return res;
 }
 
@@ -2428,6 +2430,7 @@ FRESULT dir_remove (	/* FR_OK:Succeeded, FR_DISK_ERR:A disk error */
 	}
 #endif
 
+	DirRev++;
 	return res;
 }
 
@@ -3064,6 +3067,7 @@ FRESULT find_volume (	/* FR_OK(0): successful, !=0: any error occurred */
 	if (fmt >= 2) return FR_NO_FILESYSTEM;	/* No FAT volume is found */
 
 	/* An FAT volume is found (bsect). Following code initializes the file system object */
+	DirRev++;
 
 #if _FS_EXFAT
 	if (fmt == 1) {
@@ -4202,6 +4206,8 @@ FRESULT f_opendir (
 			if (res == FR_OK) {
 				obj->id = fs->id;
 				res = dir_sdi(dp, 0);			/* Rewind directory */
+				dp->pos.rev = DirRev;
+				dp->pos.ofs = 0xFFFFFFFF;
 #if _FS_LOCK != 0
 				if (res == FR_OK) {
 					if (obj->sclust) {
@@ -4262,6 +4268,29 @@ FRESULT f_closedir (
 /* Read Directory Entries in Sequence                                    */
 /*-----------------------------------------------------------------------*/
 
+static
+void set_item_pos (		/* Keep position of the item that dir_read has just loaded */
+	DIR* dp				/* Pointer to the directory object */
+)
+{
+	const BYTE *name = dp->dir;		/* SFN is unique in the directory */
+	UINT n = 11;
+
+
+	dp->pos.ofs = dp->dptr;
+#if _USE_LFN != 0
+	if (dp->blk_ofs != 0xFFFFFFFF) dp->pos.ofs = dp->blk_ofs;	/* Top of the entry block */
+#endif
+#if _FS_EXFAT
+	if (dp->obj.fs->fs_type == FS_EXFAT) {
+		name = dp->obj.fs->dirbuf + XDIR_NumName; n = 3;	/* Name length and hash */
+	}
+#endif
+	dp->pos.sum = dp->obj.sclust;
+	while (n--) dp->pos.sum = (dp->pos.sum ^ *name++) * 16777619;
+}
+
+
 FRESULT f_readdir (
 	DIR* dp,			/* Pointer to the open directory object */
 	FILINFO* fno		/* Pointer to file information to return */
@@ -4274,11 +4303,14 @@ FRESULT f_readdir (
 
 	res = validate(&dp->obj, &fs);	/* Check validity of the directory object */
 	if (res == FR_OK) {
+		dp->pos.ofs = 0xFFFFFFFF;
 		if (!fno) {
 			res = dir_sdi(dp, 0);			/* Rewind the directory object */
+			dp->pos.rev = DirRev;
 		} else {
 			INIT_NAMBUF(fs);
 			res = dir_read(dp, 0);			/* Read an item */
+			if (res == FR_OK) set_item_pos(dp);
 			if (res == FR_NO_FILE) res = FR_OK;	/* Ignore end of directory */
 			if (res == FR_OK) {				/* A valid entry is found */
 				get_fileinfo(dp, fno);		/* Get the object information */
@@ -4289,6 +4321,54 @@ FRESULT f_readdir (
 		}
 	}
 	LEAVE_FF(fs, res);
+}
+
+
+
+
+/*-----------------------------------------------------------------------*/
+/* Get Position of the Last Read Item                                    */
+/*-----------------------------------------------------------------------*/
+/* Fails when any directory was changed after this one was opened or rewound,
+/  since that can add or remove items before the position. */
+
+FRESULT f_telldir (
+	DIR* dp,			/* Pointer to the open directory object */
+	DIRPOS* pos			/* Pointer to the position to return */
+)
+{
+	*pos = dp->pos;
+	if (pos->rev == DirRev && pos->ofs != 0xFFFFFFFF) return FR_OK;
+	pos->rev = 0;		/* Never valid */
+	return FR_NO_FILE;
+}
+
+
+
+
+/*-----------------------------------------------------------------------*/
+/* Continue after the Item at the Position                               */
+/*-----------------------------------------------------------------------*/
+/* Rewinds and fails when any directory was changed after f_telldir, or when
+/  the position is not in this directory or does not have the same item. */
+
+FRESULT f_seekdir (
+	DIR* dp,			/* Pointer to the open directory object */
+	const DIRPOS* pos	/* Pointer to the position given by f_telldir */
+)
+{
+	FRESULT res;
+	FILINFO fno;
+
+
+	res = f_readdir(dp, 0);				/* Check validity of the directory object */
+	if (res == FR_OK) {
+		res = (pos->rev == DirRev) ? dir_sdi(dp, pos->ofs) : FR_NO_FILE;
+		if (res == FR_OK) res = f_readdir(dp, &fno);	/* Read the item again */
+		if (res == FR_OK && (dp->pos.ofs != pos->ofs || dp->pos.sum != pos->sum)) res = FR_NO_FILE;
+		if (res != FR_OK) f_readdir(dp, 0);
+	}
+	return res;
 }
 
 
