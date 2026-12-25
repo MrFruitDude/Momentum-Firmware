@@ -51,6 +51,10 @@ struct ELFFile {
     ELFSection* fini_array;
 
     bool init_array_called;
+
+    // First section worth checking when looking for .fapassets and .fapmeta, 0 if not known
+    uint16_t assets_search_start;
+    uint16_t manifest_search_start;
 };
 
 #ifdef __cplusplus
