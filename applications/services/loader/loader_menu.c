@@ -1,4 +1,4 @@
-#include <gui/modules/menu.h>
+#include <gui/modules/menu_i.h>
 #include <gui/modules/submenu.h>
 #include <assets_icons.h>
 #include <applications.h>
@@ -13,6 +13,7 @@
 
 #include <flipper_application/flipper_application.h>
 #include <toolbox/stream/file_stream.h>
+#include <toolbox/path.h>
 #include <gui/modules/file_browser.h>
 #include <core/dangerous_defines.h>
 #include <momentum/momentum.h>
@@ -20,6 +21,10 @@
 #include <m-list.h>
 
 #define TAG "LoaderMenu"
+
+typedef enum {
+    LoaderMenuFlagStop = (1 << 0),
+} LoaderMenuFlag;
 
 typedef enum {
     LoaderMenuViewPrimary,
@@ -48,7 +53,7 @@ static void loader_pubsub_callback(const void* message, void* context) {
 
     if(event->type == LoaderEventTypeApplicationBeforeLoad) {
         if(loader_menu->thread) {
-            furi_thread_flags_set(furi_thread_get_id(loader_menu->thread), 0);
+            furi_thread_flags_set(furi_thread_get_id(loader_menu->thread), LoaderMenuFlagStop);
             furi_thread_join(loader_menu->thread);
             furi_thread_free(loader_menu->thread);
             loader_menu->thread = NULL;
@@ -107,7 +112,7 @@ void loader_menu_free(LoaderMenu* loader_menu) {
 
 typedef struct {
     const char* name;
-    const Icon* icon;
+    const Icon* fap_icon; // Only set if it was loaded from a FAP
     const char* path;
 } MenuApp;
 
@@ -209,7 +214,7 @@ static void loader_menu_back(void* context) {
             loader_menu_set_view_pending, app, (uint32_t)menu_get_view(app->primary_menu));
         app->loader_menu->current_view = LoaderMenuViewPrimary;
     } else {
-        furi_thread_flags_set(furi_thread_get_id(app->loader_menu->thread), 0);
+        furi_thread_flags_set(furi_thread_get_id(app->loader_menu->thread), LoaderMenuFlagStop);
         if(app->loader_menu->closed_cb) {
             app->loader_menu->closed_cb(app->loader_menu->context);
         }
@@ -221,8 +226,9 @@ static void loader_menu_add_app_entry(
     const char* name,
     const Icon* icon,
     const char* path) {
-    MenuAppList_push_back(app->apps_list, (MenuApp){name, icon, path});
-    menu_add_item(
+    MenuAppList_push_back(app->apps_list, (MenuApp){name, NULL, path});
+    // Names and icons of files are slow to read, loader_menu_load_apps() does that later
+    (path ? menu_add_placeholder : menu_add_item)(
         app->primary_menu,
         name,
         icon,
@@ -261,15 +267,50 @@ bool loader_menu_load_fap_meta(
     return true;
 }
 
-static void loader_menu_find_add_app(LoaderMenuApp* app, Storage* storage, FuriString* line) {
+static void loader_menu_load_app(LoaderMenuApp* app, Storage* storage, uint32_t index) {
+    MenuApp* menu_app = MenuAppList_get(app->apps_list, index);
+    FuriString* name = furi_string_alloc_set(menu_app->path);
+    const Icon* icon = NULL;
+    if(loader_menu_load_fap_meta(storage, name, name, &icon)) {
+        menu_app->fap_icon = icon;
+    } else {
+        icon = loader_menu_get_ext_icon(storage, menu_app->path);
+    }
+
+    const char* placeholder_name = menu_app->name;
+    menu_app->name = strdup(furi_string_get_cstr(name));
+    furi_string_free(name);
+    if(menu_replace_placeholder(app->primary_menu, index, menu_app->name, icon)) {
+        view_holder_update(
+            menu_get_view(app->primary_menu), app->loader_menu->loader->view_holder);
+    }
+    free((void*)placeholder_name);
+}
+
+// Returns early when menu is asked to stop, at most one app is loaded after that
+static void loader_menu_load_apps(LoaderMenuApp* app, bool visible_only) {
+    Storage* storage = furi_record_open(RECORD_STORAGE);
+    while(!(furi_thread_flags_get() & LoaderMenuFlagStop)) {
+        uint32_t index;
+        if(!menu_find_placeholder(app->primary_menu, visible_only, &index)) break;
+        if(!visible_only && app->loader_menu->loader->loader_applications) {
+            // Apps menu is open on top of this one, do not slow it down
+            furi_thread_flags_wait(LoaderMenuFlagStop, FuriFlagWaitAny | FuriFlagNoClear, 100);
+            continue;
+        }
+        loader_menu_load_app(app, storage, index);
+    }
+    furi_record_close(RECORD_STORAGE);
+}
+
+static void loader_menu_find_add_app(LoaderMenuApp* app, FuriString* line) {
     const char* name = NULL;
     const Icon* icon = NULL;
     const char* path = NULL;
     if(furi_string_start_with(line, "/")) {
         path = strdup(furi_string_get_cstr(line));
-        if(!loader_menu_load_fap_meta(storage, line, line, &icon)) {
-            icon = loader_menu_get_ext_icon(storage, path);
-        }
+        path_extract_filename(line, line, true);
+        icon = &I_file_10px;
         name = strdup(furi_string_get_cstr(line));
     } else {
         for(size_t i = 0; !name && i < FLIPPER_APPS_COUNT; i++) {
@@ -285,7 +326,7 @@ static void loader_menu_find_add_app(LoaderMenuApp* app, Storage* storage, FuriS
             }
         }
     }
-    // Path only set for FAPs
+    // Path only set for files and folders
     if(name && icon) {
         loader_menu_add_app_entry(app, name, icon, path);
     }
@@ -320,7 +361,7 @@ static void loader_menu_build_menu(LoaderMenuApp* app, LoaderMenu* menu) {
                     furi_string_set(line, "Momentum");
                 }
             }
-            loader_menu_find_add_app(app, storage, line);
+            loader_menu_find_add_app(app, line);
         }
     } else {
         for(size_t i = 0; i < FLIPPER_APPS_COUNT; i++) {
@@ -382,9 +423,13 @@ static LoaderMenuApp* loader_menu_app_alloc(LoaderMenu* loader_menu) {
     app->settings_menu = submenu_alloc();
     loader_menu_build_submenu(app, loader_menu);
 
-    View* view = app->loader_menu->current_view == LoaderMenuViewSettings ?
-                     submenu_get_view(app->settings_menu) :
-                     menu_get_view(app->primary_menu);
+    View* view;
+    if(app->loader_menu->current_view == LoaderMenuViewSettings) {
+        view = submenu_get_view(app->settings_menu);
+    } else {
+        view = menu_get_view(app->primary_menu);
+        loader_menu_load_apps(app, true);
+    }
     view_holder_set_view(app->loader_menu->loader->view_holder, view);
     view_holder_set_back_callback(app->loader_menu->loader->view_holder, loader_menu_back, app);
 
@@ -392,24 +437,29 @@ static LoaderMenuApp* loader_menu_app_alloc(LoaderMenu* loader_menu) {
 }
 
 static void loader_menu_app_free(LoaderMenuApp* app) {
-    view_holder_set_back_callback(app->loader_menu->loader->view_holder, NULL, NULL);
-    view_holder_set_view(
-        app->loader_menu->loader->view_holder,
-        loading_get_view(app->loader_menu->loader->loading));
+    ViewHolder* view_holder = app->loader_menu->loader->view_holder;
+    View* loading_view = loading_get_view(app->loader_menu->loader->loading);
+    view_holder_set_back_callback(view_holder, NULL, NULL);
+    view_holder_set_view(view_holder, loading_view);
+    // Switching to or from settings can still be queued, must not happen while freeing views
+    furi_timer_flush();
+    view_holder_set_view(view_holder, loading_view);
 
     if(!app->loader_menu->settings_only) {
         app->loader_menu->selected_primary = menu_get_selected_item(app->primary_menu);
         menu_free(app->primary_menu);
         for
             M_EACH(menu_app, app->apps_list, MenuAppList_t) {
-                // Path only set for FAPs, if unset then name and
-                // icon point to flash and must not be freed
+                // Path only set for files and folders, if unset
+                // then name points to flash and must not be freed
                 if(menu_app->path) {
                     free((void*)menu_app->name);
-                    free((void*)menu_app->icon->frames[0]);
-                    free((void*)menu_app->icon->frames);
-                    free((void*)menu_app->icon);
                     free((void*)menu_app->path);
+                }
+                if(menu_app->fap_icon) {
+                    free((void*)menu_app->fap_icon->frames[0]);
+                    free((void*)menu_app->fap_icon->frames);
+                    free((void*)menu_app->fap_icon);
                 }
             }
         MenuAppList_clear(app->apps_list);
@@ -428,7 +478,11 @@ static int32_t loader_menu_thread(void* p) {
 
     LoaderMenuApp* app = loader_menu_app_alloc(loader_menu);
 
-    furi_thread_flags_wait(0, FuriFlagWaitAll, FuriWaitForever);
+    if(!loader_menu->settings_only) {
+        loader_menu_load_apps(app, false);
+    }
+
+    furi_thread_flags_wait(LoaderMenuFlagStop, FuriFlagWaitAny, FuriWaitForever);
 
     loader_menu_app_free(app);
 

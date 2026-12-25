@@ -1,4 +1,4 @@
-#include "menu.h"
+#include "menu_i.h"
 
 #include "locale/locale.h"
 #include <gui/elements.h>
@@ -26,6 +26,7 @@ typedef struct {
     uint32_t index;
     MenuItemCallback callback;
     void* callback_context;
+    bool placeholder;
 } MenuItem;
 
 ARRAY_DEF(MenuItemArray, MenuItem, M_POD_OPLIST); //-V658
@@ -109,6 +110,67 @@ static size_t menu_scroll_counter(MenuModel* model, bool selected) {
     return scroll_counter;
 }
 
+static size_t menu_wii_first_visible(MenuModel* model) {
+    const size_t position = model->position;
+    const size_t items_count = MenuItemArray_size(model->items);
+    if(items_count > 6 && position >= 4) {
+        if(position >= items_count - 2 + (items_count % 2)) {
+            return position - (position % 2) - 4;
+        } else {
+            return position - (position % 2) - 2;
+        }
+    }
+    return 0;
+}
+
+static size_t menu_vertical_first_visible(MenuModel* model) {
+    const size_t position = model->position;
+    size_t first = model->vertical_offset;
+    if(first >= position || first + 7 <= position) {
+        // In case vertical_offset is out of sync due to changing menu styles
+        first = CLAMP(
+            MAX((int32_t)position - 4, 0),
+            MAX((int32_t)MenuItemArray_size(model->items) - 8, 0),
+            0);
+        model->vertical_offset = first;
+    }
+    return first;
+}
+
+// Must match what menu_draw_callback() shows
+static bool menu_is_visible(MenuModel* model, size_t item) {
+    const size_t position = model->position;
+    const size_t items_count = MenuItemArray_size(model->items);
+    // Distance to selected item, for styles that wrap around at the ends
+    const size_t after = (item + items_count - position) % items_count;
+    const size_t distance = MIN(after, items_count - after);
+    size_t first;
+    switch(momentum_settings.menu_style) {
+    case MenuStyleList:
+        return distance <= 1;
+    case MenuStyleWii:
+        first = menu_wii_first_visible(model);
+        return item >= first && item < first + 6;
+    case MenuStyleDsi:
+        return distance <= 2;
+    case MenuStylePs4:
+        return item + 1 >= position && item <= position + 4;
+    case MenuStyleVertical:
+        first = menu_vertical_first_visible(model);
+        return item >= first && item < first + 8;
+    case MenuStyleC64:
+        return item / 10 == position / 10;
+    case MenuStyleCompact:
+        return item / 16 == position / 16;
+    case MenuStyleMNTM:
+        return item >= position && item < position + 5;
+    case MenuStyleCoverFlow:
+        return distance <= 3;
+    default:
+        return true;
+    }
+}
+
 static void menu_draw_callback(Canvas* canvas, void* _model) {
     MenuModel* model = _model;
 
@@ -138,15 +200,7 @@ static void menu_draw_callback(Canvas* canvas, void* _model) {
             break;
         }
         case MenuStyleWii: {
-            if(items_count > 6 && position >= 4) {
-                if(position >= items_count - 2 + (items_count % 2)) {
-                    shift_position = position - (position % 2) - 4;
-                } else {
-                    shift_position = position - (position % 2) - 2;
-                }
-            } else {
-                shift_position = 0;
-            }
+            shift_position = menu_wii_first_visible(model);
             canvas_set_font(canvas, FontSecondary);
             size_t item_i;
             size_t x_off, y_off;
@@ -276,15 +330,7 @@ static void menu_draw_callback(Canvas* canvas, void* _model) {
         }
         case MenuStyleVertical: {
             canvas_set_orientation(canvas, CanvasOrientationVertical);
-            shift_position = model->vertical_offset;
-            if(shift_position >= position || shift_position + 7 <= position) {
-                // In case vertical_offset is out of sync due to changing menu styles
-                shift_position = CLAMP(
-                    MAX((int32_t)position - 4, 0),
-                    MAX((int32_t)MenuItemArray_size(model->items) - 8, 0),
-                    0);
-                model->vertical_offset = shift_position;
-            }
+            shift_position = menu_vertical_first_visible(model);
             canvas_set_font(canvas, FontSecondary);
             size_t item_i;
             size_t y_off;
@@ -698,13 +744,14 @@ View* menu_get_view(Menu* menu) {
     return menu->view;
 }
 
-void menu_add_item(
+static void menu_add(
     Menu* menu,
     const char* label,
     const Icon* icon,
     uint32_t index,
     MenuItemCallback callback,
-    void* context) {
+    void* context,
+    bool placeholder) {
     furi_check(menu);
     furi_check(label);
 
@@ -720,8 +767,91 @@ void menu_add_item(
             item->index = index;
             item->callback = callback;
             item->callback_context = context;
+            item->placeholder = placeholder;
         },
         true);
+}
+
+void menu_add_item(
+    Menu* menu,
+    const char* label,
+    const Icon* icon,
+    uint32_t index,
+    MenuItemCallback callback,
+    void* context) {
+    menu_add(menu, label, icon, index, callback, context, false);
+}
+
+void menu_add_placeholder(
+    Menu* menu,
+    const char* label,
+    const Icon* icon,
+    uint32_t index,
+    MenuItemCallback callback,
+    void* context) {
+    menu_add(menu, label, icon, index, callback, context, true);
+}
+
+bool menu_find_placeholder(Menu* menu, bool visible_only, uint32_t* index) {
+    furi_check(menu);
+    furi_check(index);
+
+    bool found = false;
+    with_view_model(
+        menu->view,
+        MenuModel * model,
+        {
+            const size_t items_count = MenuItemArray_size(model->items);
+            // Alternate between both sides of the selected item, further away each time
+            for(size_t i = 0; i < items_count; i++) {
+                const size_t offset = i % 2 ? items_count - (i + 1) / 2 : i / 2;
+                const size_t position = (model->position + offset) % items_count;
+                const MenuItem* item = MenuItemArray_cget(model->items, position);
+                if(!item->placeholder) continue;
+
+                const bool visible = menu_is_visible(model, position);
+                if(visible || (!visible_only && !found)) {
+                    *index = item->index;
+                    found = true;
+                }
+                if(visible) break;
+            }
+        },
+        false);
+    return found;
+}
+
+bool menu_replace_placeholder(Menu* menu, uint32_t index, const char* label, const Icon* icon) {
+    furi_check(menu);
+    furi_check(label);
+    furi_check(icon);
+
+    IconAnimation* unused_animation = icon_animation_alloc(icon);
+    view_tie_icon_animation(menu->view, unused_animation);
+
+    bool visible = false;
+    with_view_model(
+        menu->view,
+        MenuModel * model,
+        {
+            for(size_t i = 0; i < MenuItemArray_size(model->items); i++) {
+                MenuItem* item = MenuItemArray_get(model->items, i);
+                if(!item->placeholder || item->index != index) continue;
+
+                if(item->icon->animating) icon_animation_start(unused_animation);
+                FURI_SWAP(item->icon, unused_animation);
+                item->label = label;
+                item->placeholder = false;
+                if(i == model->position) model->scroll_counter = 0;
+                visible = menu_is_visible(model, i);
+                break;
+            }
+        },
+        false);
+
+    // Waits for the timer thread, which can be waiting for the model: must not be locked here
+    icon_animation_free(unused_animation);
+    return visible;
 }
 
 void menu_reset(Menu* menu) {
