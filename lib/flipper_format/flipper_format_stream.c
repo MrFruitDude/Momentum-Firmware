@@ -105,16 +105,17 @@ bool flipper_format_stream_seek_to_key(Stream* stream, const char* key, bool str
     read_key = furi_string_alloc();
 
     while(!stream_eof(stream)) {
-        if(flipper_format_stream_read_valid_key(stream, read_key)) {
-            if(furi_string_cmp_str(read_key, key) == 0) {
-                if(!stream_seek(stream, 2, StreamOffsetFromCurrent)) break;
+        // No key without reaching the end means that reading failed, trying again would never end
+        if(!flipper_format_stream_read_valid_key(stream, read_key)) break;
 
-                found = true;
-                break;
-            } else if(strict_mode) {
-                found = false;
-                break;
-            }
+        if(furi_string_cmp_str(read_key, key) == 0) {
+            if(!stream_seek(stream, 2, StreamOffsetFromCurrent)) break;
+
+            found = true;
+            break;
+        } else if(strict_mode) {
+            found = false;
+            break;
         }
     }
     furi_string_free(read_key);
@@ -240,10 +241,9 @@ static bool flipper_format_stream_seek_to_next_line(Stream* stream) {
     do {
         size_t was_read = stream_read(stream, buffer, buffer_size);
         if(was_read == 0) {
-            if(stream_eof(stream)) {
-                result = true;
-                break;
-            }
+            // Nothing read before the end of the file means that reading failed
+            result = stream_eof(stream);
+            break;
         }
 
         for(size_t i = 0; i < was_read; i++) {
