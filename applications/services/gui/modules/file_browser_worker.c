@@ -427,6 +427,9 @@ static int32_t browser_worker(void* context) {
         furi_check((flags & FuriFlagError) == 0);
 
         if(flags & WorkerEvtConfigChange) {
+            // Positions count filtered items, and a load can come before the folder is read again
+            browser_positions_reset(&browser->positions);
+
             if(browser->keep_selection && furi_string_start_with(path, browser->path_next)) {
                 // New path is parent of current, keep prev selected in new view
                 furi_string_set(filename, path);
