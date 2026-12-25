@@ -4,8 +4,6 @@
 #include <toolbox/strint.h>
 #include <toolbox/hex.h>
 
-#define MANIFEST_SECTOR_SIZE (512U)
-
 struct ResourceManifestReader {
     Storage* storage;
     Stream* stream;
@@ -128,44 +126,6 @@ ResourceManifestEntry* resource_manifest_reader_next(ResourceManifestReader* res
     return NULL;
 }
 
-static bool resource_manifest_seek_to(Stream* stream, size_t position) {
-    const int32_t offset = (int32_t)(position - stream_tell(stream));
-    return stream_seek(stream, offset, StreamOffsetFromCurrent);
-}
-
-/* Same as stream_seek_to_char(stream, '\n', StreamDirectionBackward), which reads the file again
- * for every step. Relative seeks stay in the buffer of the stream, and nobody else changes the
- * manifest while it is open. */
-static bool resource_manifest_seek_to_previous_newline(Stream* stream) {
-    const size_t start = stream_tell(stream);
-    size_t position = start;
-
-    while(position > 0) {
-        uint8_t data[32];
-        const size_t to_read = MIN(position, sizeof(data));
-        position -= to_read;
-
-        // The buffer only holds what comes after the position it was loaded from. Load the whole
-        // sector, the next steps back are then already in the buffer.
-        if(resource_manifest_seek_to(stream, position - position % MANIFEST_SECTOR_SIZE)) {
-            stream_read(stream, data, 1);
-        }
-        furi_check(resource_manifest_seek_to(stream, position));
-
-        const size_t was_read = stream_read(stream, data, to_read);
-        for(size_t i = was_read; i > 0; i--) {
-            if(data[i - 1] == '\n') {
-                furi_check(resource_manifest_seek_to(stream, position + i - 1));
-                return true;
-            }
-        }
-        if(was_read != to_read) break;
-    }
-
-    stream_seek(stream, start, StreamOffsetFromStart);
-    return false;
-}
-
 ResourceManifestEntry*
     resource_manifest_reader_previous(ResourceManifestReader* resource_manifest) {
     furi_assert(resource_manifest);
@@ -181,7 +141,7 @@ ResourceManifestEntry*
         jumps = 1;
     }
     while(jumps) {
-        if(!resource_manifest_seek_to_previous_newline(resource_manifest->stream)) {
+        if(!stream_seek_to_char(resource_manifest->stream, '\n', StreamDirectionBackward)) {
             break;
         }
         if(stream_tell(resource_manifest->stream) < (previous_position - 1)) {

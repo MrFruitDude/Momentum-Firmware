@@ -1,41 +1,32 @@
 #include "stream.h"
 #include "stream_i.h"
 #include "file_stream.h"
+#include <furi_hal_sd.h>
 
-// One SD card sector
-#define FILE_STREAM_CACHE_SIZE     (512U)
+#define SD_SECTOR_SIZE             (512U)
+// One byte less than a sector, so that every load goes through the sector buffer that FatFS has
+// for each open file. The cache then only holds what FatFS would have returned as well.
+#define FILE_STREAM_CACHE_SIZE     (SD_SECTOR_SIZE - 1U)
+// Too short to swap the card unnoticed
+#define FILE_STREAM_CACHE_TICKS    (200U)
 // Work without the cache when memory is short, malloc does not return on failure
 #define FILE_STREAM_CACHE_MIN_HEAP (4096U)
-// Offsets are 32 bit, leave bigger files to the storage service
-#define FILE_STREAM_MAX_TRACKED    ((uint32_t)INT32_MAX)
 
-typedef enum {
-    FileStreamStateUntracked, // Not open, not readable, too big or failed: always ask the service
-    FileStreamStateOpen, // Position and size are not known yet
-    FileStreamStateTracked, // Position and size are known, no need to ask
-} FileStreamState;
-
-/* Every question to the storage service is a round trip to another thread. The file object is
- * private to this stream, nothing else can move it or change its size, so both are remembered.
- *
- * Small reads load the rest of the current sector. Only seeks within these bytes are free, any
- * other seek goes to the file and drops them, so they never outlive the sector buffer that FatFS
- * keeps for every open file.
- *
- * Tell, size and eof must not modify the stream: progress displays call them from other threads.
+/* Every question to the storage service is a round trip to another thread. Nothing else can move
+ * the file object of this stream or change its size, so both are remembered while tracked.
+ * Loaded bytes end where the file is, the stream is anywhere inside them.
  */
 typedef struct {
     Stream stream_base;
     Storage* storage;
     File* file;
-    FileStreamState state;
-    uint32_t position; // Position of the stream
-    uint32_t file_position; // Position of the file, ahead of the stream while the cache is in use
+    bool tracked; // Position and size are known, otherwise ask the storage service
     uint32_t size;
+    uint32_t position; // Position of the stream
+    uint32_t file_position; // Position of the file, differs only while tracked
     uint8_t* cache; // Allocated on first use
-    uint32_t cache_start;
-    uint32_t cache_size;
-    bool fatfs_buffer_used; // FatFS may hold a sector in its own buffer
+    uint32_t cache_size; // Loaded bytes
+    uint32_t cache_tick; // Time of loading
 } FileStream;
 
 static void file_stream_free(FileStream* stream);
@@ -64,75 +55,79 @@ const StreamVTable file_stream_vtable = {
     .delete_and_insert = (StreamDeleteAndInsertFn)file_stream_delete_and_insert,
 };
 
+static void file_stream_reset(FileStream* stream) {
+    stream->tracked = false;
+    stream->position = 0;
+    stream->file_position = 0;
+    stream->cache_size = 0;
+    free(stream->cache);
+    stream->cache = NULL;
+}
+
 Stream* file_stream_alloc(Storage* storage) {
     furi_check(storage);
 
     FileStream* stream = malloc(sizeof(FileStream));
     stream->file = storage_file_alloc(storage);
     stream->storage = storage;
-    stream->state = FileStreamStateUntracked;
     stream->cache = NULL;
-    stream->cache_size = 0;
+    file_stream_reset(stream);
 
     stream->stream_base.vtable = &file_stream_vtable;
     return (Stream*)stream;
 }
 
-static void file_stream_reset(FileStream* stream) {
-    stream->state = FileStreamStateUntracked;
-    stream->cache_size = 0;
-    stream->fatfs_buffer_used = false;
-    free(stream->cache);
-    stream->cache = NULL;
-}
-
-static void file_stream_track(FileStream* stream) {
-    if(stream->state != FileStreamStateOpen) return;
-
-    const uint64_t position = storage_file_tell(stream->file);
-    const uint64_t size = storage_file_size(stream->file);
-
-    if(size > FILE_STREAM_MAX_TRACKED) {
-        stream->state = FileStreamStateUntracked;
-        return;
-    }
-
-    stream->position = position;
-    stream->file_position = position;
-    stream->size = size;
-    // Other threads may look at the values as soon as the state changes
-    __atomic_store_n(&stream->state, FileStreamStateTracked, __ATOMIC_RELEASE);
-}
-
-// After an error always ask the storage service, so callers keep seeing the error of the file
+// After an error ask the storage service again, so callers keep seeing the error of the file
 static void file_stream_check_error(FileStream* stream) {
-    if(stream->state == FileStreamStateTracked && stream->file_position == stream->position &&
+    if(stream->file_position == stream->position &&
        storage_file_get_error(stream->file) != FSE_OK) {
-        stream->state = FileStreamStateUntracked;
-        stream->cache_size = 0;
+        stream->tracked = false;
     }
 }
 
-static bool file_stream_is_cached(FileStream* stream, uint32_t position) {
-    return position >= stream->cache_start && position - stream->cache_start < stream->cache_size;
+static bool file_stream_is_tracked(FileStream* stream) {
+    // Any question clears the last error, keep it that way
+    if(stream->tracked && storage_file_get_error(stream->file) != FSE_OK) {
+        storage_file_tell(stream->file);
+    }
+    return stream->tracked;
 }
 
-// Move the file to the given position
-static bool file_stream_move(FileStream* stream, uint32_t position) {
+static bool file_stream_move_file(FileStream* stream, uint32_t position) {
     stream->cache_size = 0;
     if(!storage_file_seek(stream->file, position, true)) return false;
-
-    stream->fatfs_buffer_used = true;
-    stream->position = position;
     stream->file_position = position;
     return true;
 }
 
-// Move the file to where the stream is, needed before the file is accessed
-static bool file_stream_settle(FileStream* stream) {
-    if(stream->state != FileStreamStateTracked) return true;
-    if(stream->file_position == stream->position) return true;
-    return file_stream_move(stream, stream->position);
+// Needed before the file is used
+static bool file_stream_drop_cache(FileStream* stream) {
+    stream->cache_size = 0;
+    return stream->file_position == stream->position ||
+           file_stream_move_file(stream, stream->position);
+}
+
+// When the card is gone or was swapped, the storage service has to report the error
+static bool file_stream_is_cached(FileStream* stream, uint32_t position) {
+    return stream->cache_size && position <= stream->file_position &&
+           stream->file_position - position <= stream->cache_size && furi_hal_sd_is_present() &&
+           furi_get_tick() - stream->cache_tick < FILE_STREAM_CACHE_TICKS;
+}
+
+static bool file_stream_move(FileStream* stream, uint32_t position) {
+    if(!file_stream_is_cached(stream, position) && !file_stream_move_file(stream, position)) {
+        return false;
+    }
+    stream->position = position;
+    return true;
+}
+
+static bool file_stream_truncate(FileStream* stream) {
+    if(!file_stream_drop_cache(stream)) return false;
+    const bool result = storage_file_truncate(stream->file);
+    if(result) stream->size = stream->position;
+    file_stream_check_error(stream);
+    return result;
 }
 
 bool file_stream_open(
@@ -144,9 +139,17 @@ bool file_stream_open(
     FileStream* stream = (FileStream*)_stream;
     furi_check(stream->stream_base.vtable == &file_stream_vtable);
     file_stream_reset(stream);
-    const bool result = storage_file_open(stream->file, path, access_mode, open_mode);
-    if(result && (access_mode & FSAM_READ)) stream->state = FileStreamStateOpen;
-    return result;
+    if(!storage_file_open(stream->file, path, access_mode, open_mode)) return false;
+
+    if(access_mode & FSAM_READ) {
+        const uint64_t size = storage_file_size(stream->file);
+        stream->size = size;
+        stream->position = storage_file_tell(stream->file);
+        stream->file_position = stream->position;
+        // Offsets are 32 bit, leave bigger files to the storage service
+        stream->tracked = size <= INT32_MAX;
+    }
+    return true;
 }
 
 bool file_stream_close(Stream* _stream) {
@@ -171,18 +174,8 @@ static void file_stream_free(FileStream* stream) {
 }
 
 static bool file_stream_eof(FileStream* stream) {
-    if(stream->state == FileStreamStateTracked) return stream->position == stream->size;
+    if(file_stream_is_tracked(stream)) return stream->position == stream->size;
     return storage_file_eof(stream->file);
-}
-
-static bool file_stream_truncate(FileStream* stream) {
-    if(!file_stream_settle(stream)) return false;
-
-    stream->cache_size = 0;
-    const bool result = storage_file_truncate(stream->file);
-    if(result) stream->size = stream->position;
-    file_stream_check_error(stream);
-    return result;
 }
 
 static void file_stream_clean(FileStream* stream) {
@@ -191,8 +184,6 @@ static void file_stream_clean(FileStream* stream) {
 }
 
 static bool file_stream_seek(FileStream* stream, int32_t offset, StreamOffset offset_type) {
-    file_stream_track(stream);
-
     bool result = false;
     size_t seek_position = 0;
     size_t current_position = file_stream_tell(stream);
@@ -223,19 +214,13 @@ static bool file_stream_seek(FileStream* stream, int32_t offset, StreamOffset of
     if(result) {
         // limit to top
         if((int32_t)(seek_position - size) > 0) {
-            seek_position = size;
+            file_stream_move(stream, size);
             result = false;
+        } else {
+            result = file_stream_move(stream, seek_position);
         }
     } else {
-        seek_position = 0;
-    }
-
-    // The end of the cache is where the file already is
-    if(stream->cache_size &&
-       (file_stream_is_cached(stream, seek_position) || seek_position == stream->file_position)) {
-        stream->position = seek_position;
-    } else if(!file_stream_move(stream, seek_position)) {
-        result = false;
+        file_stream_move(stream, 0);
     }
 
     file_stream_check_error(stream);
@@ -243,116 +228,70 @@ static bool file_stream_seek(FileStream* stream, int32_t offset, StreamOffset of
 }
 
 static size_t file_stream_tell(FileStream* stream) {
-    if(stream->state == FileStreamStateTracked) return stream->position;
+    if(file_stream_is_tracked(stream)) return stream->position;
     return storage_file_tell(stream->file);
 }
 
 static size_t file_stream_size(FileStream* stream) {
-    if(stream->state == FileStreamStateTracked) return stream->size;
+    if(file_stream_is_tracked(stream)) return stream->size;
     return storage_file_size(stream->file);
 }
 
 static size_t file_stream_write(FileStream* stream, const uint8_t* data, size_t size) {
-    if(!file_stream_settle(stream)) return 0;
-
-    stream->cache_size = 0;
-    stream->fatfs_buffer_used = true;
-
-    if(stream->state == FileStreamStateTracked &&
-       size > FILE_STREAM_MAX_TRACKED - stream->position) {
-        stream->state = FileStreamStateUntracked;
-    }
-
+    if(!file_stream_drop_cache(stream)) return 0;
     const size_t written = storage_file_write(stream->file, data, size);
-
-    if(stream->state == FileStreamStateTracked) {
-        const uint32_t position = stream->position + written;
-        stream->size = MAX(stream->size, position);
-        stream->position = position;
-        stream->file_position = position;
-    }
-
+    stream->position += written;
+    stream->file_position = stream->position;
+    stream->size = MAX(stream->size, stream->position);
+    if(stream->size > INT32_MAX) stream->tracked = false;
     file_stream_check_error(stream);
     return written;
 }
 
-static bool file_stream_alloc_cache(FileStream* stream) {
-    if(!stream->cache && memmgr_heap_get_max_free_block() >= FILE_STREAM_CACHE_MIN_HEAP) {
+// Load the rest of the current sector, if more is left in the file than is wanted
+static bool file_stream_fill_cache(FileStream* stream, size_t wanted) {
+    const uint32_t left = stream->size - stream->position;
+    if(left <= wanted) return false;
+
+    if(!stream->cache) {
+        if(memmgr_heap_get_max_free_block() < FILE_STREAM_CACHE_MIN_HEAP) return false;
         stream->cache = malloc(FILE_STREAM_CACHE_SIZE);
     }
-    return stream->cache != NULL;
-}
 
-// Load everything from the current position to the end of the sector
-static bool file_stream_fill_cache(FileStream* stream) {
-    stream->cache_size = 0;
-    if(!file_stream_settle(stream)) return false;
-
-    const size_t to_read = FILE_STREAM_CACHE_SIZE - stream->position % FILE_STREAM_CACHE_SIZE;
-    size_t was_read = 0;
-
-    if(to_read < FILE_STREAM_CACHE_SIZE || to_read > stream->size - stream->position) {
-        stream->fatfs_buffer_used = true;
-    } else if(stream->fatfs_buffer_used) {
-        // Whole sectors bypass the FatFS buffer, which would keep an old sector that way.
-        // Reading a single byte first replaces it.
-        was_read = storage_file_read(stream->file, stream->cache, 1);
-        if(was_read == 0) return false;
-    }
-
-    was_read += storage_file_read(stream->file, stream->cache + was_read, to_read - was_read);
-
-    stream->file_position = stream->position + was_read;
-    stream->cache_start = stream->position;
-    stream->cache_size = was_read;
-    return was_read != 0;
-}
-
-static size_t file_stream_read_file(FileStream* stream, uint8_t* data, size_t size) {
-    stream->cache_size = 0;
-    if(!file_stream_settle(stream)) return 0;
-
-    stream->fatfs_buffer_used = true;
-    const size_t was_read = storage_file_read(stream->file, data, size);
-    stream->position += was_read;
-    stream->file_position = stream->position;
-    return was_read;
+    if(!file_stream_drop_cache(stream)) return false;
+    size_t to_read = SD_SECTOR_SIZE - stream->position % SD_SECTOR_SIZE;
+    to_read = MIN(MIN(to_read, FILE_STREAM_CACHE_SIZE), left);
+    stream->cache_tick = furi_get_tick();
+    stream->cache_size = storage_file_read(stream->file, stream->cache, to_read);
+    stream->file_position = stream->position + stream->cache_size;
+    file_stream_check_error(stream);
+    return stream->cache_size != 0;
 }
 
 static size_t file_stream_read(FileStream* stream, uint8_t* data, size_t size) {
-    if(size == 0) return 0;
-
-    file_stream_track(stream);
-    if(stream->state != FileStreamStateTracked) {
-        return storage_file_read(stream->file, data, size);
-    }
-
     size_t total = 0;
 
-    while(total < size && stream->position < stream->size) {
-        const size_t to_read = size - total;
-        const bool big_read = size >= FILE_STREAM_CACHE_SIZE;
-
-        // Big reads never use the cache, whole sectors have always come straight from the card
-        if(big_read || !file_stream_is_cached(stream, stream->position)) {
-            // No need to fill the cache when reading up to the end of the file
-            if(big_read || to_read >= stream->size - stream->position ||
-               !file_stream_alloc_cache(stream)) {
-                total += file_stream_read_file(stream, data + total, to_read);
-                break;
-            }
-
-            if(!file_stream_fill_cache(stream)) break;
+    while(stream->tracked && size < FILE_STREAM_CACHE_SIZE && total < size) {
+        if(stream->position == stream->file_position ||
+           !file_stream_is_cached(stream, stream->position)) {
+            if(!file_stream_fill_cache(stream, size - total)) break;
         }
 
-        const size_t offset = stream->position - stream->cache_start;
-        const size_t cached = MIN(to_read, stream->cache_size - offset);
-        memcpy(data + total, stream->cache + offset, cached);
-        stream->position += cached;
-        total += cached;
+        const uint32_t cached = stream->file_position - stream->position;
+        const size_t to_copy = MIN(size - total, cached);
+        memcpy(data + total, stream->cache + stream->cache_size - cached, to_copy);
+        stream->position += to_copy;
+        total += to_copy;
     }
 
-    file_stream_check_error(stream);
+    if(total < size && file_stream_drop_cache(stream)) {
+        const size_t was_read = storage_file_read(stream->file, data + total, size - total);
+        stream->position += was_read;
+        stream->file_position = stream->position;
+        total += was_read;
+        file_stream_check_error(stream);
+    }
+
     return total;
 }
 
