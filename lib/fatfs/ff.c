@@ -534,21 +534,23 @@ static FATFS *FatFs[_VOLUMES];	/* Pointer to the file system objects (logical dr
 static WORD Fsid;				/* File system mount ID */
 
 #if !_FS_READONLY
-#define DIR_HINTS	4
-typedef struct {
-	FATFS *fs;		/* Volume (NULL:blank entry) */
-	DWORD sclust;	/* Directory start cluster (0:root) */
-	DWORD ofs;		/* Offset of the first entry that can match a name */
-} DIRHINT;
-static DIRHINT DirHint[DIR_HINTS];	/* Directories starting with a long run of deleted entries */
-static BYTE DirHintNext;		/* Next item to be replaced */
-
-#define PARENT_LEN	64
+/* Where f_unlink() can start searching, so that deleting a big directory in order
+/  does not read all the deleted entries again for each file. Only valid while
+/  nothing has been written to any drive since the last f_unlink(). */
+#define DIR_HINTS	2
 static struct {
-	_FDID obj;		/* Directory the path leads to (fs == NULL:blank) */
-	UINT len;		/* Length of the path */
-	TCHAR path[PARENT_LEN];	/* Path without heading separator, not terminated */
-} Parent;						/* Parent directory of the last accessed object */
+	FATFS *fs;		/* Volume (NULL:blank) */
+	WORD id;		/* Its mount ID */
+	BYTE use;		/* 0:Off, 1:f_unlink() is following its path, 2:and has skipped entries */
+	BYTE next;		/* Next item to be replaced */
+	DWORD wcnt;		/* WriteCnt after the last f_unlink() */
+	struct {
+		DWORD sclust;	/* Directory start cluster (0:root) */
+		DWORD ofs;		/* No file entry in use before this offset (0:blank) */
+	} dir[DIR_HINTS];
+} DirHint;
+static DWORD WriteCnt;			/* Number of disk_write() calls */
+#define disk_write(pdrv, buff, sector, count)	(WriteCnt++, disk_write(pdrv, buff, sector, count))
 #endif
 
 #if _FS_RPATH != 0 && _VOLUMES >= 2
@@ -1600,61 +1602,6 @@ FRESULT dir_next (	/* FR_OK(0):succeeded, FR_NO_FILE:End of table, FR_DENIED:Cou
 
 #if !_FS_READONLY
 /*-----------------------------------------------------------------------*/
-/* Directory handling - Skip leading entries that cannot match any name  */
-/*-----------------------------------------------------------------------*/
-/* Entries only become valid again through dir_alloc() or a remount, and both
-/  clear all hints, so a search from the hint finds what a full search finds.
-/  dir_remove() can only change where a path leads, so it clears just Parent. */
-
-static
-void clear_dir_hints (void)
-{
-	mem_set(DirHint, 0, sizeof DirHint);
-	Parent.obj.fs = 0;
-}
-
-
-static
-DWORD get_dir_hint (	/* Offset to start searching the directory from */
-	const DIR* dp	/* Pointer to the directory object */
-)
-{
-	UINT i;
-
-
-	for (i = 0; i < DIR_HINTS; i++) {
-		if (DirHint[i].fs == dp->obj.fs && DirHint[i].sclust == dp->obj.sclust) return DirHint[i].ofs;
-	}
-	return 0;
-}
-
-
-static
-void set_dir_hint (
-	const DIR* dp,	/* Pointer to the directory object */
-	DWORD ofs		/* Offset of the first entry that can match a name */
-)
-{
-	UINT i;
-
-
-	if (ofs < SS(dp->obj.fs)) return;	/* No sector to skip */
-	for (i = 0; i < DIR_HINTS; i++) {
-		if (DirHint[i].fs == dp->obj.fs && DirHint[i].sclust == dp->obj.sclust) break;
-	}
-	if (i == DIR_HINTS) {
-		i = DirHintNext;
-		DirHintNext = (BYTE)((i + 1) % DIR_HINTS);
-	}
-	DirHint[i].fs = dp->obj.fs;
-	DirHint[i].sclust = dp->obj.sclust;
-	DirHint[i].ofs = ofs;
-}
-
-
-
-
-/*-----------------------------------------------------------------------*/
 /* Directory handling - Reserve a block of directory entries             */
 /*-----------------------------------------------------------------------*/
 
@@ -1669,7 +1616,6 @@ FRESULT dir_alloc (	/* FR_OK(0):succeeded, !=0:error */
 	FATFS *fs = dp->obj.fs;
 
 
-	clear_dir_hints();
 	res = dir_sdi(dp, 0);
 	if (res == FR_OK) {
 		n = 0;
@@ -2276,6 +2222,53 @@ FRESULT dir_read (
 
 
 
+#if !_FS_READONLY
+/*-----------------------------------------------------------------------*/
+/* Directory handling - Skip deleted entries at the top for f_unlink()   */
+/*-----------------------------------------------------------------------*/
+
+static
+DWORD get_dir_hint (	/* Offset to start searching the directory from */
+	const DIR* dp	/* Pointer to the directory object */
+)
+{
+	UINT i;
+
+
+	for (i = 0; DirHint.use && i < DIR_HINTS; i++) {
+		if (DirHint.dir[i].ofs && DirHint.dir[i].sclust == dp->obj.sclust) {
+			DirHint.use = 2;
+			return DirHint.dir[i].ofs;
+		}
+	}
+	return 0;
+}
+
+
+static
+void set_dir_hint (
+	const DIR* dp,	/* Pointer to the directory object */
+	DWORD ofs		/* Offset of the first file entry in use */
+)
+{
+	UINT i;
+
+
+	if (!DirHint.use || ofs < SS(dp->obj.fs)) return;	/* No sector to skip */
+	for (i = 0; i < DIR_HINTS && DirHint.dir[i].sclust != dp->obj.sclust; i++) ;
+	if (i == DIR_HINTS) {
+		i = DirHint.next;
+		DirHint.next = (BYTE)((i + 1) % DIR_HINTS);
+	}
+	DirHint.dir[i].sclust = dp->obj.sclust;
+	DirHint.dir[i].ofs = ofs;
+}
+
+#endif	/* !_FS_READONLY */
+
+
+
+
 /*-----------------------------------------------------------------------*/
 /* Directory handling - Find an object in the directory                  */
 /*-----------------------------------------------------------------------*/
@@ -2291,10 +2284,11 @@ FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
 #if _USE_LFN != 0
 	BYTE a, ord, sum;
 #endif
-#if !_FS_READONLY
-	int skip = 1;		/* 1: No entry that can match a name has been read yet */
 
-	res = dir_sdi(dp, get_dir_hint(dp));	/* Skip deleted entries at the top of the table */
+#if !_FS_READONLY
+	int skip = 1;		/* 1:Only deleted entries have been read yet */
+
+	res = dir_sdi(dp, get_dir_hint(dp));	/* Rewind directory object */
 #else
 	res = dir_sdi(dp, 0);			/* Rewind directory object */
 #endif
@@ -2491,7 +2485,6 @@ FRESULT dir_remove (	/* FR_OK:Succeeded, FR_DISK_ERR:A disk error */
 #if _USE_LFN != 0	/* LFN configuration */
 	DWORD last = dp->dptr;
 
-	Parent.obj.fs = 0;
 	res = (dp->blk_ofs == 0xFFFFFFFF) ? FR_OK : dir_sdi(dp, dp->blk_ofs);	/* Goto top of the entry block if LFN is exist */
 	if (res == FR_OK) {
 		do {
@@ -2511,7 +2504,6 @@ FRESULT dir_remove (	/* FR_OK:Succeeded, FR_DISK_ERR:A disk error */
 	}
 #else			/* Non LFN configuration */
 
-	Parent.obj.fs = 0;
 	res = move_window(fs, dp->sect);
 	if (res == FR_OK) {
 		dp->dir[DIR_Name] = DDEM;
@@ -2910,10 +2902,6 @@ FRESULT follow_path (	/* FR_OK(0): successful, !=0: error code */
 	BYTE ns;
 	_FDID *obj = &dp->obj;
 	FATFS *fs = obj->fs;
-#if !_FS_READONLY && _FS_RPATH == 0
-	const TCHAR *top, *seg;
-	UINT i, len;
-#endif
 
 
 #if _FS_RPATH != 0
@@ -2947,17 +2935,6 @@ FRESULT follow_path (	/* FR_OK(0): successful, !=0: error code */
 		res = dir_sdi(dp, 0);
 
 	} else {								/* Follow path */
-#if !_FS_READONLY && _FS_RPATH == 0
-		top = path;
-		for (i = len = 0; (UINT)top[i] >= ' '; i++) {	/* Find the last separator */
-			if (top[i] == '/' || top[i] == '\\') len = i;
-		}
-		seg = len ? top + len + 1 : 0;		/* Last segment (NULL:it is in the root directory) */
-		if (seg && Parent.obj.fs == fs && Parent.obj.id == fs->id && Parent.len == len && !mem_cmp(Parent.path, top, len * sizeof (TCHAR))) {
-			*obj = Parent.obj;				/* Same parent directory as last time */
-			path = seg;
-		}
-#endif
 		for (;;) {
 			res = create_name(dp, &path);	/* Get a segment name of the path */
 			if (res != FR_OK) break;
@@ -2993,14 +2970,6 @@ FRESULT follow_path (	/* FR_OK(0): successful, !=0: error code */
 			{
 				obj->sclust = ld_clust(fs, fs->win + dp->dptr % SS(fs));	/* Open next directory */
 			}
-#if !_FS_READONLY && _FS_RPATH == 0
-			if (path == seg && len <= PARENT_LEN) {	/* Is it the parent directory? */
-				mem_cpy(Parent.path, top, len * sizeof (TCHAR));
-				Parent.len = len;
-				Parent.obj = *obj;
-				Parent.obj.id = fs->id;
-			}
-#endif
 		}
 	}
 
@@ -3304,9 +3273,6 @@ FRESULT find_volume (	/* FR_OK(0): successful, !=0: any error occurred */
 
 	fs->fs_type = fmt;		/* FAT sub-type */
 	fs->id = ++Fsid;		/* File system mount ID */
-#if !_FS_READONLY
-	clear_dir_hints();
-#endif
 #if _USE_LFN == 1
 	fs->lfnbuf = LfnBuf;	/* Static LFN working buffer */
 #if _FS_EXFAT
@@ -4658,7 +4624,17 @@ FRESULT f_unlink (
 	dj.obj.fs = fs;
 	if (res == FR_OK) {
 		INIT_NAMBUF(fs);
+		if (fs->wflag || DirHint.wcnt != WriteCnt || DirHint.fs != fs || DirHint.id != fs->id) {
+			mem_set(&DirHint, 0, sizeof DirHint);	/* Something has been written since the last f_unlink() */
+			DirHint.fs = fs; DirHint.id = fs->id;
+		}
+		DirHint.use = 1;
 		res = follow_path(&dj, path);		/* Follow the file path */
+		if (res != FR_OK && DirHint.use == 2) {	/* Let a full search decide */
+			DirHint.use = 0;
+			res = follow_path(&dj, path);
+		}
+		DirHint.use = 0;
 		if (_FS_RPATH && res == FR_OK && (dj.fn[NSFLAG] & NS_DOT)) {
 			res = FR_INVALID_NAME;			/* Cannot remove dot entry */
 		}
@@ -4719,6 +4695,7 @@ FRESULT f_unlink (
 #endif
 				}
 				if (res == FR_OK) res = sync_fs(fs);
+				if (res == FR_OK) DirHint.wcnt = WriteCnt;	/* These writes only deleted entries */
 			}
 		}
 		FREE_NAMBUF();
