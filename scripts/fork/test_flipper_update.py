@@ -67,7 +67,11 @@ class FakeFlipper:
                 "battery": {"percent": self.battery},
                 "firmware": {"commit": self.commit, "fork": self.fork},
             }
+        if args[0] == "raw":
+            return {"output": ""}
         action, path = args[1], args[2]
+        if action == "list" and path in self.files:
+            return {"type": "file", "md5": hashlib.md5(self.files[path]).hexdigest()}
         if action == "list":
             entries = {}
             for name, data in self.files.items():
@@ -206,6 +210,8 @@ class Updater(unittest.TestCase):
     def test_keeps_two_of_its_packages_and_every_other_firmware(self):
         for number in (12, 13, 14):
             self.publish(f"mntm-f{number:03}", f"{number:02x}" * 20)
+            # No quick updates here.
+            fu.save_state({**fu.load_state(), "checked": None})
             self.check()
             self.finish_install()
             self.check()
@@ -229,7 +235,7 @@ class Updater(unittest.TestCase):
 
         for name, value in {
             "confirm_update": confirm,
-            "wait_for": lambda release: self.wait_for(release),
+            "wait_for": lambda state: self.wait_for(state["waiting"]),
         }.items():
             patch = mock.patch.object(fu, name, value)
             patch.start()
@@ -237,8 +243,10 @@ class Updater(unittest.TestCase):
         return started
 
     def wait_for(self, release):
-        if not fu.runs(self.flipper("status"), release):
+        status = self.flipper("status")
+        if not fu.runs(status, release):
             raise fu.Problem("not running.")
+        return status
 
     def test_never_installs_unless_turned_on(self):
         with mock.patch.object(fu, "confirm_update") as confirm:
