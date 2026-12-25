@@ -4,13 +4,18 @@
 
 #define WIDGET_ELEMENT_TEXT_SCROLL_BAR_OFFSET (4)
 
+// Where a line starts in the text and how to draw it, the text itself is stored only once.
+// 24 bits of offset are 16 MB of text, far more than the RAM can hold.
 typedef struct {
-    Font font;
-    Align horizontal;
-    FuriString* text;
-} TextScrollLineArray;
+    uint32_t offset     : 24;
+    uint32_t font       : 4;
+    uint32_t horizontal : 4;
+} TextScrollLine;
 
-ARRAY_DEF(TextScrollLineArray, TextScrollLineArray, M_POD_OPLIST) //-V658
+static_assert(sizeof(TextScrollLine) == sizeof(uint32_t));
+static_assert(FontTotalNumber <= 16);
+
+ARRAY_DEF(TextScrollLineArray, TextScrollLine, M_POD_OPLIST) //-V658
 
 typedef struct {
     TextScrollLineArray_t line_array;
@@ -18,105 +23,72 @@ typedef struct {
     uint8_t y;
     uint8_t width;
     uint8_t height;
-    FuriString* text;
+    char* text;
     uint16_t scroll_pos_total;
     uint16_t scroll_pos_current;
     bool text_formatted;
 } WidgetElementTextScrollModel;
 
-static bool
-    widget_element_text_scroll_process_ctrl_symbols(TextScrollLineArray* line, FuriString* text) {
-    bool processed = false;
-
-    do {
-        if(furi_string_get_char(text, 0) != '\e') break;
-        char ctrl_symbol = furi_string_get_char(text, 1);
-        if(ctrl_symbol == 'c') {
-            line->horizontal = AlignCenter;
-        } else if(ctrl_symbol == 'r') {
-            line->horizontal = AlignRight;
-        } else if(ctrl_symbol == '#') {
-            line->font = FontPrimary;
-        } else if(ctrl_symbol == '*') {
-            line->font = FontKeyboard;
-        }
-        furi_string_right(text, 2);
-        processed = true;
-    } while(false);
-
-    return processed;
-}
-
-void widget_element_text_scroll_add_line(WidgetElement* element, TextScrollLineArray* line) {
-    WidgetElementTextScrollModel* model = element->model;
-    TextScrollLineArray new_line;
-    new_line.font = line->font;
-    new_line.horizontal = line->horizontal;
-    new_line.text = furi_string_alloc_set(line->text);
-    TextScrollLineArray_push_back(model->line_array, new_line);
-}
-
 static void widget_element_text_scroll_fill_lines(Canvas* canvas, WidgetElement* element) {
     WidgetElementTextScrollModel* model = element->model;
-    TextScrollLineArray line_tmp;
+    char* text = model->text;
+    size_t pos = 0;
+    TextScrollLine line = {0};
     bool all_text_processed = false;
-    line_tmp.text = furi_string_alloc();
     bool reached_new_line = true;
     uint16_t total_height = 0;
 
     while(!all_text_processed) {
         if(reached_new_line) {
             // Set default line properties
-            line_tmp.font = FontSecondary;
-            line_tmp.horizontal = AlignLeft;
-            furi_string_reset(line_tmp.text);
+            line.font = FontSecondary;
+            line.horizontal = AlignLeft;
             // Process control symbols
-            while(widget_element_text_scroll_process_ctrl_symbols(&line_tmp, model->text))
-                ;
+            while(text[pos] == '\e') {
+                pos++;
+                if(text[pos] == 'c') {
+                    line.horizontal = AlignCenter;
+                } else if(text[pos] == 'r') {
+                    line.horizontal = AlignRight;
+                } else if(text[pos] == '#') {
+                    line.font = FontPrimary;
+                } else if(text[pos] == '*') {
+                    line.font = FontKeyboard;
+                }
+                if(text[pos] != '\0') pos++;
+            }
         }
+        line.offset = pos;
+        TextScrollLineArray_push_back(model->line_array, line);
+
         // Set canvas font
-        canvas_set_font(canvas, line_tmp.font);
-        const CanvasFontParameters* params = canvas_get_font_params(canvas, line_tmp.font);
+        canvas_set_font(canvas, line.font);
+        const CanvasFontParameters* params = canvas_get_font_params(canvas, line.font);
         total_height += params->height;
         if(total_height > model->height) {
             model->scroll_pos_total++;
         }
+        total_height += params->leading_default - params->height;
 
         uint8_t line_width = 0;
-        uint16_t char_i = 0;
         while(true) {
-            char next_char = furi_string_get_char(model->text, char_i++);
+            const char next_char = text[pos];
             if(next_char == '\0') {
-                furi_string_push_back(line_tmp.text, '\0');
-                widget_element_text_scroll_add_line(element, &line_tmp);
-                total_height += params->leading_default - params->height;
                 all_text_processed = true;
                 break;
             } else if(next_char == '\n') {
-                furi_string_push_back(line_tmp.text, '\0');
-                widget_element_text_scroll_add_line(element, &line_tmp);
-                furi_string_right(model->text, char_i);
-                total_height += params->leading_default - params->height;
+                text[pos++] = '\0';
                 reached_new_line = true;
                 break;
-            } else {
-                line_width += canvas_glyph_width(canvas, next_char);
-                if(line_width > model->width) {
-                    furi_string_push_back(line_tmp.text, '\0');
-                    widget_element_text_scroll_add_line(element, &line_tmp);
-                    furi_string_right(model->text, char_i - 1);
-                    furi_string_reset(line_tmp.text);
-                    total_height += params->leading_default - params->height;
-                    reached_new_line = false;
-                    break;
-                } else {
-                    furi_string_push_back(line_tmp.text, next_char);
-                }
             }
+            line_width += canvas_glyph_width(canvas, next_char);
+            if(line_width > model->width) {
+                reached_new_line = false;
+                break;
+            }
+            pos++;
         }
     }
-
-    furi_string_free(line_tmp.text);
 }
 
 static void widget_element_text_scroll_draw(Canvas* canvas, WidgetElement* element) {
@@ -139,7 +111,7 @@ static void widget_element_text_scroll_draw(Canvas* canvas, WidgetElement* eleme
         for(TextScrollLineArray_it(it, model->line_array); !TextScrollLineArray_end_p(it);
             TextScrollLineArray_next(it), curr_line++) {
             if(curr_line < model->scroll_pos_current) continue;
-            TextScrollLineArray* line = TextScrollLineArray_ref(it);
+            const TextScrollLine* line = TextScrollLineArray_cref(it);
             const CanvasFontParameters* params = canvas_get_font_params(canvas, line->font);
             if(y + params->descender > model->y + model->height) break;
             canvas_set_font(canvas, line->font);
@@ -150,8 +122,17 @@ static void widget_element_text_scroll_draw(Canvas* canvas, WidgetElement* eleme
             } else if(line->horizontal == AlignRight) {
                 x = model->x + model->width;
             }
+            // A wrapped line runs into the next one, end it there while it is drawn
+            char* next_line = NULL;
+            char next_char = '\0';
+            if(!TextScrollLineArray_last_p(it)) {
+                next_line = &model->text[line[1].offset];
+                next_char = *next_line;
+                *next_line = '\0';
+            }
             canvas_draw_str_aligned(
-                canvas, x, y, line->horizontal, AlignTop, furi_string_get_cstr(line->text));
+                canvas, x, y, line->horizontal, AlignTop, &model->text[line->offset]);
+            if(next_line) *next_line = next_char;
             y += params->leading_default;
         }
         // Draw scroll bar
@@ -202,14 +183,8 @@ static void widget_element_text_scroll_free(WidgetElement* text_scroll) {
     furi_assert(text_scroll);
 
     WidgetElementTextScrollModel* model = text_scroll->model;
-    TextScrollLineArray_it_t it;
-    for(TextScrollLineArray_it(it, model->line_array); !TextScrollLineArray_end_p(it);
-        TextScrollLineArray_next(it)) {
-        TextScrollLineArray* line = TextScrollLineArray_ref(it);
-        furi_string_free(line->text);
-    }
     TextScrollLineArray_clear(model->line_array);
-    furi_string_free(model->text);
+    free(model->text);
     free(text_scroll->model);
     furi_mutex_free(text_scroll->model_mutex);
     free(text_scroll);
@@ -232,7 +207,7 @@ WidgetElement* widget_element_text_scroll_create(
     model->scroll_pos_current = 0;
     model->scroll_pos_total = 1;
     TextScrollLineArray_init(model->line_array);
-    model->text = furi_string_alloc_set(text);
+    model->text = strdup(text);
 
     WidgetElement* text_scroll = malloc(sizeof(WidgetElement));
     text_scroll->parent = NULL;
