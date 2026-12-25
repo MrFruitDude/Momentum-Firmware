@@ -132,6 +132,10 @@ NfcApp* nfc_app_alloc(void) {
         NfcViewDetectReader,
         detect_reader_get_view(instance->detect_reader));
 
+    // Raw data
+    instance->raw_data_view = raw_data_view_alloc(instance);
+    view_dispatcher_add_view(instance->view_dispatcher, NfcViewRawData, instance->raw_data_view);
+
     instance->iso14443_3a_edit_data = iso14443_3a_alloc();
     instance->file_path = furi_string_alloc_set(NFC_APP_FOLDER);
     instance->file_name = furi_string_alloc();
@@ -148,6 +152,10 @@ void nfc_app_free(NfcApp* instance) {
     }
 
     nfc_free(instance->nfc);
+
+    // Raw data, may still be on screen and showing data of the Nfc device
+    view_dispatcher_remove_view(instance->view_dispatcher, NfcViewRawData);
+    view_free(instance->raw_data_view);
 
     nfc_detected_protocols_free(instance->detected_protocols);
     felica_auth_free(instance->felica_auth);

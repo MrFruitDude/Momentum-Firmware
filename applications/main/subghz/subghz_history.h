@@ -7,6 +7,9 @@
 #include <lib/flipper_format/flipper_format.h>
 #include <lib/subghz/types.h>
 
+// Size of one entry in the receiver menu, which lists the same items
+#define SUBGHZ_HISTORY_MENU_ITEM_SIZE 12
+
 typedef struct SubGhzHistory SubGhzHistory;
 
 /** Allocate SubGhzHistory
@@ -146,12 +149,14 @@ uint16_t subghz_history_get_last_index(SubGhzHistory* instance);
  * @param instance  - SubGhzHistory instance
  * @param context    - SubGhzProtocolCommon context
  * @param preset    - SubGhzRadioPreset preset
+ * @param skipped_ms - Time to add to the clock, 0 for live signals
  * @return bool;
  */
 bool subghz_history_add_to_history(
     SubGhzHistory* instance,
     void* context,
-    SubGhzRadioPreset* preset);
+    SubGhzRadioPreset* preset,
+    int32_t skipped_ms);
 
 /** Get SubGhzProtocolCommonLoad to load into the protocol decoder bin data
  * 

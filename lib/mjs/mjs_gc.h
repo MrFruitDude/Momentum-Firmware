@@ -51,7 +51,7 @@ MJS_PRIVATE uint64_t gc_string_mjs_val_to_offset(mjs_val_t v);
 MJS_PRIVATE int gc_check_val(struct mjs* mjs, mjs_val_t v);
 
 /* checks whether a pointer is within the ranges of an arena */
-MJS_PRIVATE int gc_check_ptr(const struct gc_arena* a, const void* p);
+MJS_PRIVATE int gc_check_ptr(struct gc_arena* a, const void* p);
 
 #if defined(__cplusplus)
 }

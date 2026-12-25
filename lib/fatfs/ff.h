@@ -173,6 +173,16 @@ typedef struct {
 
 
 
+/* Position of an item in a directory (DIRPOS) */
+
+typedef struct {
+	DWORD	rev;			/* Directory revision (0:Invalid) */
+	DWORD	ofs;			/* Offset of the item (0xFFFFFFFF:No item) */
+	DWORD	sum;			/* Checksum of directory and item name */
+} DIRPOS;
+
+
+
 /* Directory object structure (DIR) */
 
 typedef struct {
@@ -182,6 +192,7 @@ typedef struct {
 	DWORD	sect;			/* Current sector (0:Read operation has terminated) */
 	BYTE*	dir;			/* Pointer to the directory item in the win[] */
 	BYTE	fn[12];			/* SFN (in/out) {body[8],ext[3],status[1]} */
+	DIRPOS	pos;			/* Last read item, rev is set on opening and rewinding */
 #if _USE_LFN != 0
 	DWORD	blk_ofs;		/* Offset of current entry block being processed (0xFFFFFFFF:Invalid) */
 #endif
@@ -249,6 +260,8 @@ FRESULT f_sync (FIL* fp);											/* Flush cached data of the writing file */
 FRESULT f_opendir (DIR* dp, const TCHAR* path);						/* Open a directory */
 FRESULT f_closedir (DIR* dp);										/* Close an open directory */
 FRESULT f_readdir (DIR* dp, FILINFO* fno);							/* Read a directory item */
+FRESULT f_telldir (DIR* dp, DIRPOS* pos);							/* Get position of the last read item */
+FRESULT f_seekdir (DIR* dp, const DIRPOS* pos);						/* Continue after the item at the position */
 FRESULT f_findfirst (DIR* dp, FILINFO* fno, const TCHAR* path, const TCHAR* pattern);	/* Find first file */
 FRESULT f_findnext (DIR* dp, FILINFO* fno);							/* Find next file */
 FRESULT f_mkdir (const TCHAR* path);								/* Create a sub directory */

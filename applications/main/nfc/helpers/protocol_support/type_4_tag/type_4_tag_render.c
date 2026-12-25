@@ -41,19 +41,3 @@ void nfc_render_type_4_tag_info(
     furi_string_cat(str, "\n\e#ISO14443-4 data");
     nfc_render_iso14443_4a_extra(type_4_tag_get_base_data(data), str);
 }
-
-void nfc_render_type_4_tag_dump(const Type4TagData* data, FuriString* str) {
-    size_t ndef_len = simple_array_get_count(data->ndef_data);
-    if(ndef_len == 0) {
-        furi_string_cat_str(str, "No NDEF data to show");
-        return;
-    }
-    const uint8_t* ndef_data = simple_array_cget_data(data->ndef_data);
-    furi_string_cat_printf(str, "\e*");
-    for(size_t i = 0; i < ndef_len; i += TYPE_4_TAG_RENDER_BYTES_PER_LINE) {
-        const uint8_t* line_data = &ndef_data[i];
-        for(size_t j = 0; j < TYPE_4_TAG_RENDER_BYTES_PER_LINE; j += 2) {
-            furi_string_cat_printf(str, " %02X%02X", line_data[j], line_data[j + 1]);
-        }
-    }
-}

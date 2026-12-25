@@ -147,8 +147,9 @@ size_t pipe_send(PipeSide* pipe, const void* data, size_t length) {
 
     size_t sent = 0;
     while(length) {
-        size_t sent_this_time =
-            furi_stream_buffer_send(pipe->sending, data, length, pipe->state_check_period);
+        // Nobody will free up any space if the other side is gone, so don't wait for it
+        FuriWait timeout = pipe_state(pipe) == PipeStateBroken ? 0 : pipe->state_check_period;
+        size_t sent_this_time = furi_stream_buffer_send(pipe->sending, data, length, timeout);
         if(!sent_this_time && pipe_state(pipe) == PipeStateBroken) break;
 
         sent += sent_this_time;

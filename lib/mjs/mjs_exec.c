@@ -1089,10 +1089,13 @@ MJS_PRIVATE mjs_err_t mjs_exec_internal(
     const char* path,
     const char* src,
     int generate_jsc,
-    mjs_val_t* res) {
+    mjs_val_t* res,
+    char* src_to_free) {
     size_t off = mjs->bcode_len;
     mjs_val_t r = MJS_UNDEFINED;
     mjs->error = mjs_parse(path, src, mjs);
+    /* bcode and error message hold copies, so the source isn't needed while the script runs */
+    free(src_to_free);
 #if MJS_ENABLE_DEBUG
     if(cs_log_level >= LL_VERBOSE_DEBUG) mjs_dump(mjs, 1);
 #endif
@@ -1171,7 +1174,7 @@ MJS_PRIVATE mjs_err_t mjs_exec_internal(
 }
 
 mjs_err_t mjs_exec(struct mjs* mjs, const char* src, mjs_val_t* res) {
-    return mjs_exec_internal(mjs, "<stdin>", src, 0 /* generate_jsc */, res);
+    return mjs_exec_internal(mjs, "<stdin>", src, 0 /* generate_jsc */, res, NULL);
 }
 
 mjs_err_t mjs_exec_file(struct mjs* mjs, const char* path, mjs_val_t* res) {
@@ -1187,8 +1190,7 @@ mjs_err_t mjs_exec_file(struct mjs* mjs, const char* path, mjs_val_t* res) {
     }
 
     r = MJS_UNDEFINED;
-    error = mjs_exec_internal(mjs, path, source_code, -1, &r);
-    free(source_code);
+    error = mjs_exec_internal(mjs, path, source_code, -1, &r, source_code);
 
 clean:
     if(res != NULL) *res = r;

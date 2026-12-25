@@ -61,6 +61,17 @@ static uint32_t subghz_frequency_analyzer_worker_expRunningAverageAdaptive(
     return (uint32_t)instance->filVal;
 }
 
+// Same length as furi_delay_ms(), but ends early when the worker is stopped
+static void subghz_frequency_analyzer_worker_pause(
+    SubGhzFrequencyAnalyzerWorker* instance,
+    uint32_t milliseconds) {
+    const uint32_t start = furi_get_tick();
+    const uint32_t ticks = furi_ms_to_ticks(milliseconds + 1);
+    while(instance->worker_running && (furi_get_tick() - start) < ticks) {
+        furi_delay_tick(1);
+    }
+}
+
 /** Worker thread
  * 
  * @param context 
@@ -103,7 +114,7 @@ static int32_t subghz_frequency_analyzer_worker_thread(void* context) {
     furi_hal_subghz_set_path(FuriHalSubGhzPathIsolate);
 
     while(instance->worker_running) {
-        furi_delay_ms(10);
+        subghz_frequency_analyzer_worker_pause(instance, 10);
 
         float rssi_min = 26.0f;
         float rssi_avg = 0;
@@ -116,6 +127,7 @@ static int32_t subghz_frequency_analyzer_worker_thread(void* context) {
 
         // First stage: coarse scan
         for(size_t i = 0; i < subghz_setting_get_frequency_count(instance->setting); i++) {
+            if(!instance->worker_running) break;
             uint32_t current_frequency = subghz_setting_get_frequency(instance->setting, i);
             if(furi_hal_subghz_is_frequency_valid(current_frequency) &&
                (((current_frequency != 462750000) && (current_frequency != 467750000) &&
@@ -167,6 +179,7 @@ static int32_t subghz_frequency_analyzer_worker_thread(void* context) {
             for(uint32_t i = frequency_rssi.frequency_coarse - 300000;
                 i < frequency_rssi.frequency_coarse + 300000;
                 i += 20000) {
+                if(!instance->worker_running) break;
                 if(furi_hal_subghz_is_frequency_valid(i)) {
                     furi_hal_spi_acquire(&furi_hal_spi_bus_handle_subghz);
                     cc1101_switch_to_idle(&furi_hal_spi_bus_handle_subghz);
@@ -193,6 +206,9 @@ static int32_t subghz_frequency_analyzer_worker_thread(void* context) {
                 }
             }
         }
+
+        // Stopped: the sweep is incomplete, don't use its results
+        if(!instance->worker_running) break;
 
         // Deliver results fine
         if(frequency_rssi.rssi_fine > instance->trigger_level) {

@@ -181,7 +181,6 @@ static void storage_cli_tree(PipeSide* pipe, FuriString* path, FuriString* args)
 }
 
 static void storage_cli_read(PipeSide* pipe, FuriString* path, FuriString* args) {
-    UNUSED(pipe);
     UNUSED(args);
     Storage* api = furi_record_open(RECORD_STORAGE);
     File* file = storage_file_alloc(api);
@@ -195,9 +194,8 @@ static void storage_cli_read(PipeSide* pipe, FuriString* path, FuriString* args)
 
         do {
             read_size = storage_file_read(file, data, buffer_size);
-            for(size_t i = 0; i < read_size; i++) {
-                printf("%c", data[i]);
-            }
+            // Send the block as is: stdout would collect it in RAM until the next newline
+            if(pipe_send(pipe, data, read_size) != read_size) break;
         } while(read_size > 0);
         printf("\r\n");
 
@@ -227,9 +225,10 @@ static void storage_cli_write(PipeSide* pipe, FuriString* path, FuriString* args
         uint32_t read_index = 0;
 
         while(true) {
-            uint8_t symbol = getchar();
+            int symbol = getchar();
 
-            if(symbol == CliKeyETX) {
+            // EOF means that the other side is gone and everything it sent has been read
+            if(symbol == CliKeyETX || symbol == EOF) {
                 size_t write_size = read_index % buffer_size;
 
                 if(write_size > 0) {
@@ -240,6 +239,8 @@ static void storage_cli_write(PipeSide* pipe, FuriString* path, FuriString* args
                     }
                     break;
                 }
+
+                if(symbol == EOF) break;
             }
 
             buffer[read_index % buffer_size] = symbol;
@@ -269,7 +270,6 @@ static void storage_cli_write(PipeSide* pipe, FuriString* path, FuriString* args
 }
 
 static void storage_cli_read_chunks(PipeSide* pipe, FuriString* path, FuriString* args) {
-    UNUSED(pipe);
     Storage* api = furi_record_open(RECORD_STORAGE);
     File* file = storage_file_alloc(api);
 
@@ -286,12 +286,10 @@ static void storage_cli_read_chunks(PipeSide* pipe, FuriString* path, FuriString
             uint8_t* data = malloc(buffer_size);
             while(file_size > 0) {
                 printf("\r\nReady?\r\n");
-                getchar();
+                if(getchar() == EOF) break;
 
                 size_t read_size = storage_file_read(file, data, buffer_size);
-                for(size_t i = 0; i < read_size; i++) {
-                    putchar(data[i]);
-                }
+                if(pipe_send(pipe, data, read_size) != read_size) break;
                 file_size -= read_size;
             }
             free(data);

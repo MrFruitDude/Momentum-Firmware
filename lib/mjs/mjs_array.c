@@ -69,6 +69,31 @@ mjs_val_t mjs_array_get2(struct mjs* mjs, mjs_val_t arr, unsigned long index, in
     return res;
 }
 
+/*
+ * Reads a property name that is stored inside the value itself (up to 5
+ * characters) and has nothing but digits. Returns 0 for any other name, which
+ * is then up to `str_to_ulong()`.
+ */
+static int short_name_to_ulong(mjs_val_t name, unsigned long* res) {
+    const char* s = (const char*)&name;
+    size_t len = 5;
+    unsigned long n = 0;
+
+    if((name & MJS_TAG_MASK) == MJS_TAG_STRING_I) {
+        len = *s++;
+    } else if((name & MJS_TAG_MASK) != MJS_TAG_STRING_5) {
+        return 0;
+    }
+    if(len == 0) return 0;
+
+    for(; len > 0; len--, s++) {
+        if(*s < '0' || *s > '9') return 0;
+        n = n * 10 + (*s - '0');
+    }
+    *res = n;
+    return 1;
+}
+
 unsigned long mjs_array_length(struct mjs* mjs, mjs_val_t v) {
     struct mjs_property* p;
     unsigned long len = 0;
@@ -81,7 +106,8 @@ unsigned long mjs_array_length(struct mjs* mjs, mjs_val_t v) {
     for(p = get_object_struct(v)->properties; p != NULL; p = p->next) {
         int ok = 0;
         unsigned long n = 0;
-        str_to_ulong(mjs, p->name, &ok, &n);
+        ok = short_name_to_ulong(p->name, &n);
+        if(!ok) str_to_ulong(mjs, p->name, &ok, &n);
         if(ok && n >= len && n < 0xffffffff) {
             len = n + 1;
         }
@@ -119,6 +145,7 @@ MJS_PRIVATE void mjs_array_push_internal(struct mjs* mjs) {
     mjs_err_t rcode = MJS_OK;
     mjs_val_t ret = MJS_UNDEFINED;
     int nargs = mjs_nargs(mjs);
+    unsigned long len;
     int i;
 
     /* Make sure that `this` is an array */
@@ -126,17 +153,21 @@ MJS_PRIVATE void mjs_array_push_internal(struct mjs* mjs) {
         goto clean;
     }
 
+    len = mjs_array_length(mjs, mjs->vals.this_obj);
+
     /* Push all args */
     for(i = 0; i < nargs; i++) {
-        rcode = mjs_array_push(mjs, mjs->vals.this_obj, mjs_arg(mjs, i));
+        rcode = mjs_array_set(mjs, mjs->vals.this_obj, len, mjs_arg(mjs, i));
         if(rcode != MJS_OK) {
             mjs_prepend_errorf(mjs, rcode, "");
             goto clean;
         }
+        /* 0xffffffff is not an index, see mjs_array_length() */
+        if(len < 0xffffffff) len++;
     }
 
     /* Return the new array length */
-    ret = mjs_mk_number(mjs, mjs_array_length(mjs, mjs->vals.this_obj));
+    ret = mjs_mk_number(mjs, len);
 
 clean:
     mjs_return(mjs, ret);

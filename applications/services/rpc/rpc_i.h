@@ -29,6 +29,15 @@ void rpc_send_and_release_empty(RpcSession* session, uint32_t command_id, PB_Com
 
 void rpc_add_handler(RpcSession* session, pb_size_t message_tag, RpcHandler* handler);
 
+/** Check if the transport has closed the session, so no reply can reach the client anymore
+ *
+ * Lets long read-only commands stop early. Do not use it to abort commands that
+ * modify storage: those must finish even if the client is gone.
+ *
+ * @warning Call from the session thread only, never from a session callback
+ */
+bool rpc_session_is_closed(RpcSession* session);
+
 void* rpc_system_system_alloc(RpcSession* session);
 void* rpc_system_storage_alloc(RpcSession* session);
 void rpc_system_storage_free(void* ctx);

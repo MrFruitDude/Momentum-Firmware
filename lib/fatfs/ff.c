@@ -532,6 +532,27 @@ typedef struct {
 #endif
 static FATFS *FatFs[_VOLUMES];	/* Pointer to the file system objects (logical drives) */
 static WORD Fsid;				/* File system mount ID */
+static DWORD DirRev;			/* Directory revision, changed by adding or removing entries and by mounting */
+
+#if !_FS_READONLY
+/* Where f_unlink() can start searching, so that deleting a big directory in order
+/  does not read all the deleted entries again for each file. Only valid while
+/  nothing has been written to any drive since the last f_unlink(). */
+#define DIR_HINTS	2
+static struct {
+	FATFS *fs;		/* Volume (NULL:blank) */
+	WORD id;		/* Its mount ID */
+	BYTE use;		/* 0:Off, 1:f_unlink() is following its path, 2:and has skipped entries */
+	BYTE next;		/* Next item to be replaced */
+	DWORD wcnt;		/* WriteCnt after the last f_unlink() */
+	struct {
+		DWORD sclust;	/* Directory start cluster (0:root) */
+		DWORD ofs;		/* No file entry in use before this offset (0:blank) */
+	} dir[DIR_HINTS];
+} DirHint;
+static DWORD WriteCnt;			/* Number of disk_write() calls */
+#define disk_write(pdrv, buff, sector, count)	(WriteCnt++, disk_write(pdrv, buff, sector, count))
+#endif
 
 #if _FS_RPATH != 0 && _VOLUMES >= 2
 static BYTE CurrVol;			/* Current drive */
@@ -1616,6 +1637,7 @@ FRESULT dir_alloc (	/* FR_OK(0):succeeded, !=0:error */
 	}
 
 	if (res == FR_NO_FILE) res = FR_DENIED;	/* No directory entry to allocate */
+	DirRev++;
 	return res;
 }
 
@@ -2202,6 +2224,53 @@ FRESULT dir_read (
 
 
 
+#if !_FS_READONLY
+/*-----------------------------------------------------------------------*/
+/* Directory handling - Skip deleted entries at the top for f_unlink()   */
+/*-----------------------------------------------------------------------*/
+
+static
+DWORD get_dir_hint (	/* Offset to start searching the directory from */
+	const DIR* dp	/* Pointer to the directory object */
+)
+{
+	UINT i;
+
+
+	for (i = 0; DirHint.use && i < DIR_HINTS; i++) {
+		if (DirHint.dir[i].ofs && DirHint.dir[i].sclust == dp->obj.sclust) {
+			DirHint.use = 2;
+			return DirHint.dir[i].ofs;
+		}
+	}
+	return 0;
+}
+
+
+static
+void set_dir_hint (
+	const DIR* dp,	/* Pointer to the directory object */
+	DWORD ofs		/* Offset of the first file entry in use */
+)
+{
+	UINT i;
+
+
+	if (!DirHint.use || ofs < SS(dp->obj.fs)) return;	/* No sector to skip */
+	for (i = 0; i < DIR_HINTS && DirHint.dir[i].sclust != dp->obj.sclust; i++) ;
+	if (i == DIR_HINTS) {
+		i = DirHint.next;
+		DirHint.next = (BYTE)((i + 1) % DIR_HINTS);
+	}
+	DirHint.dir[i].sclust = dp->obj.sclust;
+	DirHint.dir[i].ofs = ofs;
+}
+
+#endif	/* !_FS_READONLY */
+
+
+
+
 /*-----------------------------------------------------------------------*/
 /* Directory handling - Find an object in the directory                  */
 /*-----------------------------------------------------------------------*/
@@ -2218,7 +2287,13 @@ FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
 	BYTE a, ord, sum;
 #endif
 
+#if !_FS_READONLY
+	int skip = 1;		/* 1:Only deleted entries have been read yet */
+
+	res = dir_sdi(dp, get_dir_hint(dp));	/* Rewind directory object */
+#else
 	res = dir_sdi(dp, 0);			/* Rewind directory object */
+#endif
 	if (res != FR_OK) return res;
 #if _FS_EXFAT
 	if (fs->fs_type == FS_EXFAT) {	/* On the exFAT volume */
@@ -2227,6 +2302,11 @@ FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
 		WORD hash = xname_sum(fs->lfnbuf);		/* Hash value of the name to find */
 
 		while ((res = dir_read(dp, 0)) == FR_OK) {	/* Read an item */
+#if !_FS_READONLY
+			if (skip) {
+				skip = 0; set_dir_hint(dp, dp->blk_ofs);
+			}
+#endif
 #if _MAX_LFN < 255
 			if (fs->dirbuf[XDIR_NumName] > _MAX_LFN) continue;			/* Skip comparison if inaccessible object name */
 #endif
@@ -2249,6 +2329,11 @@ FRESULT dir_find (	/* FR_OK(0):succeeded, !=0:error */
 		if (res != FR_OK) break;
 		c = dp->dir[DIR_Name];
 		if (c == 0) { res = FR_NO_FILE; break; }	/* Reached to end of table */
+#if !_FS_READONLY
+		if (skip && c != DDEM && c != '.') {
+			skip = 0; set_dir_hint(dp, dp->dptr);
+		}
+#endif
 #if _USE_LFN != 0	/* LFN configuration */
 		dp->obj.attr = a = dp->dir[DIR_Attr] & AM_MASK;
 		if (c == DDEM || ((a & AM_VOL) && a != AM_LFN)) {	/* An entry without valid data */
@@ -2428,6 +2513,7 @@ FRESULT dir_remove (	/* FR_OK:Succeeded, FR_DISK_ERR:A disk error */
 	}
 #endif
 
+	DirRev++;
 	return res;
 }
 
@@ -3064,6 +3150,7 @@ FRESULT find_volume (	/* FR_OK(0): successful, !=0: any error occurred */
 	if (fmt >= 2) return FR_NO_FILESYSTEM;	/* No FAT volume is found */
 
 	/* An FAT volume is found (bsect). Following code initializes the file system object */
+	DirRev++;
 
 #if _FS_EXFAT
 	if (fmt == 1) {
@@ -4202,6 +4289,8 @@ FRESULT f_opendir (
 			if (res == FR_OK) {
 				obj->id = fs->id;
 				res = dir_sdi(dp, 0);			/* Rewind directory */
+				dp->pos.rev = DirRev;
+				dp->pos.ofs = 0xFFFFFFFF;
 #if _FS_LOCK != 0
 				if (res == FR_OK) {
 					if (obj->sclust) {
@@ -4262,6 +4351,29 @@ FRESULT f_closedir (
 /* Read Directory Entries in Sequence                                    */
 /*-----------------------------------------------------------------------*/
 
+static
+void set_item_pos (		/* Keep position of the item that dir_read has just loaded */
+	DIR* dp				/* Pointer to the directory object */
+)
+{
+	const BYTE *name = dp->dir;		/* SFN is unique in the directory */
+	UINT n = 11;
+
+
+	dp->pos.ofs = dp->dptr;
+#if _USE_LFN != 0
+	if (dp->blk_ofs != 0xFFFFFFFF) dp->pos.ofs = dp->blk_ofs;	/* Top of the entry block */
+#endif
+#if _FS_EXFAT
+	if (dp->obj.fs->fs_type == FS_EXFAT) {
+		name = dp->obj.fs->dirbuf + XDIR_NumName; n = 3;	/* Name length and hash */
+	}
+#endif
+	dp->pos.sum = ((DWORD)dp->obj.id * 16777619) ^ dp->obj.sclust;	/* This directory on this volume */
+	while (n--) dp->pos.sum = (dp->pos.sum ^ *name++) * 16777619;
+}
+
+
 FRESULT f_readdir (
 	DIR* dp,			/* Pointer to the open directory object */
 	FILINFO* fno		/* Pointer to file information to return */
@@ -4274,11 +4386,14 @@ FRESULT f_readdir (
 
 	res = validate(&dp->obj, &fs);	/* Check validity of the directory object */
 	if (res == FR_OK) {
+		dp->pos.ofs = 0xFFFFFFFF;
 		if (!fno) {
 			res = dir_sdi(dp, 0);			/* Rewind the directory object */
+			dp->pos.rev = DirRev;
 		} else {
 			INIT_NAMBUF(fs);
 			res = dir_read(dp, 0);			/* Read an item */
+			if (res == FR_OK) set_item_pos(dp);
 			if (res == FR_NO_FILE) res = FR_OK;	/* Ignore end of directory */
 			if (res == FR_OK) {				/* A valid entry is found */
 				get_fileinfo(dp, fno);		/* Get the object information */
@@ -4289,6 +4404,54 @@ FRESULT f_readdir (
 		}
 	}
 	LEAVE_FF(fs, res);
+}
+
+
+
+
+/*-----------------------------------------------------------------------*/
+/* Get Position of the Last Read Item                                    */
+/*-----------------------------------------------------------------------*/
+/* Fails when any directory was changed after this one was opened or rewound,
+/  since that can add or remove items before the position. */
+
+FRESULT f_telldir (
+	DIR* dp,			/* Pointer to the open directory object */
+	DIRPOS* pos			/* Pointer to the position to return */
+)
+{
+	*pos = dp->pos;
+	if (pos->rev == DirRev && pos->ofs != 0xFFFFFFFF) return FR_OK;
+	pos->rev = 0;		/* Never valid */
+	return FR_NO_FILE;
+}
+
+
+
+
+/*-----------------------------------------------------------------------*/
+/* Continue after the Item at the Position                               */
+/*-----------------------------------------------------------------------*/
+/* Rewinds and fails when any directory was changed after f_telldir, or when
+/  the position is not in this directory or does not have the same item. */
+
+FRESULT f_seekdir (
+	DIR* dp,			/* Pointer to the open directory object */
+	const DIRPOS* pos	/* Pointer to the position given by f_telldir */
+)
+{
+	FRESULT res;
+	FILINFO fno;
+
+
+	res = f_readdir(dp, 0);				/* Check validity of the directory object */
+	if (res == FR_OK) {
+		res = (pos->rev == DirRev) ? dir_sdi(dp, pos->ofs) : FR_NO_FILE;
+		if (res == FR_OK) res = f_readdir(dp, &fno);	/* Read the item again */
+		if (res == FR_OK && (dp->pos.ofs != pos->ofs || dp->pos.sum != pos->sum)) res = FR_NO_FILE;
+		if (res != FR_OK) f_readdir(dp, 0);
+	}
+	return res;
 }
 
 
@@ -4541,7 +4704,17 @@ FRESULT f_unlink (
 	dj.obj.fs = fs;
 	if (res == FR_OK) {
 		INIT_NAMBUF(fs);
+		if (fs->wflag || DirHint.wcnt != WriteCnt || DirHint.fs != fs || DirHint.id != fs->id) {
+			mem_set(&DirHint, 0, sizeof DirHint);	/* Something has been written since the last f_unlink() */
+			DirHint.fs = fs; DirHint.id = fs->id;
+		}
+		DirHint.use = 1;
 		res = follow_path(&dj, path);		/* Follow the file path */
+		if (res != FR_OK && res != FR_DISK_ERR && DirHint.use == 2) {	/* Let a full search decide */
+			DirHint.use = 0;
+			res = follow_path(&dj, path);
+		}
+		DirHint.use = 0;
 		if (_FS_RPATH && res == FR_OK && (dj.fn[NSFLAG] & NS_DOT)) {
 			res = FR_INVALID_NAME;			/* Cannot remove dot entry */
 		}
@@ -4602,6 +4775,7 @@ FRESULT f_unlink (
 #endif
 				}
 				if (res == FR_OK) res = sync_fs(fs);
+				if (res == FR_OK) DirHint.wcnt = WriteCnt;	/* These writes only deleted entries */
 			}
 		}
 		FREE_NAMBUF();

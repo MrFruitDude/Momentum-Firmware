@@ -8,6 +8,8 @@
 #define TEXT_BOX_TEXT_HEIGHT          (56)
 #define TEXT_BOX_MAX_LINES_PER_SCREEN (10)
 
+#define TEXT_BOX_GLYPH_WIDTH_UNKNOWN (INT8_MIN)
+
 #define TEXT_BOX_LINES_SCROLL_SPEED_MEDIUM     (3)
 #define TEXT_BOX_LINES_SCROLL_SPEED_FAST       (5)
 #define TEXT_BOX_LINES_SCROLL_SPEED_SATURATION (9)
@@ -31,6 +33,9 @@ typedef struct {
     int32_t text_offset;
     FuriString* text_on_screen;
     FuriString* text_line;
+
+    // Looking up a glyph in the font is slow, so remember widths while going through the text
+    int8_t glyph_widths[256];
 
     bool formatted;
 } TextBoxModel;
@@ -109,6 +114,18 @@ static bool text_box_start_of_text_reached(TextBoxModel* model) {
     return model->text_offset == 0;
 }
 
+static void text_box_reset_glyph_widths(TextBoxModel* model) {
+    memset(model->glyph_widths, TEXT_BOX_GLYPH_WIDTH_UNKNOWN, sizeof(model->glyph_widths));
+}
+
+static size_t text_box_get_glyph_width(Canvas* canvas, TextBoxModel* model, uint8_t symb) {
+    int8_t* glyph_width = &model->glyph_widths[symb];
+    if(*glyph_width == TEXT_BOX_GLYPH_WIDTH_UNKNOWN) {
+        *glyph_width = canvas_glyph_width(canvas, symb);
+    }
+    return *glyph_width;
+}
+
 static void text_box_seek_next_line(Canvas* canvas, TextBoxModel* model) {
     size_t line_width = 0;
 
@@ -118,7 +135,7 @@ static void text_box_seek_next_line(Canvas* canvas, TextBoxModel* model) {
             model->text_offset++;
             break;
         } else {
-            size_t glyph_width = canvas_glyph_width(canvas, symb);
+            size_t glyph_width = text_box_get_glyph_width(canvas, model, symb);
             if(line_width + glyph_width > TEXT_BOX_TEXT_WIDTH) {
                 break;
             }
@@ -206,6 +223,7 @@ static void text_box_update_screen_text(Canvas* canvas, TextBoxModel* model) {
 }
 
 static void text_box_update_text_on_screen(Canvas* canvas, TextBoxModel* model) {
+    text_box_reset_glyph_widths(model);
     int32_t line_offset = model->scroll_pos - model->line_offset;
     text_box_move_line_offset(canvas, model, line_offset);
     text_box_update_screen_text(canvas, model);
@@ -213,6 +231,7 @@ static void text_box_update_text_on_screen(Canvas* canvas, TextBoxModel* model) 
 }
 
 static void text_box_prepare_model(Canvas* canvas, TextBoxModel* model) {
+    text_box_reset_glyph_widths(model);
     int32_t lines_num = 0;
     model->text_offset = 0;
     model->scroll_num = 0;
