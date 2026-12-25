@@ -5,7 +5,6 @@
 #include <toolbox/m_cstr_dup.h>
 #include <toolbox/path.h>
 #include <storage/storage.h>
-#include <flipper_format/flipper_format_i.h>
 
 #define TAG "InfraredRemote"
 
@@ -13,19 +12,18 @@
 #define INFRARED_LIBRARY_HEADER "IR library file"
 #define INFRARED_FILE_VERSION   (1)
 
-// Closer to the start of the file, a search is just as fast
-#define POSITIONS_MIN_DISTANCE  (256)
-// Positions are only an extra, do not take the memory for them if less than this is free
+// Remembering positions is optional, leave this much memory free
 #define POSITIONS_MIN_FREE_HEAP (32 * 1024)
+// Searching is faster for signals closer to the start of the file
+#define POSITIONS_MIN_NAME_END  (512)
 
 ARRAY_DEF(StringArray, const char*, M_CSTR_DUP_OPLIST); //-V575
 ARRAY_DEF(PositionArray, uint32_t, M_DEFAULT_OPLIST); //-V658
 
 struct InfraredRemote {
     StringArray_t signal_names;
-    // Where the name lines end in the file. Has no entries for signals with an unknown position,
-    // so it can be shorter than signal_names
-    PositionArray_t name_ends;
+    PositionArray_t name_ends; // Where the name lines end in the file, empty if not known
+    size_t file_size; // At the time of name_ends
     FuriString* name;
     FuriString* path;
 };
@@ -66,7 +64,7 @@ void infrared_remote_free(InfraredRemote* remote) {
 }
 
 static void infrared_remote_forget_positions(InfraredRemote* remote) {
-    // Unlike a reset, this gives the memory back
+    // Unlike a reset, this frees the memory
     PositionArray_clear(remote->name_ends);
     PositionArray_init(remote->name_ends);
 }
@@ -100,46 +98,37 @@ const char* infrared_remote_get_signal_name(const InfraredRemote* remote, size_t
     return *StringArray_cget(remote->signal_names, index);
 }
 
-// Returns false if the position is not known, if the expected name is not there (anymore), or on
-// any error. The signal then has to be searched from the start of the file.
-static bool infrared_remote_load_signal_from_position(
+// Returns false if the signal has to be searched instead
+static bool infrared_remote_read_signal_at_position(
     const InfraredRemote* remote,
     InfraredSignal* signal,
+    FlipperFormat* ff,
     size_t index) {
-    if(index >= PositionArray_size(remote->name_ends)) return false;
+    // The file may have been changed over USB
+    if(!flipper_format_seek(ff, 0, FlipperFormatOffsetFromEnd) ||
+       flipper_format_tell(ff) != remote->file_size)
+        return false;
 
     const char* signal_name = infrared_remote_get_signal_name(remote, index);
     const size_t name_end = *PositionArray_cget(remote->name_ends, index);
-    // Go back to the line break before the name line, or one character further if the line does not
-    // end with CR LF. This way a longer key that ends with "name" is not mistaken for a name
-    const size_t name_size = strlen("\r\nname: ") + strlen(signal_name);
-    if(name_end < POSITIONS_MIN_DISTANCE || name_end < name_size) return false;
+    const size_t name_start = name_end - strlen(signal_name) - strlen("\nname: ");
+    if(!flipper_format_seek(ff, name_start, FlipperFormatOffsetFromStart)) return false;
 
-    Storage* storage = furi_record_open(RECORD_STORAGE);
-    FlipperFormat* ff = flipper_format_buffered_file_alloc(storage);
-    bool success = false;
+    FuriString* tmp = furi_string_alloc();
+    const bool is_same_name = infrared_signal_read_name(ff, tmp) == InfraredErrorCodeNone &&
+                              furi_string_equal(tmp, signal_name) &&
+                              flipper_format_tell(ff) == name_end;
+    furi_string_free(tmp);
 
-    if(flipper_format_buffered_file_open_existing(ff, furi_string_get_cstr(remote->path)) &&
-       flipper_format_seek(ff, name_end - name_size, FlipperFormatOffsetFromStart)) {
-        FuriString* tmp = furi_string_alloc();
-        const bool is_same_name = infrared_signal_read_name(ff, tmp) == InfraredErrorCodeNone &&
-                                  furi_string_equal(tmp, signal_name) &&
-                                  flipper_format_tell(ff) == name_end;
-        furi_string_free(tmp);
-
-        success = is_same_name && infrared_signal_read_body(signal, ff) == InfraredErrorCodeNone;
-    }
-
-    flipper_format_free(ff);
-    furi_record_close(RECORD_STORAGE);
-
-    return success;
+    return is_same_name && infrared_signal_read_body(signal, ff) == InfraredErrorCodeNone;
 }
 
-static InfraredErrorCode infrared_remote_search_signal(
+InfraredErrorCode infrared_remote_load_signal(
     const InfraredRemote* remote,
     InfraredSignal* signal,
     size_t index) {
+    furi_assert(index < infrared_remote_get_signal_count(remote));
+
     Storage* storage = furi_record_open(RECORD_STORAGE);
     FlipperFormat* ff = flipper_format_buffered_file_alloc(storage);
 
@@ -150,6 +139,12 @@ static InfraredErrorCode infrared_remote_search_signal(
         if(!flipper_format_buffered_file_open_existing(ff, path)) {
             error = InfraredErrorCodeFileOperationFailed;
             break;
+        }
+
+        if(index < PositionArray_size(remote->name_ends) &&
+           *PositionArray_cget(remote->name_ends, index) >= POSITIONS_MIN_NAME_END) {
+            if(infrared_remote_read_signal_at_position(remote, signal, ff, index)) break;
+            flipper_format_rewind(ff);
         }
 
         error = infrared_signal_search_by_index_and_read(signal, ff, index);
@@ -164,19 +159,6 @@ static InfraredErrorCode infrared_remote_search_signal(
     furi_record_close(RECORD_STORAGE);
 
     return error;
-}
-
-InfraredErrorCode infrared_remote_load_signal(
-    const InfraredRemote* remote,
-    InfraredSignal* signal,
-    size_t index) {
-    furi_assert(index < infrared_remote_get_signal_count(remote));
-
-    if(infrared_remote_load_signal_from_position(remote, signal, index)) {
-        return InfraredErrorCodeNone;
-    }
-
-    return infrared_remote_search_signal(remote, signal, index);
 }
 
 bool infrared_remote_get_signal_index(
@@ -425,12 +407,14 @@ InfraredErrorCode
     InfraredErrorCode error = InfraredErrorCodeNone;
     if(index == new_index) return error;
 
+    // Search the signal like the one that is deleted below, so that it is always the same
+    infrared_remote_forget_positions(remote);
+
     InfraredSignal* signal = infrared_signal_alloc();
     char* signal_name = strdup(infrared_remote_get_signal_name(remote, index));
 
     do {
-        // Must be the same signal that is deleted next, which is found by its index
-        error = infrared_remote_search_signal(remote, signal, index);
+        error = infrared_remote_load_signal(remote, signal, index);
         if(INFRARED_ERROR_PRESENT(error)) break;
 
         error = infrared_remote_delete_signal(remote, index);
@@ -468,91 +452,6 @@ InfraredErrorCode infrared_remote_create(InfraredRemote* remote, const char* pat
     furi_record_close(RECORD_STORAGE);
 
     return success ? InfraredErrorCodeNone : InfraredErrorCodeFileOperationFailed;
-}
-
-static void infrared_remote_add_loaded_name(
-    InfraredRemote* remote,
-    const FuriString* name,
-    size_t name_end) {
-    // Once a position is missing, the following ones are of no use
-    const size_t count = PositionArray_size(remote->name_ends);
-    if(count == StringArray_size(remote->signal_names)) {
-        // Both arrays double in size when they are full, and the names must always fit
-        const size_t growth = 2 * count * (sizeof(uint32_t) + sizeof(const char*));
-        // Checking the free memory takes time, once in a while is enough
-        if(count % 16 != 0 ||
-           memmgr_heap_get_max_free_block() >= POSITIONS_MIN_FREE_HEAP + growth) {
-            PositionArray_push_back(remote->name_ends, name_end);
-        } else {
-            infrared_remote_forget_positions(remote);
-        }
-    }
-    StringArray_push_back(remote->signal_names, furi_string_get_cstr(name));
-}
-
-// Finds the same names as calling infrared_signal_read_name() until it fails, but in a single pass.
-// Returns false if that is not possible.
-static bool infrared_remote_scan_names(
-    InfraredRemote* remote,
-    FlipperFormat* ff,
-    size_t position,
-    FuriString* name) {
-    enum {
-        StateHeaderEnd, // Only a line break is expected after the file version
-        StateKey, // At the start of a line or in its key
-        StateSkipLine,
-        StateSkipSpace, // The character after "name:", whatever it is
-        StateName,
-    } state = StateHeaderEnd;
-
-    static const char name_key[] = "name";
-    size_t key_size = 0;
-
-    Stream* stream = flipper_format_get_raw_stream(ff);
-    uint8_t buffer[64];
-    size_t size;
-
-    furi_string_reset(name);
-
-    while((size = stream_read(stream, buffer, sizeof(buffer))) > 0) {
-        for(size_t i = 0; i < size; i++) {
-            const char c = buffer[i];
-
-            if(state == StateSkipSpace) {
-                state = StateName;
-            } else if(c == '\n') {
-                if(state == StateName) {
-                    if(furi_string_empty(name)) return true;
-                    infrared_remote_add_loaded_name(remote, name, position + i);
-                    furi_string_reset(name);
-                }
-                state = StateKey;
-                key_size = 0;
-            } else if(state == StateSkipLine || c == '\r') {
-                continue;
-            } else if(c == '\0' || state == StateHeaderEnd) {
-                return false;
-            } else if(state == StateName) {
-                furi_string_push_back(name, c);
-            } else if(c == ':') {
-                state = (key_size == strlen(name_key)) ? StateSkipSpace : StateSkipLine;
-            } else if(key_size < strlen(name_key) && c == name_key[key_size]) {
-                key_size++;
-            } else {
-                // A comment or another key
-                state = StateSkipLine;
-            }
-        }
-        position += size;
-    }
-
-    if(!stream_eof(stream)) return false;
-
-    // The last line does not need a line break
-    if(state == StateName && !furi_string_empty(name)) {
-        infrared_remote_add_loaded_name(remote, name, position);
-    }
-    return true;
 }
 
 InfraredErrorCode infrared_remote_load(InfraredRemote* remote, const char* path) {
@@ -598,21 +497,31 @@ InfraredErrorCode infrared_remote_load(InfraredRemote* remote, const char* path)
         StringArray_reset(remote->signal_names);
         infrared_remote_forget_positions(remote);
 
-        // Signals are later searched from the start of the file, not from the end of the header.
-        // Only scan if there is no room for another name before the header
-        const size_t header_size = strlen("Filetype: " INFRARED_FILE_HEADER "\nVersion: 1");
-        const size_t signals_start = flipper_format_tell(ff);
-        if(signals_start < header_size + strlen("name:") &&
-           infrared_remote_scan_names(remote, ff, signals_start, tmp))
-            break;
-
-        // Start over with the regular reader
-        StringArray_reset(remote->signal_names);
-        infrared_remote_forget_positions(remote);
-        flipper_format_seek(ff, signals_start, FlipperFormatOffsetFromStart);
-
         while(infrared_signal_read_name(ff, tmp) == InfraredErrorCodeNone) {
+            const size_t count = StringArray_size(remote->signal_names);
+            // Once forgotten, the sizes differ and no more positions are added
+            if(PositionArray_size(remote->name_ends) == count) {
+                // Leave room for both arrays to double in size
+                if(count % 16 != 0 ||
+                   memmgr_heap_get_max_free_block() >= POSITIONS_MIN_FREE_HEAP + count * 32) {
+                    PositionArray_push_back(remote->name_ends, flipper_format_tell(ff));
+                } else {
+                    infrared_remote_forget_positions(remote);
+                }
+            }
+
             StringArray_push_back(remote->signal_names, furi_string_get_cstr(tmp));
+        }
+
+        remote->file_size = flipper_format_tell(ff);
+
+        // A search starts before the header. If the header is odd, it can find another first name
+        if(PositionArray_size(remote->name_ends) > 0) {
+            flipper_format_rewind(ff);
+            infrared_signal_read_name(ff, tmp);
+            if(flipper_format_tell(ff) != *PositionArray_cget(remote->name_ends, 0)) {
+                infrared_remote_forget_positions(remote);
+            }
         }
     } while(false);
 
@@ -633,8 +542,6 @@ InfraredErrorCode infrared_remote_rename(InfraredRemote* remote, const char* new
     const bool success = (status == FSE_OK || status == FSE_EXIST);
 
     if(success) {
-        // Something else may be stored under the new path
-        if(status != FSE_OK) infrared_remote_forget_positions(remote);
         infrared_remote_set_path(remote, new_path);
     }
 
