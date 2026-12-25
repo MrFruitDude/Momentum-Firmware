@@ -501,6 +501,7 @@ void mjs_gc(struct mjs* mjs, int full) {
     gc_mark_mbuf_val(mjs, &mjs->scopes);
     gc_mark_mbuf_val(mjs, &mjs->stack);
     gc_mark_mbuf_val(mjs, &mjs->call_stack);
+    gc_mark_mbuf_val(mjs, &mjs->arg_stack);
 
     gc_mark_ffi_cbargs_list(mjs, mjs->ffi_cb_args);
 
