@@ -25,9 +25,9 @@ struct gc_block {
 struct gc_arena {
     struct gc_block* blocks;
     struct gc_block* last_checked; /* where gc_check_ptr() found the last cell */
-    size_t size_increment;
     struct gc_cell* free; /* head of free list */
-    size_t cell_size;
+    uint16_t cell_size;
+    uint16_t size_increment;
 
 #if MJS_MEMORY_STATS
     unsigned long allocations; /* cumulative counter of allocations */
