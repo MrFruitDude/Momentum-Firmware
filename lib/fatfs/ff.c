@@ -4286,7 +4286,7 @@ void set_item_pos (		/* Keep position of the item that dir_read has just loaded 
 		name = dp->obj.fs->dirbuf + XDIR_NumName; n = 3;	/* Name length and hash */
 	}
 #endif
-	dp->pos.sum = (dp->obj.id * 16777619) ^ dp->obj.sclust;	/* This directory on this volume */
+	dp->pos.sum = ((DWORD)dp->obj.id * 16777619) ^ dp->obj.sclust;	/* This directory on this volume */
 	while (n--) dp->pos.sum = (dp->pos.sum ^ *name++) * 16777619;
 }
 
