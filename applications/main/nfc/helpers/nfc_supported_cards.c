@@ -7,8 +7,10 @@
 #include <loader/firmware_api/firmware_api.h>
 
 #include <furi.h>
+#include <furi_hal_rtc.h>
 #include <path.h>
 #include <m-array.h>
+#include <storage/filesystem_api_internal.h>
 #include <toolbox/crc32_calc.h>
 #include <toolbox/version.h>
 
@@ -59,8 +61,9 @@ typedef struct {
     File* directory;
     char file_name[256];
     FlipperApplication* app;
+    uint32_t start_date;
     uint32_t listing_crc;
-    bool date_missing;
+    bool dates_reliable;
 } NfcSupportedCardsLoadContext;
 
 struct NfcSupportedCards {
@@ -112,13 +115,24 @@ static uint32_t nfc_supported_cards_get_firmware_crc(void) {
     return crc;
 }
 
+// Current time as storage writes it to a file. The seconds overlap the lowest bit of the minutes,
+// so only dates from different 2 minute blocks are always different.
+static uint32_t nfc_supported_cards_get_date(void) {
+    DateTime now;
+    furi_hal_rtc_get_datetime(&now);
+    return ((uint32_t)(now.year - 1980) << 25) | now.month << 21 | now.day << 16 | now.hour << 11 |
+           now.minute << 5;
+}
+
 static NfcSupportedCardsLoadContext* nfc_supported_cards_load_context_alloc(void) {
     NfcSupportedCardsLoadContext* instance = malloc(sizeof(NfcSupportedCardsLoadContext));
 
     instance->storage = furi_record_open(RECORD_STORAGE);
     instance->directory = storage_file_alloc(instance->storage);
 
+    instance->start_date = nfc_supported_cards_get_date();
     instance->listing_crc = nfc_supported_cards_get_firmware_crc();
+    instance->dates_reliable = true;
 
     if(!storage_dir_open(instance->directory, NFC_SUPPORTED_CARDS_PLUGINS_PATH)) {
         FURI_LOG_D(TAG, "Failed to open directory: %s", NFC_SUPPORTED_CARDS_PLUGINS_PATH);
@@ -185,12 +199,16 @@ static bool nfc_supported_cards_get_next_file(NfcSupportedCardsLoadContext* inst
     const size_t suffix_len = strlen(NFC_SUPPORTED_CARDS_PLUGIN_SUFFIX);
     const size_t file_name_len = strlen(instance->file_name);
 
-    const uint32_t numbers[] = {file_info.size, file_info.flags, file_info.timestamp};
+    const uint32_t date = instance->directory->timestamp;
+    const uint32_t numbers[] = {file_info.size, file_info.flags, date};
     instance->listing_crc = crc32_calc_buffer(instance->listing_crc, numbers, sizeof(numbers));
     instance->listing_crc =
         crc32_calc_buffer(instance->listing_crc, instance->file_name, file_name_len + 1);
-    // Files unpacked from an archive without dates are all from 1980, which is year 0 here
-    if((file_info.timestamp >> 25) == 0) instance->date_missing = true;
+    // Year 0 is 1980, the date of files unpacked from an archive without dates.
+    // A file from before the start always gets another date when it is written again.
+    if((date >> 25) == 0 || (date >> 6) >= (instance->start_date >> 6)) {
+        instance->dates_reliable = false;
+    }
 
     if(file_name_len <= suffix_len) return false;
 
@@ -247,7 +265,7 @@ static void nfc_supported_cards_scan_plugins(NfcSupportedCards* instance) {
     }
 
     // A plugin that did not load may load next time, for example when more memory is free
-    instance->save_index = all_loaded;
+    instance->save_index = all_loaded && load_context->dates_reliable;
     instance->loaded_from_index = false;
     instance->listing_crc = load_context->listing_crc;
 }
@@ -300,7 +318,7 @@ static void nfc_supported_cards_save_index(NfcSupportedCards* instance) {
     while(nfc_supported_cards_get_next_file(load_context))
         ;
 
-    if(load_context->listing_crc == instance->listing_crc && !load_context->date_missing) {
+    if(load_context->listing_crc == instance->listing_crc) {
         NfcSupportedCardsIndex* index = malloc(sizeof(NfcSupportedCardsIndex));
         for(size_t i = 0; i < count; i++) {
             const NfcSupportedCardsPluginCache* plugin_cache =
