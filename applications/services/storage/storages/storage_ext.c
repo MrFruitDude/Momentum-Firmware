@@ -14,6 +14,12 @@ typedef DIR SDDir;
 typedef FILINFO SDFileInfo;
 typedef FRESULT SDError;
 
+// File streams (lib/toolbox/stream/file_stream.c) keep the rest of a sector in memory. That is only
+// the same as asking again when FatFS holds one 512 byte sector for each open file.
+_Static_assert(
+    _FS_TINY == 0 && _MAX_SS == 512,
+    "file_stream.c needs a 512 byte sector buffer in each FatFS file");
+
 #define TAG "StorageExt"
 
 /********************* Definitions ********************/
