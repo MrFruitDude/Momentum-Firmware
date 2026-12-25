@@ -122,6 +122,70 @@ void repeater_stop_callback(void* context) {
     scene_manager_handle_custom_event(subghz->scene_manager, SubGhzCustomEventViewRepeaterStop);
 }
 
+void subghz_scene_receiver_add_item_to_menu(
+    SubGhz* subghz,
+    FuriString* item_name,
+    FuriString* item_time,
+    uint16_t idx) {
+    subghz_history_get_text_item_menu(subghz->history, item_name, idx);
+    subghz_history_get_time_item_menu(subghz->history, item_time, idx);
+    subghz_view_receiver_add_item_to_menu(
+        subghz->subghz_receiver,
+        furi_string_get_cstr(item_name),
+        furi_string_get_cstr(item_time),
+        subghz_history_get_type_protocol(subghz->history, idx),
+        subghz_history_get_repeats(subghz->history, idx));
+}
+
+SubGhzRadioPreset subghz_scene_receiver_get_preset(SubGhz* subghz) {
+    SubGhzRadioPreset preset = subghz_txrx_get_preset(subghz->txrx);
+    if(subghz->gps) {
+        preset.latitude = subghz->gps->latitude;
+        preset.longitude = subghz->gps->longitude;
+    } else {
+        preset.latitude = 0;
+        preset.longitude = 0;
+    }
+    return preset;
+}
+
+uint16_t subghz_scene_receiver_delete_old_signals(SubGhz* subghz, uint16_t idx) {
+    subghz_view_receiver_disable_draw_callback(subghz->subghz_receiver);
+
+    while(idx > 0 && subghz_history_full(subghz->history)) {
+        subghz_history_delete_item(subghz->history, 0);
+        subghz_view_receiver_delete_item(subghz->subghz_receiver, 0);
+        idx--;
+    }
+
+    subghz_view_receiver_enable_draw_callback(subghz->subghz_receiver);
+    return idx;
+}
+
+uint16_t subghz_scene_receiver_remove_duplicates(
+    SubGhz* subghz,
+    SubGhzProtocolDecoderBase* decoder_base,
+    uint16_t idx) {
+    // Look in history for signal hash
+    uint32_t hash_data = subghz_protocol_decoder_base_get_hash_data_long(decoder_base);
+    subghz_view_receiver_disable_draw_callback(subghz->subghz_receiver);
+    for(uint16_t i = idx; i > 0; i--) {
+        i--; // Iterating in reverse with off by one
+        if(subghz_history_get_hash_data(subghz->history, i) == hash_data &&
+           subghz_history_get_protocol(subghz->history, i) == decoder_base->protocol) {
+            // Remove previous instance and update menu index
+            subghz_history_delete_item(subghz->history, i);
+            subghz_view_receiver_delete_item(subghz->subghz_receiver, i);
+            idx--;
+        }
+        i++;
+    }
+    // Restore ui state
+    subghz->idx_menu_chosen = subghz_view_receiver_get_idx_menu(subghz->subghz_receiver);
+    subghz_view_receiver_enable_draw_callback(subghz->subghz_receiver);
+    return idx;
+}
+
 static void subghz_scene_add_to_history_callback(
     SubGhzReceiver* receiver,
     SubGhzProtocolDecoderBase* decoder_base,
@@ -134,25 +198,10 @@ static void subghz_scene_add_to_history_callback(
     FuriString* item_time = furi_string_alloc();
     uint16_t idx = subghz_history_get_item(history);
 
-    SubGhzRadioPreset preset = subghz_txrx_get_preset(subghz->txrx);
-    if(subghz->gps) {
-        preset.latitude = subghz->gps->latitude;
-        preset.longitude = subghz->gps->longitude;
-    } else {
-        preset.latitude = 0;
-        preset.longitude = 0;
-    }
+    SubGhzRadioPreset preset = subghz_scene_receiver_get_preset(subghz);
 
     if(subghz->last_settings->delete_old_signals && subghz_history_full(subghz->history)) {
-        subghz_view_receiver_disable_draw_callback(subghz->subghz_receiver);
-
-        while(idx > 0 && subghz_history_full(subghz->history)) {
-            subghz_history_delete_item(subghz->history, 0);
-            subghz_view_receiver_delete_item(subghz->subghz_receiver, 0);
-            idx--;
-        }
-
-        subghz_view_receiver_enable_draw_callback(subghz->subghz_receiver);
+        idx = subghz_scene_receiver_delete_old_signals(subghz, idx);
         if(idx == 0) {
             subghz_rx_key_state_set(subghz, SubGhzRxKeyStateStart);
         }
@@ -161,9 +210,6 @@ static void subghz_scene_add_to_history_callback(
     }
 
     if(subghz_history_add_to_history(history, decoder_base, &preset, 0)) {
-        furi_string_reset(item_name);
-        furi_string_reset(item_time);
-
         //If the repeater is on, dont add to the menu, just TX the signal.
         if(subghz->repeater != SubGhzRepeaterStateOff) {
             view_dispatcher_send_custom_event(
@@ -172,37 +218,13 @@ static void subghz_scene_add_to_history_callback(
             subghz->state_notifications = SubGhzNotificationStateRxDone;
 
             if(subghz->remove_duplicates) {
-                // Look in history for signal hash
-                uint32_t hash_data = subghz_protocol_decoder_base_get_hash_data_long(decoder_base);
-                subghz_view_receiver_disable_draw_callback(subghz->subghz_receiver);
-                for(uint16_t i = idx; i > 0; i--) {
-                    i--; // Iterating in reverse with off by one
-                    if(subghz_history_get_hash_data(subghz->history, i) == hash_data &&
-                       subghz_history_get_protocol(subghz->history, i) == decoder_base->protocol) {
-                        // Remove previous instance and update menu index
-                        subghz_history_delete_item(subghz->history, i);
-                        subghz_view_receiver_delete_item(subghz->subghz_receiver, i);
-                        idx--;
-                    }
-                    i++;
-                }
-                // Restore ui state
-                subghz->idx_menu_chosen =
-                    subghz_view_receiver_get_idx_menu(subghz->subghz_receiver);
-                subghz_view_receiver_enable_draw_callback(subghz->subghz_receiver);
+                idx = subghz_scene_receiver_remove_duplicates(subghz, decoder_base, idx);
                 if(idx == 0) {
                     subghz_rx_key_state_set(subghz, SubGhzRxKeyStateStart);
                 }
             }
 
-            subghz_history_get_text_item_menu(history, item_name, idx);
-            subghz_history_get_time_item_menu(history, item_time, idx);
-            subghz_view_receiver_add_item_to_menu(
-                subghz->subghz_receiver,
-                furi_string_get_cstr(item_name),
-                furi_string_get_cstr(item_time),
-                subghz_history_get_type_protocol(history, idx),
-                subghz_history_get_repeats(history, idx));
+            subghz_scene_receiver_add_item_to_menu(subghz, item_name, item_time, idx);
 
             if(decoder_base->protocol->flag & SubGhzProtocolFlag_Save &&
                subghz->last_settings->autosave) {
@@ -276,16 +298,7 @@ void subghz_scene_receiver_on_enter(void* context) {
     // Load history to receiver
     subghz_view_receiver_exit(subghz->subghz_receiver);
     for(uint16_t i = 0; i < subghz_history_get_item(history); i++) {
-        furi_string_reset(item_name);
-        furi_string_reset(item_time);
-        subghz_history_get_text_item_menu(history, item_name, i);
-        subghz_history_get_time_item_menu(history, item_time, i);
-        subghz_view_receiver_add_item_to_menu(
-            subghz->subghz_receiver,
-            furi_string_get_cstr(item_name),
-            furi_string_get_cstr(item_time),
-            subghz_history_get_type_protocol(history, i),
-            subghz_history_get_repeats(history, i));
+        subghz_scene_receiver_add_item_to_menu(subghz, item_name, item_time, i);
         subghz_rx_key_state_set(subghz, SubGhzRxKeyStateAddKey);
     }
     furi_string_free(item_name);

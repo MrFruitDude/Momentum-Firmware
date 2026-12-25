@@ -92,7 +92,6 @@ struct SubGhz {
     FuriEventLoopTimer* decode_raw_timer;
     int32_t decode_raw_skipped_ms;
     uint32_t decode_raw_next_tick;
-    uint32_t decode_raw_block_end;
 
     SubGhzThresholdRssi* threshold_rssi;
     SubGhzRxKeyState rx_key_state;
@@ -138,6 +137,20 @@ bool subghz_is_locked(SubGhz* subghz);
 
 void subghz_rx_key_state_set(SubGhz* subghz, SubGhzRxKeyState state);
 SubGhzRxKeyState subghz_rx_key_state_get(SubGhz* subghz);
+
+// Shared by the receiver and Decode RAW scenes
+void subghz_scene_receiver_callback(SubGhzCustomEvent event, void* context);
+void subghz_scene_receiver_add_item_to_menu(
+    SubGhz* subghz,
+    FuriString* item_name,
+    FuriString* item_time,
+    uint16_t idx);
+SubGhzRadioPreset subghz_scene_receiver_get_preset(SubGhz* subghz);
+uint16_t subghz_scene_receiver_delete_old_signals(SubGhz* subghz, uint16_t idx);
+uint16_t subghz_scene_receiver_remove_duplicates(
+    SubGhz* subghz,
+    SubGhzProtocolDecoderBase* decoder_base,
+    uint16_t idx);
 
 extern const NotificationSequence subghz_sequence_rx;
 extern const NotificationSequence subghz_sequence_rx_locked;
