@@ -22,6 +22,7 @@
 #include <gui/modules/widget.h>
 #include "views/dict_attack.h"
 #include "views/detect_reader.h"
+#include "views/raw_data_view.h"
 #include "views/dict_attack.h"
 
 #include <nfc/scenes/nfc_scene.h>
@@ -166,6 +167,7 @@ struct NfcApp {
     Widget* widget;
     DetectReader* detect_reader;
     DictAttack* dict_attack;
+    View* raw_data_view;
 
     Nfc* nfc;
     NfcPoller* poller;
@@ -192,8 +194,6 @@ struct NfcApp {
     FuriTimer* timer;
 
     bool fav_timeout;
-
-    View* raw_data_view; // Only while raw tag data is shown
 };
 
 typedef enum {

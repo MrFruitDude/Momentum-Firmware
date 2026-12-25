@@ -9,7 +9,6 @@
 
 #include "../nfc_protocol_support_common.h"
 #include "../nfc_protocol_support_gui_common.h"
-#include "../raw_data_view.h"
 
 enum {
     NfcSceneMoreInfoStateASCII,
@@ -69,10 +68,11 @@ static void nfc_scene_more_info_on_enter_type_4_tag(NfcApp* instance) {
             instance);
     } else if(scene_state == NfcSceneMoreInfoStateRawData) {
         if(simple_array_get_count(data->ndef_data) > 0) {
-            nfc_raw_data_view_show(
-                instance,
+            raw_data_view_set_data(
+                instance->raw_data_view,
                 simple_array_cget_data(data->ndef_data),
                 simple_array_get_count(data->ndef_data));
+            view_dispatcher_switch_to_view(instance->view_dispatcher, NfcViewRawData);
             return;
         }
 
@@ -85,6 +85,8 @@ static void nfc_scene_more_info_on_enter_type_4_tag(NfcApp* instance) {
             nfc_protocol_support_common_widget_callback,
             instance);
     }
+
+    view_dispatcher_switch_to_view(instance->view_dispatcher, NfcViewWidget);
 }
 
 static bool nfc_scene_more_info_on_event_type_4_tag(NfcApp* instance, SceneManagerEvent event) {

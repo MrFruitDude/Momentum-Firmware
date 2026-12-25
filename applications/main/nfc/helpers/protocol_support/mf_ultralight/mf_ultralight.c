@@ -8,7 +8,6 @@
 
 #include "../nfc_protocol_support_common.h"
 #include "../nfc_protocol_support_gui_common.h"
-#include "../raw_data_view.h"
 #include "../nfc_protocol_support_unlock_helper.h"
 
 enum {
@@ -75,9 +74,13 @@ static void nfc_scene_more_info_on_enter_mf_ultralight(NfcApp* instance) {
             "Info",
             nfc_protocol_support_common_widget_callback,
             instance);
+        view_dispatcher_switch_to_view(instance->view_dispatcher, NfcViewWidget);
     } else if(scene_state == NfcSceneMoreInfoStateRawData) {
-        nfc_raw_data_view_show(
-            instance, (const uint8_t*)mfu->page, mfu->pages_read * MF_ULTRALIGHT_PAGE_SIZE);
+        raw_data_view_set_data(
+            instance->raw_data_view,
+            (const uint8_t*)mfu->page,
+            mfu->pages_read * MF_ULTRALIGHT_PAGE_SIZE);
+        view_dispatcher_switch_to_view(instance->view_dispatcher, NfcViewRawData);
     }
 }
 

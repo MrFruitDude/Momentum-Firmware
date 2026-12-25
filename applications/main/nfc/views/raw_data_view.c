@@ -1,14 +1,14 @@
 #include "raw_data_view.h"
-#include "nfc_protocol_support_gui_common.h"
+#include "nfc/nfc_app_i.h"
+#include "../helpers/protocol_support/nfc_protocol_support_gui_common.h"
 
 #include <gui/elements.h>
 
 // Same place on screen as a widget text scroll element with a button below
-#define RAW_DATA_VIEW_WIDTH         (124)
-#define RAW_DATA_VIEW_HEIGHT        (48)
-#define RAW_DATA_VIEW_SCROLL_BAR_X  (128)
-#define RAW_DATA_VIEW_BYTES_PER_ROW (4)
-#define RAW_DATA_VIEW_SPACE         (16)
+#define RAW_DATA_VIEW_WIDTH        (124)
+#define RAW_DATA_VIEW_HEIGHT       (48)
+#define RAW_DATA_VIEW_SCROLL_BAR_X (128)
+#define RAW_DATA_VIEW_SPACE        (16)
 
 static const char raw_data_view_chars[] = "0123456789ABCDEF ";
 
@@ -125,27 +125,25 @@ static bool raw_data_view_input_callback(InputEvent* event, void* context) {
     return true;
 }
 
-void nfc_raw_data_view_show(NfcApp* instance, const uint8_t* data, size_t size) {
-    furi_assert(!instance->raw_data_view);
-
+View* raw_data_view_alloc(NfcApp* instance) {
     View* view = view_alloc();
     view_allocate_model(view, ViewModelTypeLocking, sizeof(RawDataViewModel));
     view_set_context(view, instance);
     view_set_draw_callback(view, raw_data_view_draw_callback);
     view_set_input_callback(view, raw_data_view_input_callback);
+    return view;
+}
+
+void raw_data_view_set_data(View* view, const uint8_t* data, size_t size) {
     with_view_model(
         view,
         RawDataViewModel * model,
         {
+            memset(model, 0, sizeof(*model));
             model->data = data;
             model->size = size;
-            // Rows are always complete, spaces take the place of missing bytes
-            model->chars_total = (size + RAW_DATA_VIEW_BYTES_PER_ROW - 1) /
-                                 RAW_DATA_VIEW_BYTES_PER_ROW * RAW_DATA_VIEW_BYTES_PER_ROW / 2 * 5;
+            // Every 4 bytes are 10 characters, spaces take the place of missing bytes
+            model->chars_total = (size + 3) / 4 * 10;
         },
         false);
-
-    instance->raw_data_view = view;
-    view_dispatcher_add_view(instance->view_dispatcher, NfcViewRawData, view);
-    view_dispatcher_switch_to_view(instance->view_dispatcher, NfcViewRawData);
 }

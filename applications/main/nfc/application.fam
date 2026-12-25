@@ -100,7 +100,6 @@ App(
     requires=["nfc"],
     sources=[
         "helpers/protocol_support/mf_ultralight/*.c",
-        "helpers/protocol_support/raw_data_view.c",
         "helpers/protocol_support/iso14443_3a/*.c",
         "helpers/mf_ultralight_*.c",
     ],
@@ -197,7 +196,6 @@ App(
     requires=["nfc"],
     sources=[
         "helpers/protocol_support/type_4_tag/*.c",
-        "helpers/protocol_support/raw_data_view.c",
         "helpers/protocol_support/iso14443_4a/*.c",
         "helpers/protocol_support/iso14443_3a/*.c",
     ],
