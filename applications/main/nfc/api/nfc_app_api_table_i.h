@@ -40,5 +40,6 @@ static constexpr auto nfc_app_api_table = sort(create_array_t<sym_entry>(
         nfc_protocol_support_common_on_event_empty,
         bool,
         (NfcApp * instance, SceneManagerEvent event)),
+    API_METHOD(raw_data_view_set_data, void, (View * view, const uint8_t* data, size_t size)),
     API_METHOD(nfc_unlock_helper_setup_from_state, void, (NfcApp * instance)),
     API_METHOD(nfc_unlock_helper_card_detected_handler, void, (NfcApp * instance))));

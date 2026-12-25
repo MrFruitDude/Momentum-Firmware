@@ -74,17 +74,13 @@ static void nfc_scene_more_info_on_enter_mf_ultralight(NfcApp* instance) {
             "Info",
             nfc_protocol_support_common_widget_callback,
             instance);
+        view_dispatcher_switch_to_view(instance->view_dispatcher, NfcViewWidget);
     } else if(scene_state == NfcSceneMoreInfoStateRawData) {
-        nfc_render_mf_ultralight_dump(mfu, instance->text_box_store);
-        widget_add_text_scroll_element(
-            instance->widget, 0, 0, 128, 48, furi_string_get_cstr(instance->text_box_store));
-
-        widget_add_button_element(
-            instance->widget,
-            GuiButtonTypeLeft,
-            "ASCII",
-            nfc_protocol_support_common_widget_callback,
-            instance);
+        raw_data_view_set_data(
+            instance->raw_data_view,
+            (const uint8_t*)mfu->page,
+            mfu->pages_read * MF_ULTRALIGHT_PAGE_SIZE);
+        view_dispatcher_switch_to_view(instance->view_dispatcher, NfcViewRawData);
     }
 }
 
