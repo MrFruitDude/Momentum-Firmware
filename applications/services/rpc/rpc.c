@@ -442,6 +442,17 @@ void rpc_session_close(RpcSession* session) {
     furi_thread_flags_set(furi_thread_get_id(session->thread), RpcEvtDisconnect);
 }
 
+bool rpc_session_is_closed(RpcSession* session) {
+    furi_assert(session);
+
+    // Transports set this callback before feeding any data, and only closing clears it
+    furi_mutex_acquire(session->callbacks_mutex, FuriWaitForever);
+    bool is_closed = session->send_bytes_callback == NULL;
+    furi_mutex_release(session->callbacks_mutex);
+
+    return is_closed;
+}
+
 void rpc_on_system_start(void* p) {
     UNUSED(p);
     Rpc* rpc = malloc(sizeof(Rpc));

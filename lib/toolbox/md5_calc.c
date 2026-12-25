@@ -1,10 +1,16 @@
-#include "md5_calc.h"
+#include "md5_calc_i.h"
 
 #include <storage/filesystem_api_defines.h>
 #include <storage/storage.h>
 #include <mbedtls/md5.h>
 
-bool md5_calc_file(File* file, const char* path, unsigned char output[16], FS_Error* file_error) {
+static bool md5_calc_file_ex(
+    File* file,
+    const char* path,
+    unsigned char output[16],
+    FS_Error* file_error,
+    Md5CalcShouldStopCallback should_stop,
+    void* context) {
     if(!storage_file_open(file, path, FSAM_READ, FSOM_OPEN_EXISTING)) {
         if(file_error != NULL) {
             *file_error = storage_file_get_error(file);
@@ -20,6 +26,10 @@ bool md5_calc_file(File* file, const char* path, unsigned char output[16], FS_Er
     mbedtls_md5_init(md5_ctx);
     mbedtls_md5_starts(md5_ctx);
     while(true) {
+        if(should_stop && should_stop(context)) {
+            result = false;
+            break;
+        }
         size_t read_size = storage_file_read(file, data, size_to_read);
         if(storage_file_get_error(file) != FSE_OK) {
             result = false;
@@ -42,10 +52,20 @@ bool md5_calc_file(File* file, const char* path, unsigned char output[16], FS_Er
     return result;
 }
 
-bool md5_string_calc_file(File* file, const char* path, FuriString* output, FS_Error* file_error) {
+bool md5_calc_file(File* file, const char* path, unsigned char output[16], FS_Error* file_error) {
+    return md5_calc_file_ex(file, path, output, file_error, NULL, NULL);
+}
+
+bool md5_string_calc_file_ex(
+    File* file,
+    const char* path,
+    FuriString* output,
+    FS_Error* file_error,
+    Md5CalcShouldStopCallback should_stop,
+    void* context) {
     const size_t hash_size = 16;
     unsigned char hash[hash_size];
-    bool result = md5_calc_file(file, path, hash, file_error);
+    bool result = md5_calc_file_ex(file, path, hash, file_error, should_stop, context);
 
     if(result) {
         furi_string_set(output, "");
@@ -55,4 +75,8 @@ bool md5_string_calc_file(File* file, const char* path, FuriString* output, FS_E
     }
 
     return result;
+}
+
+bool md5_string_calc_file(File* file, const char* path, FuriString* output, FS_Error* file_error) {
+    return md5_string_calc_file_ex(file, path, output, file_error, NULL, NULL);
 }
