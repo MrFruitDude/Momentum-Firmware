@@ -5,20 +5,28 @@
     flipper_update.py install    install the release that is waiting on the Flipper
     flipper_update.py verify     compare the Flipper with the release it runs
     flipper_update.py status     show what is installed, waiting and skipped
+    flipper_update.py auto-on    let `check` install releases without asking
+    flipper_update.py auto-off   ask before every install again
     flipper_update.py setup      run `check` every five minutes on this Mac
     flipper_update.py remove     stop doing that
 
 It only talks to the Flipper through flipctl. A release is offered once: if you go back to
 an older firmware afterwards, you stay there until a newer release comes out.
+
+Installing without asking is off until you turn it on. It tries each release once, and turns
+itself off if an install fails or leaves wrong files on the card.
 """
 
 import argparse
 import fcntl
 import hashlib
 import json
+import os
 import pathlib
 import plistlib
+import pty
 import re
+import select
 import shutil
 import subprocess
 import sys
@@ -42,6 +50,10 @@ KEEP_ON_CARD = 2
 
 class Wait(Exception):
     """Not now. Try again on the next check."""
+
+
+class Busy(Wait):
+    """Another program is using the Flipper."""
 
 
 class Problem(Exception):
@@ -179,6 +191,10 @@ def listing(path, *flags):
     }
 
 
+def manifest(release):
+    return f"{card_folder(release)}/update.fuf"
+
+
 def copy_to_card(release, folder):
     """Copy the package over. update.fuf goes last, so a half copy can't be installed."""
     target = card_folder(release)
@@ -279,13 +295,86 @@ def check(state):
             save_state(state)
         return
     if release["version"] in (state.get("offered"), state.get("installed")):
+        if state.get("auto") and state.get("waiting") == release:
+            auto_install(state)
         return
     ready(status)
     log(f"found {release['version']}")
     copy_to_card(release, download(release))
     state.update(waiting=release, offered=release["version"])
     save_state(state)
-    notify(f"{release['version']} is ready. Run flipper-update install to install it.")
+    if state.get("auto"):
+        auto_install(state)
+    else:
+        notify(
+            f"{release['version']} is ready. Run flipper-update install to install it."
+        )
+
+
+def auto_install(state):
+    """Install the waiting release without asking. Each release gets one try."""
+    release = state["waiting"]
+    if state.get("tried") == release["version"]:
+        return
+    # Someone may have started using the Flipper while the package was copied.
+    ready(flipctl("status"))
+    state["tried"] = release["version"]
+    save_state(state)
+    log(f"installing {release['version']} without asking")
+    try:
+        confirm_update(manifest(release))
+        wait_for(release)
+        finish(state)
+    except Busy:
+        del state["tried"]
+        save_state(state)
+        raise
+    except Problem as problem:
+        state["auto"] = False
+        save_state(state)
+        raise Problem(f"{problem} Installing without asking is now off.")
+
+
+def confirm_update(path, timeout=300):
+    """Answer the question flipctl asks a person. Only used after `auto-on`."""
+    ours, theirs = pty.openpty()
+    try:
+        run = subprocess.Popen(
+            [str(FLIPCTL), "danger", "update", path],
+            stdin=theirs,
+            stdout=theirs,
+            stderr=theirs,
+        )
+        os.close(theirs)
+        seen, answered, deadline = b"", False, time.time() + timeout
+        while time.time() < deadline:
+            if select.select([ours], [], [], 1)[0]:
+                try:
+                    data = os.read(ours, 4096)
+                except OSError:  # Linux reports a closed terminal this way.
+                    data = b""
+                if not data:
+                    break
+                seen += data
+            if not answered and seen.endswith(b'Type "update" to continue: '):
+                os.write(ours, b"update\n")
+                answered = True
+            if run.poll() is not None and not select.select([ours], [], [], 0)[0]:
+                break
+        try:
+            code = run.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            run.kill()
+            run.wait()
+            raise Problem("flipctl did not finish starting the update.")
+    finally:
+        os.close(ours)
+    if code or not answered:
+        lines = seen.decode(errors="replace").split("\n")
+        reason = next((line.strip() for line in reversed(lines) if line.strip()), "")
+        if "Another flipctl process" in reason:
+            raise Busy(reason)
+        raise Problem(f"the update did not start. {reason}")
 
 
 def install(state):
@@ -298,9 +387,9 @@ def install(state):
     if not runs(status, release):
         ready(status)
         copy_to_card(release, download(release))
-        manifest = f"{card_folder(release)}/update.fuf"
         # flipctl asks for a typed confirmation in this terminal.
-        if subprocess.run([str(FLIPCTL), "danger", "update", manifest]).returncode:
+        command = [str(FLIPCTL), "danger", "update", manifest(release)]
+        if subprocess.run(command).returncode:
             raise Problem("the update did not start.")
         wait_for(release)
     finish(state)
@@ -359,6 +448,18 @@ def show(state):
     print(json.dumps(state, indent=2))
 
 
+def auto_on(state):
+    state["auto"] = True
+    save_state(state)
+    print("New releases are now installed without asking.")
+
+
+def auto_off(state):
+    state["auto"] = False
+    save_state(state)
+    print("You are asked before every install.")
+
+
 def setup(_state):
     DATA.mkdir(parents=True, exist_ok=True)
     script = DATA / "flipper_update.py"
@@ -396,6 +497,8 @@ COMMANDS = {
     "install": install,
     "verify": verify,
     "status": show,
+    "auto-on": auto_on,
+    "auto-off": auto_off,
     "setup": setup,
     "remove": remove,
 }
