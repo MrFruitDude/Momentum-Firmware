@@ -192,6 +192,8 @@ struct NfcApp {
     FuriTimer* timer;
 
     bool fav_timeout;
+
+    View* raw_data_view; // Only while raw tag data is shown
 };
 
 typedef enum {
@@ -205,6 +207,7 @@ typedef enum {
     NfcViewWidget,
     NfcViewDictAttack,
     NfcViewDetectReader,
+    NfcViewRawData,
 } NfcView;
 
 typedef enum {

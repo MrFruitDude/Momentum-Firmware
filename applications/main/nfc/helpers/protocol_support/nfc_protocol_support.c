@@ -163,10 +163,23 @@ void nfc_protocol_support_alloc(NfcProtocol protocol, void* context) {
     instance->protocol_support = protocol_support;
 }
 
+static void nfc_protocol_support_raw_data_view_free(NfcApp* instance) {
+    if(!instance->raw_data_view) return;
+
+    // Removing the view that is on screen would close the app
+    view_dispatcher_switch_to_view(instance->view_dispatcher, NfcViewWidget);
+    view_dispatcher_remove_view(instance->view_dispatcher, NfcViewRawData);
+    view_free(instance->raw_data_view);
+    instance->raw_data_view = NULL;
+}
+
 void nfc_protocol_support_free(void* context) {
     furi_assert(context);
 
     NfcApp* instance = context;
+
+    // Its callbacks are in the plugin, and the scene is not left first if the app is closed remotely
+    nfc_protocol_support_raw_data_view_free(instance);
 
     if(instance->protocol_support->plugin_manager) {
         plugin_manager_free(instance->protocol_support->plugin_manager);
@@ -290,6 +303,7 @@ static bool
 }
 
 static void nfc_protocol_support_scene_more_info_on_exit(NfcApp* instance) {
+    nfc_protocol_support_raw_data_view_free(instance);
     text_box_reset(instance->text_box);
     widget_reset(instance->widget);
     furi_string_reset(instance->text_box_store);

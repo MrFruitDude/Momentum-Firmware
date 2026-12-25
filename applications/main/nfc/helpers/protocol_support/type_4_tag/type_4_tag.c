@@ -9,6 +9,7 @@
 
 #include "../nfc_protocol_support_common.h"
 #include "../nfc_protocol_support_gui_common.h"
+#include "../raw_data_view.h"
 
 enum {
     NfcSceneMoreInfoStateASCII,
@@ -67,9 +68,15 @@ static void nfc_scene_more_info_on_enter_type_4_tag(NfcApp* instance) {
             nfc_protocol_support_common_widget_callback,
             instance);
     } else if(scene_state == NfcSceneMoreInfoStateRawData) {
-        nfc_render_type_4_tag_dump(data, instance->text_box_store);
-        widget_add_text_scroll_element(
-            instance->widget, 0, 0, 128, 48, furi_string_get_cstr(instance->text_box_store));
+        if(simple_array_get_count(data->ndef_data) > 0) {
+            nfc_raw_data_view_show(
+                instance,
+                simple_array_cget_data(data->ndef_data),
+                simple_array_get_count(data->ndef_data));
+            return;
+        }
+
+        widget_add_text_scroll_element(instance->widget, 0, 0, 128, 48, "No NDEF data to show");
 
         widget_add_button_element(
             instance->widget,
