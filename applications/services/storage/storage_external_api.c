@@ -3,6 +3,7 @@
 #include "storage.h"
 #include "storage_i.h" // IWYU pragma: keep
 #include "storage_message.h"
+#include "storage_file_dir_i.h"
 #include <toolbox/stream/file_stream.h>
 #include <toolbox/dir_walk.h>
 #include "toolbox/path.h"
@@ -1140,11 +1141,17 @@ File* storage_file_alloc(Storage* storage) {
 
     File* file = malloc(sizeof(File));
     file->type = FileTypeClosed;
+    file->dir = NULL;
     file->storage = storage;
 
     FURI_LOG_T(TAG, "File/Dir %p alloc", (void*)((uint32_t)file - SRAM_BASE));
 
     return file;
+}
+
+void storage_file_set_dir(File* file, File* dir) {
+    furi_check(file);
+    file->dir = dir;
 }
 
 bool storage_file_is_open(File* file) {

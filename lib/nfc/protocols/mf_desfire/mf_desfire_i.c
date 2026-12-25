@@ -1,6 +1,7 @@
 #include "mf_desfire_i.h"
 
 #include <bit_lib/bit_lib.h>
+#include <flipper_format/flipper_format_i.h>
 
 #define TAG "MfDesfire"
 
@@ -52,6 +53,23 @@
 #define MF_DESFIRE_FFF_FILE_KEY_OPTION_KEY    "Key Option"
 #define MF_DESFIRE_FFF_FILE_KEY_VERSION_KEY   "Key Version"
 #define MF_DESFIRE_FFF_FILE_COUNTER_LIMIT_KEY "Counter Limit"
+
+#define MF_DESFIRE_KEY_INDEX_SIZE     (64U)
+#define MF_DESFIRE_KEY_INDEX_PICC     (UINT32_MAX)
+#define MF_DESFIRE_KEY_INDEX_FLAGS    (MF_DESFIRE_MAX_FILES)
+#define MF_DESFIRE_KEY_INDEX_FILE_IDS (MF_DESFIRE_MAX_FILES + 1U)
+#define MF_DESFIRE_KEY_INDEX_FREE_MEM (MF_DESFIRE_MAX_FILES + 2U)
+
+// Longer than any key in the index
+#define MF_DESFIRE_KEY_INDEX_KEY_LEN (32U)
+
+struct MfDesfireKeyIndex {
+    size_t count;
+    struct {
+        uint32_t prefix; // Application ID or MF_DESFIRE_KEY_INDEX_PICC
+        uint32_t keys[2]; // One bit for each key number
+    } entries[MF_DESFIRE_KEY_INDEX_SIZE];
+};
 
 bool mf_desfire_version_parse(MfDesfireVersion* data, const BitBuffer* buf) {
     const bool can_parse = bit_buffer_get_size_bytes(buf) == sizeof(MfDesfireVersion);
@@ -354,13 +372,164 @@ void mf_desfire_application_copy(MfDesfireApplication* data, const MfDesfireAppl
     simple_array_copy(data->file_data, other->file_data);
 }
 
+// Every key that is accepted here has its own prefix and number
+static bool mf_desfire_key_index_parse(const char* key, uint32_t* prefix, uint32_t* number) {
+    const size_t picc_len = strlen(MF_DESFIRE_FFF_PICC_PREFIX);
+    const size_t app_len = strlen(MF_DESFIRE_FFF_APP_PREFIX " ");
+    const size_t file_len = strlen(" " MF_DESFIRE_FFF_FILE_SUB_PREFIX " ");
+
+    if(strncmp(key, MF_DESFIRE_FFF_PICC_PREFIX, picc_len) == 0) {
+        key += picc_len;
+        *prefix = MF_DESFIRE_KEY_INDEX_PICC;
+    } else if(strncmp(key, MF_DESFIRE_FFF_APP_PREFIX " ", app_len) == 0) {
+        key += app_len;
+        *prefix = 0;
+        for(size_t i = 0; i < 2 * MF_DESFIRE_APP_ID_SIZE; ++i, ++key) {
+            // Lower case only, the same as in the keys that are searched for
+            if(*key >= '0' && *key <= '9') {
+                *prefix = (*prefix << 4) | (uint32_t)(*key - '0');
+            } else if(*key >= 'a' && *key <= 'f') {
+                *prefix = (*prefix << 4) | (uint32_t)(*key - 'a' + 10);
+            } else {
+                return false;
+            }
+        }
+    } else {
+        return false;
+    }
+
+    if(strcmp(key, " " MF_DESFIRE_FFF_FLAGS_KEY) == 0) {
+        *number = MF_DESFIRE_KEY_INDEX_FLAGS;
+    } else if(strcmp(key, " " MF_DESFIRE_FFF_FILE_IDS_KEY) == 0) {
+        *number = MF_DESFIRE_KEY_INDEX_FILE_IDS;
+    } else if(strcmp(key, " Free Memory") == 0) {
+        *number = MF_DESFIRE_KEY_INDEX_FREE_MEM;
+    } else if(strncmp(key, " " MF_DESFIRE_FFF_FILE_SUB_PREFIX " ", file_len) == 0) {
+        key += file_len;
+        if(*key < '0' || *key > '9') return false;
+        *number = *key++ - '0';
+        // No leading zeros, "File 01" is not "File 1"
+        if(*number != 0 && *key >= '0' && *key <= '9') *number = *number * 10 + (*key++ - '0');
+        if(*key != '\0' || *number >= MF_DESFIRE_MAX_FILES) return false;
+    } else {
+        return false;
+    }
+
+    return true;
+}
+
+static bool mf_desfire_key_index_add(MfDesfireKeyIndex* index, uint32_t prefix, uint32_t number) {
+    size_t i = 0;
+    while(i < index->count && index->entries[i].prefix != prefix) {
+        ++i;
+    }
+
+    if(i == index->count) {
+        if(index->count == MF_DESFIRE_KEY_INDEX_SIZE) return false;
+        index->entries[index->count++].prefix = prefix;
+    }
+
+    index->entries[i].keys[number / 32] |= 1UL << (number % 32);
+    return true;
+}
+
+// Reads keys from the start of the file by the same rules as flipper_format_key_exist().
+// Comments need no rule of their own, no key in the index starts with '#'.
+static bool mf_desfire_key_index_fill(MfDesfireKeyIndex* index, Stream* stream, size_t size) {
+    char key[MF_DESFIRE_KEY_INDEX_KEY_LEN];
+    size_t key_len = 0;
+    bool skip_line = false;
+
+    uint8_t buffer[64];
+    size_t position = 0;
+    size_t was_read;
+
+    while((was_read = stream_read(stream, buffer, sizeof(buffer))) > 0) {
+        for(size_t i = 0; i < was_read; ++i) {
+            const char c = buffer[i];
+            if(c == '\n') {
+                key_len = 0;
+                skip_line = false;
+            } else if(skip_line || c == '\r') {
+                continue;
+            } else if(c == ':') {
+                skip_line = true;
+                key[key_len] = '\0';
+
+                uint32_t prefix, number;
+                // A key counts only if there is something after the delimiter
+                if(position + i + 2 <= size && mf_desfire_key_index_parse(key, &prefix, &number) &&
+                   !mf_desfire_key_index_add(index, prefix, number)) {
+                    return false;
+                }
+            } else if(key_len < sizeof(key) - 1) {
+                key[key_len++] = c;
+            }
+        }
+        position += was_read;
+    }
+
+    // Anything else is a read error
+    return position == size;
+}
+
+MfDesfireKeyIndex* mf_desfire_key_index_alloc(FlipperFormat* ff) {
+    Stream* stream = flipper_format_get_raw_stream(ff);
+    const size_t position = stream_tell(stream);
+    const size_t size = stream_size(stream);
+
+    // A loaded card takes less memory than its file, leave enough for it
+    if(size == 0 || memmgr_heap_get_max_free_block() < sizeof(MfDesfireKeyIndex) + size) {
+        return NULL;
+    }
+
+    MfDesfireKeyIndex* index = malloc(sizeof(MfDesfireKeyIndex));
+    bool success = stream_seek(stream, 0, StreamOffsetFromStart) &&
+                   mf_desfire_key_index_fill(index, stream, size);
+    if(!stream_seek(stream, position, StreamOffsetFromStart)) success = false;
+
+    if(!success) {
+        free(index);
+        index = NULL;
+    }
+
+    return index;
+}
+
+// Same answer as flipper_format_key_exist()
+static bool
+    mf_desfire_key_exist(const MfDesfireKeyIndex* index, const char* key, FlipperFormat* ff) {
+    uint32_t prefix, number;
+    if(!index || !mf_desfire_key_index_parse(key, &prefix, &number)) {
+        return flipper_format_key_exist(ff, key);
+    }
+
+    for(size_t i = 0; i < index->count; ++i) {
+        if(index->entries[i].prefix == prefix) {
+            return index->entries[i].keys[number / 32] & (1UL << (number % 32));
+        }
+    }
+
+    return false;
+}
+
+static bool mf_desfire_is_line_end(FlipperFormat* ff) {
+    Stream* stream = flipper_format_get_raw_stream(ff);
+    char c;
+    return stream_read(stream, (uint8_t*)&c, 1) == 1 &&
+           stream_seek(stream, -1, StreamOffsetFromCurrent) && c == '\n';
+}
+
 bool mf_desfire_version_load(MfDesfireVersion* data, FlipperFormat* ff) {
     return flipper_format_read_hex(
         ff, MF_DESFIRE_FFF_VERSION_KEY, (uint8_t*)data, sizeof(MfDesfireVersion));
 }
 
-bool mf_desfire_free_memory_load(MfDesfireFreeMemory* data, FlipperFormat* ff) {
-    data->is_present = flipper_format_key_exist(ff, MF_DESFIRE_FFF_FREE_MEM_KEY);
+bool mf_desfire_free_memory_load(
+    MfDesfireFreeMemory* data,
+    const MfDesfireKeyIndex* index,
+    FlipperFormat* ff) {
+    data->is_present = mf_desfire_key_exist(index, MF_DESFIRE_FFF_FREE_MEM_KEY, ff);
     return data->is_present ?
                flipper_format_read_uint32(ff, MF_DESFIRE_FFF_FREE_MEM_KEY, &data->bytes_free, 1) :
                true;
@@ -369,6 +538,7 @@ bool mf_desfire_free_memory_load(MfDesfireFreeMemory* data, FlipperFormat* ff) {
 bool mf_desfire_key_settings_load(
     MfDesfireKeySettings* data,
     const char* prefix,
+    const MfDesfireKeyIndex* index,
     FlipperFormat* ff) {
     bool success = false;
 
@@ -398,7 +568,7 @@ bool mf_desfire_key_settings_load(
             break;
 
         furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FLAGS_KEY);
-        if(flipper_format_key_exist(ff, furi_string_get_cstr(key))) {
+        if(mf_desfire_key_exist(index, furi_string_get_cstr(key), ff)) {
             if(!flipper_format_read_hex(ff, furi_string_get_cstr(key), &data->flags, 1)) break;
         }
 
@@ -428,9 +598,18 @@ bool mf_desfire_key_version_load(
     return success;
 }
 
-bool mf_desfire_file_count_load(uint32_t* data, const char* prefix, FlipperFormat* ff) {
+bool mf_desfire_file_count_load(
+    uint32_t* data,
+    const char* prefix,
+    const MfDesfireKeyIndex* index,
+    FlipperFormat* ff) {
     FuriString* key = furi_string_alloc_printf("%s %s", prefix, MF_DESFIRE_FFF_FILE_IDS_KEY);
-    const bool success = flipper_format_get_value_count(ff, furi_string_get_cstr(key), data);
+    // This key is searched for from the current position. In the middle of a line that can find
+    // something that is not a key when reading from the start, so the index does not know about it.
+    const bool is_absent = index && !mf_desfire_key_exist(index, furi_string_get_cstr(key), ff) &&
+                           mf_desfire_is_line_end(ff);
+    const bool success = !is_absent &&
+                         flipper_format_get_value_count(ff, furi_string_get_cstr(key), data);
     furi_string_free(key);
     return success;
 }
@@ -534,10 +713,14 @@ bool mf_desfire_file_settings_load(
     return success;
 }
 
-bool mf_desfire_file_data_load(MfDesfireFileData* data, const char* prefix, FlipperFormat* ff) {
+bool mf_desfire_file_data_load(
+    MfDesfireFileData* data,
+    const char* prefix,
+    const MfDesfireKeyIndex* index,
+    FlipperFormat* ff) {
     bool success = false;
     do {
-        if(!flipper_format_key_exist(ff, prefix)) {
+        if(!mf_desfire_key_exist(index, prefix, ff)) {
             success = true;
             break;
         }
@@ -568,12 +751,16 @@ bool mf_desfire_application_ids_load(
         ff, MF_DESFIRE_FFF_APPLICATION_IDS_KEY, data->data, count * sizeof(MfDesfireApplicationId));
 }
 
-bool mf_desfire_application_load(MfDesfireApplication* data, const char* prefix, FlipperFormat* ff) {
+bool mf_desfire_application_load(
+    MfDesfireApplication* data,
+    const char* prefix,
+    const MfDesfireKeyIndex* index,
+    FlipperFormat* ff) {
     FuriString* sub_prefix = furi_string_alloc();
     bool success = false;
 
     do {
-        if(!mf_desfire_key_settings_load(&data->key_settings, prefix, ff)) break;
+        if(!mf_desfire_key_settings_load(&data->key_settings, prefix, index, ff)) break;
 
         uint32_t i;
         const uint32_t key_version_count = data->key_settings.max_keys;
@@ -590,7 +777,7 @@ bool mf_desfire_application_load(MfDesfireApplication* data, const char* prefix,
         }
 
         uint32_t file_count;
-        if(!mf_desfire_file_count_load(&file_count, prefix, ff)) {
+        if(!mf_desfire_file_count_load(&file_count, prefix, index, ff)) {
             success = true;
             break;
         }
@@ -612,7 +799,8 @@ bool mf_desfire_application_load(MfDesfireApplication* data, const char* prefix,
                 break;
 
             MfDesfireFileData* file_data = simple_array_get(data->file_data, i);
-            if(!mf_desfire_file_data_load(file_data, furi_string_get_cstr(sub_prefix), ff)) break;
+            if(!mf_desfire_file_data_load(file_data, furi_string_get_cstr(sub_prefix), index, ff))
+                break;
         }
 
         if(i != file_count) break;
