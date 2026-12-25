@@ -16,6 +16,11 @@ typedef FRESULT SDError;
 
 #define TAG "StorageExt"
 
+#define DIR_ENTRY_SIZE 32
+#define DIR_NO_LFN     0xFFFFFFFF // DIR.blk_ofs of an entry that only has a short name
+
+#define DIR_SEEK_MIN_FREE_BLOCK (sizeof(SDFile) + 1024)
+
 /********************* Definitions ********************/
 
 typedef struct {
@@ -621,6 +626,73 @@ static bool storage_ext_dir_rewind(void* ctx, File* file) {
     file->error_id = storage_ext_parse_error(file->internal_error_id);
     return file->error_id == FSE_OK;
 }
+
+static uint32_t storage_ext_dir_tell(void* ctx, File* file) {
+    StorageData* storage = ctx;
+    SDDir* file_data = storage_get_storage_file_data(file, storage);
+    file->error_id = FSE_OK;
+
+    if(file_data->blk_ofs != DIR_NO_LFN) return file_data->blk_ofs;
+    // f_readdir already moved to the next entry, except when there is no space for one
+    return file_data->sect ? file_data->dptr - DIR_ENTRY_SIZE : file_data->dptr;
+}
+
+static SDError storage_ext_dir_set_position(SDDir* dir, uint32_t position) {
+    FATFS* fs = dir->obj.fs;
+    if(fs == NULL) return FR_INVALID_OBJECT;
+    if(position % DIR_ENTRY_SIZE != 0) return FR_INVALID_PARAMETER;
+
+    uint32_t sector = position / _MAX_SS;
+    bool is_root = dir->obj.sclust == 0;
+    if(is_root && fs->fs_type < FS_FAT32) {
+        // Root directory of FAT12/16 is not a cluster chain
+        if(position / DIR_ENTRY_SIZE >= fs->n_rootdir) return FR_INVALID_PARAMETER;
+        dir->dptr = position;
+        dir->clust = 0;
+        dir->sect = fs->dirbase + sector;
+        dir->dir = fs->win + position % _MAX_SS;
+        return FR_OK;
+    }
+
+    // Not worth running out of memory, reading from the start works without it
+    if(memmgr_heap_get_max_free_block() < DIR_SEEK_MIN_FREE_BLOCK) return FR_NOT_ENOUGH_CORE;
+
+    // FatFS can only seek in files, so follow the clusters of the directory as if it was a file
+    // opened for reading. This also ensures that the position still belongs to the directory.
+    SDFile* chain = malloc(sizeof(SDFile));
+    chain->obj = dir->obj;
+    chain->flag = FA_READ;
+    if(is_root) {
+        chain->obj.sclust = fs->dirbase;
+        chain->obj.stat = 0;
+    }
+    // Only exFAT subdirectories have a size
+    if(is_root || fs->fs_type != FS_EXFAT) chain->obj.objsize = UINT32_MAX;
+
+    // End of the sector is in the same cluster, but seeking there does not read the sector
+    FSIZE_t sector_end = ((FSIZE_t)sector + 1) * _MAX_SS;
+    SDError error = f_lseek(chain, sector_end);
+    if(error == FR_OK && f_tell(chain) != sector_end) error = FR_INVALID_PARAMETER;
+
+    if(error == FR_OK) {
+        dir->dptr = position;
+        dir->clust = chain->clust;
+        dir->sect = fs->database + (chain->clust - 2) * fs->csize + sector % fs->csize;
+        dir->dir = fs->win + position % _MAX_SS;
+    }
+
+    free(chain);
+    return error;
+}
+
+static bool storage_ext_dir_seek(void* ctx, File* file, const uint32_t position) {
+    StorageData* storage = ctx;
+    SDDir* file_data = storage_get_storage_file_data(file, storage);
+
+    file->internal_error_id = storage_ext_dir_set_position(file_data, position);
+    file->error_id = storage_ext_parse_error(file->internal_error_id);
+    return file->error_id == FSE_OK;
+}
 /******************* Common FS Functions *******************/
 
 static FS_Error storage_ext_common_stat(void* ctx, const char* path, FileInfo* fileinfo) {
@@ -758,6 +830,8 @@ static const FS_Api fs_api = {
             .close = storage_ext_dir_close,
             .read = storage_ext_dir_read,
             .rewind = storage_ext_dir_rewind,
+            .tell = storage_ext_dir_tell,
+            .seek = storage_ext_dir_seek,
         },
     .common =
         {
@@ -853,6 +927,7 @@ FS_Error storage_process_virtual_mount(StorageData* storage) {
     if(error == FR_NO_FILESYSTEM) return FSE_INVALID_PARAMETER;
     if(error != FR_OK) return FSE_INTERNAL;
     storage->status = StorageStatusOK;
+    storage_data_timestamp(storage);
     return FSE_OK;
 }
 

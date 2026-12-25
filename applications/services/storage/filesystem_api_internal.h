@@ -132,6 +132,17 @@ typedef struct {
  *      @brief Rewind to first object info in directory
  *      @param file pointer to file object
  *      @return success flag
+ * 
+ *  @var FS_Dir_Api::tell
+ *      @brief Get position of the last object read from directory
+ *      @param file pointer to file object
+ *      @return position of the object
+ * 
+ *  @var FS_Dir_Api::seek
+ *      @brief Move to position in directory, next read returns the object found there
+ *      @param file pointer to file object
+ *      @param position position from tell
+ *      @return success flag (on failure directory stays where it was)
  */
 typedef struct {
     bool (*const open)(void* context, File* file, const char* path);
@@ -143,6 +154,8 @@ typedef struct {
         char* name,
         uint16_t name_length);
     bool (*const rewind)(void* context, File* file);
+    uint32_t (*const tell)(void* context, File* file);
+    bool (*const seek)(void* context, File* file, uint32_t position);
 } FS_Dir_Api;
 
 /** Common api structure

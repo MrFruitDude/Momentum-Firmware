@@ -3,6 +3,7 @@
 #include "storage.h"
 #include "storage_i.h" // IWYU pragma: keep
 #include "storage_message.h"
+#include "storage_dir_position_i.h"
 #include <toolbox/stream/file_stream.h>
 #include <toolbox/dir_walk.h>
 #include "toolbox/path.h"
@@ -42,6 +43,7 @@
 
 #define S_RETURN_BOOL    (return_data.bool_value);
 #define S_RETURN_UINT16  (return_data.uint16_value);
+#define S_RETURN_UINT32  (return_data.uint32_value);
 #define S_RETURN_UINT64  (return_data.uint64_value);
 #define S_RETURN_ERROR   (return_data.error_value);
 #define S_RETURN_CSTRING (return_data.cstring_value);
@@ -423,6 +425,37 @@ bool storage_dir_rewind(File* file) {
     S_API_PROLOGUE;
     S_API_DATA_FILE;
     S_API_MESSAGE(StorageCommandDirRewind);
+    S_API_EPILOGUE;
+    return S_RETURN_BOOL;
+}
+
+uint32_t storage_dir_tell(File* file, uint32_t* revision) {
+    S_FILE_API_PROLOGUE;
+    S_API_PROLOGUE;
+
+    SAData data = {
+        .dtell = {
+            .file = file,
+            .revision = revision,
+        }};
+
+    S_API_MESSAGE(StorageCommandDirTell);
+    S_API_EPILOGUE;
+    return S_RETURN_UINT32;
+}
+
+bool storage_dir_seek(File* file, uint32_t position, const uint32_t* revision) {
+    S_FILE_API_PROLOGUE;
+    S_API_PROLOGUE;
+
+    SAData data = {
+        .dseek = {
+            .file = file,
+            .position = position,
+            .revision = revision,
+        }};
+
+    S_API_MESSAGE(StorageCommandDirSeek);
     S_API_EPILOGUE;
     return S_RETURN_BOOL;
 }
