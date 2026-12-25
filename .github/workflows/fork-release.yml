@@ -1,4 +1,5 @@
-# Builds this fork and publishes a GitHub release for every change that lands on dev.
+# Builds this fork, and publishes a GitHub release for every change that lands on dev.
+# Pull requests and integration branches are built too, but never published.
 # scripts/fork/flipper_update.py on Simon's Mac reads update.json from the latest release.
 name: "Fork Release"
 
@@ -6,10 +7,8 @@ on:
   push:
     branches:
       - dev
+      - "integration/**"
   pull_request:
-    paths:
-      - ".github/workflows/fork-release.yml"
-      - "scripts/fork/**"
   workflow_dispatch:
 
 # One at a time. If several merges land during a build, only the newest one is built next.
