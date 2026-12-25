@@ -426,8 +426,15 @@ static bool storage_ext_file_open(
     SDFile* file_data = malloc(sizeof(SDFile));
     storage_set_storage_file_data(file, file_data, storage);
 
+    // Only with a directory that is still open on the same storage
+    const SDDir* dir_data = NULL;
+    if(file->dir && _mode == FA_READ && file->dir->type == FileTypeOpenDir &&
+       storage_has_file(file->dir, storage)) {
+        dir_data = storage_get_storage_file_data(file->dir, storage);
+    }
+
     char* drive_path = storage_ext_drive_path(storage, path);
-    file->internal_error_id = f_open(file_data, drive_path, _mode);
+    file->internal_error_id = f_open_near(file_data, drive_path, _mode, dir_data);
     free(drive_path);
     file->error_id = storage_ext_parse_error(file->internal_error_id);
     return file->error_id == FSE_OK;
