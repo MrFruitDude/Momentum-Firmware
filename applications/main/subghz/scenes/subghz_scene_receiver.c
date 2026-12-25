@@ -160,7 +160,7 @@ static void subghz_scene_add_to_history_callback(
         subghz->idx_menu_chosen = subghz_view_receiver_get_idx_menu(subghz->subghz_receiver);
     }
 
-    if(subghz_history_add_to_history(history, decoder_base, &preset)) {
+    if(subghz_history_add_to_history(history, decoder_base, &preset, furi_get_tick())) {
         furi_string_reset(item_name);
         furi_string_reset(item_time);
 

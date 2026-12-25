@@ -235,7 +235,8 @@ void subghz_history_get_time_item_menu(SubGhzHistory* instance, FuriString* outp
 bool subghz_history_add_to_history(
     SubGhzHistory* instance,
     void* context,
-    SubGhzRadioPreset* preset) {
+    SubGhzRadioPreset* preset,
+    uint32_t tick) {
     furi_assert(instance);
     furi_assert(context);
 
@@ -244,8 +245,8 @@ bool subghz_history_add_to_history(
     SubGhzProtocolDecoderBase* decoder_base = context;
     uint32_t hash_data = subghz_protocol_decoder_base_get_hash_data_long(decoder_base);
     if((instance->code_last_hash_data == hash_data) &&
-       ((furi_get_tick() - instance->last_update_timestamp) < 600)) {
-        instance->last_update_timestamp = furi_get_tick();
+       ((tick - instance->last_update_timestamp) < 600)) {
+        instance->last_update_timestamp = tick;
         return false;
     }
 
@@ -262,7 +263,7 @@ bool subghz_history_add_to_history(
     }
 
     instance->code_last_hash_data = hash_data;
-    instance->last_update_timestamp = furi_get_tick();
+    instance->last_update_timestamp = tick;
 
     SubGhzHistoryItem* item = SubGhzHistoryItemArray_push_raw(instance->history->data);
     item->preset = malloc(sizeof(SubGhzRadioPreset));

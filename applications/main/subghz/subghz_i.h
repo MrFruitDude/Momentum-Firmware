@@ -89,6 +89,8 @@ struct SubGhz {
     GenInfo* gen_info;
 
     SubGhzFileEncoderWorker* decode_raw_file_worker_encoder;
+    uint32_t decode_raw_block_time;
+    uint16_t decode_raw_block_samples;
 
     SubGhzThresholdRssi* threshold_rssi;
     SubGhzRxKeyState rx_key_state;
