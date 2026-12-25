@@ -1,9 +1,15 @@
 #include "dir_walk.h"
+#include <storage/storage_dir_position_i.h>
 #include <m-list.h>
 
 #define MAX_NAME_LEN 254
 
-LIST_DEF(DirIndexList, uint32_t);
+typedef struct {
+    uint32_t index;
+    uint32_t position;
+} DirIndex;
+
+LIST_DEF(DirIndexList, DirIndex, M_POD_OPLIST);
 
 struct DirWalk {
     File* file;
@@ -71,6 +77,18 @@ static bool dir_walk_filter(DirWalk* dir_walk, const char* name, FileInfo* filei
     }
 }
 
+// Go back to right after the folder that was stepped into, without reading everything before it
+static bool dir_walk_resume(DirWalk* dir_walk, uint32_t position, const char* folder, char* name) {
+    if(storage_dir_seek(dir_walk->file, position, NULL) &&
+       storage_dir_read(dir_walk->file, NULL, name, MAX_NAME_LEN) && strcmp(name, folder) == 0) {
+        return true;
+    }
+
+    // Parent folder was changed in the meantime
+    storage_dir_rewind(dir_walk->file);
+    return false;
+}
+
 static DirWalkResult
     dir_walk_iter(DirWalk* dir_walk, FuriString* return_path, FileInfo* fileinfo) {
     DirWalkResult result = DirWalkError;
@@ -121,7 +139,11 @@ static DirWalkResult
 
                 } else {
                     // step into
-                    DirIndexList_push_back(dir_walk->index_list, dir_walk->current_index);
+                    DirIndex index = {
+                        .index = dir_walk->current_index,
+                        .position = storage_dir_tell(dir_walk->file, NULL),
+                    };
+                    DirIndexList_push_back(dir_walk->index_list, index);
                     dir_walk->current_index = 0;
                     storage_dir_close(dir_walk->file);
                     storage_dir_open(dir_walk->file, furi_string_get_cstr(dir_walk->path));
@@ -134,22 +156,29 @@ static DirWalkResult
                 end = true;
             } else {
                 // step out
-                uint32_t index;
+                DirIndex index;
                 DirIndexList_pop_back(&index, dir_walk->index_list);
                 dir_walk->current_index = 0;
 
                 storage_dir_close(dir_walk->file);
 
+                FuriString* folder = furi_string_alloc();
                 size_t last_char = furi_string_search_rchar(dir_walk->path, '/');
                 if(last_char != FURI_STRING_FAILURE) {
+                    furi_string_set(folder, furi_string_get_cstr(dir_walk->path) + last_char + 1);
                     furi_string_left(dir_walk->path, last_char);
                 }
 
                 storage_dir_open(dir_walk->file, furi_string_get_cstr(dir_walk->path));
 
+                if(dir_walk_resume(dir_walk, index.position, furi_string_get_cstr(folder), name)) {
+                    dir_walk->current_index = index.index;
+                }
+                furi_string_free(folder);
+
                 // rewind
                 while(true) {
-                    if(index == dir_walk->current_index) {
+                    if(index.index == dir_walk->current_index) {
                         result = DirWalkOK;
                         break;
                     }
