@@ -47,7 +47,7 @@ void lfrfid_scene_read_success_on_enter(void* context) {
 
     widget_add_icon_element(app->widget, 0, 0, &I_RFIDSmallChip_14x14);
 
-    notification_message_block(app->notifications, &sequence_set_green_255);
+    notification_message(app->notifications, &sequence_set_green_255);
 
     view_dispatcher_switch_to_view(app->view_dispatcher, LfRfidViewWidget);
     furi_string_free(display_text);
