@@ -28,11 +28,6 @@ struct ELFSection {
 
 DICT_DEF2(ELFSectionDict, const char*, M_CSTR_OPLIST, ELFSection, M_POD_OPLIST)
 
-typedef struct {
-    size_t names_size;
-    Elf32_Shdr headers[]; // All section headers, followed by all section names
-} ELFHeaderCache;
-
 struct ELFFile {
     size_t sections_count;
     off_t section_table;
@@ -48,7 +43,6 @@ struct ELFFile {
     AddressCache_t trampoline_cache;
 
     File* fd;
-    ELFHeaderCache* header_cache;
     const ElfApiInterface* api_interface;
     ELFDebugLinkInfo debug_link_info;
 
@@ -57,6 +51,10 @@ struct ELFFile {
     ELFSection* fini_array;
 
     bool init_array_called;
+
+    // First section worth checking when looking for .fapassets and .fapmeta, 0 if not known
+    uint16_t assets_search_start;
+    uint16_t manifest_search_start;
 };
 
 #ifdef __cplusplus
