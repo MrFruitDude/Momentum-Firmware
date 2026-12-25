@@ -7,6 +7,8 @@
 
 #define TAG "NfcScanner"
 
+#define NFC_SCANNER_REPEAT_DELAY_MS (100)
+
 typedef enum {
     NfcScannerStateIdle,
     NfcScannerStateTryBasePollers,
@@ -192,7 +194,13 @@ void nfc_scanner_state_handler_complete(NfcScanner* instance) {
     };
 
     instance->callback(event, instance->context);
-    furi_delay_ms(100);
+
+    // Space out repeated callbacks, but do not hold up nfc_scanner_stop()
+    const uint32_t start = furi_get_tick();
+    while(instance->session_state == NfcScannerSessionStateActive &&
+          furi_get_tick() - start < furi_ms_to_ticks(NFC_SCANNER_REPEAT_DELAY_MS)) {
+        furi_delay_ms(1);
+    }
 }
 
 static NfcScannerStateHandler nfc_scanner_state_handlers[NfcScannerStateNum] = {
