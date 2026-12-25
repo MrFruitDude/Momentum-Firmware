@@ -213,48 +213,55 @@ bool mf_classic_load(MfClassicData* data, FlipperFormat* ff, uint32_t version) {
     return parsed;
 }
 
+static char*
+    mf_classic_write_bytes_str(char* str, const uint8_t* data, size_t size, bool is_known) {
+    for(size_t i = 0; i < size; i++) {
+        if(is_known) {
+            uint8_to_hex_chars(&data[i], (uint8_t*)str, 2);
+        } else {
+            str[0] = '?';
+            str[1] = '?';
+        }
+        str[2] = ' ';
+        str += 3;
+    }
+
+    return str;
+}
+
 static void
     mf_classic_set_block_str(FuriString* block_str, const MfClassicData* data, uint8_t block_num) {
-    furi_string_reset(block_str);
-    bool is_sec_trailer = mf_classic_is_sector_trailer(block_num);
-    if(is_sec_trailer) {
+    // Two characters and a separator per byte. The last separator becomes the string terminator
+    char str[MF_CLASSIC_BLOCK_SIZE * 3];
+    char* str_end = str;
+
+    bool is_block_read = mf_classic_is_block_read(data, block_num);
+    if(mf_classic_is_sector_trailer(block_num)) {
         uint8_t sector_num = mf_classic_get_sector_by_block(block_num);
         MfClassicSectorTrailer* sec_tr = mf_classic_get_sector_trailer_by_sector(data, sector_num);
         // Write key A
-        for(size_t i = 0; i < sizeof(sec_tr->key_a); i++) {
-            if(mf_classic_is_key_found(data, sector_num, MfClassicKeyTypeA)) {
-                furi_string_cat_printf(block_str, "%02X ", sec_tr->key_a.data[i]);
-            } else {
-                furi_string_cat_printf(block_str, "?? ");
-            }
-        }
+        str_end = mf_classic_write_bytes_str(
+            str_end,
+            sec_tr->key_a.data,
+            sizeof(sec_tr->key_a),
+            mf_classic_is_key_found(data, sector_num, MfClassicKeyTypeA));
         // Write Access bytes
-        for(size_t i = 0; i < MF_CLASSIC_ACCESS_BYTES_SIZE; i++) {
-            if(mf_classic_is_block_read(data, block_num)) {
-                furi_string_cat_printf(block_str, "%02X ", sec_tr->access_bits.data[i]);
-            } else {
-                furi_string_cat_printf(block_str, "?? ");
-            }
-        }
+        str_end = mf_classic_write_bytes_str(
+            str_end, sec_tr->access_bits.data, MF_CLASSIC_ACCESS_BYTES_SIZE, is_block_read);
         // Write key B
-        for(size_t i = 0; i < sizeof(sec_tr->key_b); i++) {
-            if(mf_classic_is_key_found(data, sector_num, MfClassicKeyTypeB)) {
-                furi_string_cat_printf(block_str, "%02X ", sec_tr->key_b.data[i]);
-            } else {
-                furi_string_cat_printf(block_str, "?? ");
-            }
-        }
+        str_end = mf_classic_write_bytes_str(
+            str_end,
+            sec_tr->key_b.data,
+            sizeof(sec_tr->key_b),
+            mf_classic_is_key_found(data, sector_num, MfClassicKeyTypeB));
     } else {
         // Write data block
-        for(size_t i = 0; i < MF_CLASSIC_BLOCK_SIZE; i++) {
-            if(mf_classic_is_block_read(data, block_num)) {
-                furi_string_cat_printf(block_str, "%02X ", data->block[block_num].data[i]);
-            } else {
-                furi_string_cat_printf(block_str, "?? ");
-            }
-        }
+        str_end = mf_classic_write_bytes_str(
+            str_end, data->block[block_num].data, MF_CLASSIC_BLOCK_SIZE, is_block_read);
     }
-    furi_string_trim(block_str);
+
+    str_end[-1] = '\0';
+    furi_string_set_str(block_str, str);
 }
 
 bool mf_classic_save(const MfClassicData* data, FlipperFormat* ff) {
