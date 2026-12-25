@@ -2,6 +2,7 @@
 
 #include <storage/filesystem_api_defines.h>
 #include <storage/storage.h>
+#include <storage/storage_dir_position_i.h>
 
 #include <toolbox/path.h>
 #include <core/check.h>
@@ -19,6 +20,9 @@
 #define FILE_NAME_LEN_MAX   254
 #define LONG_LOAD_THRESHOLD 100
 
+#define POSITIONS_MAX        40 // Must be even
+#define POSITIONS_STEP_START 32
+
 typedef enum {
     WorkerEvtStop = (1 << 0),
     WorkerEvtLoad = (1 << 1),
@@ -34,6 +38,13 @@ typedef enum {
 
 ARRAY_DEF(_IdxLastArray, int32_t) //-V658 // Unused, kept for compatibility
 ARRAY_DEF(ExtFilterArray, FuriString*, FURI_STRING_OPLIST) //-V658
+
+// Position of every step-th item in the current folder, to not read it from the start each time
+typedef struct {
+    uint32_t step;
+    uint32_t count;
+    StorageDirPosition position[POSITIONS_MAX];
+} BrowserPositions;
 
 struct BrowserWorker {
     FuriThread* thread;
@@ -58,6 +69,8 @@ struct BrowserWorker {
     bool keep_selection;
     FuriString* select_next;
     FuriString* passed_ext_filter;
+
+    BrowserPositions positions;
 };
 
 static bool browser_path_is_file(FuriString* path) {
@@ -171,6 +184,42 @@ static bool browser_folder_check_and_switch(FuriString* path) {
     return is_root;
 }
 
+static void browser_positions_reset(BrowserPositions* positions) {
+    positions->step = POSITIONS_STEP_START;
+    positions->count = 0;
+}
+
+// Call after reading each item, with the number of items up to and including it
+static void
+    browser_positions_add(BrowserPositions* positions, File* directory, uint32_t items_cnt) {
+    if(items_cnt != (positions->count + 1) * positions->step) return;
+
+    if(positions->count < POSITIONS_MAX) {
+        if(storage_dir_tell(directory, &positions->position[positions->count])) positions->count++;
+    } else {
+        // Full, keep every second one
+        positions->step *= 2;
+        positions->count /= 2;
+        for(uint32_t i = 0; i < positions->count; i++) {
+            positions->position[i] = positions->position[i * 2 + 1];
+        }
+    }
+}
+
+// Skip up to offset items in a just opened folder, returns how many were skipped
+static uint32_t
+    browser_positions_seek(BrowserPositions* positions, File* directory, uint32_t offset) {
+    uint32_t count = MIN(offset / positions->step, positions->count);
+    if(count == 0) return 0;
+    if(storage_dir_seek(directory, &positions->position[count - 1])) {
+        return count * positions->step;
+    }
+
+    // Something was changed, get new positions while reading from the start
+    browser_positions_reset(positions);
+    return 0;
+}
+
 static bool browser_folder_init(
     BrowserWorker* browser,
     FuriString* path,
@@ -190,6 +239,7 @@ static bool browser_folder_init(
 
     *item_cnt = 0;
     *file_idx = -1;
+    browser_positions_reset(&browser->positions);
 
     if(storage_dir_open(directory, furi_string_get_cstr(path))) {
         state = true;
@@ -207,6 +257,7 @@ static bool browser_folder_init(
                         }
                     }
                     (*item_cnt)++;
+                    browser_positions_add(&browser->positions, directory, *item_cnt);
                 }
                 if(total_files_cnt == LONG_LOAD_THRESHOLD) {
                     // There are too many files in folder and counting them will take some time - send callback to app
@@ -250,7 +301,7 @@ static bool browser_folder_load_chunked(
             break;
         }
 
-        items_cnt = 0;
+        items_cnt = browser_positions_seek(&browser->positions, directory, offset);
         while(items_cnt < offset) {
             if(!storage_dir_read(directory, &file_info, name_temp, FILE_NAME_LEN_MAX)) {
                 break;
@@ -259,6 +310,7 @@ static bool browser_folder_load_chunked(
                 furi_string_set(name_str, name_temp);
                 if(browser_filter_by_name(browser, name_str, file_info_is_dir(&file_info))) {
                     items_cnt++;
+                    browser_positions_add(&browser->positions, directory, items_cnt);
                 }
             } else {
                 break;
@@ -375,6 +427,9 @@ static int32_t browser_worker(void* context) {
         furi_check((flags & FuriFlagError) == 0);
 
         if(flags & WorkerEvtConfigChange) {
+            // Positions count filtered items, and a load can come before the folder is read again
+            browser_positions_reset(&browser->positions);
+
             if(browser->keep_selection && furi_string_start_with(path, browser->path_next)) {
                 // New path is parent of current, keep prev selected in new view
                 furi_string_set(filename, path);

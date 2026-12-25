@@ -621,6 +621,27 @@ static bool storage_ext_dir_rewind(void* ctx, File* file) {
     file->error_id = storage_ext_parse_error(file->internal_error_id);
     return file->error_id == FSE_OK;
 }
+
+static bool storage_ext_dir_tell(void* ctx, File* file, StorageDirPosition* position) {
+    StorageData* storage = ctx;
+    SDDir* file_data = storage_get_storage_file_data(file, storage);
+
+    DIRPOS pos;
+    file->internal_error_id = f_telldir(file_data, &pos);
+    file->error_id = storage_ext_parse_error(file->internal_error_id);
+    *position = (StorageDirPosition){pos.rev, pos.ofs, pos.sum};
+    return file->error_id == FSE_OK;
+}
+
+static bool storage_ext_dir_seek(void* ctx, File* file, const StorageDirPosition* position) {
+    StorageData* storage = ctx;
+    SDDir* file_data = storage_get_storage_file_data(file, storage);
+
+    DIRPOS pos = {position->revision, position->offset, position->checksum};
+    file->internal_error_id = f_seekdir(file_data, &pos);
+    file->error_id = storage_ext_parse_error(file->internal_error_id);
+    return file->error_id == FSE_OK;
+}
 /******************* Common FS Functions *******************/
 
 static FS_Error storage_ext_common_stat(void* ctx, const char* path, FileInfo* fileinfo) {
@@ -758,6 +779,8 @@ static const FS_Api fs_api = {
             .close = storage_ext_dir_close,
             .read = storage_ext_dir_read,
             .rewind = storage_ext_dir_rewind,
+            .tell = storage_ext_dir_tell,
+            .seek = storage_ext_dir_seek,
         },
     .common =
         {
