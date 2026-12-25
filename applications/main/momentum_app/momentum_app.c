@@ -159,9 +159,7 @@ static bool momentum_app_back_event_callback(void* context) {
     return scene_manager_handle_back_event(app->scene_manager);
 }
 
-static void
-    momentum_app_push_mainmenu_app_raw(MomentumApp* app, FuriString* label, FuriString* exe) {
-    CharList_push_back(app->mainmenu_app_exes, strdup(furi_string_get_cstr(exe)));
+static char* momentum_app_get_mainmenu_label(FuriString* label) {
     // Display logic mimics applications/services/gui/modules/menu.c
     if(furi_string_equal(label, "Momentum")) {
         furi_string_set(label, "MNTM");
@@ -175,19 +173,27 @@ static void
             furi_string_right(label, trim + 2);
         }
     }
-    CharList_push_back(app->mainmenu_app_labels, strdup(furi_string_get_cstr(label)));
+    return strdup(furi_string_get_cstr(label));
+}
+
+static void
+    momentum_app_push_mainmenu_app_raw(MomentumApp* app, FuriString* label, FuriString* exe) {
+    CharList_push_back(app->mainmenu_app_exes, strdup(furi_string_get_cstr(exe)));
+    CharList_push_back(
+        app->mainmenu_app_labels, label ? momentum_app_get_mainmenu_label(label) : NULL);
 }
 
 void momentum_app_push_mainmenu_app(MomentumApp* app, FuriString* exe) {
     FuriString* label = furi_string_alloc();
     if(furi_string_start_with(exe, "/")) {
-        uint8_t unused_icon[FAP_MANIFEST_MAX_ICON_SIZE];
-        uint8_t* unused_icon_ptr = unused_icon;
-        if(!flipper_application_load_name_and_icon(exe, app->storage, &unused_icon_ptr, label)) {
-            const char* end = strrchr(furi_string_get_cstr(exe), '/');
-            furi_string_set(label, end ? end + 1 : furi_string_get_cstr(exe));
+        // Storage deprecated this prefix, save paths without it
+        if(furi_string_equal(exe, STORAGE_ANY_PATH_PREFIX) ||
+           furi_string_start_with(exe, STORAGE_ANY_PATH_PREFIX "/")) {
+            furi_string_replace_at(
+                exe, 0, strlen(STORAGE_ANY_PATH_PREFIX), STORAGE_EXT_PATH_PREFIX);
         }
-        momentum_app_push_mainmenu_app_raw(app, label, exe);
+        // Name is slow to read, momentum_app_load_mainmenu_labels() does that later
+        momentum_app_push_mainmenu_app_raw(app, NULL, exe);
     } else {
         bool found = false;
         for(size_t i = 0; !found && i < FLIPPER_APPS_COUNT; i++) {
@@ -252,6 +258,26 @@ void momentum_app_load_mainmenu_apps(MomentumApp* app) {
     furi_string_free(line);
     file_stream_close(stream);
     stream_free(stream);
+}
+
+void momentum_app_load_mainmenu_labels(MomentumApp* app) {
+    FuriString* exe = furi_string_alloc();
+    FuriString* label = furi_string_alloc();
+    for(size_t i = 0; i < CharList_size(app->mainmenu_app_labels); i++) {
+        char** app_label = CharList_get(app->mainmenu_app_labels, i);
+        if(*app_label) continue;
+
+        furi_string_set(exe, *CharList_get(app->mainmenu_app_exes, i));
+        uint8_t unused_icon[FAP_MANIFEST_MAX_ICON_SIZE];
+        uint8_t* unused_icon_ptr = unused_icon;
+        if(!flipper_application_load_name_and_icon(exe, app->storage, &unused_icon_ptr, label)) {
+            const char* end = strrchr(furi_string_get_cstr(exe), '/');
+            furi_string_set(label, end ? end + 1 : furi_string_get_cstr(exe));
+        }
+        *app_label = momentum_app_get_mainmenu_label(label);
+    }
+    furi_string_free(label);
+    furi_string_free(exe);
 }
 
 void momentum_app_empty_mainmenu_apps(MomentumApp* app) {
