@@ -41,8 +41,13 @@ void subghz_file_encoder_worker_callback_end(
 void subghz_file_encoder_worker_add_level_duration(
     SubGhzFileEncoderWorker* instance,
     int32_t duration) {
-    size_t ret = furi_stream_buffer_send(instance->stream, &duration, sizeof(int32_t), 100);
-    if(sizeof(int32_t) != ret) FURI_LOG_E(TAG, "Invalid add duration in the stream");
+    // A line can be longer than the stream, so wait until the value fits instead of losing it
+    while(instance->worker_running && !instance->worker_stopping) {
+        if(furi_stream_buffer_send(instance->stream, &duration, sizeof(int32_t), 100) ==
+           sizeof(int32_t)) {
+            break;
+        }
+    }
 }
 
 bool subghz_file_encoder_worker_data_parse(SubGhzFileEncoderWorker* instance, const char* strStart) {

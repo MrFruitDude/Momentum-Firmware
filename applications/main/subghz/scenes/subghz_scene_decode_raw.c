@@ -5,10 +5,12 @@
 #define SAMPLES_TO_READ_PER_TICK 400
 #define DECODE_RAW_TICK_MS       100
 
-// Pause between blocks of samples, for the file worker, the display and the keys
-#define DECODE_RAW_PAUSE_MS 30
-// Below this, which signals still fit in the history depends on what the file worker does meanwhile
-#define DECODE_RAW_LOW_HEAP (24 * 1024)
+// Pause after a block of samples, for the file worker, the display and the keys
+#define DECODE_RAW_PAUSE_MS 15
+// The next block starts when no other thread has been working for this time. Longer than a slow
+// SD card needs for one sector, otherwise the file worker seems to be done while it waits.
+#define DECODE_RAW_IDLE_MS  5
+#define DECODE_RAW_IDLE_US  50
 
 static void subghz_scene_receiver_update_statusbar(void* context) {
     SubGhz* subghz = context;
@@ -52,12 +54,6 @@ static void subghz_scene_receiver_update_statusbar(void* context) {
     furi_string_free(history_stat_str);
 }
 
-void subghz_scene_decode_raw_callback(SubGhzCustomEvent event, void* context) {
-    furi_assert(context);
-    SubGhz* subghz = context;
-    view_dispatcher_send_custom_event(subghz->view_dispatcher, event);
-}
-
 static void subghz_scene_add_to_history_callback(
     SubGhzReceiver* receiver,
     SubGhzProtocolDecoderBase* decoder_base,
@@ -67,65 +63,23 @@ static void subghz_scene_add_to_history_callback(
     FuriString* item_name = furi_string_alloc();
     FuriString* item_time = furi_string_alloc();
     uint16_t idx = subghz_history_get_item(subghz->history);
-    SubGhzRadioPreset preset = subghz_txrx_get_preset(subghz->txrx);
-    if(subghz->gps) {
-        preset.latitude = subghz->gps->latitude;
-        preset.longitude = subghz->gps->longitude;
-    } else {
-        preset.latitude = 0;
-        preset.longitude = 0;
-    }
+    SubGhzRadioPreset preset = subghz_scene_receiver_get_preset(subghz);
 
     if(subghz->last_settings->delete_old_signals && subghz_history_full(subghz->history)) {
-        subghz_view_receiver_disable_draw_callback(subghz->subghz_receiver);
-
-        while(idx > 0 && subghz_history_full(subghz->history)) {
-            subghz_history_delete_item(subghz->history, 0);
-            subghz_view_receiver_delete_item(subghz->subghz_receiver, 0);
-            idx--;
-        }
-
-        subghz_view_receiver_enable_draw_callback(subghz->subghz_receiver);
+        idx = subghz_scene_receiver_delete_old_signals(subghz, idx);
         subghz_scene_receiver_update_statusbar(subghz);
         subghz->idx_menu_chosen = subghz_view_receiver_get_idx_menu(subghz->subghz_receiver);
     }
 
     if(subghz_history_add_to_history(
            subghz->history, decoder_base, &preset, subghz->decode_raw_skipped_ms)) {
-        furi_string_reset(item_name);
-        furi_string_reset(item_time);
-
         subghz->state_notifications = SubGhzNotificationStateRxDone;
 
         if(subghz->remove_duplicates) {
-            // Look in history for signal hash
-            uint32_t hash_data = subghz_protocol_decoder_base_get_hash_data_long(decoder_base);
-            subghz_view_receiver_disable_draw_callback(subghz->subghz_receiver);
-            for(uint16_t i = idx; i > 0; i--) {
-                i--; // Iterating in reverse with off by one
-                if(subghz_history_get_hash_data(subghz->history, i) == hash_data &&
-                   subghz_history_get_protocol(subghz->history, i) == decoder_base->protocol) {
-                    // Remove previous instance and update menu index
-                    subghz_history_delete_item(subghz->history, i);
-                    subghz_view_receiver_delete_item(subghz->subghz_receiver, i);
-                    idx--;
-                }
-                i++;
-            }
-            // Restore ui state
-            subghz->idx_menu_chosen = subghz_view_receiver_get_idx_menu(subghz->subghz_receiver);
-            subghz_view_receiver_enable_draw_callback(subghz->subghz_receiver);
+            idx = subghz_scene_receiver_remove_duplicates(subghz, decoder_base, idx);
         }
 
-        subghz_history_get_text_item_menu(subghz->history, item_name, idx);
-        subghz_history_get_time_item_menu(subghz->history, item_time, idx);
-        subghz_view_receiver_add_item_to_menu(
-            subghz->subghz_receiver,
-            furi_string_get_cstr(item_name),
-            furi_string_get_cstr(item_time),
-            subghz_history_get_type_protocol(subghz->history, idx),
-            subghz_history_get_repeats(subghz->history, idx));
-
+        subghz_scene_receiver_add_item_to_menu(subghz, item_name, item_time, idx);
         subghz_scene_receiver_update_statusbar(subghz);
     }
     subghz_receiver_reset(receiver);
@@ -222,26 +176,52 @@ static bool subghz_scene_decode_raw_is_key_down(void) {
     return false;
 }
 
-static void subghz_scene_decode_raw_next_block(SubGhz* subghz) {
-    // Merging of repeated signals and the shown time depend on the clock, so the history gets the
-    // time at which this block would run if every block waited for its tick
-    const uint32_t time = furi_get_tick();
-    if(!subghz->decode_raw_next_tick) subghz->decode_raw_next_tick = time;
-    subghz->decode_raw_skipped_ms =
-        MAX(subghz->decode_raw_next_tick, subghz->decode_raw_block_end) - time;
-    subghz->decode_raw_next_tick += DECODE_RAW_TICK_MS;
-
-    const bool more = subghz_scene_decode_raw_next(subghz);
-    subghz->decode_raw_block_end = furi_get_tick() + subghz->decode_raw_skipped_ms;
-    if(more) furi_event_loop_timer_start(subghz->decode_raw_timer, DECODE_RAW_PAUSE_MS);
+// True if no other thread is working, for example the file worker or the display
+static bool subghz_scene_decode_raw_is_idle(void) {
+    for(size_t i = 0; i < DECODE_RAW_IDLE_MS; i++) {
+        furi_delay_tick(1);
+        // Let the others run, this only takes time if one of them has work to do
+        const FuriHalCortexTimer timer = furi_hal_cortex_timer_get(DECODE_RAW_IDLE_US);
+        furi_thread_yield();
+        furi_thread_yield();
+        furi_thread_yield();
+        furi_thread_yield();
+        if(furi_hal_cortex_timer_is_expired(timer)) return false;
+    }
+    return true;
 }
 
 static void subghz_scene_decode_raw_timer_callback(void* context) {
     SubGhz* subghz = context;
-    // While a key is down or memory is low, only the tick continues
-    if(!subghz_scene_decode_raw_is_key_down() && memmgr_get_free_heap() > DECODE_RAW_LOW_HEAP) {
-        subghz_scene_decode_raw_next_block(subghz);
+    uint32_t time = furi_get_tick();
+    int32_t wait = subghz->decode_raw_next_tick - time;
+
+    if(wait >= DECODE_RAW_IDLE_MS) {
+        if(subghz_scene_decode_raw_is_key_down()) {
+            // Keys go first, as long as this is not slower than waiting for every tick
+            if(subghz->decode_raw_skipped_ms >= DECODE_RAW_IDLE_MS) {
+                subghz->decode_raw_next_tick += DECODE_RAW_IDLE_MS;
+                subghz->decode_raw_skipped_ms -= DECODE_RAW_IDLE_MS;
+            }
+        } else if(subghz_scene_decode_raw_is_idle()) {
+            // Nothing else is going on, so the next block can start before its tick. Merging of
+            // repeated signals and the shown time depend on the clock, so the history gets the
+            // time that waiting would have taken.
+            time = furi_get_tick();
+            subghz->decode_raw_skipped_ms += subghz->decode_raw_next_tick - time;
+            subghz->decode_raw_next_tick = time;
+            wait = 0;
+        }
     }
+
+    int32_t pause = DECODE_RAW_IDLE_MS;
+    if(wait <= 0) {
+        subghz->decode_raw_next_tick += DECODE_RAW_TICK_MS;
+        if(!subghz_scene_decode_raw_next(subghz)) return;
+        pause = subghz->decode_raw_next_tick - furi_get_tick();
+        pause = CLAMP(pause, DECODE_RAW_PAUSE_MS, 1);
+    }
+    furi_event_loop_timer_start(subghz->decode_raw_timer, pause);
 }
 
 void subghz_scene_decode_raw_on_enter(void* context) {
@@ -252,7 +232,7 @@ void subghz_scene_decode_raw_on_enter(void* context) {
 
     subghz_view_receiver_set_mode(subghz->subghz_receiver, SubGhzViewReceiverModeFile);
     subghz_view_receiver_set_callback(
-        subghz->subghz_receiver, subghz_scene_decode_raw_callback, subghz);
+        subghz->subghz_receiver, subghz_scene_receiver_callback, subghz);
 
     subghz_txrx_set_rx_callback(subghz->txrx, subghz_scene_add_to_history_callback, subghz);
 
@@ -266,29 +246,19 @@ void subghz_scene_decode_raw_on_enter(void* context) {
             scene_manager_set_scene_state(
                 subghz->scene_manager, SubGhzSceneDecodeRAW, SubGhzDecodeRawStateLoading);
             subghz->state_notifications = SubGhzNotificationStateRx;
-            subghz->decode_raw_next_tick = 0;
-            subghz->decode_raw_block_end = 0;
+            subghz->decode_raw_next_tick = furi_get_tick() + DECODE_RAW_TICK_MS;
+            subghz->decode_raw_skipped_ms = 0;
         }
     } else {
         //Load history to receiver
         subghz_view_receiver_exit(subghz->subghz_receiver);
         for(uint16_t i = 0; i < subghz_history_get_item(subghz->history); i++) {
-            furi_string_reset(item_name);
-            furi_string_reset(item_time);
-            subghz_history_get_text_item_menu(subghz->history, item_name, i);
-            subghz_history_get_time_item_menu(subghz->history, item_time, i);
-            subghz_view_receiver_add_item_to_menu(
-                subghz->subghz_receiver,
-                furi_string_get_cstr(item_name),
-                furi_string_get_cstr(item_time),
-                subghz_history_get_type_protocol(subghz->history, i),
-                subghz_history_get_repeats(subghz->history, i));
+            subghz_scene_receiver_add_item_to_menu(subghz, item_name, item_time, i);
         }
         subghz_view_receiver_set_idx_menu(subghz->subghz_receiver, subghz->idx_menu_chosen);
 
         // Ticks that passed in the other scene
-        const uint32_t time = furi_get_tick() + subghz->decode_raw_skipped_ms;
-        while((int32_t)(time - subghz->decode_raw_next_tick) > 0) {
+        while((int32_t)(subghz->decode_raw_next_tick - furi_get_tick()) < 0) {
             subghz->decode_raw_next_tick += DECODE_RAW_TICK_MS;
         }
     }
@@ -301,6 +271,10 @@ void subghz_scene_decode_raw_on_enter(void* context) {
         subghz_scene_decode_raw_timer_callback,
         FuriEventLoopTimerTypeOnce,
         subghz);
+    if(scene_manager_get_scene_state(subghz->scene_manager, SubGhzSceneDecodeRAW) ==
+       SubGhzDecodeRawStateLoading) {
+        furi_event_loop_timer_start(subghz->decode_raw_timer, DECODE_RAW_PAUSE_MS);
+    }
 
     subghz_scene_receiver_update_statusbar(subghz);
 
@@ -356,16 +330,6 @@ bool subghz_scene_decode_raw_on_event(void* context, SceneManagerEvent event) {
         case SubGhzNotificationStateRxDone:
             notification_message(subghz->notifications, &subghz_sequence_rx);
             subghz->state_notifications = SubGhzNotificationStateRx;
-            break;
-        default:
-            break;
-        }
-
-        switch(scene_manager_get_scene_state(subghz->scene_manager, SubGhzSceneDecodeRAW)) {
-        case SubGhzDecodeRawStateLoading:
-            if(!furi_event_loop_timer_is_running(subghz->decode_raw_timer)) {
-                subghz_scene_decode_raw_next_block(subghz);
-            }
             break;
         default:
             break;

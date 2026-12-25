@@ -3,6 +3,7 @@ import io
 import json
 import pathlib
 import tarfile
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -215,6 +216,101 @@ class Updater(unittest.TestCase):
             folders,
             {"f7-update-mntm-012", "f7-update-mntm-f013", "f7-update-mntm-f014"},
         )
+
+    def auto(self, installs=True):
+        """Turn on installing without asking, with a stand-in for the installer."""
+        fu.save_state({**fu.load_state(), "auto": True})
+        started = []
+
+        def confirm(path):
+            started.append(path)
+            if installs:
+                self.finish_install()
+
+        for name, value in {
+            "confirm_update": confirm,
+            "wait_for": lambda release: self.wait_for(release),
+        }.items():
+            patch = mock.patch.object(fu, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        return started
+
+    def wait_for(self, release):
+        if not fu.runs(self.flipper("status"), release):
+            raise fu.Problem("not running.")
+
+    def test_never_installs_unless_turned_on(self):
+        with mock.patch.object(fu, "confirm_update") as confirm:
+            self.check()
+            self.check()
+        confirm.assert_not_called()
+
+    def test_installs_without_asking_once_turned_on(self):
+        started = self.auto()
+        state = self.check()
+        self.assertEqual(started, ["/ext/update/f7-update-mntm-f012/update.fuf"])
+        self.assertEqual(state["installed"], "mntm-f012")
+        self.assertNotIn("waiting", state)
+        # Going back to older firmware sticks here too.
+        self.flipper.commit = "e1784e74"
+        self.check()
+        self.assertEqual(len(started), 1)
+
+    def test_installs_a_release_that_was_already_waiting(self):
+        self.check()
+        started = self.auto()
+        self.check()
+        self.assertEqual(len(started), 1)
+
+    def test_auto_install_waits_for_an_open_app(self):
+        self.check()
+        started = self.auto()
+        self.flipper.app = "NFC"
+        with self.assertRaises(fu.Wait):
+            self.check()
+        self.assertEqual(started, [])
+        self.flipper.app = None
+        self.check()
+        self.assertEqual(len(started), 1)
+
+    def test_auto_install_turns_itself_off_after_a_failure(self):
+        started = self.auto(installs=False)
+        with self.assertRaisesRegex(fu.Problem, "now off"):
+            self.check()
+        self.assertFalse(fu.load_state()["auto"])
+        self.check()
+        self.assertEqual(len(started), 1)
+
+    def test_auto_install_tries_again_when_the_flipper_was_in_use(self):
+        started = self.auto()
+        with mock.patch.object(fu, "confirm_update", side_effect=fu.Busy("in use")):
+            with self.assertRaises(fu.Wait):
+                self.check()
+        self.assertTrue(fu.load_state()["auto"])
+        self.check()
+        self.assertEqual(len(started), 1)
+
+    def test_answers_the_question_in_a_real_terminal(self):
+        script = fu.DATA / "flipctl"
+        script.write_text(
+            f"#!{sys.executable}\n"
+            "import sys\n"
+            "if not (sys.stdin.isatty() and sys.stderr.isatty()): sys.exit(4)\n"
+            "sys.stderr.write('This installs firmware.\\nType \"update\" to continue: ')\n"
+            "sys.stderr.flush()\n"
+            "ok = input() == 'update' and sys.argv[1:] == ['danger', 'update', '/ext/good']\n"
+            "if 'busy' in sys.argv[3]: sys.exit('flipctl: Another flipctl process is')\n"
+            "print('started: true' if ok else 'Invalid manifest')\n"
+            "sys.exit(not ok)\n"
+        )
+        script.chmod(0o755)
+        with mock.patch.object(fu, "FLIPCTL", script):
+            fu.confirm_update("/ext/good", timeout=20)
+            with self.assertRaisesRegex(fu.Problem, "Invalid manifest"):
+                fu.confirm_update("/ext/bad", timeout=20)
+            with self.assertRaises(fu.Busy):
+                fu.confirm_update("/ext/busy", timeout=20)
 
 
 if __name__ == "__main__":
