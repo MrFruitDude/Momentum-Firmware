@@ -240,6 +240,19 @@ bool keys_dict_is_key_present(KeysDict* instance, const uint8_t* key, size_t key
     return key_found;
 }
 
+// Full card can leave a part of the key in the file, which can be read as a wrong key later.
+// Replace it with empty lines: they are ignored and need no additional space.
+static void keys_dict_blank_partial_line(KeysDict* instance, size_t old_size) {
+    size_t new_size = stream_size(instance->stream);
+
+    if(new_size > old_size && stream_seek(instance->stream, old_size, StreamOffsetFromStart)) {
+        for(size_t i = old_size; i < new_size; i++) {
+            stream_write_char(instance->stream, '\n');
+        }
+        buffered_file_stream_sync(instance->stream);
+    }
+}
+
 static bool keys_dict_add_key_str(KeysDict* instance, FuriString* key) {
     furi_assert(instance);
     furi_assert(instance->stream);
@@ -251,10 +264,18 @@ static bool keys_dict_add_key_str(KeysDict* instance, FuriString* key) {
 
     uint32_t actual_pos = stream_tell(instance->stream);
 
-    if(stream_seek(instance->stream, 0, StreamOffsetFromEnd) &&
-       stream_insert_string(instance->stream, key)) {
-        instance->total_keys++;
-        key_added = true;
+    size_t old_size = stream_size(instance->stream);
+
+    if(stream_seek(instance->stream, 0, StreamOffsetFromEnd)) {
+        // Write only fills the stream cache, sync tells if the card has accepted the key
+        key_added = stream_write_string(instance->stream, key) == furi_string_size(key) &&
+                    buffered_file_stream_sync(instance->stream);
+
+        if(key_added) {
+            instance->total_keys++;
+        } else {
+            keys_dict_blank_partial_line(instance, old_size);
+        }
     }
 
     stream_seek(instance->stream, actual_pos, StreamOffsetFromStart);
