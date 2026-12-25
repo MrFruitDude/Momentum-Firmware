@@ -66,7 +66,7 @@ typedef struct {
 
     CharList_t asset_pack_names;
     uint8_t asset_pack_index;
-    CharList_t mainmenu_app_labels;
+    CharList_t mainmenu_app_labels; // NULL until loaded
     CharList_t mainmenu_app_exes;
     uint8_t mainmenu_app_index;
     DesktopSettings desktop_settings;
@@ -113,4 +113,5 @@ bool momentum_app_apply(MomentumApp* app);
 
 void momentum_app_push_mainmenu_app(MomentumApp* app, FuriString* exe);
 void momentum_app_load_mainmenu_apps(MomentumApp* app);
+void momentum_app_load_mainmenu_labels(MomentumApp* app);
 void momentum_app_empty_mainmenu_apps(MomentumApp* app);
