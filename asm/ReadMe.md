@@ -25,7 +25,13 @@ The build stops if a C file, a header or a build setting changed after the assem
 PYTHONPATH=scripts toolchain/current/bin/python3 scripts/asm_firmware.py generate
 ```
 
-With `--no-hand` the hand-written functions are left out. The firmware is then byte for byte the same as the one from C.
+Functions with the same machine code are only stored once, the other names point to it. This is done inside each library, because some apps link a library on their own.
+
+With `--no-hand --no-fold` the hand-written functions are left out and nothing is shared. The firmware is then byte for byte the same as the one from C.
+
+## Size
+
+The radio stack uses the end of the flash. The build prints how much is left before it and stops when the firmware is too big. The C build (`ASM=0`) is too big for the device, because nothing is shared there. It is only used to make these files.
 
 ## Writing a function by hand
 

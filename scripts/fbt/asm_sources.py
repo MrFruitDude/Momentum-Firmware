@@ -6,6 +6,8 @@ import os
 ASM_ROOT = "asm"
 HAND_ROOT = "asm/hand"
 INPUTS_FILE = "asm/inputs.sha256"
+# Compiled differently when other apps are selected (FW_CFG_*, APP_* macros)
+APP_SET_DEPENDENT = ("applications/", "lib/nfc/nfc.c", "lib/nfc/nfc_mock.c")
 
 
 def asm_path(source: str) -> str:

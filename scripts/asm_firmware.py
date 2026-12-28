@@ -10,7 +10,9 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 from flipper.app import App
+from fbt.asm_fold import Folder
 from fbt.asm_sources import (
+    APP_SET_DEPENDENT,
     ASM_ROOT,
     HAND_ROOT,
     asm_path,
@@ -50,11 +52,15 @@ class Main(App):
         gen.add_argument(
             "--meta-dir", help="Saved firmware.elf.map and compile_commands.json"
         )
-        gen.add_argument("--only", nargs="*", help="Only these C sources")
         gen.add_argument(
             "--no-hand",
             action="store_true",
-            help="Leave out asm/hand/, the firmware is then the same as the one from C",
+            help="Leave out asm/hand/",
+        )
+        gen.add_argument(
+            "--no-fold",
+            action="store_true",
+            help="Keep functions that have the same code as another one",
         )
         gen.set_defaults(func=self.generate)
         check = self.subparsers.add_parser("check", help="Find outdated asm files")
@@ -102,6 +108,14 @@ class Main(App):
         deps = deps.split(":", 1)[1].replace("\\\n", " ").split()
         return {os.path.relpath(d) for d in deps}
 
+    @staticmethod
+    def fold_group(path):
+        """Files that are always used together: apps link some libraries on their own."""
+        src = path.removeprefix(f"{ASM_ROOT}/")
+        if src.startswith(APP_SET_DEPENDENT):
+            return "apps"
+        return "/".join(src.split("/")[:2])
+
     def compile_one(self, item):
         src, entry = item
         args = shlex.split(entry["command"])
@@ -134,29 +148,34 @@ class Main(App):
             f"@ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.\n"
             + text
         )
-        dst = asm_path(src)
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        with open(dst, "w") as f:
-            f.write(text)
         deps.update(f"{hand_dir}/{name}" for name in hand)
-        return src, dst, {d for d in deps if not d.startswith(("build/", "../", "/"))}
+        return src, text, {d for d in deps if not d.startswith(("build/", "../", "/"))}
 
     def generate(self):
         chosen = self.select(
             self.args.build_dir, self.args.meta_dir or self.args.build_dir
         )
-        if self.args.only:
-            chosen = {s: chosen[s] for s in self.args.only}
         with ThreadPoolExecutor(os.cpu_count()) as pool:
             results = list(pool.map(self.compile_one, chosen.items()))
-        kept = sorted(src for src, dst, _ in results if dst is None)
-        self.logger.info(f"{len(results) - len(kept)} files written to {ASM_ROOT}/")
+        kept = sorted(src for src, text, _ in results if text is None)
+        texts = {asm_path(src): text for src, text, _ in results if text is not None}
+        if not self.args.no_fold:
+            count = Folder(texts, FUNCTION_RE, self.fold_group).fold()
+            self.logger.info(f"{count} functions use the code of another one")
+        # A file left over from a source that is no longer in the firmware would still be used
+        for old in glob.glob(f"{ASM_ROOT}/**/*.s", recursive=True):
+            if old not in texts and not old.startswith(f"{HAND_ROOT}/"):
+                os.remove(old)
+        for dst, text in texts.items():
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with open(dst, "w") as f:
+                f.write(text)
+        self.logger.info(f"{len(texts)} files written to {ASM_ROOT}/")
         for src in kept:
             self.logger.info(f"stays C (uses generated data): {src}")
-        if not self.args.only:
-            inputs = set(BUILD_SETTINGS).union(*(deps for _, _, deps in results))
-            inputs.update(glob.glob("assets/protobuf/*.proto"))
-            write_inputs(inputs)
+        inputs = set(BUILD_SETTINGS).union(*(deps for _, _, deps in results))
+        inputs.update(glob.glob("assets/protobuf/*.proto"))
+        write_inputs(inputs)
         return 0
 
     def check(self):

@@ -2,12 +2,10 @@
 
 import os
 
-from fbt.asm_sources import ASM_ROOT, asm_path, changed_inputs
+from fbt.asm_sources import APP_SET_DEPENDENT, ASM_ROOT, asm_path, changed_inputs
 from SCons.Errors import UserError
 from SCons.Tool import createObjBuilders
 
-# Compiled differently when other apps are selected (FW_CFG_*, APP_* macros)
-_APP_SET_DEPENDENT = ("applications/", "lib/nfc/nfc.c", "lib/nfc/nfc_mock.c")
 _SUFFIXES = (".c", ".cpp", ".cc")
 _available = None
 
@@ -32,7 +30,7 @@ def _use_asm(target, source, env):
     if "/.extapps/" in target[0].path:
         return target, source
     c_path = source[0].srcnode().path
-    if c_path.startswith(_APP_SET_DEPENDENT) and not env.get("USE_ASM_APPS"):
+    if c_path.startswith(APP_SET_DEPENDENT) and not env.get("USE_ASM_APPS"):
         return target, source
     # SConscripts run in their own folders, so no relative paths here
     root = env.Dir("#").abspath
