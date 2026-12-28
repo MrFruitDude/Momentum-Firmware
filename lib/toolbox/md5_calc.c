@@ -18,7 +18,7 @@ static bool md5_calc_file_ex(
         return false;
     }
 
-    const size_t size_to_read = 512;
+    const size_t size_to_read = 2048;
     uint8_t* data = malloc(size_to_read);
     bool result = true;
 

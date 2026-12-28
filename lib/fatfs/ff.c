@@ -20,6 +20,7 @@
 
 #include "ff.h"			/* Declarations of FatFs API */
 #include "diskio.h"		/* Declarations of device I/O functions */
+#include <string.h>
 
 
 /*--------------------------------------------------------------------------
@@ -709,41 +710,11 @@ void st_qword (BYTE* ptr, QWORD val)	/* Store an 8-byte word in little-endian */
 /* String functions                                                      */
 /*-----------------------------------------------------------------------*/
 
-/* Copy memory to memory */
-static
-void mem_cpy (void* dst, const void* src, UINT cnt) {
-	BYTE *d = (BYTE*)dst;
-	const BYTE *s = (const BYTE*)src;
-
-	if (cnt) {
-		do {
-			*d++ = *s++;
-		} while (--cnt);
-	}
-}
-
-/* Fill memory block */
-static
-void mem_set (void* dst, int val, UINT cnt) {
-	BYTE *d = (BYTE*)dst;
-
-	do {
-		*d++ = (BYTE)val;
-	} while (--cnt);
-}
-
-/* Compare memory block */
-static
-int mem_cmp (const void* dst, const void* src, UINT cnt) {	/* ZR:same, NZ:different */
-	const BYTE *d = (const BYTE *)dst, *s = (const BYTE *)src;
-	int r = 0;
-
-	do {
-		r = *d++ - *s++;
-	} while (--cnt && r == 0);
-
-	return r;
-}
+/* Copy, fill and compare memory: the C library works on words, not single bytes.
+/  The names keep the compiler from expanding short calls in place, that takes more flash */
+void* mem_cpy (void* dst, const void* src, size_t cnt) __asm__("memcpy");
+void* mem_set (void* dst, int val, size_t cnt) __asm__("memset");
+int mem_cmp (const void* dst, const void* src, size_t cnt) __asm__("memcmp");	/* ZR:same, NZ:different */
 
 /* Check if chr is contained in the string */
 static

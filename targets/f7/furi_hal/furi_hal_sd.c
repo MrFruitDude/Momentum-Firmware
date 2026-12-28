@@ -16,11 +16,14 @@
 #define SD_ANSWER_RETRY_COUNT (8)
 #define SD_IDLE_RETRY_COUNT   (100)
 #define SD_TIMEOUT_MS         (1000)
+#define SD_STATUS_VALID_MS    (100)
 #define SD_BLOCK_SIZE         (512)
 
 #define FLAG_SET(x, y) (((x) & (y)) == (y))
 
 static bool sd_high_capacity = false;
+static bool sd_single_block_only = false;
+static uint32_t sd_last_ok = 0; // Time of the last good answer to CMD13, 0: unknown
 
 typedef enum {
     SdSpiDataResponceOK = 0x05,
@@ -554,6 +557,14 @@ static FuriStatus sd_spi_init_spi_mode(void) {
         return FuriStatusError;
     }
 
+    // CMD16 (SET_BLOCKLEN): stays set until the next CMD0, so there is no need to repeat it
+    response = sd_spi_send_cmd(SD_CMD16_SET_BLOCKLEN, SD_BLOCK_SIZE, 0xFF, SdSpiCmdAnswerTypeR1);
+    sd_spi_deselect_card_and_purge();
+    if(response.r1 != SdSpi_R1_NO_ERROR) {
+        sd_spi_debug("CMD16 failed");
+        return FuriStatusError;
+    }
+
     sd_spi_debug("SD card is %s", sd_high_capacity ? "SDHC or SDXC" : "SDSC");
     return FuriStatusOk;
 }
@@ -685,22 +696,56 @@ static FuriStatus sd_spi_get_cid(SD_CID* Cid) {
     return ret;
 }
 
+// Reads consecutive blocks with one command, the card prepares the next block during the transfer
+static bool sd_spi_cmd_read_multiple_blocks(
+    uint8_t* data,
+    uint32_t block_address,
+    uint32_t blocks,
+    uint32_t timeout_ms) {
+    // CMD18 (READ_MULT_BLOCK): R1 response (0x00: no errors)
+    SdSpiCmdAnswer response =
+        sd_spi_send_cmd(SD_CMD18_READ_MULT_BLOCK, block_address, 0xFF, SdSpiCmdAnswerTypeR1);
+    bool success = response.r1 == SdSpi_R1_NO_ERROR;
+
+    if(success) {
+        do {
+            success = sd_spi_wait_for_data(SD_TOKEN_START_DATA_MULTIPLE_BLOCK_READ, timeout_ms) ==
+                      FuriStatusOk;
+            if(!success) break;
+            sd_spi_read_bytes_dma(data, SD_BLOCK_SIZE);
+            sd_spi_purge_crc();
+            data += SD_BLOCK_SIZE;
+        } while(--blocks);
+
+        // CMD12 (STOP_TRANSMISSION): the byte after the command is not the answer yet
+        const uint8_t stop[SD_CMD_LENGTH + 1] = {
+            SD_CMD12_STOP_TRANSMISSION | 0x40, 0, 0, 0, 0, 0xFF, SD_DUMMY_BYTE};
+        sd_spi_write_bytes((uint8_t*)stop, sizeof(stop));
+        sd_spi_wait_for_data_and_read();
+        if(sd_spi_wait_for_data(SD_DUMMY_BYTE, timeout_ms) != FuriStatusOk) success = false;
+    }
+
+    sd_spi_deselect_card_and_purge();
+    return success;
+}
+
 static FuriStatus
     sd_spi_cmd_read_blocks(uint32_t* data, uint32_t address, uint32_t blocks, uint32_t timeout_ms) {
     uint32_t block_address = address;
     uint32_t offset = 0;
-
-    // CMD16 (SET_BLOCKLEN): R1 response (0x00: no errors)
-    SdSpiCmdAnswer response =
-        sd_spi_send_cmd(SD_CMD16_SET_BLOCKLEN, SD_BLOCK_SIZE, 0xFF, SdSpiCmdAnswerTypeR1);
-    sd_spi_deselect_card_and_purge();
-
-    if(response.r1 != SdSpi_R1_NO_ERROR) {
-        return FuriStatusError;
-    }
+    SdSpiCmdAnswer response;
 
     if(!sd_high_capacity) {
         block_address = address * SD_BLOCK_SIZE;
+    }
+
+    if(blocks > 1 && !sd_single_block_only) {
+        if(sd_spi_cmd_read_multiple_blocks((uint8_t*)data, block_address, blocks, timeout_ms)) {
+            return FuriStatusOk;
+        }
+        // Does not work with this card, read block by block from now on
+        FURI_LOG_W(TAG, "CMD18 failed");
+        sd_single_block_only = true;
     }
 
     while(blocks--) {
@@ -746,15 +791,7 @@ static FuriStatus sd_spi_cmd_write_blocks(
     uint32_t timeout_ms) {
     uint32_t block_address = address;
     uint32_t offset = 0;
-
-    // CMD16 (SET_BLOCKLEN): R1 response (0x00: no errors)
-    SdSpiCmdAnswer response =
-        sd_spi_send_cmd(SD_CMD16_SET_BLOCKLEN, SD_BLOCK_SIZE, 0xFF, SdSpiCmdAnswerTypeR1);
-    sd_spi_deselect_card_and_purge();
-
-    if(response.r1 != SdSpi_R1_NO_ERROR) {
-        return FuriStatusError;
-    }
+    SdSpiCmdAnswer response;
 
     if(!sd_high_capacity) {
         block_address = address * SD_BLOCK_SIZE;
@@ -810,9 +847,11 @@ static FuriStatus sd_spi_get_card_state(void) {
 
     // Return status OK if response is valid
     if((response.r1 == SdSpi_R1_NO_ERROR) && (response.r2 == SdSpi_R2_NO_ERROR)) {
+        sd_last_ok = furi_get_tick();
         return FuriStatusOk;
     }
 
+    sd_last_ok = 0;
     return FuriStatusError;
 }
 
@@ -837,47 +876,27 @@ static inline void sd_cache_invalidate_all(void) {
     sector_cache_init();
 }
 
-static FuriStatus sd_device_read(uint32_t* buff, uint32_t sector, uint32_t count) {
-    FuriStatus status = FuriStatusError;
+static FuriStatus sd_device_access(uint32_t* buff, uint32_t sector, uint32_t count, bool write) {
+    FuriStatus status;
 
     furi_hal_spi_acquire(&furi_hal_spi_bus_handle_sd_fast);
     furi_hal_sd_spi_handle = &furi_hal_spi_bus_handle_sd_fast;
 
-    if(sd_spi_cmd_read_blocks(buff, sector, count, SD_TIMEOUT_MS) == FuriStatusOk) {
-        FuriHalCortexTimer timer = furi_hal_cortex_timer_get(SD_TIMEOUT_MS * 1000);
-
-        /* wait until the read operation is finished */
-        do {
-            status = sd_spi_get_card_state();
-
-            if(furi_hal_cortex_timer_is_expired(timer)) {
-                status = FuriStatusErrorTimeout;
-                break;
-            }
-        } while(status != FuriStatusOk);
+    if(write) {
+        status = sd_spi_cmd_write_blocks(buff, sector, count, SD_TIMEOUT_MS);
+    } else {
+        status = sd_spi_cmd_read_blocks(buff, sector, count, SD_TIMEOUT_MS);
     }
 
-    furi_hal_sd_spi_handle = NULL;
-    furi_hal_spi_release(&furi_hal_spi_bus_handle_sd_fast);
-
-    return status;
-}
-
-static FuriStatus sd_device_write(const uint32_t* buff, uint32_t sector, uint32_t count) {
-    FuriStatus status = FuriStatusError;
-
-    furi_hal_spi_acquire(&furi_hal_spi_bus_handle_sd_fast);
-    furi_hal_sd_spi_handle = &furi_hal_spi_bus_handle_sd_fast;
-
-    if(sd_spi_cmd_write_blocks(buff, sector, count, SD_TIMEOUT_MS) == FuriStatusOk) {
+    if(status == FuriStatusOk) {
         FuriHalCortexTimer timer = furi_hal_cortex_timer_get(SD_TIMEOUT_MS * 1000);
 
-        /* wait until the Write operation is finished */
+        /* wait until the operation is finished */
         do {
             status = sd_spi_get_card_state();
 
             if(furi_hal_cortex_timer_is_expired(timer)) {
-                sd_cache_invalidate_all();
+                if(write) sd_cache_invalidate_all();
 
                 status = FuriStatusErrorTimeout;
                 break;
@@ -912,6 +931,8 @@ uint8_t furi_hal_sd_max_mount_retry_count(void) {
 }
 
 FuriStatus furi_hal_sd_init(bool power_reset) {
+    sd_last_ok = 0;
+
     // Slow speed init
     furi_hal_spi_acquire(&furi_hal_spi_bus_handle_sd_slow);
     furi_hal_sd_spi_handle = &furi_hal_spi_bus_handle_sd_slow;
@@ -919,6 +940,7 @@ FuriStatus furi_hal_sd_init(bool power_reset) {
     // We reset card in spi_lock context, so it is safe to disturb spi bus
     if(power_reset) {
         sd_spi_debug("Power reset");
+        sd_single_block_only = false; // Could be another card
 
         // disable power and set low on all bus pins
         furi_hal_power_disable_external_3_3v();
@@ -960,6 +982,12 @@ FuriStatus furi_hal_sd_init(bool power_reset) {
 }
 
 FuriStatus furi_hal_sd_get_card_state(void) {
+    // FatFs asks before each access, there is no need to ask the card again right after an answer
+    if(sd_last_ok && furi_get_tick() - sd_last_ok < SD_STATUS_VALID_MS &&
+       furi_hal_sd_is_present()) {
+        return FuriStatusOk;
+    }
+
     furi_hal_spi_acquire(&furi_hal_spi_bus_handle_sd_fast);
     furi_hal_sd_spi_handle = &furi_hal_spi_bus_handle_sd_fast;
 
@@ -971,37 +999,34 @@ FuriStatus furi_hal_sd_get_card_state(void) {
     return status;
 }
 
+static FuriStatus
+    sd_access_with_retries(uint32_t* buff, uint32_t sector, uint32_t count, bool write) {
+    FuriStatus status = sd_device_access(buff, sector, count, write);
+    uint8_t counter = furi_hal_sd_max_mount_retry_count();
+
+    while(status != FuriStatusOk && counter > 0 && furi_hal_sd_is_present()) {
+        // power reset sd card every second time
+        status = furi_hal_sd_init((counter % 2) == 0);
+
+        if(status == FuriStatusOk) {
+            status = sd_device_access(buff, sector, count, write);
+        }
+        counter--;
+    }
+
+    return status;
+}
+
 FuriStatus furi_hal_sd_read_blocks(uint32_t* buff, uint32_t sector, uint32_t count) {
     furi_check(buff);
 
-    FuriStatus status;
     bool single_sector = count == 1;
 
-    if(single_sector) {
-        if(sd_cache_get(sector, buff)) {
-            return FuriStatusOk;
-        }
+    if(single_sector && sd_cache_get(sector, buff)) {
+        return FuriStatusOk;
     }
 
-    status = sd_device_read(buff, sector, count);
-
-    if(status != FuriStatusOk) {
-        uint8_t counter = furi_hal_sd_max_mount_retry_count();
-
-        while(status != FuriStatusOk && counter > 0 && furi_hal_sd_is_present()) {
-            if((counter % 2) == 0) {
-                // power reset sd card
-                status = furi_hal_sd_init(true);
-            } else {
-                status = furi_hal_sd_init(false);
-            }
-
-            if(status == FuriStatusOk) {
-                status = sd_device_read(buff, sector, count);
-            }
-            counter--;
-        }
-    }
+    FuriStatus status = sd_access_with_retries(buff, sector, count, false);
 
     if(single_sector && status == FuriStatusOk) {
         sd_cache_put(sector, buff);
@@ -1013,31 +1038,9 @@ FuriStatus furi_hal_sd_read_blocks(uint32_t* buff, uint32_t sector, uint32_t cou
 FuriStatus furi_hal_sd_write_blocks(const uint32_t* buff, uint32_t sector, uint32_t count) {
     furi_check(buff);
 
-    FuriStatus status;
-
     sd_cache_invalidate_range(sector, sector + count);
 
-    status = sd_device_write(buff, sector, count);
-
-    if(status != FuriStatusOk) {
-        uint8_t counter = furi_hal_sd_max_mount_retry_count();
-
-        while(status != FuriStatusOk && counter > 0 && furi_hal_sd_is_present()) {
-            if((counter % 2) == 0) {
-                // power reset sd card
-                status = furi_hal_sd_init(true);
-            } else {
-                status = furi_hal_sd_init(false);
-            }
-
-            if(status == FuriStatusOk) {
-                status = sd_device_write(buff, sector, count);
-            }
-            counter--;
-        }
-    }
-
-    return status;
+    return sd_access_with_retries((uint32_t*)buff, sector, count, true);
 }
 
 FuriStatus furi_hal_sd_info(FuriHalSdInfo* info) {
