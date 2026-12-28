@@ -88,6 +88,12 @@ void u8g2_DrawLine(u8g2_t* u8g2, u8g2_uint_t x1, u8g2_uint_t y1, u8g2_uint_t x2,
     if(x2 == 0xffff) x2--;
 #endif
 
+    /* straight lines are drawn in one piece instead of pixel by pixel */
+    if(dy == 0) {
+        u8g2_DrawHVLine(u8g2, swapxy ? y : x1, swapxy ? x1 : y, x2 - x1 + 1, swapxy);
+        return;
+    }
+
     for(x = x1; x <= x2; x++) {
         if(swapxy == 0)
             u8g2_DrawPixel(u8g2, x, y);

@@ -2,6 +2,7 @@
 @                                         bool mirror, bool rotation, const uint8_t* bitmap)
 @
 @ Not turned and fully visible: 8x8 pixels at a time, straight into the frame buffer.
+@ The same on a display turned by 90 degrees: a line is a column there, 8 pixels at a time.
 @ Everything else: pixel by pixel with u8g2_DrawPixel.
 	.section	.text.canvas_draw_u8g2_bitmap_int,"ax",%progbits
 	.align	2
@@ -41,10 +42,6 @@ canvas_draw_u8g2_bitmap_int:
 	orrs	r0, r6, r7
 	bne	.Lbm_pixels
 
-	ldr	r0, [r4, #48]		@ cb
-	ldr	ip, =u8g2_cb_r0
-	cmp	r0, ip
-	bne	.Lbm_pixels
 	ldr	r0, [r4, #44]		@ ll_hvline
 	ldr	ip, =u8g2_ll_hvline_vertical_top_lsb
 	cmp	r0, ip
@@ -68,6 +65,10 @@ canvas_draw_u8g2_bitmap_int:
 	add	r0, r2, r8
 	cmp	r0, ip
 	bhi	.Lbm_pixels
+	ldr	r0, [r4, #48]		@ cb
+	ldr	ip, =u8g2_cb_r0
+	cmp	r0, ip
+	bne	.Lbm_turned
 
 	@ Blocks. r4 bitmap column, r5 frame buffer, r6 mask of the rows (0 if transparent),
 	@ r7 all ones to draw inverted, r9 0xCCCC, r10 columns left, fp bytes per line,
@@ -217,6 +218,80 @@ canvas_draw_u8g2_bitmap_int:
 	subs	r10, r10, #1
 	bne	.Lbm_tail
 	b	.Lbm_band_end
+
+	@ Turned. r2 first pixel in the column, r4 pixels left in the line, r5 all ones to draw
+	@ inverted, r6 column in the frame buffer, r7 transparent, r8 lines left, r9 bitmap,
+	@ r10 step to the next column (cb_r1: -1, cb_r3: 1), fp step to the next page
+.Lbm_turned:
+	ldr	ip, =u8g2_cb_r3
+	cmp	r0, ip
+	beq	1f
+	ldr	ip, =u8g2_cb_r1
+	cmp	r0, ip
+	bne	.Lbm_pixels
+	ldrh	r0, [r4, #70]		@ height
+	subs	r2, r0, r2
+	subs	r2, r2, #1
+	mov	r10, #-1
+	b	2f
+1:	ldrh	r0, [r4, #68]		@ width
+	subs	r1, r0, r1
+	mov	r10, #1
+2:	ldr	r6, [r4, #52]		@ tile_buf_ptr
+	ldrh	fp, [r4, #58]		@ pixel_buf_width
+	ldrb	r7, [r4, #145]		@ bitmap_transparency
+	add	r6, r6, r2
+	subs	r5, r5, #1		@ color 0: -1, color 1: 0
+	str	r1, [sp, #.Lbm_x]
+	str	r3, [sp, #.Lbm_w]
+3:	ldr	r2, [sp, #.Lbm_x]
+	ldr	r4, [sp, #.Lbm_w]
+4:	ldrb	r0, [r9], #1
+	rsbs	lr, r4, #8		@ lr = unused bits of this byte
+	it	mi
+	movmi	lr, #0
+	cmp	r10, #0
+	ittt	pl
+	rbitpl	r0, r0			@ cb_r3: the first pixel is the lowest one
+	lsrpl	r0, r0, #24
+	lsrpl	r0, r0, lr
+	itt	pl
+	addpl	r2, r2, lr
+	subpl	r2, r2, #8
+	mov	ip, #255
+	lsr	ip, ip, lr
+	and	r0, r0, ip
+	cmp	r7, #0
+	it	ne
+	movne	ip, r0			@ ip = pixels to change
+	eors	r0, r0, r5
+	and	lr, r2, #7
+	lsl	r0, r0, lr
+	lsl	ip, ip, lr
+	lsrs	r1, r2, #3
+	mla	lr, r1, fp, r6
+	ldrb	r1, [lr]
+	eor	r3, r1, r0
+	and	r3, r3, ip
+	eors	r1, r1, r3
+	strb	r1, [lr]
+	lsrs	ip, ip, #8
+	beq	5f
+	add	lr, lr, fp
+	ldrb	r1, [lr]
+	eor	r3, r1, r0, lsr #8
+	and	r3, r3, ip
+	eors	r1, r1, r3
+	strb	r1, [lr]
+5:	cmp	r10, #0
+	it	mi
+	addmi	r2, r2, #8
+	subs	r4, r4, #8
+	bhi	4b
+	add	r6, r6, r10
+	subs	r8, r8, #1
+	bne	3b
+	b	.Lbm_done
 
 	@ Pixels. r4 u8g2, r5 color, r6 x, r7 y, r8 bitmap byte, r9 bits left with a 1 above them,
 	@ r10 pixels left in the line, fp 1 if a line of the bitmap goes down

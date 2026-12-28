@@ -72,7 +72,7 @@ void canvas_reset(Canvas* canvas) {
 
 void canvas_commit(Canvas* canvas) {
     furi_check(canvas);
-    u8g2_SendBuffer(&canvas->fb);
+    u8g2_send_frame_flipper(&canvas->fb);
 
     // Iterate over callbacks
     canvas_lock(canvas);
@@ -432,6 +432,63 @@ static bool canvas_draw_u8g2_bitmap_blocks(
     return true;
 }
 
+/** The same for a display that is turned by 90 degrees
+ *
+ * A bitmap line becomes a column there, so its bytes fit the frame buffer without transposing.
+ */
+static bool canvas_draw_u8g2_bitmap_turned(
+    u8g2_t* u8g2,
+    u8g2_uint_t x,
+    u8g2_uint_t y,
+    u8g2_uint_t w,
+    u8g2_uint_t h,
+    const uint8_t* bitmap) {
+    const bool flipped = u8g2->cb == U8G2_R1;
+    if((!flipped && u8g2->cb != U8G2_R3) || u8g2->ll_hvline != u8g2_ll_hvline_vertical_top_lsb ||
+       u8g2->draw_color > 1 || !u8g2->is_page_clip_window_intersection) {
+        return false;
+    }
+    if(x < u8g2->user_x0 || x + w > u8g2->user_x1 || y < u8g2->user_y0 || y + h > u8g2->user_y1) {
+        return false;
+    }
+
+    const uint32_t invert = u8g2->draw_color ? 0 : 0xFF;
+    const size_t page = u8g2->pixel_buf_width;
+    uint8_t* column = u8g2->tile_buf_ptr + (flipped ? u8g2->height - 1 - y : y);
+
+    for(; h > 0; h--) {
+        size_t top = flipped ? x : u8g2->width - x;
+        for(size_t left = w; left > 0;) {
+            const size_t count = MIN(left, 8u);
+            uint32_t mask = 0xFF >> (8 - count);
+            uint32_t bits = *bitmap++;
+            if(flipped) {
+                bits &= mask;
+            } else {
+                bits = __RBIT(bits) >> (32 - count);
+                top -= count;
+            }
+            if(u8g2->bitmap_transparency) mask = bits;
+
+            const size_t shift = top % 8;
+            uint8_t* dest = column + (top / 8) * page;
+            bits = (bits ^ invert) << shift;
+            mask <<= shift;
+            *dest = (*dest & ~mask) | (bits & mask);
+            if(mask > 0xFF) {
+                dest += page;
+                *dest = (*dest & ~(mask >> 8)) | ((bits & mask) >> 8);
+            }
+
+            if(flipped) top += count;
+            left -= count;
+        }
+        column += flipped ? -1 : 1;
+    }
+
+    return true;
+}
+
 static void canvas_draw_u8g2_bitmap_int(
     u8g2_t* u8g2,
     u8g2_uint_t x,
@@ -441,7 +498,11 @@ static void canvas_draw_u8g2_bitmap_int(
     bool mirror,
     bool rotation,
     const uint8_t* bitmap) {
-    if(!mirror && !rotation && canvas_draw_u8g2_bitmap_blocks(u8g2, x, y, w, h, bitmap)) return;
+    if(!mirror && !rotation &&
+       (canvas_draw_u8g2_bitmap_blocks(u8g2, x, y, w, h, bitmap) ||
+        canvas_draw_u8g2_bitmap_turned(u8g2, x, y, w, h, bitmap))) {
+        return;
+    }
 
     u8g2_uint_t blen;
     blen = w;
