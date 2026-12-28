@@ -6,7 +6,7 @@
 
 struct SubGhzWorker {
     FuriThread* thread;
-    FuriStreamBuffer* stream;
+    FuriStreamBuffer* stream; // Allocated by the first start
 
     volatile bool running;
     volatile bool overrun;
@@ -27,6 +27,9 @@ struct SubGhzWorker {
  */
 void subghz_worker_rx_callback(bool level, uint32_t duration, void* context) {
     SubGhzWorker* instance = context;
+
+    // The radio may be started before the worker
+    if(!instance->stream) return;
 
     LevelDuration level_duration = level_duration_make(level, duration);
     if(instance->overrun) {
@@ -85,9 +88,6 @@ SubGhzWorker* subghz_worker_alloc(void) {
     instance->thread =
         furi_thread_alloc_ex("SubGhzWorker", 2048, subghz_worker_thread_callback, instance);
 
-    instance->stream =
-        furi_stream_buffer_alloc(sizeof(LevelDuration) * 4096, sizeof(LevelDuration));
-
     //setting default filter in us
     instance->filter_duration = 30;
 
@@ -97,7 +97,7 @@ SubGhzWorker* subghz_worker_alloc(void) {
 void subghz_worker_free(SubGhzWorker* instance) {
     furi_check(instance);
 
-    furi_stream_buffer_free(instance->stream);
+    if(instance->stream) furi_stream_buffer_free(instance->stream);
     furi_thread_free(instance->thread);
 
     free(instance);
@@ -123,6 +123,13 @@ void subghz_worker_set_context(SubGhzWorker* instance, void* context) {
 void subghz_worker_start(SubGhzWorker* instance) {
     furi_check(instance);
     furi_check(!instance->running);
+
+    if(!instance->stream) {
+        // Big, so only for those who receive. Kept until the worker is freed: received signals may
+        // fill the memory in the meantime
+        instance->stream =
+            furi_stream_buffer_alloc(sizeof(LevelDuration) * 4096, sizeof(LevelDuration));
+    }
 
     instance->running = true;
 
