@@ -12,6 +12,7 @@ Import("ENV", "fw_build_meta")
 env = ENV.Clone(
     tools=[
         ("compilation_db", {"COMPILATIONDB_COMSTR": "\tCDB\t${TARGET}"}),
+        "fbt_asm",
         "fwbin",
         "fbt_apps",
         "pvsstudio",
@@ -99,6 +100,20 @@ else:
         ],
     )
 env.AppendUnique(CPPDEFINES=["FW_CFG_${FIRMWARE_APP_SET}"])
+
+# asm/ is made for this configuration only, everything else is built from C
+env.Replace(
+    USE_ASM_SOURCES=(
+        env["ASM"]
+        and env["IS_BASE_FIRMWARE"]
+        and env["COMPACT"]
+        and not (env["DEBUG"] or env["LIB_DEBUG"])
+        and str(env["TARGET_HW"]) == "7"
+    ),
+    # Sources that depend on the selected apps
+    USE_ASM_APPS=env.subst("$FIRMWARE_APP_SET") == "default"
+    and not GetOption("extra_int_apps"),
+)
 
 if env.subst("$FIRMWARE_APP_SET").startswith("unit_tests"):
     env.Replace(SKIP_EXTERNAL=True)
