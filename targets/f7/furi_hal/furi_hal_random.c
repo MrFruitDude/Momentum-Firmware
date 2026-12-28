@@ -39,15 +39,22 @@ void furi_hal_random_init(void) {
 }
 
 uint32_t furi_hal_random_get(void) {
-    while(LL_HSEM_1StepLock(HSEM, CFG_HW_RNG_SEMID))
-        ;
-    LL_RNG_Enable(RNG);
+    uint32_t random_val = 0;
+    bool is_done = false;
 
-    const uint32_t random_val = furi_hal_random_read_rng();
-
-    LL_RNG_Disable(RNG);
-    ;
-    LL_HSEM_ReleaseLock(HSEM, CFG_HW_RNG_SEMID, 0);
+    // The semaphore only keeps the other core out. Without the critical section another thread
+    // can turn off the RNG while this one waits for it, and then it waits forever.
+    do {
+        FURI_CRITICAL_ENTER();
+        if(LL_HSEM_1StepLock(HSEM, CFG_HW_RNG_SEMID) == 0) {
+            LL_RNG_Enable(RNG);
+            random_val = furi_hal_random_read_rng();
+            LL_RNG_Disable(RNG);
+            LL_HSEM_ReleaseLock(HSEM, CFG_HW_RNG_SEMID, 0);
+            is_done = true;
+        }
+        FURI_CRITICAL_EXIT();
+    } while(!is_done);
 
     return random_val;
 }
@@ -56,18 +63,11 @@ void furi_hal_random_fill_buf(uint8_t* buf, uint32_t len) {
     furi_check(buf);
     furi_check(len);
 
-    while(LL_HSEM_1StepLock(HSEM, CFG_HW_RNG_SEMID))
-        ;
-    LL_RNG_Enable(RNG);
-
     for(uint32_t i = 0; i < len; i += 4) {
-        const uint32_t random_val = furi_hal_random_read_rng();
+        const uint32_t random_val = furi_hal_random_get();
         uint8_t len_cur = ((i + 4) < len) ? (4) : (len - i);
         memcpy(&buf[i], &random_val, len_cur);
     }
-
-    LL_RNG_Disable(RNG);
-    LL_HSEM_ReleaseLock(HSEM, CFG_HW_RNG_SEMID, 0);
 }
 
 void srand(unsigned seed) {

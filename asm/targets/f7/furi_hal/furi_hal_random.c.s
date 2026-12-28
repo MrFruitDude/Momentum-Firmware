@@ -17,55 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"furi_hal_random.c"
 	.text
-	.section	.text.furi_hal_random_read_rng,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_hal_random_read_rng, %function
-furi_hal_random_read_rng:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	ldr	r3, .L16
-	push	{r0, r1, r4, lr}
-	mvn	r1, #32
-	mvn	r0, #64
-.L4:
-	ldr	r2, [r3, #4]
-	lsls	r2, r2, #30
-	bmi	.L6
-	ldr	r2, [r3, #4]
-	lsls	r4, r2, #29
-	bmi	.L6
-	ldr	r2, [r3, #4]
-	lsls	r2, r2, #31
-	bpl	.L6
-	ldr	r0, [r3, #8]
-	add	sp, sp, #8
-	@ sp needed
-	pop	{r4, pc}
-.L6:
-	ldr	r2, [r3, #4]
-	lsls	r2, r2, #30
-	it	mi
-	strmi	r1, [r3, #4]
-	ldr	r2, [r3, #4]
-	lsls	r4, r2, #29
-	bpl	.L4
-	str	r0, [r3, #4]
-	movs	r2, #12
-.L5:
-	ldr	r4, [r3, #8]
-	str	r4, [sp, #4]
-	subs	r2, r2, #1
-	ldr	r4, [sp, #4]
-	bne	.L5
-	b	.L4
-.L17:
-	.align	2
-.L16:
-	.word	1476399104
-	.size	furi_hal_random_read_rng, .-furi_hal_random_read_rng
 	.section	.text.furi_hal_random_init,"ax",%progbits
 	.align	1
 	.global	furi_hal_random_init
@@ -93,29 +44,71 @@ furi_hal_random_init:
 	.thumb_func
 	.type	furi_hal_random_get, %function
 furi_hal_random_get:
-	@ args = 0, pretend = 0, frame = 0
+	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
-	ldr	r5, .L22
-	ldr	r3, .L22+4
-.L20:
-	ldr	r2, [r5, #128]
-	cmp	r2, r3
-	bne	.L20
-	ldr	r4, .L22+8
-	ldr	r3, [r4]
-	orr	r3, r3, #4
-	str	r3, [r4]
-	bl	furi_hal_random_read_rng
-	ldr	r3, [r4]
-	bic	r3, r3, #4
-	str	r3, [r4]
-	mov	r3, #1024
-	str	r3, [r5]
-	pop	{r3, r4, r5, pc}
-.L23:
-	.align	2
+	push	{r0, r1, r2, r3, r4, r5, r6, lr}
+	ldr	r5, .L21
+	ldr	r6, .L21+4
+	add	r4, sp, #8
+.L9:
+	mov	r0, r4
+	bl	__furi_critical_enter
+	ldr	r3, [r5, #128]
+	cmp	r3, r6
+	bne	.L3
+	ldr	r3, .L21+8
+	ldr	r2, [r3]
+	orr	r2, r2, #4
+	str	r2, [r3]
+	mvn	r1, #32
+	mvn	r0, #64
+.L6:
+	ldr	r2, [r3, #4]
+	lsls	r6, r2, #30
+	bmi	.L8
+	ldr	r2, [r3, #4]
+	lsls	r5, r2, #29
+	bmi	.L8
+	ldr	r2, [r3, #4]
+	lsls	r2, r2, #31
+	bpl	.L8
+	ldr	r5, [r3, #8]
+	ldr	r2, [r3]
+	bic	r2, r2, #4
+	str	r2, [r3]
+	ldr	r3, .L21
+	mov	r2, #1024
+	str	r2, [r3]
+	ldm	r4, {r0, r1}
+	bl	__furi_critical_exit
+	mov	r0, r5
+	add	sp, sp, #16
+	@ sp needed
+	pop	{r4, r5, r6, pc}
+.L8:
+	ldr	r2, [r3, #4]
+	lsls	r5, r2, #30
+	it	mi
+	strmi	r1, [r3, #4]
+	ldr	r2, [r3, #4]
+	lsls	r2, r2, #29
+	bpl	.L6
+	str	r0, [r3, #4]
+	movs	r2, #12
+.L7:
+	ldr	r5, [r3, #8]
+	str	r5, [sp, #4]
+	subs	r2, r2, #1
+	ldr	r5, [sp, #4]
+	bne	.L7
+	b	.L6
+.L3:
+	ldm	r4, {r0, r1}
+	bl	__furi_critical_exit
+	b	.L9
 .L22:
+	.align	2
+.L21:
 	.word	1476400128
 	.word	-2147482624
 	.word	1476399104
@@ -133,59 +126,36 @@ furi_hal_random_fill_buf:
 	push	{r0, r1, r4, r5, r6, lr}
 	mov	r4, r1
 	mov	r6, r0
-	cbnz	r0, .L25
-.L31:
+	cbnz	r0, .L24
+.L28:
 	mov	ip, #2
 	.syntax unified
-	sukima128:
+	sukima123:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L25:
+.L24:
 	cmp	r1, #0
-	beq	.L31
-	ldr	r1, .L32
-	ldr	r3, .L32+4
-.L26:
-	ldr	r2, [r1, #128]
-	cmp	r2, r3
-	bne	.L26
-	ldr	r2, .L32+8
-	ldr	r3, [r2]
-	orr	r3, r3, #4
-	str	r3, [r2]
+	beq	.L28
 	movs	r5, #0
-.L28:
-	bl	furi_hal_random_read_rng
+.L25:
+	bl	furi_hal_random_get
 	adds	r3, r5, #4
-	cmp	r3, r4
+	cmp	r4, r3
 	str	r0, [sp, #4]
-	bcs	.L27
+	bls	.L26
 	str	r0, [r6, r5]	@ unaligned
 	mov	r5, r3
-	b	.L28
-.L27:
+	b	.L25
+.L26:
 	subs	r2, r4, r5
 	uxtb	r2, r2
 	add	r1, sp, #4
 	adds	r0, r6, r5
 	bl	memcpy
-	ldr	r2, .L32+8
-	ldr	r3, [r2]
-	bic	r3, r3, #4
-	str	r3, [r2]
-	ldr	r3, .L32
-	mov	r2, #1024
-	str	r2, [r3]
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L33:
-	.align	2
-.L32:
-	.word	1476400128
-	.word	-2147482624
-	.word	1476399104
 	.size	furi_hal_random_fill_buf, .-furi_hal_random_fill_buf
 	.section	.text.srand,"ax",%progbits
 	.align	1
