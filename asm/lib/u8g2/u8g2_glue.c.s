@@ -159,67 +159,24 @@ u8x8_d_st756x_common:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	cmp	r1, #11
-	push	{r4, r5, r6, r7, r8, lr}
-	mov	r5, r0
-	mov	r4, r2
-	mov	r7, r3
-	beq	.L31
-	cmp	r1, #15
-	bne	.L37
-	bl	u8x8_cad_StartTransfer
-	ldrb	r3, [r7, #5]	@ zero_extendqisi2
-	ldrb	r1, [r5, #34]	@ zero_extendqisi2
-	add	r1, r1, r3, lsl #3
-	and	r8, r1, #255
-	ubfx	r1, r1, #4, #4
-	orr	r1, r1, #16
-	mov	r0, r5
-	bl	u8x8_cad_SendCmd
-	and	r1, r8, #15
-	mov	r0, r5
-	bl	u8x8_cad_SendCmd
-	ldrb	r1, [r7, #6]	@ zero_extendqisi2
-	mov	r0, r5
-	orr	r1, r1, #176
-	bl	u8x8_cad_SendCmd
-	ldrb	r6, [r7, #4]	@ zero_extendqisi2
-	ldr	r7, [r7]
-	lsls	r6, r6, #3
-	uxtb	r6, r6
-	add	r3, r6, r8
-	cmp	r3, #132
-	itt	gt
-	rsbgt	r8, r8, #132
-	uxtbgt	r6, r8
-.L34:
-	mov	r2, r7
-	mov	r1, r6
-	mov	r0, r5
-	subs	r4, r4, #1
-	bl	u8x8_cad_SendData
-	ands	r4, r4, #255
+	push	{r3, lr}
 	bne	.L34
-	mov	r0, r5
-	bl	u8x8_cad_EndTransfer
-.L36:
-	movs	r0, #1
-.L32:
-	pop	{r4, r5, r6, r7, r8, pc}
-.L31:
-	cbnz	r2, .L35
-	ldr	r1, .L40
-.L39:
-	bl	u8x8_cad_SendSequence
-	b	.L36
+	cbnz	r2, .L32
+	ldr	r1, .L36
 .L35:
-	ldr	r1, .L40+4
-	b	.L39
-.L37:
+	bl	u8x8_cad_SendSequence
+	movs	r0, #1
+.L31:
+	pop	{r3, pc}
+.L32:
+	ldr	r1, .L36+4
+	b	.L35
+.L34:
 	movs	r0, #0
-	b	.L32
-.L41:
+	b	.L31
+.L37:
 	.align	2
-.L40:
+.L36:
 	.word	u8x8_d_st756x_powersave0_seq
 	.word	u8x8_d_st756x_powersave1_seq
 	.size	u8x8_d_st756x_common, .-u8x8_d_st756x_common
@@ -281,35 +238,37 @@ u8x8_d_st756x_init:
 u8x8_d_st756x_flipper:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
+	cmp	r1, #11
+	push	{r4, lr}
 	mov	r4, r0
-	mov	r6, r1
-	mov	r7, r2
-	bl	u8x8_d_st756x_common
-	mov	r5, r0
-	cbz	r0, .L44
-.L48:
-	movs	r5, #1
-.L45:
-	mov	r0, r5
-	pop	{r3, r4, r5, r6, r7, pc}
+	bne	.L40
+	cbnz	r2, .L41
+	ldr	r1, .L49
+.L47:
+	bl	u8x8_cad_SendSequence
+.L42:
+	movs	r0, #1
+.L43:
+	pop	{r4, pc}
+.L41:
+	ldr	r1, .L49+4
+	b	.L47
+.L40:
+	cmp	r1, #9
+	beq	.L44
+	cmp	r1, #10
+	beq	.L45
+	movs	r0, #0
+	b	.L43
 .L44:
-	cmp	r6, #10
-	beq	.L46
-	cmp	r6, #13
-	beq	.L47
-	cmp	r6, #9
-	bne	.L45
-	ldr	r1, .L53
-	mov	r0, r4
+	ldr	r1, .L49+8
 	bl	u8x8_d_helper_display_setup_memory
-	b	.L48
-.L46:
-	mov	r0, r4
+	b	.L42
+.L45:
 	bl	u8x8_d_helper_display_init
 	bl	furi_hal_version_get_hw_display
 	cmp	r0, #2
-	mov	r3, r5
+	mov	r3, #0
 	ittee	eq
 	moveq	r2, #6
 	moveq	r1, #28
@@ -317,30 +276,13 @@ u8x8_d_st756x_flipper:
 	movne	r1, #32
 	mov	r0, r4
 	bl	u8x8_d_st756x_init
-	b	.L48
-.L47:
-	cbnz	r7, .L50
-	ldr	r1, .L53+4
-	mov	r0, r4
-	bl	u8x8_cad_SendSequence
-	ldr	r3, [r4]
-	ldrb	r3, [r3, #18]	@ zero_extendqisi2
-.L52:
-	strb	r3, [r4, #34]
-	b	.L48
+	b	.L42
 .L50:
-	ldr	r1, .L53+8
-	mov	r0, r4
-	bl	u8x8_cad_SendSequence
-	ldr	r3, [r4]
-	ldrb	r3, [r3, #19]	@ zero_extendqisi2
-	b	.L52
-.L54:
 	.align	2
-.L53:
+.L49:
+	.word	u8x8_d_st756x_powersave0_seq
+	.word	u8x8_d_st756x_powersave1_seq
 	.word	u8x8_st756x_128x64_display_info
-	.word	u8x8_d_st756x_flip1_seq
-	.word	u8x8_d_st756x_flip0_seq
 	.size	u8x8_d_st756x_flipper, .-u8x8_d_st756x_flipper
 	.section	.text.u8x8_d_st756x_set_contrast,"ax",%progbits
 	.align	1
@@ -388,14 +330,14 @@ u8g2_Setup_st756x_flipper:
 	sub	sp, sp, #20
 	mov	r5, r1
 	str	r3, [sp]
-	ldr	r1, .L59
+	ldr	r1, .L55
 	mov	r3, r2
-	ldr	r2, .L59+4
+	ldr	r2, .L55+4
 	mov	r4, r0
 	bl	u8x8_Setup
 	add	r0, sp, #15
 	bl	u8g2_m_16_8_f
-	ldr	r3, .L59+8
+	ldr	r3, .L55+8
 	ldrb	r2, [sp, #15]	@ zero_extendqisi2
 	str	r5, [sp]
 	mov	r1, r0
@@ -404,13 +346,73 @@ u8g2_Setup_st756x_flipper:
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, pc}
-.L60:
+.L56:
 	.align	2
-.L59:
+.L55:
 	.word	u8x8_d_st756x_flipper
 	.word	u8x8_cad_001
 	.word	u8g2_ll_hvline_vertical_top_lsb
 	.size	u8g2_Setup_st756x_flipper, .-u8g2_Setup_st756x_flipper
+	.section	.text.u8g2_send_frame_flipper,"ax",%progbits
+	.align	1
+	.global	u8g2_send_frame_flipper
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	u8g2_send_frame_flipper, %function
+u8g2_send_frame_flipper:
+	@ args = 0, pretend = 0, frame = 16
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	ldr	r8, .L60+4
+	ldrb	r9, [r0, #34]	@ zero_extendqisi2
+	ldr	fp, [r0, #52]
+	ldr	r0, .L60
+	sub	sp, sp, #28
+	bl	furi_hal_spi_acquire
+	ldrh	r7, [r8, #4]
+	lsr	r5, r9, #4
+	orr	r5, r5, #16
+	movs	r4, #0
+	lsls	r6, r7, #16
+.L58:
+	and	r3, r9, #15
+	strb	r3, [sp, #21]
+	orn	r3, r4, #79
+	strb	r3, [sp, #22]
+	ldr	r3, [r8]
+	str	r3, [sp, #12]
+	str	r6, [r3, #24]
+	movs	r2, #3
+	movw	r3, #10000
+	add	r1, sp, #20
+	ldr	r0, .L60
+	strb	r5, [sp, #20]
+	bl	furi_hal_spi_bus_tx
+	ldr	r3, [sp, #12]
+	ldr	r0, .L60
+	str	r7, [r3, #24]
+	add	r10, fp, r4, lsl #7
+	mov	r3, #1000
+	str	r3, [sp]
+	movs	r2, #0
+	movs	r3, #128
+	mov	r1, r10
+	adds	r4, r4, #1
+	bl	furi_hal_spi_bus_trx_dma
+	cmp	r4, #8
+	bne	.L58
+	ldr	r0, .L60
+	add	sp, sp, #28
+	@ sp needed
+	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	b	furi_hal_spi_release
+.L61:
+	.align	2
+.L60:
+	.word	furi_hal_spi_bus_handle_display
+	.word	gpio_display_di
+	.size	u8g2_send_frame_flipper, .-u8g2_send_frame_flipper
 	.section	.rodata.u8x8_st756x_128x64_display_info,"a"
 	.align	2
 	.type	u8x8_st756x_128x64_display_info, %object
@@ -435,16 +437,6 @@ u8x8_st756x_128x64_display_info:
 	.byte	4
 	.short	128
 	.short	64
-	.section	.rodata.u8x8_d_st756x_flip1_seq,"a"
-	.type	u8x8_d_st756x_flip1_seq, %object
-	.size	u8x8_d_st756x_flip1_seq, 7
-u8x8_d_st756x_flip1_seq:
-	.ascii	"\030\025\240\025\310\031\377"
-	.section	.rodata.u8x8_d_st756x_flip0_seq,"a"
-	.type	u8x8_d_st756x_flip0_seq, %object
-	.size	u8x8_d_st756x_flip0_seq, 7
-u8x8_d_st756x_flip0_seq:
-	.ascii	"\030\025\241\025\300\031\377"
 	.section	.rodata.u8x8_d_st756x_powersave1_seq,"a"
 	.type	u8x8_d_st756x_powersave1_seq, %object
 	.size	u8x8_d_st756x_powersave1_seq, 7

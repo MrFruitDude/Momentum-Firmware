@@ -21,6 +21,7 @@
 @                                         bool mirror, bool rotation, const uint8_t* bitmap)
 @
 @ Not turned and fully visible: 8x8 pixels at a time, straight into the frame buffer.
+@ The same on a display turned by 90 degrees: a line is a column there, 8 pixels at a time.
 @ Everything else: pixel by pixel with u8g2_DrawPixel.
 	.section	.text.canvas_draw_u8g2_bitmap_int,"ax",%progbits
 	.align	2
@@ -60,10 +61,6 @@ canvas_draw_u8g2_bitmap_int:
 	orrs	r0, r6, r7
 	bne	.Lbm_pixels
 
-	ldr	r0, [r4, #48]		@ cb
-	ldr	ip, =u8g2_cb_r0
-	cmp	r0, ip
-	bne	.Lbm_pixels
 	ldr	r0, [r4, #44]		@ ll_hvline
 	ldr	ip, =u8g2_ll_hvline_vertical_top_lsb
 	cmp	r0, ip
@@ -87,6 +84,10 @@ canvas_draw_u8g2_bitmap_int:
 	add	r0, r2, r8
 	cmp	r0, ip
 	bhi	.Lbm_pixels
+	ldr	r0, [r4, #48]		@ cb
+	ldr	ip, =u8g2_cb_r0
+	cmp	r0, ip
+	bne	.Lbm_turned
 
 	@ Blocks. r4 bitmap column, r5 frame buffer, r6 mask of the rows (0 if transparent),
 	@ r7 all ones to draw inverted, r9 0xCCCC, r10 columns left, fp bytes per line,
@@ -237,6 +238,80 @@ canvas_draw_u8g2_bitmap_int:
 	bne	.Lbm_tail
 	b	.Lbm_band_end
 
+	@ Turned. r2 first pixel in the column, r4 pixels left in the line, r5 all ones to draw
+	@ inverted, r6 column in the frame buffer, r7 transparent, r8 lines left, r9 bitmap,
+	@ r10 step to the next column (cb_r1: -1, cb_r3: 1), fp step to the next page
+.Lbm_turned:
+	ldr	ip, =u8g2_cb_r3
+	cmp	r0, ip
+	beq	1f
+	ldr	ip, =u8g2_cb_r1
+	cmp	r0, ip
+	bne	.Lbm_pixels
+	ldrh	r0, [r4, #70]		@ height
+	subs	r2, r0, r2
+	subs	r2, r2, #1
+	mov	r10, #-1
+	b	2f
+1:	ldrh	r0, [r4, #68]		@ width
+	subs	r1, r0, r1
+	mov	r10, #1
+2:	ldr	r6, [r4, #52]		@ tile_buf_ptr
+	ldrh	fp, [r4, #58]		@ pixel_buf_width
+	ldrb	r7, [r4, #145]		@ bitmap_transparency
+	add	r6, r6, r2
+	subs	r5, r5, #1		@ color 0: -1, color 1: 0
+	str	r1, [sp, #.Lbm_x]
+	str	r3, [sp, #.Lbm_w]
+3:	ldr	r2, [sp, #.Lbm_x]
+	ldr	r4, [sp, #.Lbm_w]
+4:	ldrb	r0, [r9], #1
+	rsbs	lr, r4, #8		@ lr = unused bits of this byte
+	it	mi
+	movmi	lr, #0
+	cmp	r10, #0
+	ittt	pl
+	rbitpl	r0, r0			@ cb_r3: the first pixel is the lowest one
+	lsrpl	r0, r0, #24
+	lsrpl	r0, r0, lr
+	itt	pl
+	addpl	r2, r2, lr
+	subpl	r2, r2, #8
+	mov	ip, #255
+	lsr	ip, ip, lr
+	and	r0, r0, ip
+	cmp	r7, #0
+	it	ne
+	movne	ip, r0			@ ip = pixels to change
+	eors	r0, r0, r5
+	and	lr, r2, #7
+	lsl	r0, r0, lr
+	lsl	ip, ip, lr
+	lsrs	r1, r2, #3
+	mla	lr, r1, fp, r6
+	ldrb	r1, [lr]
+	eor	r3, r1, r0
+	and	r3, r3, ip
+	eors	r1, r1, r3
+	strb	r1, [lr]
+	lsrs	ip, ip, #8
+	beq	5f
+	add	lr, lr, fp
+	ldrb	r1, [lr]
+	eor	r3, r1, r0, lsr #8
+	and	r3, r3, ip
+	eors	r1, r1, r3
+	strb	r1, [lr]
+5:	cmp	r10, #0
+	it	mi
+	addmi	r2, r2, #8
+	subs	r4, r4, #8
+	bhi	4b
+	add	r6, r6, r10
+	subs	r8, r8, #1
+	bne	3b
+	b	.Lbm_done
+
 	@ Pixels. r4 u8g2, r5 color, r6 x, r7 y, r8 bitmap byte, r9 bits left with a 1 above them,
 	@ r10 pixels left in the line, fp 1 if a line of the bitmap goes down
 .Lbm_pixels:
@@ -329,24 +404,24 @@ CanvasCallbackPairArray_count:
 	ldr	r8, [r0]
 	mov	r5, r0
 	mov	r6, r4
-.L42:
+.L68:
 	cmp	r4, r8
-	bne	.L44
+	bne	.L70
 	mov	r0, r6
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L44:
+.L70:
 	ldr	r0, [r5, #8]
 	movs	r2, #8
 	mov	r1, r7
 	add	r0, r0, r4, lsl #3
 	bl	memcmp
-	cbnz	r0, .L43
+	cbnz	r0, .L69
 	adds	r6, r6, #1
-.L43:
+.L69:
 	adds	r4, r4, #1
-	b	.L42
+	b	.L68
 	.size	CanvasCallbackPairArray_count, .-CanvasCallbackPairArray_count
 	.section	.text.canvas_lock.part.0,"ax",%progbits
 	.align	1
@@ -361,7 +436,7 @@ canvas_lock.part.0:
 	push	{r3, lr}
 	mov	ip, #2
 	.syntax unified
-	sukima437:
+	sukima612:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -386,9 +461,9 @@ canvas_unlock.isra.0:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
 	bl	furi_mutex_release
-	cbz	r0, .L46
+	cbz	r0, .L72
 	bl	canvas_unlock.part.0
-.L46:
+.L72:
 	pop	{r3, pc}
 	.size	canvas_unlock.isra.0, .-canvas_unlock.isra.0
 	.section	.text.canvas_lock.isra.0,"ax",%progbits
@@ -403,9 +478,9 @@ canvas_lock.isra.0:
 	push	{r3, lr}
 	mov	r1, #-1
 	bl	furi_mutex_acquire
-	cbz	r0, .L48
+	cbz	r0, .L74
 	bl	canvas_lock.part.0
-.L48:
+.L74:
 	pop	{r3, pc}
 	.size	canvas_lock.isra.0, .-canvas_lock.isra.0
 	.section	.text.canvas_free,"ax",%progbits
@@ -420,14 +495,14 @@ canvas_free:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, lr}
 	mov	r4, r0
-	cbnz	r0, .L51
+	cbnz	r0, .L77
 	mov	ip, #2
 	.syntax unified
-	sukima488:
+	sukima663:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L51:
+.L77:
 	movs	r5, #0
 	ldr	r0, [r0, #168]
 	bl	compress_icon_free
@@ -453,9 +528,9 @@ canvas_get_buffer:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L53
+	cbnz	r0, .L79
 	bl	canvas_get_buffer.part.0
-.L53:
+.L79:
 	ldr	r0, [r0, #52]
 	pop	{r3, pc}
 	.size	canvas_get_buffer, .-canvas_get_buffer
@@ -470,9 +545,9 @@ canvas_get_buffer_size:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L55
+	cbnz	r0, .L81
 	bl	canvas_get_buffer_size.part.0
-.L55:
+.L81:
 	ldr	r3, [r0]
 	ldrb	r2, [r0, #56]	@ zero_extendqisi2
 	ldrb	r3, [r3, #16]	@ zero_extendqisi2
@@ -492,22 +567,22 @@ canvas_commit:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, lr}
 	mov	r4, r0
-	cbnz	r0, .L57
+	cbnz	r0, .L83
 	mov	ip, #2
 	.syntax unified
-	sukima561:
+	sukima736:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L57:
-	bl	u8g2_SendBuffer
+.L83:
+	bl	u8g2_send_frame_flipper
 	ldr	r0, [r4, #184]
 	bl	canvas_lock.isra.0
 	movs	r5, #0
-.L59:
+.L85:
 	ldr	r3, [r4, #172]
 	cmp	r5, r3
-	bcs	.L58
+	bcs	.L84
 	ldr	r3, [r4, #180]
 	mov	r0, r4
 	ldr	r7, [r3, r5, lsl #3]
@@ -522,8 +597,8 @@ canvas_commit:
 	mov	r0, r6
 	blx	r7
 	adds	r5, r5, #1
-	b	.L59
-.L58:
+	b	.L85
+.L84:
 	ldr	r0, [r4, #184]
 	pop	{r4, r5, r6, r7, r8, lr}
 	b	canvas_unlock.isra.0
@@ -539,14 +614,14 @@ canvas_frame_set:
 	@ args = 4, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L61
+	cbnz	r0, .L87
 	mov	ip, #2
 	.syntax unified
-	sukima612:
+	sukima787:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L61:
+.L87:
 	str	r3, [r0, #160]
 	ldr	r3, [sp, #8]
 	str	r3, [r0, #164]
@@ -564,14 +639,14 @@ canvas_width:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L63
+	cbnz	r0, .L89
 	mov	ip, #2
 	.syntax unified
-	sukima634:
+	sukima809:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L63:
+.L89:
 	ldr	r0, [r0, #160]
 	pop	{r3, pc}
 	.size	canvas_width, .-canvas_width
@@ -586,14 +661,14 @@ canvas_height:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L65
+	cbnz	r0, .L91
 	mov	ip, #2
 	.syntax unified
-	sukima655:
+	sukima830:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L65:
+.L91:
 	ldr	r0, [r0, #164]
 	pop	{r3, pc}
 	.size	canvas_height, .-canvas_height
@@ -609,24 +684,24 @@ canvas_current_font_height:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
 	mov	r3, r0
-	cbnz	r0, .L67
+	cbnz	r0, .L93
 	mov	ip, #2
 	.syntax unified
-	sukima677:
+	sukima852:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L67:
+.L93:
 	ldr	r2, [r3, #88]
-	ldr	r3, .L69
+	ldr	r3, .L95
 	ldrsb	r0, [r0, #126]
 	cmp	r2, r3
 	it	eq
 	addeq	r0, r0, #1
 	pop	{r3, pc}
-.L70:
+.L96:
 	.align	2
-.L69:
+.L95:
 	.word	u8g2_font_haxrcorp4089_tr
 	.size	canvas_current_font_height, .-canvas_current_font_height
 	.section	.text.canvas_current_font_width,"ax",%progbits
@@ -640,14 +715,14 @@ canvas_current_font_width:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L72
+	cbnz	r0, .L98
 	mov	ip, #2
 	.syntax unified
-	sukima707:
+	sukima882:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L72:
+.L98:
 	ldrsb	r0, [r0, #125]
 	pop	{r3, pc}
 	.size	canvas_current_font_width, .-canvas_current_font_width
@@ -662,31 +737,31 @@ canvas_get_font_params:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L74
-.L81:
+	cbnz	r0, .L100
+.L107:
 	mov	ip, #2
 	.syntax unified
-	sukima730:
+	sukima905:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L74:
+.L100:
 	cmp	r1, #4
-	bhi	.L81
-	ldr	r3, .L82
+	bhi	.L107
+	ldr	r3, .L108
 	ldr	r3, [r3]
-	cbz	r3, .L76
+	cbz	r3, .L102
 	adds	r2, r1, #6
 	ldr	r0, [r3, r2, lsl #2]
-	cbnz	r0, .L73
-.L76:
-	ldr	r0, .L82+4
+	cbnz	r0, .L99
+.L102:
+	ldr	r0, .L108+4
 	add	r0, r0, r1, lsl #2
-.L73:
+.L99:
 	pop	{r3, pc}
-.L83:
+.L109:
 	.align	2
-.L82:
+.L108:
 	.word	asset_packs
 	.word	canvas_font_params
 	.size	canvas_get_font_params, .-canvas_get_font_params
@@ -701,20 +776,20 @@ canvas_clear:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L85
+	cbnz	r0, .L111
 	bl	canvas_clear.part.0
-.L85:
-	ldr	r3, .L87
+.L111:
+	ldr	r3, .L113
 	ldrb	r3, [r3, #69]	@ zero_extendqisi2
-	cbz	r3, .L86
+	cbz	r3, .L112
 	pop	{r3, lr}
 	b	u8g2_FillBuffer
-.L86:
+.L112:
 	pop	{r3, lr}
 	b	u8g2_ClearBuffer
-.L88:
+.L114:
 	.align	2
-.L87:
+.L113:
 	.word	momentum_settings
 	.size	canvas_clear, .-canvas_clear
 	.section	.text.canvas_init,"ax",%progbits
@@ -737,9 +812,9 @@ canvas_init:
 	movs	r0, #0
 	bl	furi_mutex_alloc
 	movs	r5, #0
-	ldr	r3, .L90
-	ldr	r2, .L90+4
-	ldr	r1, .L90+8
+	ldr	r3, .L116
+	ldr	r2, .L116+4
+	ldr	r1, .L116+8
 	str	r0, [r4, #184]
 	strd	r5, r5, [r4, #172]
 	mov	r0, r4
@@ -757,9 +832,9 @@ canvas_init:
 	bl	canvas_commit
 	mov	r0, r4
 	pop	{r3, r4, r5, pc}
-.L91:
+.L117:
 	.align	2
-.L90:
+.L116:
 	.word	u8g2_gpio_and_delay_stm32
 	.word	u8x8_hw_spi_stm32
 	.word	u8g2_cb_r0
@@ -775,26 +850,26 @@ canvas_set_color:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L93
+	cbnz	r0, .L119
 	bl	canvas_set_color.part.0
-.L93:
-	ldr	r3, .L99
+.L119:
+	ldr	r3, .L125
 	ldrb	r3, [r3, #69]	@ zero_extendqisi2
-	cbz	r3, .L94
+	cbz	r3, .L120
 	cmp	r1, #1
-	beq	.L95
+	beq	.L121
 	cmp	r1, #1
 	it	cc
 	movcc	r1, #1
-.L94:
+.L120:
 	pop	{r3, lr}
 	b	u8g2_SetDrawColor
-.L95:
+.L121:
 	movs	r1, #0
-	b	.L94
-.L100:
+	b	.L120
+.L126:
 	.align	2
-.L99:
+.L125:
 	.word	momentum_settings
 	.size	canvas_set_color, .-canvas_set_color
 	.section	.text.canvas_set_font_direction,"ax",%progbits
@@ -808,9 +883,9 @@ canvas_set_font_direction:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L102
+	cbnz	r0, .L128
 	bl	canvas_set_font_direction.part.0
-.L102:
+.L128:
 	pop	{r3, lr}
 	b	u8g2_SetFontDirection
 	.size	canvas_set_font_direction, .-canvas_set_font_direction
@@ -827,22 +902,22 @@ canvas_invert_color:
 	@ link register save eliminated.
 	ldrb	r3, [r0, #146]	@ zero_extendqisi2
 	cmp	r3, #2
-	bne	.L104
-	ldr	r2, .L107
+	bne	.L130
+	ldr	r2, .L133
 	ldrb	r2, [r2, #69]	@ zero_extendqisi2
-	cbnz	r2, .L106
-.L104:
+	cbnz	r2, .L132
+.L130:
 	clz	r3, r3
 	lsrs	r3, r3, #5
-.L105:
+.L131:
 	strb	r3, [r0, #146]
 	bx	lr
-.L106:
+.L132:
 	movs	r3, #1
-	b	.L105
-.L108:
+	b	.L131
+.L134:
 	.align	2
-.L107:
+.L133:
 	.word	momentum_settings
 	.size	canvas_invert_color, .-canvas_invert_color
 	.section	.text.canvas_set_font,"ax",%progbits
@@ -858,59 +933,59 @@ canvas_set_font:
 	push	{r3, r4, r5, lr}
 	mov	r5, r1
 	mov	r4, r0
-	cbnz	r0, .L110
+	cbnz	r0, .L136
 	mov	ip, #2
-.L126:
+.L152:
 	.syntax unified
-	sukima960:
+	sukima1135:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L110:
+.L136:
 	movs	r1, #1
 	bl	u8g2_SetFontMode
-	ldr	r3, .L127
+	ldr	r3, .L153
 	ldr	r3, [r3]
-	cbz	r3, .L111
+	cbz	r3, .L137
 	add	r3, r3, r5, lsl #2
 	ldr	r1, [r3, #4]
-	cbz	r1, .L111
-.L125:
+	cbz	r1, .L137
+.L151:
 	mov	r0, r4
 	pop	{r3, r4, r5, lr}
 	b	u8g2_SetFont
-.L111:
+.L137:
 	cmp	r5, #4
-	bhi	.L112
+	bhi	.L138
 	tbb	[pc, r5]
-.L114:
-	.byte	(.L118-.L114)/2
-	.byte	(.L117-.L114)/2
-	.byte	(.L116-.L114)/2
-	.byte	(.L115-.L114)/2
-	.byte	(.L113-.L114)/2
+.L140:
+	.byte	(.L144-.L140)/2
+	.byte	(.L143-.L140)/2
+	.byte	(.L142-.L140)/2
+	.byte	(.L141-.L140)/2
+	.byte	(.L139-.L140)/2
 	.p2align 1
-.L118:
-	ldr	r1, .L127+4
-	b	.L125
-.L117:
-	ldr	r1, .L127+8
-	b	.L125
-.L116:
-	ldr	r1, .L127+12
-	b	.L125
-.L115:
-	ldr	r1, .L127+16
-	b	.L125
-.L113:
-	ldr	r1, .L127+20
-	b	.L125
-.L112:
+.L144:
+	ldr	r1, .L153+4
+	b	.L151
+.L143:
+	ldr	r1, .L153+8
+	b	.L151
+.L142:
+	ldr	r1, .L153+12
+	b	.L151
+.L141:
+	ldr	r1, .L153+16
+	b	.L151
+.L139:
+	ldr	r1, .L153+20
+	b	.L151
+.L138:
 	mov	ip, #0
-	b	.L126
-.L128:
+	b	.L152
+.L154:
 	.align	2
-.L127:
+.L153:
 	.word	asset_packs
 	.word	u8g2_font_helvB08_tr
 	.word	u8g2_font_haxrcorp4089_tr
@@ -930,14 +1005,14 @@ canvas_reset:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
 	mov	r4, r0
-	cbnz	r0, .L130
+	cbnz	r0, .L156
 	mov	ip, #2
 	.syntax unified
-	sukima1042:
+	sukima1217:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L130:
+.L156:
 	bl	canvas_clear
 	mov	r0, r4
 	movs	r1, #1
@@ -963,14 +1038,14 @@ canvas_set_custom_u8g2_font:
 	push	{r3, r4, r5, lr}
 	mov	r5, r1
 	mov	r4, r0
-	cbnz	r0, .L132
+	cbnz	r0, .L158
 	mov	ip, #2
 	.syntax unified
-	sukima1072:
+	sukima1247:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L132:
+.L158:
 	movs	r1, #1
 	bl	u8g2_SetFontMode
 	mov	r1, r5
@@ -989,15 +1064,15 @@ canvas_draw_str:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	cbnz	r0, .L134
+	cbnz	r0, .L160
 	mov	ip, #2
 	.syntax unified
-	sukima1095:
+	sukima1270:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L134:
-	cbz	r3, .L133
+.L160:
+	cbz	r3, .L159
 	ldr	r5, [r0, #156]
 	ldr	r4, [r0, #152]
 	add	r2, r2, r5
@@ -1006,7 +1081,7 @@ canvas_draw_str:
 	pop	{r4, r5, r6, lr}
 	uxth	r1, r1
 	b	u8g2_DrawUTF8
-.L133:
+.L159:
 	pop	{r4, r5, r6, pc}
 	.size	canvas_draw_str, .-canvas_draw_str
 	.section	.text.canvas_draw_str_aligned,"ax",%progbits
@@ -1023,62 +1098,62 @@ canvas_draw_str_aligned:
 	ldr	r8, [sp, #28]
 	ldrb	r9, [sp, #24]	@ zero_extendqisi2
 	mov	r6, r0
-	cbnz	r0, .L137
+	cbnz	r0, .L163
 	mov	ip, #2
-.L154:
+.L180:
 	.syntax unified
-	sukima1135:
+	sukima1310:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L137:
+.L163:
 	cmp	r8, #0
-	beq	.L136
+	beq	.L162
 	ldr	r4, [r0, #152]
 	add	r4, r4, r1
 	ldr	r1, [r0, #156]
 	cmp	r3, #1
 	add	r5, r2, r1
-	beq	.L139
+	beq	.L165
 	cmp	r3, #4
-	beq	.L140
-	cbnz	r3, .L152
-.L141:
+	beq	.L166
+	cbnz	r3, .L178
+.L167:
 	cmp	r9, #3
-	beq	.L143
+	beq	.L169
 	cmp	r9, #4
-	beq	.L144
+	beq	.L170
 	cmp	r9, #2
-	bne	.L152
+	bne	.L178
 	ldrsb	r3, [r6, #142]
 	add	r5, r5, r3
-.L143:
+.L169:
 	mov	r3, r8
 	uxth	r2, r5
 	uxth	r1, r4
 	mov	r0, r6
 	pop	{r4, r5, r6, r8, r9, lr}
 	b	u8g2_DrawUTF8
-.L139:
+.L165:
 	mov	r1, r8
 	bl	u8g2_GetUTF8Width
-.L153:
+.L179:
 	subs	r4, r4, r0
-	b	.L141
-.L140:
+	b	.L167
+.L166:
 	mov	r1, r8
 	bl	u8g2_GetUTF8Width
 	ubfx	r0, r0, #1, #16
-	b	.L153
-.L152:
+	b	.L179
+.L178:
 	mov	ip, #0
-	b	.L154
-.L144:
+	b	.L180
+.L170:
 	ldrsb	r3, [r6, #142]
 	add	r3, r3, r3, lsr #31
 	add	r5, r5, r3, asr #1
-	b	.L143
-.L136:
+	b	.L169
+.L162:
 	pop	{r4, r5, r6, r8, r9, pc}
 	.size	canvas_draw_str_aligned, .-canvas_draw_str_aligned
 	.section	.text.canvas_string_width,"ax",%progbits
@@ -1092,18 +1167,18 @@ canvas_string_width:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L156
+	cbnz	r0, .L182
 	mov	ip, #2
 	.syntax unified
-	sukima1229:
+	sukima1404:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L156:
-	cbz	r1, .L157
+.L182:
+	cbz	r1, .L183
 	pop	{r3, lr}
 	b	u8g2_GetUTF8Width
-.L157:
+.L183:
 	mov	r0, r1
 	pop	{r3, pc}
 	.size	canvas_string_width, .-canvas_string_width
@@ -1118,14 +1193,14 @@ canvas_glyph_width:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L159
+	cbnz	r0, .L185
 	mov	ip, #2
 	.syntax unified
-	sukima1259:
+	sukima1434:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L159:
+.L185:
 	bl	u8g2_GetGlyphWidth
 	pop	{r3, pc}
 	.size	canvas_glyph_width, .-canvas_glyph_width
@@ -1156,48 +1231,48 @@ canvas_draw_u8g2_bitmap:
 	mov	r1, r7
 	mov	r5, r0
 	bl	u8g2_IsIntersection
-	cbz	r0, .L160
+	cbz	r0, .L186
 	cmp	r10, #3
-	bhi	.L160
+	bhi	.L186
 	tbb	[pc, r10]
-.L163:
-	.byte	(.L166-.L163)/2
-	.byte	(.L165-.L163)/2
-	.byte	(.L164-.L163)/2
-	.byte	(.L162-.L163)/2
+.L189:
+	.byte	(.L192-.L189)/2
+	.byte	(.L191-.L189)/2
+	.byte	(.L190-.L189)/2
+	.byte	(.L188-.L189)/2
 	.p2align 1
-.L166:
+.L192:
 	str	r9, [sp, #12]
 	movs	r3, #0
-.L172:
+.L198:
 	str	r3, [sp, #8]
-	b	.L171
-.L165:
+	b	.L197
+.L191:
 	movs	r3, #1
 	str	r3, [sp, #8]
 	str	r9, [sp, #12]
 	movs	r3, #0
-.L171:
+.L197:
 	strd	r8, r3, [sp]
 	mov	r2, fp
 	mov	r3, r4
 	mov	r1, r7
 	mov	r0, r5
 	bl	canvas_draw_u8g2_bitmap_int
-.L160:
+.L186:
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L164:
+.L190:
 	movs	r3, #0
 	str	r3, [sp, #8]
 	str	r9, [sp, #12]
 	movs	r3, #1
-	b	.L171
-.L162:
+	b	.L197
+.L188:
 	str	r9, [sp, #12]
 	movs	r3, #1
-	b	.L172
+	b	.L198
 	.size	canvas_draw_u8g2_bitmap, .-canvas_draw_u8g2_bitmap
 	.section	.text.canvas_draw_bitmap,"ax",%progbits
 	.align	1
@@ -1213,14 +1288,14 @@ canvas_draw_bitmap:
 	mov	r7, r3
 	sub	sp, sp, #24
 	mov	r4, r0
-	cbnz	r0, .L174
+	cbnz	r0, .L200
 	mov	ip, #2
 	.syntax unified
-	sukima1361:
+	sukima1536:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L174:
+.L200:
 	ldr	r3, [r0, #152]
 	adds	r5, r1, r3
 	ldr	r3, [r0, #156]
@@ -1259,17 +1334,17 @@ _canvas_draw_icon_animation:
 	mov	r10, r3
 	ldr	r8, [sp, #60]
 	mov	r4, r0
-	cbnz	r0, .L176
-.L178:
+	cbnz	r0, .L202
+.L204:
 	mov	ip, #2
 	.syntax unified
-	sukima1408:
+	sukima1583:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L176:
+.L202:
 	cmp	r8, #0
-	beq	.L178
+	beq	.L204
 	ldr	r3, [r0, #152]
 	ldr	r7, [r0, #168]
 	adds	r5, r1, r3
@@ -1351,17 +1426,17 @@ canvas_draw_icon_ex:
 	push	{r4, r5, r6, r7, r8, r9, lr}
 	mov	r4, r0
 	sub	sp, sp, #28
-	cbnz	r0, .L182
-.L184:
+	cbnz	r0, .L208
+.L210:
 	mov	ip, #2
 	.syntax unified
-	sukima1497:
+	sukima1672:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L182:
+.L208:
 	cmp	r3, #0
-	beq	.L184
+	beq	.L210
 	ldr	r0, [r0, #152]
 	adds	r5, r1, r0
 	ldr	r1, [r4, #156]
@@ -1409,17 +1484,17 @@ canvas_draw_icon:
 	push	{r4, r5, r6, r7, r8, r9, lr}
 	mov	r4, r0
 	sub	sp, sp, #28
-	cbnz	r0, .L186
-.L188:
+	cbnz	r0, .L212
+.L214:
 	mov	ip, #2
 	.syntax unified
-	sukima1557:
+	sukima1732:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L186:
+.L212:
 	cmp	r3, #0
-	beq	.L188
+	beq	.L214
 	ldr	r0, [r0, #152]
 	adds	r5, r1, r0
 	ldr	r1, [r4, #156]
@@ -1464,9 +1539,9 @@ canvas_draw_dot:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
-	cbnz	r0, .L190
+	cbnz	r0, .L216
 	bl	canvas_draw_dot.part.0
-.L190:
+.L216:
 	ldr	r4, [r0, #156]
 	ldr	r3, [r0, #152]
 	add	r2, r2, r4
@@ -1488,43 +1563,43 @@ canvas_draw_overlay:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, lr}
 	mov	r4, r0
-	cbnz	r0, .L192
+	cbnz	r0, .L218
 	mov	ip, #2
 	.syntax unified
-	sukima1639:
+	sukima1814:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L192:
+.L218:
 	movs	r1, #0
 	ldrb	r7, [r0, #146]	@ zero_extendqisi2
 	bl	canvas_set_color
 	movs	r5, #0
-.L193:
+.L219:
 	ldr	r3, [r4, #164]
 	cmp	r3, r5
-	bhi	.L197
+	bhi	.L223
 	strb	r7, [r4, #146]
 	pop	{r4, r5, r6, r7, r8, pc}
-.L197:
+.L223:
 	and	r8, r5, #1
 	movs	r6, #0
-.L194:
+.L220:
 	ldr	r3, [r4, #160]
 	cmp	r3, r6
-	bhi	.L196
+	bhi	.L222
 	adds	r5, r5, #1
-	b	.L193
-.L196:
+	b	.L219
+.L222:
 	add	r1, r8, r6
 	cmp	r3, r1
-	bls	.L195
+	bls	.L221
 	mov	r2, r5
 	mov	r0, r4
 	bl	canvas_draw_dot
-.L195:
+.L221:
 	adds	r6, r6, #2
-	b	.L194
+	b	.L220
 	.size	canvas_draw_overlay, .-canvas_draw_overlay
 	.section	.text.canvas_draw_box,"ax",%progbits
 	.align	1
@@ -1537,14 +1612,14 @@ canvas_draw_box:
 	@ args = 4, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	cbnz	r0, .L199
+	cbnz	r0, .L225
 	mov	ip, #2
 	.syntax unified
-	sukima1695:
+	sukima1870:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L199:
+.L225:
 	ldr	r5, [r0, #156]
 	ldr	r4, [r0, #152]
 	add	r2, r2, r5
@@ -1569,14 +1644,14 @@ canvas_draw_rbox:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
 	ldr	r5, [sp, #16]
-	cbnz	r0, .L201
+	cbnz	r0, .L227
 	mov	ip, #2
 	.syntax unified
-	sukima1727:
+	sukima1902:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L201:
+.L227:
 	ldr	r6, [r0, #156]
 	ldr	r4, [r0, #152]
 	add	r2, r2, r6
@@ -1602,14 +1677,14 @@ canvas_draw_frame:
 	@ args = 4, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	cbnz	r0, .L203
+	cbnz	r0, .L229
 	mov	ip, #2
 	.syntax unified
-	sukima1760:
+	sukima1935:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L203:
+.L229:
 	ldr	r5, [r0, #156]
 	ldr	r4, [r0, #152]
 	add	r2, r2, r5
@@ -1634,14 +1709,14 @@ canvas_draw_rframe:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
 	ldr	r5, [sp, #16]
-	cbnz	r0, .L205
+	cbnz	r0, .L231
 	mov	ip, #2
 	.syntax unified
-	sukima1792:
+	sukima1967:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L205:
+.L231:
 	ldr	r6, [r0, #156]
 	ldr	r4, [r0, #152]
 	add	r2, r2, r6
@@ -1668,9 +1743,9 @@ canvas_draw_line:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
 	ldr	r4, [sp, #16]
-	cbnz	r0, .L207
+	cbnz	r0, .L233
 	bl	canvas_draw_line.part.0
-.L207:
+.L233:
 	ldrd	r6, r5, [r0, #152]
 	add	r4, r4, r5
 	add	r3, r3, r6
@@ -1695,14 +1770,14 @@ canvas_draw_circle:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r4, r5, lr}
-	cbnz	r0, .L209
+	cbnz	r0, .L235
 	mov	ip, #2
 	.syntax unified
-	sukima1856:
+	sukima2031:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L209:
+.L235:
 	ldr	r4, [r0, #152]
 	ldr	r5, [r0, #156]
 	add	r1, r1, r4
@@ -1728,14 +1803,14 @@ canvas_draw_disc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r4, r5, lr}
-	cbnz	r0, .L211
+	cbnz	r0, .L237
 	mov	ip, #2
 	.syntax unified
-	sukima1890:
+	sukima2065:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L211:
+.L237:
 	ldr	r4, [r0, #152]
 	ldr	r5, [r0, #156]
 	add	r1, r1, r4
@@ -1766,24 +1841,24 @@ canvas_draw_triangle:
 	mov	r7, r1
 	ldrb	r2, [sp, #44]	@ zero_extendqisi2
 	mov	r8, r0
-	cbnz	r0, .L213
+	cbnz	r0, .L239
 	mov	ip, #2
 	.syntax unified
-	sukima1929:
+	sukima2104:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L213:
+.L239:
 	cmp	r2, #3
-	bhi	.L212
+	bhi	.L238
 	tbb	[pc, r2]
-.L216:
-	.byte	(.L219-.L216)/2
-	.byte	(.L218-.L216)/2
-	.byte	(.L217-.L216)/2
-	.byte	(.L215-.L216)/2
+.L242:
+	.byte	(.L245-.L242)/2
+	.byte	(.L244-.L242)/2
+	.byte	(.L243-.L242)/2
+	.byte	(.L241-.L242)/2
 	.p2align 1
-.L215:
+.L241:
 	sub	r9, r7, r3, lsr #1
 	add	r5, r7, r3, lsr #1
 	str	r6, [sp]
@@ -1792,7 +1867,7 @@ canvas_draw_triangle:
 	mov	r1, r9
 	bl	canvas_draw_line
 	rsb	r4, r4, #1
-.L222:
+.L248:
 	add	r4, r4, r6
 	mov	r3, r7
 	mov	r2, r6
@@ -1804,13 +1879,13 @@ canvas_draw_triangle:
 	mov	r3, r5
 	mov	r2, r4
 	mov	r1, r7
-.L220:
+.L246:
 	mov	r0, r8
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, lr}
 	b	canvas_draw_line
-.L218:
+.L244:
 	sub	r9, r7, r3, lsr #1
 	add	r5, r7, r3, lsr #1
 	str	r6, [sp]
@@ -1819,8 +1894,8 @@ canvas_draw_triangle:
 	mov	r1, r9
 	bl	canvas_draw_line
 	subs	r4, r4, #1
-	b	.L222
-.L217:
+	b	.L248
+.L243:
 	sub	r9, r6, r3, lsr #1
 	add	r5, r6, r3, lsr #1
 	str	r5, [sp]
@@ -1829,7 +1904,7 @@ canvas_draw_triangle:
 	mov	r1, r7
 	bl	canvas_draw_line
 	rsb	r4, r4, #1
-.L221:
+.L247:
 	add	r4, r4, r7
 	mov	r3, r4
 	mov	r2, r9
@@ -1841,8 +1916,8 @@ canvas_draw_triangle:
 	mov	r3, r7
 	mov	r2, r6
 	mov	r1, r4
-	b	.L220
-.L219:
+	b	.L246
+.L245:
 	sub	r9, r6, r3, lsr #1
 	add	r5, r6, r3, lsr #1
 	str	r5, [sp]
@@ -1851,8 +1926,8 @@ canvas_draw_triangle:
 	mov	r1, r7
 	bl	canvas_draw_line
 	subs	r4, r4, #1
-	b	.L221
-.L212:
+	b	.L247
+.L238:
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, pc}
@@ -1871,9 +1946,9 @@ canvas_draw_xbm_ex:
 	ldr	r6, [sp, #24]
 	ldrb	ip, [sp, #28]	@ zero_extendqisi2
 	ldr	r7, [sp, #32]
-	cbnz	r0, .L224
+	cbnz	r0, .L250
 	bl	canvas_draw_xbm_ex.part.0
-.L224:
+.L250:
 	ldrd	r5, r4, [r0, #152]
 	strd	r7, ip, [sp, #28]
 	str	r6, [sp, #24]
@@ -1893,14 +1968,14 @@ canvas_draw_xbm:
 	@ args = 8, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
-	cbnz	r0, .L226
+	cbnz	r0, .L252
 	mov	ip, #2
 	.syntax unified
-	sukima2069:
+	sukima2244:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L226:
+.L252:
 	ldr	r4, [sp, #28]
 	str	r4, [sp, #8]
 	movs	r4, #0
@@ -1923,14 +1998,14 @@ canvas_draw_glyph:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	cbnz	r0, .L228
+	cbnz	r0, .L254
 	mov	ip, #2
 	.syntax unified
-	sukima2097:
+	sukima2272:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L228:
+.L254:
 	ldr	r5, [r0, #156]
 	ldr	r4, [r0, #152]
 	add	r2, r2, r5
@@ -1966,72 +2041,72 @@ canvas_set_orientation:
 	push	{r3, r4, r5, lr}
 	mov	r5, r1
 	mov	r4, r0
-	cbnz	r0, .L231
+	cbnz	r0, .L257
 	mov	ip, #2
-.L243:
+.L269:
 	.syntax unified
-	sukima2135:
+	sukima2310:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L231:
+.L257:
 	ldrb	r3, [r0, #148]	@ zero_extendqisi2
 	cmp	r3, r1
-	beq	.L230
+	beq	.L256
 	cmp	r1, #3
-	bhi	.L233
+	bhi	.L259
 	tbb	[pc, r1]
-.L235:
-	.byte	(.L238-.L235)/2
-	.byte	(.L237-.L235)/2
-	.byte	(.L236-.L235)/2
-	.byte	(.L234-.L235)/2
+.L261:
+	.byte	(.L264-.L261)/2
+	.byte	(.L263-.L261)/2
+	.byte	(.L262-.L261)/2
+	.byte	(.L260-.L261)/2
 	.p2align 1
-.L238:
+.L264:
 	subs	r3, r3, #2
 	cmp	r3, #1
-	ldr	r1, .L244
+	ldr	r1, .L270
 	ite	hi
 	movhi	r3, #0
 	movls	r3, #1
-.L240:
-	cbz	r3, .L242
+.L266:
+	cbz	r3, .L268
 	ldrd	r3, r2, [r4, #160]
 	strd	r2, r3, [r4, #160]
-.L242:
+.L268:
 	mov	r0, r4
 	bl	u8g2_SetDisplayRotation
 	strb	r5, [r4, #148]
-.L230:
+.L256:
 	pop	{r3, r4, r5, pc}
-.L237:
+.L263:
 	subs	r3, r3, #2
 	cmp	r3, #1
-	ldr	r1, .L244+4
+	ldr	r1, .L270+4
 	ite	hi
 	movhi	r3, #0
 	movls	r3, #1
-	b	.L240
-.L236:
+	b	.L266
+.L262:
 	cmp	r3, #1
-	ldr	r1, .L244+8
+	ldr	r1, .L270+8
 	ite	hi
 	movhi	r3, #0
 	movls	r3, #1
-	b	.L240
-.L234:
+	b	.L266
+.L260:
 	cmp	r3, #1
-	ldr	r1, .L244+12
+	ldr	r1, .L270+12
 	ite	hi
 	movhi	r3, #0
 	movls	r3, #1
-	b	.L240
-.L233:
+	b	.L266
+.L259:
 	mov	ip, #0
-	b	.L243
-.L245:
+	b	.L269
+.L271:
 	.align	2
-.L244:
+.L270:
 	.word	u8g2_cb_r0
 	.word	u8g2_cb_r2
 	.word	u8g2_cb_r3
@@ -2065,15 +2140,15 @@ canvas_add_framebuffer_callback:
 	mov	r6, r1
 	mov	r5, r2
 	mov	r4, r0
-	cbnz	r0, .L248
-.L258:
+	cbnz	r0, .L274
+.L284:
 	mov	ip, #2
 	.syntax unified
-	sukima2248:
+	sukima2423:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L248:
+.L274:
 	ldr	r0, [r0, #184]
 	bl	canvas_lock.isra.0
 	mov	r2, r5
@@ -2082,30 +2157,30 @@ canvas_add_framebuffer_callback:
 	strd	r6, r5, [sp]
 	bl	CanvasCallbackPairArray_count
 	cmp	r0, #0
-	bne	.L258
+	bne	.L284
 	ldrd	r2, r3, [r4, #172]
 	cmp	r2, r3
 	strd	r6, r5, [sp, #8]
-	bcc	.L250
+	bcc	.L276
 	cmp	r3, #8
 	mov	r1, r3
 	it	cc
 	movcc	r1, #8
 	cmp	r3, r1, lsl #1
 	lsl	r5, r1, #1
-	bcc	.L251
-.L253:
+	bcc	.L277
+.L279:
 	bl	abort
-.L251:
+.L277:
 	cmp	r5, #536870912
-	bcs	.L253
+	bcs	.L279
 	ldr	r0, [r4, #180]
 	lsls	r1, r1, #4
 	bl	realloc
 	cmp	r0, #0
-	beq	.L253
+	beq	.L279
 	strd	r5, r0, [r4, #176]
-.L250:
+.L276:
 	ldr	r2, [r4, #172]
 	ldr	r5, [r4, #180]
 	adds	r3, r2, #1
@@ -2136,15 +2211,15 @@ canvas_remove_framebuffer_callback:
 	sub	sp, sp, #20
 	mov	r5, r2
 	mov	r4, r0
-	cbnz	r0, .L260
-.L266:
+	cbnz	r0, .L286
+.L292:
 	mov	ip, #2
 	.syntax unified
-	sukima2329:
+	sukima2504:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L260:
+.L286:
 	ldr	r0, [r0, #184]
 	bl	canvas_lock.isra.0
 	mov	r2, r5
@@ -2153,19 +2228,19 @@ canvas_remove_framebuffer_callback:
 	strd	r6, r5, [sp]
 	bl	CanvasCallbackPairArray_count
 	cmp	r0, #1
-	bne	.L266
+	bne	.L292
 	strd	r6, r5, [sp, #8]
 	movs	r5, #0
-.L262:
+.L288:
 	ldr	r6, [r4, #172]
 	cmp	r6, r5
-	bhi	.L265
+	bhi	.L291
 	ldr	r0, [r4, #184]
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, lr}
 	b	canvas_unlock.isra.0
-.L265:
+.L291:
 	ldr	r9, [r4, #180]
 	movs	r2, #8
 	add	r8, r9, r5, lsl #3
@@ -2173,10 +2248,10 @@ canvas_remove_framebuffer_callback:
 	mov	r0, r8
 	lsls	r7, r5, #3
 	bl	memcmp
-	cbz	r0, .L263
+	cbz	r0, .L289
 	adds	r5, r5, #1
-	b	.L262
-.L263:
+	b	.L288
+.L289:
 	subs	r2, r6, #1
 	subs	r2, r2, r5
 	add	r1, r7, #8
@@ -2187,7 +2262,7 @@ canvas_remove_framebuffer_callback:
 	ldr	r3, [r4, #172]
 	subs	r3, r3, #1
 	str	r3, [r4, #172]
-	b	.L262
+	b	.L288
 	.size	canvas_remove_framebuffer_callback, .-canvas_remove_framebuffer_callback
 	.global	canvas_font_params
 	.section	.rodata.canvas_font_params,"a"

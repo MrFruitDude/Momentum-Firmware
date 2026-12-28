@@ -1684,14 +1684,14 @@ prvIdleTask:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, r6, r7, lr}
-	ldr	r4, .L276
-	ldr	r7, .L276+4
+	ldr	r4, .L280
+	ldr	r7, .L280+4
 .L272:
-	ldr	r5, .L276+8
+	ldr	r5, .L280+8
 .L269:
 	ldr	r3, [r4]
 	cbnz	r3, .L270
-	ldr	r3, .L276+12
+	ldr	r3, .L280+12
 	ldr	r3, [r3]
 	cmp	r3, #1
 	bls	.L271
@@ -1705,12 +1705,11 @@ prvIdleTask:
 	.syntax unified
 .L271:
 	bl	prvGetExpectedIdleTime
-	cmp	r0, #3
-	bls	.L272
+	cmp	r0, #0
+	beq	.L272
 	bl	vTaskSuspendAll
 	bl	prvGetExpectedIdleTime
-	cmp	r0, #3
-	bls	.L273
+	cbz	r0, .L273
 	bl	vPortSuppressTicksAndSleep
 .L273:
 	bl	xTaskResumeAll
@@ -1731,9 +1730,9 @@ prvIdleTask:
 	mov	r0, r6
 	bl	prvDeleteTCB
 	b	.L269
-.L277:
+.L281:
 	.align	2
-.L276:
+.L280:
 	.word	uxDeletedTasksWaitingCleanUp
 	.word	xTasksWaitingTermination
 	.word	uxCurrentNumberOfTasks
@@ -1751,43 +1750,43 @@ xTaskGetHandle:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, lr}
 	bl	vTaskSuspendAll
-	ldr	r8, .L286+16
+	ldr	r8, .L290+16
 	mov	r6, r0
 	movs	r5, #32
 	movs	r7, #20
-.L280:
+.L284:
 	subs	r5, r5, #1
 	mov	r1, r6
 	mla	r0, r7, r5, r8
 	bl	prvSearchForNameWithinSingleList
 	mov	r4, r0
-	cbnz	r0, .L279
+	cbnz	r0, .L283
 	cmp	r5, #0
-	bne	.L280
-	ldr	r3, .L286
+	bne	.L284
+	ldr	r3, .L290
 	ldr	r0, [r3]
 	bl	prvSearchForNameWithinSingleList
 	mov	r4, r0
-	cbnz	r0, .L279
-	ldr	r3, .L286+4
+	cbnz	r0, .L283
+	ldr	r3, .L290+4
 	ldr	r0, [r3]
 	bl	prvSearchForNameWithinSingleList
 	mov	r4, r0
-	cbnz	r0, .L279
-	ldr	r0, .L286+8
+	cbnz	r0, .L283
+	ldr	r0, .L290+8
 	bl	prvSearchForNameWithinSingleList
 	mov	r4, r0
-	cbnz	r0, .L279
-	ldr	r0, .L286+12
+	cbnz	r0, .L283
+	ldr	r0, .L290+12
 	bl	prvSearchForNameWithinSingleList
 	mov	r4, r0
-.L279:
+.L283:
 	bl	xTaskResumeAll
 	mov	r0, r4
 	pop	{r4, r5, r6, r7, r8, pc}
-.L287:
+.L291:
 	.align	2
-.L286:
+.L290:
 	.word	pxDelayedTaskList
 	.word	pxOverflowDelayedTaskList
 	.word	xSuspendedTaskList
@@ -1808,16 +1807,16 @@ xTaskCatchUpTicks:
 	bl	vTaskSuspendAll
 	mov	r4, r0
 	bl	vPortEnterCritical
-	ldr	r2, .L289
+	ldr	r2, .L293
 	ldr	r3, [r2]
 	add	r3, r3, r4
 	str	r3, [r2]
 	bl	vPortExitCritical
 	pop	{r4, lr}
 	b	xTaskResumeAll
-.L290:
+.L294:
 	.align	2
-.L289:
+.L293:
 	.word	xPendedTicks
 	.size	xTaskCatchUpTicks, .-xTaskCatchUpTicks
 	.section	.text.vTaskSwitchContext,"ax",%progbits
@@ -1831,49 +1830,49 @@ vTaskSwitchContext:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, r6, r7, lr}
-	ldr	r3, .L296
+	ldr	r3, .L300
 	ldr	r2, [r3]
-	ldr	r3, .L296+4
-	cbz	r2, .L292
+	ldr	r3, .L300+4
+	cbz	r2, .L296
 	movs	r2, #1
 	str	r2, [r3]
-.L291:
+.L295:
 	pop	{r3, r4, r5, r6, r7, pc}
-.L292:
+.L296:
 	str	r2, [r3]
 	bl	__errno
-	ldr	r3, .L296+8
-	ldr	r2, .L296+12
+	ldr	r3, .L300+8
+	ldr	r2, .L300+12
 	ldr	r1, [r0]
 	ldr	r3, [r3, #4]
-	ldr	r0, .L296+16
+	ldr	r0, .L300+16
 	str	r3, [r2]
 	ldr	r3, [r2]
 	ldr	r7, [r0]
-	ldr	r5, .L296+20
-	ldr	r4, .L296+24
+	ldr	r5, .L300+20
+	ldr	r4, .L300+24
 	str	r1, [r5]
 	cmp	r3, r7
-	bls	.L294
+	bls	.L298
 	ldr	ip, [r2]
 	ldr	r6, [r4]
 	ldr	r3, [r6, #108]
 	subs	r3, r3, r7
 	add	r3, r3, ip
 	str	r3, [r6, #108]
-.L294:
+.L298:
 	ldr	r3, [r2]
 	str	r3, [r0]
 	ldr	r3, [r4]
 	str	r1, [r3, #128]
-	ldr	r3, .L296+28
+	ldr	r3, .L300+28
 	ldr	r3, [r3]
 	.syntax unified
 	clz r3, r3
 	.thumb
 	.syntax unified
 	uxtb	r3, r3
-	ldr	r1, .L296+32
+	ldr	r1, .L300+32
 	rsb	r3, r3, #31
 	movs	r7, #20
 	mul	r2, r7, r3
@@ -1901,10 +1900,10 @@ vTaskSwitchContext:
 	ldr	r3, [r4]
 	ldr	r3, [r3, #128]
 	str	r3, [r5]
-	b	.L291
-.L297:
+	b	.L295
+.L301:
 	.align	2
-.L296:
+.L300:
 	.word	uxSchedulerSuspended
 	.word	xYieldPending
 	.word	-536866816
@@ -1927,36 +1926,36 @@ vTaskSuspend:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
 	mov	r4, r0
-	ldr	r5, .L315
+	ldr	r5, .L319
 	bl	vPortEnterCritical
-	cbnz	r4, .L299
+	cbnz	r4, .L303
 	ldr	r4, [r5]
-.L299:
+.L303:
 	adds	r6, r4, #4
 	mov	r0, r6
 	bl	uxListRemove
-	cbnz	r0, .L300
+	cbnz	r0, .L304
 	ldr	r0, [r4, #44]
-	ldr	r2, .L315+4
+	ldr	r2, .L319+4
 	movs	r3, #20
 	muls	r3, r0, r3
 	ldr	r3, [r2, r3]
-	cbnz	r3, .L300
-	ldr	r1, .L315+8
+	cbnz	r3, .L304
+	ldr	r1, .L319+8
 	movs	r2, #1
 	ldr	r3, [r1]
 	lsls	r2, r2, r0
 	bic	r3, r3, r2
 	str	r3, [r1]
-.L300:
+.L304:
 	ldr	r3, [r4, #40]
-	cbz	r3, .L301
+	cbz	r3, .L305
 	add	r0, r4, #24
 	bl	uxListRemove
-.L301:
+.L305:
 	mov	r1, r6
-	ldr	r0, .L315+12
-	ldr	r6, .L315+16
+	ldr	r0, .L319+12
+	ldr	r6, .L319+16
 	bl	vListInsertEnd
 	ldrb	r3, [r4, #124]	@ zero_extendqisi2
 	cmp	r3, #1
@@ -1975,16 +1974,16 @@ vTaskSuspend:
 	strbeq	r3, [r4, #126]
 	bl	vPortExitCritical
 	ldr	r3, [r6]
-	cbz	r3, .L305
+	cbz	r3, .L309
 	bl	vPortEnterCritical
 	bl	prvResetNextTaskUnblockTime
 	bl	vPortExitCritical
-.L305:
+.L309:
 	ldr	r3, [r5]
 	cmp	r3, r4
-	bne	.L298
+	bne	.L302
 	ldr	r3, [r6]
-	cbz	r3, .L307
+	cbz	r3, .L311
 	mov	r3, #-536813568
 	mov	r2, #268435456
 	str	r2, [r3, #3332]
@@ -1993,23 +1992,23 @@ vTaskSuspend:
 	isb
 	.thumb
 	.syntax unified
-.L298:
+.L302:
 	pop	{r4, r5, r6, pc}
-.L307:
-	ldr	r2, .L315+12
+.L311:
+	ldr	r2, .L319+12
 	ldr	r1, [r2]
-	ldr	r2, .L315+20
+	ldr	r2, .L319+20
 	ldr	r2, [r2]
 	cmp	r1, r2
-	bne	.L308
+	bne	.L312
 	str	r3, [r5]
-	b	.L298
-.L308:
+	b	.L302
+.L312:
 	pop	{r4, r5, r6, lr}
 	b	vTaskSwitchContext
-.L316:
+.L320:
 	.align	2
-.L315:
+.L319:
 	.word	pxCurrentTCB
 	.word	pxReadyTasksLists
 	.word	uxTopReadyPriority
@@ -2028,7 +2027,7 @@ vTaskPlaceOnEventList:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
-	ldr	r3, .L318
+	ldr	r3, .L322
 	mov	r4, r1
 	ldr	r1, [r3]
 	adds	r1, r1, #24
@@ -2037,9 +2036,9 @@ vTaskPlaceOnEventList:
 	movs	r1, #1
 	pop	{r4, lr}
 	b	prvAddCurrentTaskToDelayedList
-.L319:
+.L323:
 	.align	2
-.L318:
+.L322:
 	.word	pxCurrentTCB
 	.size	vTaskPlaceOnEventList, .-vTaskPlaceOnEventList
 	.section	.text.vTaskPlaceOnUnorderedEventList,"ax",%progbits
@@ -2054,7 +2053,7 @@ vTaskPlaceOnUnorderedEventList:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
 	push	{r4, r5, r6}
-	ldr	r4, .L321
+	ldr	r4, .L325
 	mov	r3, r0
 	ldr	r0, [r4]
 	orr	r1, r1, #-2147483648
@@ -2080,9 +2079,9 @@ vTaskPlaceOnUnorderedEventList:
 	movs	r1, #1
 	mov	r0, r2
 	b	prvAddCurrentTaskToDelayedList
-.L322:
+.L326:
 	.align	2
-.L321:
+.L325:
 	.word	pxCurrentTCB
 	.size	vTaskPlaceOnUnorderedEventList, .-vTaskPlaceOnUnorderedEventList
 	.section	.text.vTaskPlaceOnEventListRestricted,"ax",%progbits
@@ -2096,7 +2095,7 @@ vTaskPlaceOnEventListRestricted:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L327
+	ldr	r3, .L331
 	push	{r4, r5, r6}
 	ldr	r5, [r3]
 	ldr	r4, [r0, #4]
@@ -2122,9 +2121,9 @@ vTaskPlaceOnEventListRestricted:
 	movne	r0, #-1
 	mov	r1, r2
 	b	prvAddCurrentTaskToDelayedList
-.L328:
+.L332:
 	.align	2
-.L327:
+.L331:
 	.word	pxCurrentTCB
 	.size	vTaskPlaceOnEventListRestricted, .-vTaskPlaceOnEventListRestricted
 	.section	.text.xTaskRemoveFromEventList,"ax",%progbits
@@ -2154,10 +2153,10 @@ xTaskRemoveFromEventList:
 	ldr	r2, [r3]
 	subs	r2, r2, #1
 	str	r2, [r3]
-	ldr	r3, .L336
+	ldr	r3, .L340
 	ldr	r3, [r3]
 	cmp	r3, #0
-	bne	.L331
+	bne	.L335
 	ldrd	r1, r2, [r0, #8]
 	ldr	r3, [r0, #20]
 	str	r2, [r1, #8]
@@ -2168,7 +2167,7 @@ xTaskRemoveFromEventList:
 	it	eq
 	streq	r2, [r3, #4]
 	ldr	r2, [r3]
-	ldr	r1, .L336+4
+	ldr	r1, .L340+4
 	subs	r2, r2, #1
 	str	r2, [r3]
 	ldr	r3, [r0, #44]
@@ -2177,7 +2176,7 @@ xTaskRemoveFromEventList:
 	lsls	r2, r2, r3
 	orrs	r2, r2, r5
 	str	r2, [r1]
-	ldr	r2, .L336+8
+	ldr	r2, .L340+8
 	movs	r1, #20
 	muls	r3, r1, r3
 	adds	r5, r2, r3
@@ -2192,20 +2191,20 @@ xTaskRemoveFromEventList:
 	adds	r1, r1, #1
 	str	r1, [r2, r3]
 	bl	prvResetNextTaskUnblockTime
-.L333:
-	ldr	r3, .L336+12
+.L337:
+	ldr	r3, .L340+12
 	ldr	r2, [r0, #44]
 	ldr	r3, [r3]
 	ldr	r3, [r3, #44]
 	cmp	r2, r3
 	ittte	hi
-	ldrhi	r3, .L336+16
+	ldrhi	r3, .L340+16
 	movhi	r0, #1
 	strhi	r0, [r3]
 	movls	r0, #0
 	pop	{r4, r5, r6, pc}
-.L331:
-	ldr	r3, .L336+20
+.L335:
+	ldr	r3, .L340+20
 	ldr	r2, [r3, #4]
 	str	r2, [r0, #28]
 	ldr	r4, [r2, #8]
@@ -2216,10 +2215,10 @@ xTaskRemoveFromEventList:
 	str	r3, [r0, #40]
 	adds	r2, r2, #1
 	str	r2, [r3]
-	b	.L333
-.L337:
+	b	.L337
+.L341:
 	.align	2
-.L336:
+.L340:
 	.word	uxSchedulerSuspended
 	.word	uxTopReadyPriority
 	.word	pxReadyTasksLists
@@ -2264,7 +2263,7 @@ vTaskRemoveFromUnorderedEventList:
 	it	eq
 	streq	r2, [r3, #4]
 	ldr	r2, [r3]
-	ldr	r1, .L342
+	ldr	r1, .L346
 	subs	r2, r2, #1
 	str	r2, [r3]
 	ldr	r2, [r4, #44]
@@ -2273,7 +2272,7 @@ vTaskRemoveFromUnorderedEventList:
 	lsl	r3, r6, r2
 	orrs	r3, r3, r0
 	str	r3, [r1]
-	ldr	r1, .L342+4
+	ldr	r1, .L346+4
 	movs	r3, #20
 	muls	r3, r2, r3
 	adds	r7, r1, r3
@@ -2287,17 +2286,17 @@ vTaskRemoveFromUnorderedEventList:
 	str	r7, [r4, #20]
 	add	r0, r0, r6
 	str	r0, [r1, r3]
-	ldr	r3, .L342+8
+	ldr	r3, .L346+8
 	ldr	r3, [r3]
 	ldr	r3, [r3, #44]
 	cmp	r2, r3
 	itt	hi
-	ldrhi	r3, .L342+12
+	ldrhi	r3, .L346+12
 	strhi	r6, [r3]
 	pop	{r3, r4, r5, r6, r7, pc}
-.L343:
+.L347:
 	.align	2
-.L342:
+.L346:
 	.word	uxTopReadyPriority
 	.word	pxReadyTasksLists
 	.word	pxCurrentTCB
@@ -2316,17 +2315,17 @@ vTaskSetTimeOutState:
 	push	{r4, lr}
 	mov	r4, r0
 	bl	vPortEnterCritical
-	ldr	r3, .L345
+	ldr	r3, .L349
 	ldr	r3, [r3]
 	str	r3, [r4]
-	ldr	r3, .L345+4
+	ldr	r3, .L349+4
 	ldr	r3, [r3]
 	str	r3, [r4, #4]
 	pop	{r4, lr}
 	b	vPortExitCritical
-.L346:
+.L350:
 	.align	2
-.L345:
+.L349:
 	.word	xNumOfOverflows
 	.word	xTickCount
 	.size	vTaskSetTimeOutState, .-vTaskSetTimeOutState
@@ -2341,16 +2340,16 @@ vTaskInternalSetTimeOutState:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L348
+	ldr	r3, .L352
 	ldr	r3, [r3]
 	str	r3, [r0]
-	ldr	r3, .L348+4
+	ldr	r3, .L352+4
 	ldr	r3, [r3]
 	str	r3, [r0, #4]
 	bx	lr
-.L349:
+.L353:
 	.align	2
-.L348:
+.L352:
 	.word	xNumOfOverflows
 	.word	xTickCount
 	.size	vTaskInternalSetTimeOutState, .-vTaskInternalSetTimeOutState
@@ -2368,42 +2367,42 @@ xTaskCheckForTimeOut:
 	mov	r5, r1
 	mov	r4, r0
 	bl	vPortEnterCritical
-	ldr	r3, .L358
+	ldr	r3, .L362
 	ldr	r1, [r3]
 	ldr	r3, [r5]
 	adds	r2, r3, #1
-	beq	.L351
-	ldr	r0, .L358+4
+	beq	.L355
+	ldr	r0, .L362+4
 	ldr	r6, [r4]
 	ldr	r0, [r0]
 	ldr	r2, [r4, #4]
 	cmp	r6, r0
-	beq	.L352
+	beq	.L356
 	cmp	r2, r1
-	bhi	.L352
-.L354:
+	bhi	.L356
+.L358:
 	movs	r3, #0
 	str	r3, [r5]
 	movs	r4, #1
-.L353:
+.L357:
 	bl	vPortExitCritical
 	mov	r0, r4
 	pop	{r4, r5, r6, pc}
-.L352:
+.L356:
 	subs	r0, r1, r2
 	cmp	r3, r0
-	bls	.L354
+	bls	.L358
 	subs	r3, r3, r1
 	add	r3, r3, r2
 	str	r3, [r5]
 	mov	r0, r4
 	bl	vTaskInternalSetTimeOutState
-.L351:
+.L355:
 	movs	r4, #0
-	b	.L353
-.L359:
+	b	.L357
+.L363:
 	.align	2
-.L358:
+.L362:
 	.word	xTickCount
 	.word	xNumOfOverflows
 	.size	xTaskCheckForTimeOut, .-xTaskCheckForTimeOut
@@ -2418,13 +2417,13 @@ vTaskMissedYield:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L361
+	ldr	r3, .L365
 	movs	r2, #1
 	str	r2, [r3]
 	bx	lr
-.L362:
+.L366:
 	.align	2
-.L361:
+.L365:
 	.word	xYieldPending
 	.size	vTaskMissedYield, .-vTaskMissedYield
 	.section	.text.uxTaskGetTaskNumber,"ax",%progbits
@@ -2438,9 +2437,9 @@ uxTaskGetTaskNumber:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	cbz	r0, .L363
+	cbz	r0, .L367
 	ldr	r0, [r0, #92]
-.L363:
+.L367:
 	bx	lr
 	.size	uxTaskGetTaskNumber, .-uxTaskGetTaskNumber
 	.section	.text.vTaskSetTaskNumber,"ax",%progbits
@@ -2454,9 +2453,9 @@ vTaskSetTaskNumber:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	cbz	r0, .L366
+	cbz	r0, .L370
 	str	r1, [r0, #92]
-.L366:
+.L370:
 	bx	lr
 	.size	vTaskSetTaskNumber, .-vTaskSetTaskNumber
 	.section	.text.eTaskConfirmSleepModeStatus,"ax",%progbits
@@ -2470,18 +2469,18 @@ eTaskConfirmSleepModeStatus:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L377
+	ldr	r3, .L381
 	ldr	r3, [r3]
-	cbnz	r3, .L373
-	ldr	r2, .L377+4
+	cbnz	r3, .L377
+	ldr	r2, .L381+4
 	ldr	r0, [r2]
-	cbnz	r0, .L374
-	ldr	r3, .L377+8
+	cbnz	r0, .L378
+	ldr	r3, .L381+8
 	ldr	r3, [r3]
-	cbnz	r3, .L372
-	ldr	r3, .L377+12
+	cbnz	r3, .L376
+	ldr	r3, .L381+12
 	ldr	r0, [r3]
-	ldr	r3, .L377+16
+	ldr	r3, .L381+16
 	ldr	r3, [r3]
 	subs	r3, r3, #1
 	cmp	r0, r3
@@ -2489,16 +2488,16 @@ eTaskConfirmSleepModeStatus:
 	moveq	r0, #2
 	movne	r0, #1
 	bx	lr
-.L373:
+.L377:
 	movs	r0, #0
 	bx	lr
-.L374:
-	mov	r0, r3
-.L372:
-	bx	lr
 .L378:
+	mov	r0, r3
+.L376:
+	bx	lr
+.L382:
 	.align	2
-.L377:
+.L381:
 	.word	xPendingReadyList
 	.word	xYieldPending
 	.word	xPendedTicks
@@ -2516,17 +2515,17 @@ vTaskSetThreadLocalStoragePointer:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	cbnz	r1, .L379
-	cbnz	r0, .L381
-	ldr	r3, .L382
+	cbnz	r1, .L383
+	cbnz	r0, .L385
+	ldr	r3, .L386
 	ldr	r0, [r3]
-.L381:
+.L385:
 	str	r2, [r0, #104]
-.L379:
-	bx	lr
 .L383:
+	bx	lr
+.L387:
 	.align	2
-.L382:
+.L386:
 	.word	pxCurrentTCB
 	.size	vTaskSetThreadLocalStoragePointer, .-vTaskSetThreadLocalStoragePointer
 	.section	.text.pvTaskGetThreadLocalStoragePointer,"ax",%progbits
@@ -2540,19 +2539,19 @@ pvTaskGetThreadLocalStoragePointer:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	cbnz	r1, .L387
-	cbnz	r0, .L386
-	ldr	r3, .L388
+	cbnz	r1, .L391
+	cbnz	r0, .L390
+	ldr	r3, .L392
 	ldr	r0, [r3]
-.L386:
+.L390:
 	ldr	r0, [r0, #104]
 	bx	lr
-.L387:
+.L391:
 	movs	r0, #0
 	bx	lr
-.L389:
+.L393:
 	.align	2
-.L388:
+.L392:
 	.word	pxCurrentTCB
 	.size	pvTaskGetThreadLocalStoragePointer, .-pvTaskGetThreadLocalStoragePointer
 	.section	.text.vTaskGetInfo,"ax",%progbits
@@ -2569,10 +2568,10 @@ vTaskGetInfo:
 	mov	r5, r1
 	mov	r6, r2
 	mov	r4, r0
-	cbnz	r0, .L391
-	ldr	r2, .L403
+	cbnz	r0, .L395
+	ldr	r2, .L407
 	ldr	r4, [r2]
-.L391:
+.L395:
 	str	r4, [r5]
 	add	r2, r4, #52
 	str	r2, [r5, #4]
@@ -2587,48 +2586,48 @@ vTaskGetInfo:
 	cmp	r3, #5
 	ldr	r2, [r4, #108]
 	str	r2, [r5, #24]
-	beq	.L392
-	ldr	r2, .L403
+	beq	.L396
+	ldr	r2, .L407
 	ldr	r2, [r2]
 	cmp	r2, r4
-	bne	.L393
+	bne	.L397
 	movs	r3, #0
 	strb	r3, [r5, #12]
-.L394:
-	cbz	r6, .L396
+.L398:
+	cbz	r6, .L400
 	ldr	r1, [r4, #48]
 	movs	r2, #0
-.L397:
+.L401:
 	ldrb	r3, [r1, r2]	@ zero_extendqisi2
 	cmp	r3, #165
-	beq	.L398
+	beq	.L402
 	ubfx	r6, r2, #2, #16
-.L396:
+.L400:
 	strh	r6, [r5, #32]	@ movhi
 	pop	{r4, r5, r6, pc}
-.L393:
+.L397:
 	cmp	r3, #3
 	strb	r3, [r5, #12]
-	bne	.L394
+	bne	.L398
 	bl	vTaskSuspendAll
 	ldr	r3, [r4, #40]
-	cbz	r3, .L395
+	cbz	r3, .L399
 	movs	r3, #2
 	strb	r3, [r5, #12]
-.L395:
+.L399:
 	bl	xTaskResumeAll
-	b	.L394
-.L392:
+	b	.L398
+.L396:
 	mov	r0, r4
 	bl	eTaskGetState
 	strb	r0, [r5, #12]
-	b	.L394
-.L398:
+	b	.L398
+.L402:
 	adds	r2, r2, #1
-	b	.L397
-.L404:
+	b	.L401
+.L408:
 	.align	2
-.L403:
+.L407:
 	.word	pxCurrentTCB
 	.size	vTaskGetInfo, .-vTaskGetInfo
 	.section	.text.prvListTasksWithinSingleList,"ax",%progbits
@@ -2645,7 +2644,7 @@ prvListTasksWithinSingleList:
 	mov	r6, r0
 	mov	r4, r1
 	mov	r7, r2
-	cbz	r5, .L405
+	cbz	r5, .L409
 	ldr	r3, [r1, #4]
 	ldr	r3, [r3, #4]
 	str	r3, [r1, #4]
@@ -2658,7 +2657,7 @@ prvListTasksWithinSingleList:
 	ldr	r10, [r3, #12]
 	movs	r5, #0
 	mov	fp, #36
-.L409:
+.L413:
 	ldr	r3, [r4, #4]
 	ldr	r3, [r3, #4]
 	str	r3, [r4, #4]
@@ -2675,8 +2674,8 @@ prvListTasksWithinSingleList:
 	bl	vTaskGetInfo
 	cmp	r10, r9
 	add	r5, r5, #1
-	bne	.L409
-.L405:
+	bne	.L413
+.L409:
 	mov	r0, r5
 	pop	{r3, r4, r5, r6, r7, r8, r9, r10, fp, pc}
 	.size	prvListTasksWithinSingleList, .-prvListTasksWithinSingleList
@@ -2693,17 +2692,17 @@ uxTaskGetSystemState:
 	push	{r4, r5, r6, r7, r8, r9, r10, lr}
 	mov	r7, r2
 	bl	vTaskSuspendAll
-	ldr	r3, .L421
+	ldr	r3, .L425
 	ldr	r3, [r3]
 	cmp	r3, r1
 	mov	r5, r0
-	bhi	.L419
-	ldr	r9, .L421+24
+	bhi	.L423
+	ldr	r9, .L425+24
 	mov	r8, #32
 	movs	r4, #0
 	mov	r10, #20
 	movs	r6, #36
-.L416:
+.L420:
 	add	r8, r8, #-1
 	mla	r0, r6, r4, r5
 	movs	r2, #1
@@ -2711,46 +2710,46 @@ uxTaskGetSystemState:
 	bl	prvListTasksWithinSingleList
 	add	r4, r4, r0
 	cmp	r8, #0
-	bne	.L416
-	ldr	r3, .L421+4
+	bne	.L420
+	ldr	r3, .L425+4
 	movs	r2, #2
 	ldr	r1, [r3]
 	mla	r0, r6, r4, r5
 	bl	prvListTasksWithinSingleList
-	ldr	r3, .L421+8
+	ldr	r3, .L425+8
 	add	r4, r4, r0
 	ldr	r1, [r3]
 	movs	r2, #2
 	mla	r0, r6, r4, r5
 	bl	prvListTasksWithinSingleList
 	add	r4, r4, r0
-	ldr	r1, .L421+12
+	ldr	r1, .L425+12
 	movs	r2, #4
 	mla	r0, r6, r4, r5
 	bl	prvListTasksWithinSingleList
 	add	r4, r4, r0
-	ldr	r1, .L421+16
+	ldr	r1, .L425+16
 	movs	r2, #3
 	mla	r0, r6, r4, r5
 	bl	prvListTasksWithinSingleList
-	cbnz	r7, .L417
-.L418:
+	cbnz	r7, .L421
+.L422:
 	add	r4, r4, r0
-.L415:
+.L419:
 	bl	xTaskResumeAll
 	mov	r0, r4
 	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
-.L417:
-	ldr	r3, .L421+20
+.L421:
+	ldr	r3, .L425+20
 	ldr	r3, [r3, #4]
 	str	r3, [r7]
-	b	.L418
-.L419:
+	b	.L422
+.L423:
 	movs	r4, #0
-	b	.L415
-.L422:
+	b	.L419
+.L426:
 	.align	2
-.L421:
+.L425:
 	.word	uxCurrentNumberOfTasks
 	.word	pxDelayedTaskList
 	.word	pxOverflowDelayedTaskList
@@ -2770,24 +2769,24 @@ uxTaskGetStackHighWaterMark:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	cbnz	r0, .L424
-	ldr	r3, .L427
+	cbnz	r0, .L428
+	ldr	r3, .L431
 	ldr	r0, [r3]
-.L424:
+.L428:
 	ldr	r2, [r0, #48]
 	movs	r0, #0
-.L425:
+.L429:
 	ldrb	r3, [r2, r0]	@ zero_extendqisi2
 	cmp	r3, #165
-	beq	.L426
+	beq	.L430
 	ubfx	r0, r0, #2, #16
 	bx	lr
-.L426:
+.L430:
 	adds	r0, r0, #1
-	b	.L425
-.L428:
+	b	.L429
+.L432:
 	.align	2
-.L427:
+.L431:
 	.word	pxCurrentTCB
 	.size	uxTaskGetStackHighWaterMark, .-uxTaskGetStackHighWaterMark
 	.section	.text.xTaskGetCurrentTaskHandle,"ax",%progbits
@@ -2801,12 +2800,12 @@ xTaskGetCurrentTaskHandle:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L430
+	ldr	r3, .L434
 	ldr	r0, [r3]
 	bx	lr
-.L431:
+.L435:
 	.align	2
-.L430:
+.L434:
 	.word	pxCurrentTCB
 	.size	xTaskGetCurrentTaskHandle, .-xTaskGetCurrentTaskHandle
 	.section	.text.xTaskGetSchedulerState,"ax",%progbits
@@ -2820,21 +2819,21 @@ xTaskGetSchedulerState:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L435
+	ldr	r3, .L439
 	ldr	r3, [r3]
-	cbz	r3, .L434
-	ldr	r3, .L435+4
+	cbz	r3, .L438
+	ldr	r3, .L439+4
 	ldr	r0, [r3]
 	clz	r0, r0
 	lsrs	r0, r0, #5
 	lsls	r0, r0, #1
 	bx	lr
-.L434:
+.L438:
 	movs	r0, #1
 	bx	lr
-.L436:
+.L440:
 	.align	2
-.L435:
+.L439:
 	.word	xSchedulerRunning
 	.word	uxSchedulerSuspended
 	.size	xTaskGetSchedulerState, .-xTaskGetSchedulerState
@@ -2851,15 +2850,15 @@ xTaskPriorityInherit:
 	push	{r3, r4, r5, r6, r7, lr}
 	mov	r4, r0
 	cmp	r0, #0
-	beq	.L437
-	ldr	r5, .L445
+	beq	.L441
+	ldr	r5, .L449
 	ldr	r3, [r0, #44]
 	ldr	r2, [r5]
 	ldr	r2, [r2, #44]
 	cmp	r3, r2
-	bcs	.L439
+	bcs	.L443
 	ldr	r2, [r0, #24]
-	ldr	r6, .L445+4
+	ldr	r6, .L449+4
 	cmp	r2, #0
 	itttt	ge
 	ldrge	r2, [r5]
@@ -2870,19 +2869,19 @@ xTaskPriorityInherit:
 	mla	r3, r2, r3, r6
 	ldr	r2, [r0, #20]
 	cmp	r2, r3
-	bne	.L441
+	bne	.L445
 	adds	r7, r0, #4
 	mov	r0, r7
 	bl	uxListRemove
-	ldr	r1, .L445+8
-	cbnz	r0, .L442
+	ldr	r1, .L449+8
+	cbnz	r0, .L446
 	ldr	r0, [r4, #44]
 	ldr	r3, [r1]
 	movs	r2, #1
 	lsls	r2, r2, r0
 	bic	r3, r3, r2
 	str	r3, [r1]
-.L442:
+.L446:
 	ldr	r3, [r5]
 	ldr	r0, [r1]
 	ldr	r3, [r3, #44]
@@ -2904,16 +2903,16 @@ xTaskPriorityInherit:
 	str	r1, [r4, #20]
 	adds	r2, r2, #1
 	str	r2, [r6, r3]
-.L443:
+.L447:
 	movs	r0, #1
-.L437:
-	pop	{r3, r4, r5, r6, r7, pc}
 .L441:
+	pop	{r3, r4, r5, r6, r7, pc}
+.L445:
 	ldr	r3, [r5]
 	ldr	r3, [r3, #44]
 	str	r3, [r0, #44]
-	b	.L443
-.L439:
+	b	.L447
+.L443:
 	ldr	r3, [r5]
 	ldr	r0, [r0, #96]
 	ldr	r3, [r3, #44]
@@ -2921,10 +2920,10 @@ xTaskPriorityInherit:
 	ite	cs
 	movcs	r0, #0
 	movcc	r0, #1
-	b	.L437
-.L446:
+	b	.L441
+.L450:
 	.align	2
-.L445:
+.L449:
 	.word	pxCurrentTCB
 	.word	pxReadyTasksLists
 	.word	uxTopReadyPriority
@@ -2941,33 +2940,33 @@ xTaskPriorityDisinherit:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, r6, r7, lr}
 	mov	r4, r0
-	cbnz	r0, .L448
-.L450:
+	cbnz	r0, .L452
+.L454:
 	movs	r0, #0
-.L447:
+.L451:
 	pop	{r3, r4, r5, r6, r7, pc}
-.L448:
+.L452:
 	ldr	r3, [r0, #100]
 	ldr	r1, [r0, #44]
 	ldr	r2, [r0, #96]
 	subs	r3, r3, #1
 	cmp	r1, r2
 	str	r3, [r0, #100]
-	beq	.L450
+	beq	.L454
 	cmp	r3, #0
-	bne	.L450
+	bne	.L454
 	adds	r5, r0, #4
 	mov	r0, r5
 	bl	uxListRemove
-	ldr	r2, .L452
-	cbnz	r0, .L451
+	ldr	r2, .L456
+	cbnz	r0, .L455
 	ldr	r0, [r4, #44]
 	ldr	r3, [r2]
 	movs	r1, #1
 	lsls	r1, r1, r0
 	bic	r3, r3, r1
 	str	r3, [r2]
-.L451:
+.L455:
 	ldr	r3, [r4, #96]
 	ldr	r6, [r2]
 	str	r3, [r4, #44]
@@ -2977,7 +2976,7 @@ xTaskPriorityDisinherit:
 	lsl	r1, r0, r3
 	orrs	r1, r1, r6
 	str	r1, [r2]
-	ldr	r2, .L452+4
+	ldr	r2, .L456+4
 	movs	r1, #20
 	muls	r3, r1, r3
 	adds	r6, r2, r3
@@ -2991,10 +2990,10 @@ xTaskPriorityDisinherit:
 	str	r6, [r4, #20]
 	add	r1, r1, r0
 	str	r1, [r2, r3]
-	b	.L447
-.L453:
+	b	.L451
+.L457:
 	.align	2
-.L452:
+.L456:
 	.word	uxTopReadyPriority
 	.word	pxReadyTasksLists
 	.size	xTaskPriorityDisinherit, .-xTaskPriorityDisinherit
@@ -3011,19 +3010,19 @@ vTaskPriorityDisinheritAfterTimeout:
 	push	{r4, r5, r6, lr}
 	mov	r4, r0
 	cmp	r0, #0
-	beq	.L454
+	beq	.L458
 	ldr	r3, [r0, #96]
 	cmp	r1, r3
 	it	cc
 	movcc	r1, r3
 	ldr	r3, [r0, #44]
 	cmp	r3, r1
-	beq	.L454
+	beq	.L458
 	ldr	r2, [r0, #100]
 	cmp	r2, #1
-	bne	.L454
+	bne	.L458
 	ldr	r2, [r0, #24]
-	ldr	r5, .L460
+	ldr	r5, .L464
 	str	r1, [r0, #44]
 	cmp	r2, #0
 	mov	r2, #20
@@ -3033,19 +3032,19 @@ vTaskPriorityDisinheritAfterTimeout:
 	rsbge	r1, r1, #32
 	strge	r1, [r0, #24]
 	cmp	r2, r3
-	bne	.L454
+	bne	.L458
 	adds	r6, r0, #4
 	mov	r0, r6
 	bl	uxListRemove
 	ldr	r3, [r4, #44]
-	ldr	r1, .L460+4
-	cbnz	r0, .L459
+	ldr	r1, .L464+4
+	cbnz	r0, .L463
 	ldr	r2, [r1]
 	movs	r0, #1
 	lsls	r0, r0, r3
 	bic	r2, r2, r0
 	str	r2, [r1]
-.L459:
+.L463:
 	ldr	r0, [r1]
 	movs	r2, #1
 	lsls	r2, r2, r3
@@ -3064,11 +3063,11 @@ vTaskPriorityDisinheritAfterTimeout:
 	str	r1, [r4, #20]
 	adds	r2, r2, #1
 	str	r2, [r5, r3]
-.L454:
+.L458:
 	pop	{r4, r5, r6, pc}
-.L461:
+.L465:
 	.align	2
-.L460:
+.L464:
 	.word	pxReadyTasksLists
 	.word	uxTopReadyPriority
 	.size	vTaskPriorityDisinheritAfterTimeout, .-vTaskPriorityDisinheritAfterTimeout
@@ -3083,7 +3082,7 @@ uxTaskResetEventItemValue:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L463
+	ldr	r3, .L467
 	ldr	r2, [r3]
 	ldr	r1, [r3]
 	ldr	r0, [r2, #24]
@@ -3092,9 +3091,9 @@ uxTaskResetEventItemValue:
 	rsb	r3, r3, #32
 	str	r3, [r2, #24]
 	bx	lr
-.L464:
+.L468:
 	.align	2
-.L463:
+.L467:
 	.word	pxCurrentTCB
 	.size	uxTaskResetEventItemValue, .-uxTaskResetEventItemValue
 	.section	.text.pvTaskIncrementMutexHeldCount,"ax",%progbits
@@ -3108,19 +3107,19 @@ pvTaskIncrementMutexHeldCount:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L470
+	ldr	r3, .L474
 	ldr	r2, [r3]
-	cbz	r2, .L466
+	cbz	r2, .L470
 	ldr	r1, [r3]
 	ldr	r2, [r1, #100]
 	adds	r2, r2, #1
 	str	r2, [r1, #100]
-.L466:
+.L470:
 	ldr	r0, [r3]
 	bx	lr
-.L471:
+.L475:
 	.align	2
-.L470:
+.L474:
 	.word	pxCurrentTCB
 	.size	pvTaskIncrementMutexHeldCount, .-pvTaskIncrementMutexHeldCount
 	.section	.text.ulTaskGenericNotifyTake,"ax",%progbits
@@ -3134,7 +3133,7 @@ ulTaskGenericNotifyTake:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, lr}
-	ldr	r4, .L485
+	ldr	r4, .L489
 	mov	r5, r0
 	mov	r8, r1
 	mov	r7, r2
@@ -3142,12 +3141,12 @@ ulTaskGenericNotifyTake:
 	bl	vPortEnterCritical
 	ldr	r3, [r4]
 	ldr	r3, [r3, r6, lsl #2]
-	cbnz	r3, .L474
+	cbnz	r3, .L478
 	ldr	r3, [r4]
 	add	r3, r3, r5
 	movs	r1, #1
 	strb	r1, [r3, #124]
-	cbz	r7, .L474
+	cbz	r7, .L478
 	mov	r0, r7
 	bl	prvAddCurrentTaskToDelayedList
 	mov	r3, #-536813568
@@ -3158,19 +3157,19 @@ ulTaskGenericNotifyTake:
 	isb
 	.thumb
 	.syntax unified
-.L474:
+.L478:
 	bl	vPortExitCritical
 	bl	vPortEnterCritical
 	ldr	r3, [r4]
 	ldr	r7, [r3, r6, lsl #2]
-	cbz	r7, .L476
+	cbz	r7, .L480
 	ldr	r3, [r4]
 	cmp	r8, #0
-	beq	.L477
+	beq	.L481
 	movs	r2, #0
-.L484:
+.L488:
 	str	r2, [r3, r6, lsl #2]
-.L476:
+.L480:
 	ldr	r3, [r4]
 	add	r3, r3, r5
 	movs	r2, #0
@@ -3178,12 +3177,12 @@ ulTaskGenericNotifyTake:
 	bl	vPortExitCritical
 	mov	r0, r7
 	pop	{r4, r5, r6, r7, r8, pc}
-.L477:
+.L481:
 	subs	r2, r7, #1
-	b	.L484
-.L486:
+	b	.L488
+.L490:
 	.align	2
-.L485:
+.L489:
 	.word	pxCurrentTCB
 	.size	ulTaskGenericNotifyTake, .-ulTaskGenericNotifyTake
 	.section	.text.xTaskGenericNotifyWait,"ax",%progbits
@@ -3197,7 +3196,7 @@ xTaskGenericNotifyWait:
 	@ args = 4, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, r6, r7, r8, r9, lr}
-	ldr	r5, .L500
+	ldr	r5, .L504
 	ldr	r8, [sp, #32]
 	mov	r4, r0
 	mov	r6, r3
@@ -3208,7 +3207,7 @@ xTaskGenericNotifyWait:
 	add	r3, r3, r4
 	ldrb	r3, [r3, #124]	@ zero_extendqisi2
 	cmp	r3, #2
-	beq	.L489
+	beq	.L493
 	ldr	r3, [r5]
 	add	r3, r3, r4, lsl #2
 	movs	r1, #1
@@ -3219,7 +3218,7 @@ xTaskGenericNotifyWait:
 	add	r3, r3, r4
 	strb	r1, [r3, #124]
 	cmp	r8, #0
-	beq	.L489
+	beq	.L493
 	mov	r0, r8
 	bl	prvAddCurrentTaskToDelayedList
 	mov	r3, #-536813568
@@ -3230,15 +3229,15 @@ xTaskGenericNotifyWait:
 	isb
 	.thumb
 	.syntax unified
-.L489:
+.L493:
 	bl	vPortExitCritical
 	bl	vPortEnterCritical
-	cbz	r6, .L491
+	cbz	r6, .L495
 	ldr	r3, [r5]
 	add	r2, r4, #28
 	ldr	r3, [r3, r2, lsl #2]
 	str	r3, [r6]
-.L491:
+.L495:
 	ldr	r3, [r5]
 	add	r3, r3, r4
 	ldrb	r3, [r3, #124]	@ zero_extendqisi2
@@ -3260,9 +3259,9 @@ xTaskGenericNotifyWait:
 	bl	vPortExitCritical
 	mov	r0, r6
 	pop	{r3, r4, r5, r6, r7, r8, r9, pc}
-.L501:
+.L505:
 	.align	2
-.L500:
+.L504:
 	.word	pxCurrentTCB
 	.size	xTaskGenericNotifyWait, .-xTaskGenericNotifyWait
 	.section	.text.xTaskGenericNotify,"ax",%progbits
@@ -3283,11 +3282,11 @@ xTaskGenericNotify:
 	mov	r6, r3
 	bl	vPortEnterCritical
 	cmp	r8, #0
-	beq	.L503
+	beq	.L507
 	add	r3, r4, #28
 	ldr	r3, [r5, r3, lsl #2]
 	str	r3, [r8]
-.L503:
+.L507:
 	adds	r3, r5, r4
 	movs	r2, #2
 	ldrb	r1, [r3, #124]	@ zero_extendqisi2
@@ -3295,23 +3294,23 @@ xTaskGenericNotify:
 	subs	r3, r6, #1
 	uxtb	r1, r1
 	cmp	r3, #3
-	bhi	.L504
+	bhi	.L508
 	tbb	[pc, r3]
-.L506:
-	.byte	(.L509-.L506)/2
-	.byte	(.L508-.L506)/2
-	.byte	(.L521-.L506)/2
-	.byte	(.L505-.L506)/2
+.L510:
+	.byte	(.L513-.L510)/2
+	.byte	(.L512-.L510)/2
+	.byte	(.L525-.L510)/2
+	.byte	(.L509-.L510)/2
 	.p2align 1
-.L509:
+.L513:
 	add	r4, r5, r4, lsl #2
 	ldr	r3, [r4, #112]
 	orrs	r3, r3, r7
-.L520:
+.L524:
 	str	r3, [r4, #112]
-.L504:
+.L508:
 	cmp	r1, #1
-	bne	.L512
+	bne	.L516
 	ldrd	r1, r2, [r5, #8]
 	ldr	r3, [r5, #20]
 	str	r2, [r1, #8]
@@ -3322,7 +3321,7 @@ xTaskGenericNotify:
 	it	eq
 	streq	r2, [r3, #4]
 	ldr	r2, [r3]
-	ldr	r1, .L522
+	ldr	r1, .L526
 	subs	r2, r2, #1
 	str	r2, [r3]
 	ldr	r3, [r5, #44]
@@ -3331,7 +3330,7 @@ xTaskGenericNotify:
 	lsls	r2, r2, r3
 	orrs	r2, r2, r4
 	str	r2, [r1]
-	ldr	r2, .L522+4
+	ldr	r2, .L526+4
 	movs	r1, #20
 	muls	r3, r1, r3
 	adds	r4, r2, r3
@@ -3346,12 +3345,12 @@ xTaskGenericNotify:
 	adds	r1, r1, #1
 	str	r1, [r2, r3]
 	bl	prvResetNextTaskUnblockTime
-	ldr	r3, .L522+8
+	ldr	r3, .L526+8
 	ldr	r2, [r5, #44]
 	ldr	r3, [r3]
 	ldr	r3, [r3, #44]
 	cmp	r2, r3
-	bls	.L512
+	bls	.L516
 	mov	r3, #-536813568
 	mov	r2, #268435456
 	str	r2, [r3, #3332]
@@ -3360,30 +3359,30 @@ xTaskGenericNotify:
 	isb
 	.thumb
 	.syntax unified
-.L512:
+.L516:
 	movs	r4, #1
-.L510:
+.L514:
 	bl	vPortExitCritical
 	mov	r0, r4
 	pop	{r4, r5, r6, r7, r8, pc}
-.L508:
+.L512:
 	add	r4, r5, r4, lsl #2
 	ldr	r3, [r4, #112]
 	adds	r3, r3, #1
-	b	.L520
-.L505:
+	b	.L524
+.L509:
 	cmp	r1, #2
-	beq	.L515
-.L521:
+	beq	.L519
+.L525:
 	adds	r4, r4, #28
 	str	r7, [r5, r4, lsl #2]
-	b	.L504
-.L515:
+	b	.L508
+.L519:
 	movs	r4, #0
-	b	.L510
-.L523:
+	b	.L514
+.L527:
 	.align	2
-.L522:
+.L526:
 	.word	uxTopReadyPriority
 	.word	pxReadyTasksLists
 	.word	pxCurrentTCB
@@ -3409,11 +3408,11 @@ xTaskGenericNotifyFromISR:
 
 	.thumb
 	.syntax unified
-	cbz	r6, .L525
+	cbz	r6, .L529
 	add	r7, r1, #28
 	ldr	r7, [r0, r7, lsl #2]
 	str	r7, [r6]
-.L525:
+.L529:
 	adds	r7, r0, r1
 	mov	ip, #2
 	ldrb	r6, [r7, #124]	@ zero_extendqisi2
@@ -3421,27 +3420,27 @@ xTaskGenericNotifyFromISR:
 	subs	r3, r3, #1
 	uxtb	r6, r6
 	cmp	r3, #3
-	bhi	.L526
+	bhi	.L530
 	tbb	[pc, r3]
-.L528:
-	.byte	(.L531-.L528)/2
-	.byte	(.L530-.L528)/2
-	.byte	(.L548-.L528)/2
-	.byte	(.L527-.L528)/2
+.L532:
+	.byte	(.L535-.L532)/2
+	.byte	(.L534-.L532)/2
+	.byte	(.L552-.L532)/2
+	.byte	(.L531-.L532)/2
 	.p2align 1
-.L531:
+.L535:
 	add	r1, r0, r1, lsl #2
 	ldr	r3, [r1, #112]
 	orrs	r2, r2, r3
 	str	r2, [r1, #112]
-.L526:
+.L530:
 	cmp	r6, #1
-	bne	.L534
-	ldr	r3, .L549
+	bne	.L538
+	ldr	r3, .L553
 	ldr	r2, [r0, #44]
 	ldr	r3, [r3]
 	cmp	r3, #0
-	bne	.L535
+	bne	.L539
 	ldrd	r6, r1, [r0, #8]
 	ldr	r3, [r0, #20]
 	str	r1, [r6, #8]
@@ -3454,13 +3453,13 @@ xTaskGenericNotifyFromISR:
 	ldr	r1, [r3]
 	subs	r1, r1, #1
 	str	r1, [r3]
-	ldr	r1, .L549+4
+	ldr	r1, .L553+4
 	movs	r3, #1
 	ldr	r6, [r1]
 	lsls	r3, r3, r2
 	orrs	r3, r3, r6
 	str	r3, [r1]
-	ldr	r1, .L549+8
+	ldr	r1, .L553+8
 	movs	r3, #20
 	muls	r3, r2, r3
 	add	ip, r1, r3
@@ -3474,41 +3473,41 @@ xTaskGenericNotifyFromISR:
 	ldr	r0, [r1, r3]
 	adds	r0, r0, #1
 	str	r0, [r1, r3]
-.L537:
-	ldr	r3, .L549+12
+.L541:
+	ldr	r3, .L553+12
 	ldr	r3, [r3]
 	ldr	r3, [r3, #44]
 	cmp	r2, r3
-	bls	.L534
+	bls	.L538
 	movs	r3, #1
-	cbz	r4, .L539
+	cbz	r4, .L543
 	str	r3, [r4]
-.L539:
-	ldr	r2, .L549+16
+.L543:
+	ldr	r2, .L553+16
 	str	r3, [r2]
-.L534:
+.L538:
 	movs	r0, #1
-.L532:
+.L536:
 	.syntax unified
 		msr basepri, r5	
 	.thumb
 	.syntax unified
 	pop	{r4, r5, r6, r7, pc}
-.L530:
+.L534:
 	add	r1, r0, r1, lsl #2
 	ldr	r3, [r1, #112]
 	adds	r3, r3, #1
 	str	r3, [r1, #112]
-	b	.L526
-.L527:
+	b	.L530
+.L531:
 	cmp	r6, #2
-	beq	.L540
-.L548:
+	beq	.L544
+.L552:
 	adds	r1, r1, #28
 	str	r2, [r0, r1, lsl #2]
-	b	.L526
-.L535:
-	ldr	r3, .L549+20
+	b	.L530
+.L539:
+	ldr	r3, .L553+20
 	ldr	r1, [r3, #4]
 	str	r1, [r0, #28]
 	ldr	r7, [r1, #8]
@@ -3520,13 +3519,13 @@ xTaskGenericNotifyFromISR:
 	str	r3, [r0, #40]
 	adds	r1, r1, #1
 	str	r1, [r3]
-	b	.L537
-.L540:
+	b	.L541
+.L544:
 	movs	r0, #0
-	b	.L532
-.L550:
+	b	.L536
+.L554:
 	.align	2
-.L549:
+.L553:
 	.word	uxSchedulerSuspended
 	.word	uxTopReadyPriority
 	.word	pxReadyTasksLists
@@ -3563,12 +3562,12 @@ vTaskGenericNotifyGiveFromISR:
 	cmp	r5, #1
 	add	r3, r3, #1
 	str	r3, [r1, #112]
-	bne	.L553
-	ldr	r3, .L562
+	bne	.L557
+	ldr	r3, .L566
 	ldr	r1, [r0, #44]
 	ldr	r3, [r3]
 	cmp	r3, #0
-	bne	.L554
+	bne	.L558
 	ldrd	r6, r5, [r0, #8]
 	ldr	r3, [r0, #20]
 	str	r5, [r6, #8]
@@ -3581,13 +3580,13 @@ vTaskGenericNotifyGiveFromISR:
 	ldr	r5, [r3]
 	subs	r5, r5, #1
 	str	r5, [r3]
-	ldr	r5, .L562+4
+	ldr	r5, .L566+4
 	movs	r3, #1
 	ldr	r6, [r5]
 	lsls	r3, r3, r1
 	orrs	r3, r3, r6
 	str	r3, [r5]
-	ldr	r5, .L562+8
+	ldr	r5, .L566+8
 	movs	r3, #20
 	muls	r3, r1, r3
 	add	ip, r5, r3
@@ -3601,26 +3600,26 @@ vTaskGenericNotifyGiveFromISR:
 	ldr	r0, [r5, r3]
 	adds	r0, r0, #1
 	str	r0, [r5, r3]
-.L556:
-	ldr	r3, .L562+12
+.L560:
+	ldr	r3, .L566+12
 	ldr	r3, [r3]
 	ldr	r3, [r3, #44]
 	cmp	r1, r3
-	bls	.L553
+	bls	.L557
 	movs	r3, #1
-	cbz	r2, .L558
+	cbz	r2, .L562
 	str	r3, [r2]
-.L558:
-	ldr	r2, .L562+16
+.L562:
+	ldr	r2, .L566+16
 	str	r3, [r2]
-.L553:
+.L557:
 	.syntax unified
 		msr basepri, r4	
 	.thumb
 	.syntax unified
 	pop	{r4, r5, r6, r7, pc}
-.L554:
-	ldr	r3, .L562+20
+.L558:
+	ldr	r3, .L566+20
 	ldr	r5, [r3, #4]
 	str	r5, [r0, #28]
 	ldr	r7, [r5, #8]
@@ -3632,10 +3631,10 @@ vTaskGenericNotifyGiveFromISR:
 	ldr	r0, [r3]
 	adds	r0, r0, #1
 	str	r0, [r3]
-	b	.L556
-.L563:
+	b	.L560
+.L567:
 	.align	2
-.L562:
+.L566:
 	.word	uxSchedulerSuspended
 	.word	uxTopReadyPriority
 	.word	pxReadyTasksLists
@@ -3656,10 +3655,10 @@ xTaskGenericNotifyStateClear:
 	push	{r3, r4, r5, lr}
 	mov	r5, r1
 	mov	r4, r0
-	cbnz	r0, .L565
-	ldr	r3, .L568
+	cbnz	r0, .L569
+	ldr	r3, .L572
 	ldr	r4, [r3]
-.L565:
+.L569:
 	add	r4, r4, r5
 	bl	vPortEnterCritical
 	ldrb	r3, [r4, #124]	@ zero_extendqisi2
@@ -3672,9 +3671,9 @@ xTaskGenericNotifyStateClear:
 	bl	vPortExitCritical
 	mov	r0, r4
 	pop	{r3, r4, r5, pc}
-.L569:
+.L573:
 	.align	2
-.L568:
+.L572:
 	.word	pxCurrentTCB
 	.size	xTaskGenericNotifyStateClear, .-xTaskGenericNotifyStateClear
 	.section	.text.ulTaskGenericNotifyValueClear,"ax",%progbits
@@ -3691,10 +3690,10 @@ ulTaskGenericNotifyValueClear:
 	mov	r6, r1
 	mov	r5, r2
 	mov	r4, r0
-	cbnz	r0, .L571
-	ldr	r3, .L572
+	cbnz	r0, .L575
+	ldr	r3, .L576
 	ldr	r4, [r3]
-.L571:
+.L575:
 	add	r4, r4, r6, lsl #2
 	bl	vPortEnterCritical
 	ldr	r6, [r4, #112]
@@ -3704,9 +3703,9 @@ ulTaskGenericNotifyValueClear:
 	bl	vPortExitCritical
 	mov	r0, r6
 	pop	{r4, r5, r6, pc}
-.L573:
+.L577:
 	.align	2
-.L572:
+.L576:
 	.word	pxCurrentTCB
 	.size	ulTaskGenericNotifyValueClear, .-ulTaskGenericNotifyValueClear
 	.section	.text.ulTaskGetIdleRunTimeCounter,"ax",%progbits
@@ -3720,13 +3719,13 @@ ulTaskGetIdleRunTimeCounter:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L575
+	ldr	r3, .L579
 	ldr	r3, [r3]
 	ldr	r0, [r3, #108]
 	bx	lr
-.L576:
+.L580:
 	.align	2
-.L575:
+.L579:
 	.word	xIdleTaskHandle
 	.size	ulTaskGetIdleRunTimeCounter, .-ulTaskGetIdleRunTimeCounter
 	.section	.text.ulTaskGetIdleRunTimePercent,"ax",%progbits
@@ -3740,11 +3739,11 @@ ulTaskGetIdleRunTimePercent:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L580
+	ldr	r3, .L584
 	ldr	r3, [r3, #4]
 	cmp	r3, #99
 	itttt	hi
-	ldrhi	r2, .L580+4
+	ldrhi	r2, .L584+4
 	ldrhi	r2, [r2]
 	movhi	r1, #100
 	ldrhi	r0, [r2, #108]
@@ -3753,9 +3752,9 @@ ulTaskGetIdleRunTimePercent:
 	udivhi	r0, r0, r3
 	movls	r0, #0
 	bx	lr
-.L581:
+.L585:
 	.align	2
-.L580:
+.L584:
 	.word	-536866816
 	.word	xIdleTaskHandle
 	.size	ulTaskGetIdleRunTimePercent, .-ulTaskGetIdleRunTimePercent

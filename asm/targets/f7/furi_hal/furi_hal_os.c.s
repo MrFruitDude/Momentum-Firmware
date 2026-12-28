@@ -113,43 +113,54 @@ furi_hal_os_tick:
 vPortSuppressTicksAndSleep:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, lr}
+	cmp	r0, #3
+	push	{r3, r4, r5, r6, r7, lr}
 	mov	r5, r0
-	bl	furi_hal_power_sleep_available
-	cbnz	r0, .L9
-	.syntax unified
-	wfi
-	.thumb
-	.syntax unified
-.L8:
-	pop	{r4, r5, r6, pc}
-.L9:
+	bhi	.L9
+.L13:
 	.syntax unified
 	cpsid i
 	.thumb
 	.syntax unified
 	bl	eTaskConfirmSleepModeStatus
 	cmp	r0, #0
-	beq	.L12
-	ldr	r3, .L29
+	bne	.L10
+.L16:
+	.syntax unified
+	cpsie i
+	.thumb
+	.syntax unified
+	pop	{r3, r4, r5, r6, r7, pc}
+.L9:
+	bl	furi_hal_power_sleep_available
+	cmp	r0, #0
+	beq	.L13
+	.syntax unified
+	cpsid i
+	.thumb
+	.syntax unified
+	bl	eTaskConfirmSleepModeStatus
+	cmp	r0, #0
+	beq	.L16
+	ldr	r3, .L34
 	ldr	r2, [r3, #256]
 	cmp	r2, #0
-	bne	.L12
+	bne	.L16
 	ldr	r3, [r3, #260]
 	cmp	r3, #0
-	bne	.L12
-	ldr	r3, .L29+4
+	bne	.L16
+	ldr	r3, .L34+4
 	ldr	r2, [r3, #12]
 	bics	r2, r2, #201326592
-	bne	.L12
+	bne	.L16
 	ldr	r2, [r3, #44]
-	ldr	r3, .L29+8
+	ldr	r3, .L34+8
 	tst	r2, r3
-	bne	.L12
+	bne	.L16
 	movw	r3, #1998
 	subs	r6, r5, #1
 	cmp	r6, r3
-	ldr	r4, .L29+12
+	ldr	r4, .L34+12
 	it	cs
 	movcs	r6, r3
 	bl	furi_hal_clock_suspend_tick
@@ -160,12 +171,12 @@ vPortSuppressTicksAndSleep:
 	orr	r2, r2, #1
 	subs	r1, r3, #1
 	str	r2, [r4, #16]
-.L14:
+.L18:
 	ldr	r2, [r4, #16]
-	lsls	r0, r2, #31
-	bpl	.L14
+	lsls	r2, r2, #31
+	bpl	.L18
 	ldr	r2, [r4, #8]
-	ldr	r0, .L29+16
+	ldr	r0, .L34+16
 	orr	r2, r2, #1
 	str	r2, [r4, #8]
 	ldr	r2, [r4, #20]
@@ -184,13 +195,14 @@ vPortSuppressTicksAndSleep:
 	bl	furi_hal_power_sleep
 	ldr	r2, [r4, #28]
 	ldr	r3, [r4, #28]
-	ldr	r1, .L29+12
+	ldr	r1, .L34+12
 	uxth	r2, r2
 	uxth	r3, r3
-.L15:
+.L19:
 	cmp	r2, r3
-	bne	.L16
-	ldr	r1, .L29+20
+	bne	.L20
+	ldr	r1, .L34+20
+	ldr	r7, .L34
 	ldr	r3, [r1]
 	adds	r3, r3, #3
 	add	r3, r3, r2
@@ -202,41 +214,49 @@ vPortSuppressTicksAndSleep:
 	udiv	r2, r2, r0
 	subs	r3, r3, r2
 	str	r3, [r1]
-	ldr	r3, .L29+12
+	ldr	r3, .L34+12
 	ldr	r2, [r3]
 	ldr	r3, [r3]
-	lsls	r1, r3, #30
-	bpl	.L17
+	tst	r3, #2
+	beq	.L21
 	lsls	r3, r2, #31
-	it	mi
-	addmi	r4, r4, r6
-.L17:
+	bpl	.L21
 	movs	r0, #31
 	bl	furi_hal_bus_reset
-	ldr	r3, .L29
-	mov	r2, #32768
-	str	r2, [r3, #388]
+	mov	r3, #32768
+	str	r3, [r7, #388]
+	add	r4, r4, r6
 	bl	furi_hal_clock_resume_tick
-	cbz	r4, .L12
-	cmp	r5, r4
-	mov	r0, r5
+.L22:
+	cmp	r4, r5
+	mov	r0, r4
 	it	cs
-	movcs	r0, r4
+	movcs	r0, r5
 	bl	vTaskStepTick
-.L12:
+	b	.L16
+.L10:
 	.syntax unified
-	cpsie i
+	wfi
 	.thumb
 	.syntax unified
-	b	.L8
-.L16:
+	b	.L16
+.L20:
 	ldr	r0, [r1, #28]
 	mov	r2, r3
 	uxth	r3, r0
-	b	.L15
-.L30:
+	b	.L19
+.L21:
+	movs	r0, #31
+	bl	furi_hal_bus_reset
+	mov	r3, #32768
+	str	r3, [r7, #388]
+	bl	furi_hal_clock_resume_tick
+	cmp	r4, #0
+	beq	.L16
+	b	.L22
+.L35:
 	.align	2
-.L29:
+.L34:
 	.word	-536813312
 	.word	1476397056
 	.word	98290
@@ -264,21 +284,21 @@ vApplicationStackOverflowHook:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	mov	r4, r1
 	push	{r3, lr}
-	ldr	r0, .L32
+	ldr	r0, .L37
 	bl	furi_log_puts
 	mov	r0, r4
 	bl	furi_log_puts
-	ldr	r0, .L32+4
+	ldr	r0, .L37+4
 	bl	furi_log_puts
-	ldr	ip, .L32+8
+	ldr	ip, .L37+8
 	.syntax unified
-	sukima256:
+	sukima278:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L33:
+.L38:
 	.align	2
-.L32:
+.L37:
 	.word	.LC2
 	.word	.LC3
 	.word	.LC4

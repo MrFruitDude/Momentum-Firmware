@@ -36,28 +36,6 @@ _putchar:
 	@ sp needed
 	ldr	pc, [sp], #4
 	.size	_putchar, .-_putchar
-	.section	.text.__wrap_printf,"ax",%progbits
-	.align	1
-	.global	__wrap_printf
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	__wrap_printf, %function
-__wrap_printf:
-	@ args = 4, pretend = 16, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 1
-	push	{r0, r1, r2, r3}
-	push	{r0, r1, r2, lr}
-	add	r1, sp, #16
-	ldr	r0, [r1], #4
-	str	r1, [sp, #4]
-	bl	vprintf_
-	add	sp, sp, #12
-	@ sp needed
-	ldr	lr, [sp], #4
-	add	sp, sp, #16
-	bx	lr
-	.size	__wrap_printf, .-__wrap_printf
 	.section	.text.__wrap_vsnprintf,"ax",%progbits
 	.align	1
 	.global	__wrap_vsnprintf

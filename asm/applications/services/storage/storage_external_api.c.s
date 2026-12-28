@@ -1709,7 +1709,13 @@ storage_file_copy_to_file:
 .L178:
 	cmp	r1, #0
 	beq	.L185
-	mov	r0, #512
+	cmp	r2, #1
+	mov	r0, r2
+	it	cc
+	movcc	r0, #1
+	cmp	r0, #2048
+	it	cs
+	movcs	r0, #2048
 	bl	malloc
 	mov	r5, r0
 .L180:
@@ -1721,10 +1727,10 @@ storage_file_copy_to_file:
 	lsrs	r0, r0, #5
 	pop	{r3, r4, r5, r6, r7, r8, r9, pc}
 .L184:
-	cmp	r4, #512
+	cmp	r4, #2048
 	mov	r9, r4
 	it	cs
-	movcs	r9, #512
+	movcs	r9, #2048
 	mov	r2, r9
 	mov	r1, r5
 	mov	r0, r7
@@ -1755,7 +1761,7 @@ storage_file_get_internal_error:
 	cbnz	r0, .L187
 	mov	ip, #2
 	.syntax unified
-	sukima1893:
+	sukima1898:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -1777,7 +1783,7 @@ storage_file_get_error_desc:
 	cbnz	r0, .L189
 	mov	ip, #2
 	.syntax unified
-	sukima1914:
+	sukima1919:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -1803,7 +1809,7 @@ storage_sd_format:
 .L193:
 	mov	ip, #2
 	.syntax unified
-	sukima1938:
+	sukima1943:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -1855,7 +1861,7 @@ storage_sd_unmount:
 .L197:
 	mov	ip, #2
 	.syntax unified
-	sukima1993:
+	sukima1998:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -1907,7 +1913,7 @@ storage_sd_mount:
 .L201:
 	mov	ip, #2
 	.syntax unified
-	sukima2048:
+	sukima2053:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -1960,7 +1966,7 @@ storage_sd_info:
 .L205:
 	mov	ip, #2
 	.syntax unified
-	sukima2104:
+	sukima2109:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -2012,7 +2018,7 @@ storage_sd_status:
 .L209:
 	mov	ip, #2
 	.syntax unified
-	sukima2160:
+	sukima2165:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -2068,7 +2074,7 @@ storage_virtual_init:
 .L215:
 	mov	ip, #2
 	.syntax unified
-	sukima2216:
+	sukima2221:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -2142,7 +2148,7 @@ storage_virtual_format:
 .L221:
 	mov	ip, #2
 	.syntax unified
-	sukima2294:
+	sukima2299:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -2210,7 +2216,7 @@ storage_virtual_mount:
 .L227:
 	mov	ip, #2
 	.syntax unified
-	sukima2364:
+	sukima2369:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -2278,7 +2284,7 @@ storage_virtual_unmount:
 .L233:
 	mov	ip, #2
 	.syntax unified
-	sukima2434:
+	sukima2439:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -2346,7 +2352,7 @@ storage_virtual_quit:
 .L239:
 	mov	ip, #2
 	.syntax unified
-	sukima2504:
+	sukima2509:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -2445,7 +2451,7 @@ storage_file_set_dir:
 	cbnz	r0, .L247
 	mov	ip, #2
 	.syntax unified
-	sukima2609:
+	sukima2614:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -2511,7 +2517,7 @@ storage_file_free:
 	cbnz	r0, .L253
 	mov	ip, #2
 	.syntax unified
-	sukima2676:
+	sukima2681:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -2582,7 +2588,7 @@ storage_file_open:
 .L270:
 	mov	ip, #2
 	.syntax unified
-	sukima2755:
+	sukima2760:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -2689,7 +2695,7 @@ storage_dir_open:
 .L280:
 	mov	ip, #2
 	.syntax unified
-	sukima2872:
+	sukima2877:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -2823,7 +2829,7 @@ storage_simply_remove_recursive:
 .L304:
 	mov	ip, #2
 	.syntax unified
-	sukima3023:
+	sukima3028:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -2948,7 +2954,7 @@ storage_common_rename:
 .L322:
 	mov	ip, #2
 	.syntax unified
-	sukima3179:
+	sukima3184:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -3063,7 +3069,7 @@ storage_common_rename_safe:
 .L327:
 	mov	ip, #2
 	.syntax unified
-	sukima3320:
+	sukima3325:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -3201,7 +3207,7 @@ storage_get_next_filename:
 	cbnz	r0, .L341
 	mov	ip, #2
 	.syntax unified
-	sukima3478:
+	sukima3483:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -3282,7 +3288,7 @@ _storage_common_merge:
 	cbnz	r0, .L352
 	mov	ip, #2
 	.syntax unified
-	sukima3573:
+	sukima3578:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -3559,7 +3565,7 @@ storage_common_migrate:
 	cbnz	r0, .L387
 	mov	ip, #2
 	.syntax unified
-	sukima3905:
+	sukima3910:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation

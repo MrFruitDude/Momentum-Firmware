@@ -90,24 +90,6 @@ st_qword:
 	strb	r3, [r0, #7]
 	bx	lr
 	.size	st_qword, .-st_qword
-	.section	.text.mem_set,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	mem_set, %function
-mem_set:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-.L6:
-	subs	r2, r2, #1
-	uxth	r2, r2
-	strb	r1, [r0], #1
-	cmp	r2, #0
-	bne	.L6
-	bx	lr
-	.size	mem_set, .-mem_set
 	.section	.text.clust2sect,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -152,18 +134,18 @@ clmt_clust:
 	bl	__aeabi_uldivmod
 	adds	r4, r4, #4
 	mov	r2, r0
-.L14:
+.L11:
 	ldr	r0, [r4]
-	cbz	r0, .L11
+	cbz	r0, .L8
 	cmp	r2, r0
-	bcc	.L13
+	bcc	.L10
 	subs	r2, r2, r0
 	adds	r4, r4, #8
-	b	.L14
-.L13:
+	b	.L11
+.L10:
 	ldr	r0, [r4, #4]
 	add	r0, r0, r2
-.L11:
+.L8:
 	pop	{r3, r4, r5, pc}
 	.size	clmt_clust, .-clmt_clust
 	.section	.text.sum_sfn,"ax",%progbits
@@ -179,14 +161,14 @@ sum_sfn:
 	mov	r3, r0
 	add	r1, r0, #11
 	movs	r0, #0
-.L19:
+.L16:
 	lsls	r2, r0, #7
 	orr	r2, r2, r0, lsr #1
 	ldrb	r0, [r3], #1	@ zero_extendqisi2
 	uxtab	r2, r0, r2
 	cmp	r3, r1
 	uxtb	r0, r2
-	bne	.L19
+	bne	.L16
 	bx	lr
 	.size	sum_sfn, .-sum_sfn
 	.section	.text.xdir_sum,"ax",%progbits
@@ -205,7 +187,7 @@ xdir_sum:
 	movs	r0, #0
 	lsls	r2, r2, #5
 	mov	r3, r0
-.L23:
+.L20:
 	cmp	r3, #2
 	it	eq
 	moveq	r3, #4
@@ -217,7 +199,7 @@ xdir_sum:
 	uxtah	r1, r0, r1
 	cmp	r2, r3
 	uxth	r0, r1
-	bhi	.L23
+	bhi	.L20
 	pop	{r4, pc}
 	.size	xdir_sum, .-xdir_sum
 	.section	.text.get_ldnumber,"ax",%progbits
@@ -232,35 +214,35 @@ get_ldnumber:
 	ldr	r2, [r0]
 	push	{r4, lr}
 	mov	r4, r0
-	cbz	r2, .L35
+	cbz	r2, .L32
 	mov	r3, r2
-.L27:
+.L24:
 	mov	r1, r3
 	ldrb	r0, [r3], #1	@ zero_extendqisi2
 	cmp	r0, #31
-	bls	.L31
+	bls	.L28
 	cmp	r0, #58
-	bne	.L27
+	bne	.L24
 	ldrb	r3, [r2]	@ zero_extendqisi2
 	subs	r3, r3, #48
 	uxtb	r0, r3
 	cmp	r0, #1
-	bls	.L29
-.L35:
+	bls	.L26
+.L32:
 	mov	r0, #-1
-	b	.L25
-.L29:
+	b	.L22
+.L26:
 	adds	r2, r2, #1
 	cmp	r1, r2
-	bne	.L35
+	bne	.L32
 	adds	r1, r1, #1
 	uxth	r0, r3
 	str	r1, [r4]
-.L25:
+.L22:
 	pop	{r4, pc}
-.L31:
+.L28:
 	movs	r0, #0
-	b	.L25
+	b	.L22
 	.size	get_ldnumber, .-get_ldnumber
 	.section	.text.validate,"ax",%progbits
 	.align	1
@@ -274,30 +256,30 @@ validate:
 	push	{r3, r4, r5, lr}
 	mov	r5, r1
 	mov	r4, r0
-	cbnz	r0, .L37
-.L39:
+	cbnz	r0, .L34
+.L36:
 	movs	r0, #9
 	movs	r3, #0
-.L38:
+.L35:
 	str	r3, [r5]
 	pop	{r3, r4, r5, pc}
-.L37:
+.L34:
 	ldr	r3, [r0]
 	cmp	r3, #0
-	beq	.L39
+	beq	.L36
 	ldrb	r2, [r3]	@ zero_extendqisi2
 	cmp	r2, #0
-	beq	.L39
+	beq	.L36
 	ldrh	r1, [r0, #4]
 	ldrh	r2, [r3, #6]
 	cmp	r1, r2
-	bne	.L39
+	bne	.L36
 	ldrb	r0, [r3, #1]	@ zero_extendqisi2
 	bl	disk_status
 	ands	r0, r0, #1
-	bne	.L39
+	bne	.L36
 	ldr	r3, [r4]
-	b	.L38
+	b	.L35
 	.size	validate, .-validate
 	.section	.text.sync_window,"ax",%progbits
 	.align	1
@@ -311,13 +293,13 @@ sync_window:
 	push	{r4, r5, r6, r7, r8, lr}
 	ldrb	r3, [r0, #3]	@ zero_extendqisi2
 	mov	r4, r0
-	cbnz	r3, .L47
-.L49:
+	cbnz	r3, .L44
+.L46:
 	movs	r0, #0
-.L48:
+.L45:
 	pop	{r4, r5, r6, r7, r8, pc}
-.L47:
-	ldr	r7, .L53
+.L44:
+	ldr	r7, .L50
 	ldr	r6, [r0, #52]
 	ldr	r3, [r7]
 	add	r8, r0, #56
@@ -328,17 +310,17 @@ sync_window:
 	mov	r2, r6
 	mov	r1, r8
 	bl	disk_write
-	cbnz	r0, .L52
+	cbnz	r0, .L49
 	ldr	r3, [r4, #40]
 	ldr	r2, [r4, #32]
 	strb	r0, [r4, #3]
 	subs	r3, r6, r3
 	cmp	r3, r2
-	bcs	.L49
+	bcs	.L46
 	ldrb	r5, [r4, #2]	@ zero_extendqisi2
-.L50:
+.L47:
 	cmp	r5, #1
-	bls	.L49
+	bls	.L46
 	ldr	r3, [r4, #32]
 	ldrb	r0, [r4, #1]	@ zero_extendqisi2
 	add	r6, r6, r3
@@ -351,13 +333,13 @@ sync_window:
 	subs	r5, r5, #1
 	bl	disk_write
 	uxth	r5, r5
-	b	.L50
-.L52:
+	b	.L47
+.L49:
 	movs	r0, #1
-	b	.L48
-.L54:
+	b	.L45
+.L51:
 	.align	2
-.L53:
+.L50:
 	.word	WriteCnt
 	.size	sync_window, .-sync_window
 	.section	.text.xname_sum,"ax",%progbits
@@ -372,12 +354,12 @@ xname_sum:
 	push	{r3, r4, r5, lr}
 	mov	r5, r0
 	movs	r4, #0
-.L56:
+.L53:
 	ldrh	r0, [r5], #2
-	cbnz	r0, .L57
+	cbnz	r0, .L54
 	mov	r0, r4
 	pop	{r3, r4, r5, pc}
-.L57:
+.L54:
 	bl	ff_wtoupper
 	lsrs	r2, r4, #1
 	add	r2, r2, r4, lsl #15
@@ -388,28 +370,8 @@ xname_sum:
 	add	r3, r3, r2, lsr #1
 	add	r3, r3, r2, lsl #15
 	uxth	r4, r3
-	b	.L56
+	b	.L53
 	.size	xname_sum, .-xname_sum
-	.section	.text.mem_cpy.part.0,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	mem_cpy.part.0, %function
-mem_cpy.part.0:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	subs	r0, r0, #1
-.L59:
-	subs	r2, r2, #1
-	ldrb	r3, [r1], #1	@ zero_extendqisi2
-	strb	r3, [r0, #1]!
-	uxth	r2, r2
-	cmp	r2, #0
-	bne	.L59
-	bx	lr
-	.size	mem_cpy.part.0, .-mem_cpy.part.0
 	.section	.text.st_clust,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -446,9 +408,9 @@ move_window:
 	cmp	r3, r1
 	mov	r5, r0
 	mov	r4, r1
-	beq	.L66
+	beq	.L60
 	bl	sync_window
-	cbnz	r0, .L64
+	cbnz	r0, .L58
 	mov	r2, r4
 	ldrb	r0, [r5, #1]	@ zero_extendqisi2
 	movs	r3, #1
@@ -459,11 +421,11 @@ move_window:
 	movne	r4, #-1
 	movne	r0, #1
 	str	r4, [r5, #52]
-.L64:
+.L58:
 	pop	{r3, r4, r5, pc}
-.L66:
+.L60:
 	movs	r0, #0
-	b	.L64
+	b	.L58
 	.size	move_window, .-move_window
 	.section	.text.find_bitmap,"ax",%progbits
 	.align	1
@@ -487,19 +449,19 @@ find_bitmap:
 	mov	r4, r5
 	mov	r8, #0
 	mov	r10, #1
-.L75:
+.L69:
 	ldr	r1, [r6, #48]
 	mov	r0, r6
 	add	r1, r1, r4, lsr #12
 	bl	move_window
-	cbnz	r0, .L76
+	cbnz	r0, .L70
 	ldr	r2, [r6, #28]
 	and	r3, r4, #7
 	lsl	r3, r10, r3
 	ubfx	r1, r4, #3, #9
 	uxtb	r3, r3
 	subs	r2, r2, #2
-.L71:
+.L65:
 	adds	r0, r6, r1
 	adds	r4, r4, #1
 	ldrb	r0, [r0, #56]	@ zero_extendqisi2
@@ -512,33 +474,33 @@ find_bitmap:
 	movls	r4, r3
 	it	ls
 	movls	r1, #512
-	cbnz	r0, .L78
+	cbnz	r0, .L72
 	add	r8, r8, #1
 	cmp	r8, r9
-	bne	.L73
+	bne	.L67
 	adds	r0, r7, #2
-.L68:
+.L62:
 	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
-.L78:
+.L72:
 	mov	r7, r4
 	mov	r8, #0
-.L73:
+.L67:
 	cmp	r5, r4
-	beq	.L79
+	beq	.L73
 	cmp	r3, #0
-	bne	.L71
+	bne	.L65
 	adds	r1, r1, #1
 	uxth	r1, r1
 	cmp	r1, #512
-	bcs	.L75
+	bcs	.L69
 	movs	r3, #1
-	b	.L71
-.L76:
+	b	.L65
+.L70:
 	mov	r0, #-1
-	b	.L68
-.L79:
+	b	.L62
+.L73:
 	movs	r0, #0
-	b	.L68
+	b	.L62
 	.size	find_bitmap, .-find_bitmap
 	.section	.text.change_bitmap,"ax",%progbits
 	.align	1
@@ -561,18 +523,18 @@ change_bitmap:
 	add	r6, r6, r1, lsr #12
 	ubfx	r9, r1, #3, #9
 	uxtb	r4, r4
-.L85:
+.L79:
 	mov	r1, r6
 	mov	r0, r5
 	adds	r6, r6, #1
 	bl	move_window
-	cbz	r0, .L83
+	cbz	r0, .L77
 	movs	r0, #1
-.L82:
+.L76:
 	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
-.L88:
+.L82:
 	mov	r9, r3
-.L83:
+.L77:
 	add	r2, r5, r9
 	ldrb	r3, [r2, #56]	@ zero_extendqisi2
 	tst	r3, r4
@@ -580,25 +542,25 @@ change_bitmap:
 	movne	r1, #1
 	moveq	r1, #0
 	cmp	r1, r8
-	beq	.L87
+	beq	.L81
 	eors	r3, r3, r4
 	subs	r7, r7, #1
 	strb	r3, [r2, #56]
 	strb	r10, [r5, #3]
-	beq	.L82
+	beq	.L76
 	lsls	r4, r4, #1
 	ands	r4, r4, #255
-	bne	.L83
+	bne	.L77
 	add	r3, r9, #1
 	uxth	r3, r3
 	cmp	r3, #512
 	mov	r4, #1
 	mov	r9, #0
-	bne	.L88
-	b	.L85
-.L87:
+	bne	.L82
+	b	.L79
+.L81:
 	movs	r0, #2
-	b	.L82
+	b	.L76
 	.size	change_bitmap, .-change_bitmap
 	.section	.text.get_fat,"ax",%progbits
 	.align	1
@@ -612,23 +574,23 @@ get_fat:
 	cmp	r1, #1
 	push	{r3, r4, r5, r6, r7, lr}
 	mov	r4, r1
-	bls	.L110
+	bls	.L104
 	ldr	r6, [r0]
 	ldr	r3, [r6, #28]
 	cmp	r3, r1
-	bls	.L110
+	bls	.L104
 	ldrb	r3, [r6]	@ zero_extendqisi2
 	subs	r3, r3, #1
 	cmp	r3, #3
-	bhi	.L110
+	bhi	.L104
 	tbb	[pc, r3]
-.L96:
-	.byte	(.L99-.L96)/2
-	.byte	(.L98-.L96)/2
-	.byte	(.L97-.L96)/2
-	.byte	(.L95-.L96)/2
+.L90:
+	.byte	(.L93-.L90)/2
+	.byte	(.L92-.L90)/2
+	.byte	(.L91-.L90)/2
+	.byte	(.L89-.L90)/2
 	.p2align 1
-.L99:
+.L93:
 	ubfx	r1, r1, #1, #15
 	uxtah	r1, r1, r4
 	ldr	r3, [r6, #40]
@@ -637,12 +599,12 @@ get_fat:
 	add	r1, r1, r3
 	mov	r0, r6
 	bl	move_window
-	cbz	r0, .L100
-.L101:
+	cbz	r0, .L94
+.L95:
 	mov	r0, #-1
-.L93:
+.L87:
 	pop	{r3, r4, r5, r6, r7, pc}
-.L100:
+.L94:
 	adds	r1, r5, #1
 	ldr	r3, [r6, #40]
 	ubfx	r5, r5, #0, #9
@@ -654,7 +616,7 @@ get_fat:
 	ldrb	r5, [r5, #56]	@ zero_extendqisi2
 	bl	move_window
 	cmp	r0, #0
-	bne	.L101
+	bne	.L95
 	ubfx	r7, r7, #0, #9
 	add	r7, r7, r6
 	ldrb	r3, [r7, #56]	@ zero_extendqisi2
@@ -664,82 +626,82 @@ get_fat:
 	ite	mi
 	ubfxmi	r0, r0, #4, #12
 	ubfxpl	r0, r0, #0, #12
-	b	.L93
-.L98:
+	b	.L87
+.L92:
 	ldr	r1, [r6, #40]
 	mov	r0, r6
 	add	r1, r1, r4, lsr #8
 	bl	move_window
 	cmp	r0, #0
-	bne	.L101
+	bne	.L95
 	lsls	r4, r4, #1
 	and	r4, r4, #510
 	add	r4, r4, r6
 	ldrh	r0, [r4, #56]	@ unaligned
-	b	.L93
-.L97:
+	b	.L87
+.L91:
 	ldr	r1, [r6, #40]
 	mov	r0, r6
 	add	r1, r1, r4, lsr #7
 	bl	move_window
 	cmp	r0, #0
-	bne	.L101
+	bne	.L95
 	lsls	r4, r4, #2
 	add	r0, r6, #56
 	and	r4, r4, #508
 	add	r0, r0, r4
 	bl	ld_dword
 	bic	r0, r0, #-268435456
-	b	.L93
-.L95:
+	b	.L87
+.L89:
 	ldrd	r3, r1, [r0, #16]
 	orrs	r2, r3, r1
-	beq	.L110
+	beq	.L104
 	ldrb	r5, [r0, #7]	@ zero_extendqisi2
 	ldr	r2, [r0, #8]
 	ldrh	r7, [r6, #10]
 	cmp	r5, #2
 	sub	r2, r4, r2
-	bne	.L103
+	bne	.L97
 	subs	r3, r3, #1
 	adc	r1, r1, #-1
 	lsrs	r3, r3, #9
 	orr	r3, r3, r1, lsl #23
 	udiv	r3, r3, r7
 	cmp	r2, r3
-	bhi	.L110
-	beq	.L112
-.L105:
+	bhi	.L104
+	beq	.L106
+.L99:
 	adds	r0, r4, #1
-	b	.L93
-.L103:
+	b	.L87
+.L97:
 	cmp	r5, #3
-	bne	.L104
+	bne	.L98
 	ldr	r3, [r0, #24]
 	cmp	r3, r2
-	bhi	.L105
-.L104:
+	bhi	.L99
+.L98:
 	ldr	r3, [r0, #28]
-	cbnz	r3, .L112
+	cbnz	r3, .L106
 	ldr	r1, [r6, #40]
 	mov	r0, r6
 	add	r1, r1, r4, lsr #7
 	bl	move_window
 	cmp	r0, #0
-	bne	.L101
+	bne	.L95
 	lsls	r0, r4, #2
 	adds	r6, r6, #56
 	and	r0, r0, #508
 	add	r0, r0, r6
 	bl	ld_dword
 	bic	r0, r0, #-2147483648
-	b	.L93
-.L110:
+	b	.L87
+.L104:
 	movs	r0, #1
-	b	.L93
-.L112:
+	b	.L87
+.L106:
 	mvn	r0, #-2147483648
-	b	.L93
+	b	.L87
 	.size	get_fat, .-get_fat
 	.section	.text.dir_sdi,"ax",%progbits
 	.align	1
@@ -760,28 +722,28 @@ dir_sdi:
 	cmp	r2, r1
 	mov	r6, r0
 	mov	r4, r1
-	bhi	.L115
-.L117:
+	bhi	.L109
+.L111:
 	movs	r0, #2
-.L116:
+.L110:
 	pop	{r3, r4, r5, r6, r7, pc}
-.L115:
+.L109:
 	lsls	r2, r1, #27
-	bne	.L117
+	bne	.L111
 	ldr	r2, [r0, #8]
 	str	r1, [r0, #48]
-	cbnz	r2, .L126
+	cbnz	r2, .L120
 	cmp	r3, #2
-	bhi	.L119
-.L121:
+	bhi	.L113
+.L115:
 	ldrh	r3, [r5, #8]
 	cmp	r3, r4, lsr #5
-	bls	.L117
+	bls	.L111
 	ldr	r0, [r5, #44]
-.L122:
+.L116:
 	strd	r2, r0, [r6, #52]
 	cmp	r0, #0
-	beq	.L117
+	beq	.L111
 	add	r0, r0, r4, lsr #9
 	adds	r5, r5, #56
 	ubfx	r4, r4, #0, #9
@@ -789,43 +751,472 @@ dir_sdi:
 	str	r0, [r6, #56]
 	str	r5, [r6, #60]
 	movs	r0, #0
-	b	.L116
-.L119:
+	b	.L110
+.L113:
 	ldr	r3, [r5, #44]
 	strb	r2, [r0, #7]
 	cmp	r3, #0
-	beq	.L121
-.L118:
+	beq	.L115
+.L112:
 	ldrh	r7, [r5, #10]
 	mov	r2, r3
 	lsls	r7, r7, #9
-.L123:
+.L117:
 	cmp	r4, r7
 	mov	r1, r2
-	bcs	.L124
+	bcs	.L118
 	mov	r0, r5
 	bl	clust2sect
-	b	.L122
-.L126:
+	b	.L116
+.L120:
 	mov	r3, r2
-	b	.L118
-.L124:
+	b	.L112
+.L118:
 	mov	r0, r6
 	bl	get_fat
 	adds	r3, r0, #1
 	mov	r2, r0
-	beq	.L127
+	beq	.L121
 	cmp	r0, #1
-	bls	.L117
+	bls	.L111
 	ldr	r3, [r5, #28]
 	cmp	r3, r0
-	bls	.L117
+	bls	.L111
 	subs	r4, r4, r7
-	b	.L123
-.L127:
+	b	.L117
+.L121:
 	movs	r0, #1
-	b	.L116
+	b	.L110
 	.size	dir_sdi, .-dir_sdi
+	.section	.rodata.check_fs.str1.1,"aMS",%progbits,1
+.LC0:
+	.ascii	"\353v\220EXFAT   \000"
+	.section	.text.check_fs,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	check_fs, %function
+check_fs:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	movs	r3, #0
+	push	{r4, lr}
+	strb	r3, [r0, #3]
+	mov	r3, #-1
+	str	r3, [r0, #52]
+	mov	r4, r0
+	bl	move_window
+	mov	r3, r0
+	cbnz	r0, .L133
+	ldrh	r1, [r4, #566]	@ unaligned
+	movw	r2, #43605
+	cmp	r1, r2
+	bne	.L134
+	ldrb	r2, [r4, #56]	@ zero_extendqisi2
+	cmp	r2, #233
+	beq	.L131
+	ldr	r2, [r4, #56]
+	ldr	r1, .L139
+	and	r2, r2, #16711935
+	cmp	r2, r1
+	bne	.L132
+.L131:
+	add	r0, r4, #110
+	bl	ld_dword
+	ldr	r2, .L139+4
+	bic	r0, r0, #-16777216
+	cmp	r0, r2
+	beq	.L130
+	add	r0, r4, #138
+	bl	ld_dword
+	add	r2, r2, #855638016
+	cmp	r0, r2
+	beq	.L130
+.L132:
+	ldr	r1, .L139+8
+	movs	r2, #11
+	add	r0, r4, #56
+	bl	memcmp
+	cmp	r0, #0
+	ite	eq
+	moveq	r3, #1
+	movne	r3, #2
+.L130:
+	mov	r0, r3
+	pop	{r4, pc}
+.L133:
+	movs	r3, #4
+	b	.L130
+.L134:
+	movs	r3, #3
+	b	.L130
+.L140:
+	.align	2
+.L139:
+	.word	9437419
+	.word	5521734
+	.word	.LC0
+	.size	check_fs, .-check_fs
+	.section	.text.find_volume,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	find_volume, %function
+find_volume:
+	@ args = 0, pretend = 0, frame = 16
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r2, r3, r4, r5, r6, r7, r8, lr}
+	movs	r3, #0
+	str	r3, [r1]
+	mov	r7, r1
+	mov	r6, r2
+	bl	get_ldnumber
+	subs	r5, r0, #0
+	blt	.L176
+	ldr	r3, .L218
+	ldr	r4, [r3, r5, lsl #2]
+	cmp	r4, #0
+	beq	.L177
+	str	r4, [r7]
+	ldrb	r3, [r4]	@ zero_extendqisi2
+	and	r6, r6, #254
+	cbz	r3, .L143
+	ldrb	r0, [r4, #1]	@ zero_extendqisi2
+	bl	disk_status
+	lsls	r7, r0, #31
+	bmi	.L143
+	cbz	r6, .L144
+	lsls	r6, r0, #29
+	bmi	.L145
+.L144:
+	movs	r0, #0
+.L213:
+	add	sp, sp, #16
+	@ sp needed
+	pop	{r4, r5, r6, r7, r8, pc}
+.L145:
+	movs	r0, #10
+	b	.L213
+.L143:
+	uxtb	r0, r5
+	movs	r3, #0
+	strb	r3, [r4]
+	strb	r0, [r4, #1]
+	bl	disk_initialize
+	lsls	r5, r0, #31
+	bmi	.L178
+	cbz	r6, .L146
+	lsls	r1, r0, #29
+	bmi	.L145
+.L146:
+	movs	r1, #0
+	mov	r0, r4
+	bl	check_fs
+	cmp	r0, #2
+	bne	.L147
+	mov	r7, sp
+	add	r3, r4, #510
+	addw	r1, r4, #574
+	mov	r2, r7
+.L149:
+	ldrb	r0, [r3, #-4]	@ zero_extendqisi2
+	cbz	r0, .L148
+	mov	r0, r3
+	bl	ld_dword
+.L148:
+	adds	r3, r3, #16
+	cmp	r3, r1
+	str	r0, [r2], #4
+	bne	.L149
+	movs	r6, #0
+.L152:
+	ldr	r5, [r7], #4
+	cmp	r5, #0
+	beq	.L180
+	mov	r1, r5
+	mov	r0, r4
+	bl	check_fs
+	cmp	r0, #1
+	bhi	.L150
+.L151:
+	ldr	r2, .L218+4
+	ldr	r3, [r2]
+	cmp	r0, #1
+	add	r3, r3, #1
+	str	r3, [r2]
+	bne	.L155
+	add	r1, r4, #66
+	movs	r3, #11
+.L156:
+	ldrb	r2, [r1, #1]!	@ zero_extendqisi2
+	cmp	r2, #0
+	bne	.L159
+	adds	r3, r3, #1
+	cmp	r3, #64
+	bne	.L156
+	ldrh	r3, [r4, #160]	@ unaligned
+	cmp	r3, #256
+	bne	.L159
+	ldrb	r3, [r4, #164]	@ zero_extendqisi2
+	cmp	r3, #9
+	bne	.L159
+	add	r0, r4, #128
+	bl	ld_qword
+	mov	r3, #-1
+	adds	r6, r5, r0
+	adc	r1, r1, #0
+	cmp	r3, r6
+	sbcs	r3, r2, r1
+	bcc	.L159
+	add	r0, r4, #140
+	bl	ld_dword
+	str	r0, [r4, #32]
+	ldrb	r0, [r4, #166]	@ zero_extendqisi2
+	strb	r0, [r4, #2]
+	cmp	r0, #1
+	bne	.L159
+	ldrb	r3, [r4, #165]	@ zero_extendqisi2
+	lsl	r3, r0, r3
+	uxth	r0, r3
+	strh	r0, [r4, #10]	@ movhi
+	cmp	r0, #0
+	beq	.L159
+	add	r0, r4, #148
+	bl	ld_dword
+	mov	r8, r0
+	ldr	r0, .L218+8
+	cmp	r8, r0
+	bhi	.L159
+	add	r0, r8, #2
+	str	r0, [r4, #28]
+	str	r5, [r4, #36]
+	add	r0, r4, #144
+	bl	ld_dword
+	adds	r7, r0, r5
+	str	r7, [r4, #48]
+	add	r0, r4, #136
+	bl	ld_dword
+	uxth	r3, r3
+	add	r5, r5, r0
+	mul	r0, r8, r3
+	adds	r0, r0, r7
+	adc	r3, r2, r2
+	cmp	r6, r0
+	sbcs	r3, r1, r3
+	str	r5, [r4, #40]
+	bcc	.L159
+	add	r0, r4, #152
+	bl	ld_dword
+	mov	r1, r0
+	str	r0, [r4, #44]
+	mov	r0, r4
+	bl	clust2sect
+	mov	r1, r0
+	mov	r0, r4
+	bl	move_window
+	cbnz	r0, .L160
+	add	r3, r4, #76
+	movs	r2, #0
+.L163:
+	ldrb	r1, [r3, #-20]	@ zero_extendqisi2
+	cmp	r1, #129
+	bne	.L161
+	mov	r0, r3
+	bl	ld_dword
+	cmp	r0, #2
+	beq	.L162
+.L161:
+	adds	r2, r2, #32
+	cmp	r2, #512
+	add	r3, r3, #32
+	bne	.L163
+	b	.L159
+.L180:
+	movs	r0, #3
+.L150:
+	adds	r6, r6, #1
+	uxth	r6, r6
+	cmp	r6, #4
+	bne	.L152
+	cmp	r0, #4
+	bne	.L159
+	b	.L160
+.L147:
+	cmp	r0, #4
+	bne	.L154
+.L160:
+	movs	r0, #1
+	b	.L213
+.L154:
+	cmp	r0, #1
+	bls	.L181
+.L159:
+	movs	r0, #13
+	b	.L213
+.L181:
+	movs	r5, #0
+	b	.L151
+.L162:
+	mov	r3, #-1
+	strd	r3, r3, [r4, #20]
+	movs	r6, #4
+.L164:
+	ldr	r2, .L218+12
+	strb	r6, [r4]
+	ldrh	r3, [r2]
+	adds	r3, r3, #1
+	uxth	r3, r3
+	strh	r3, [r2]	@ movhi
+	strh	r3, [r4, #6]	@ movhi
+	b	.L144
+.L219:
+	.align	2
+.L218:
+	.word	FatFs
+	.word	DirRev
+	.word	2147483645
+	.word	Fsid
+.L155:
+	ldrh	r3, [r4, #67]	@ unaligned
+	cmp	r3, #512
+	bne	.L159
+	ldrh	r1, [r4, #78]	@ unaligned
+	cbnz	r1, .L165
+	add	r0, r4, #92
+	bl	ld_dword
+	mov	r1, r0
+.L165:
+	ldrb	r3, [r4, #72]	@ zero_extendqisi2
+	str	r1, [r4, #32]
+	subs	r2, r3, #1
+	cmp	r2, #1
+	strb	r3, [r4, #2]
+	bhi	.L159
+	ldrb	r8, [r4, #69]	@ zero_extendqisi2
+	strh	r8, [r4, #10]	@ movhi
+	cmp	r8, #0
+	beq	.L159
+	add	r2, r8, #-1
+	tst	r2, r8
+	bne	.L159
+	ldrh	r7, [r4, #73]	@ unaligned
+	strh	r7, [r4, #8]	@ movhi
+	lsls	r2, r7, #28
+	bne	.L159
+	ldrh	r0, [r4, #75]	@ unaligned
+	cbnz	r0, .L166
+	add	r0, r4, #88
+	bl	ld_dword
+.L166:
+	ldrh	r2, [r4, #70]	@ unaligned
+	cmp	r2, #0
+	beq	.L159
+	mul	ip, r1, r3
+	add	r6, r2, r7, lsr #4
+	add	r6, r6, ip
+	cmp	r0, r6
+	bcc	.L159
+	subs	r3, r0, r6
+	cmp	r3, r8
+	udiv	r0, r3, r8
+	bcc	.L159
+	movw	lr, #65525
+	cmp	r0, lr
+	add	r3, r0, #2
+	add	r2, r2, r5
+	add	r6, r6, r5
+	bls	.L167
+	strd	r5, r2, [r4, #36]
+	ldrh	r2, [r4, #98]	@ unaligned
+	str	r3, [r4, #28]
+	orrs	r2, r2, r7
+	str	r6, [r4, #48]
+	bne	.L159
+	add	r0, r4, #100
+	bl	ld_dword
+	lsls	r3, r3, #2
+	movs	r6, #3
+.L172:
+	addw	r3, r3, #511
+	cmp	r1, r3, lsr #9
+	str	r0, [r4, #44]
+	bcc	.L159
+	mov	r3, #-1
+	strd	r3, r3, [r4, #20]
+	cmp	r6, #3
+	mov	r3, #128
+	strb	r3, [r4, #4]
+	bne	.L164
+	ldrh	r3, [r4, #104]	@ unaligned
+	cmp	r3, #1
+	bne	.L164
+	adds	r1, r5, #1
+	mov	r0, r4
+	bl	move_window
+	cmp	r0, #0
+	bne	.L164
+	ldrh	r2, [r4, #566]	@ unaligned
+	strb	r0, [r4, #4]
+	movw	r3, #43605
+	cmp	r2, r3
+	bne	.L164
+	add	r0, r4, #56
+	bl	ld_dword
+	ldr	r3, .L220
+	cmp	r0, r3
+	bne	.L164
+	add	r0, r4, #540
+	bl	ld_dword
+	add	r3, r3, #534773760
+	add	r3, r3, #8192
+	adds	r3, r3, #32
+	cmp	r0, r3
+	bne	.L164
+	add	r0, r4, #544
+	bl	ld_dword
+	str	r0, [r4, #24]
+	add	r0, r4, #548
+	bl	ld_dword
+	str	r0, [r4, #20]
+	b	.L164
+.L167:
+	movw	lr, #4085
+	cmp	r0, lr
+	strd	r5, r2, [r4, #36]
+	str	r3, [r4, #28]
+	str	r6, [r4, #48]
+	bls	.L169
+	cmp	r7, #0
+	beq	.L159
+	add	r0, ip, r2
+	lsls	r3, r3, #1
+	movs	r6, #2
+	b	.L172
+.L169:
+	cmp	r7, #0
+	beq	.L159
+	add	r0, ip, r2
+	add	r2, r3, r3, lsl #1
+	and	r3, r3, #1
+	add	r3, r3, r2, lsr #1
+	movs	r6, #1
+	b	.L172
+.L176:
+	movs	r0, #11
+	b	.L213
+.L177:
+	movs	r0, #12
+	b	.L213
+.L178:
+	movs	r0, #3
+	b	.L213
+.L221:
+	.align	2
+.L220:
+	.word	1096897106
+	.size	find_volume, .-find_volume
 	.section	.text.put_fat,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -840,46 +1231,46 @@ put_fat:
 	mov	r6, r0
 	mov	r4, r1
 	mov	r5, r2
-	bls	.L149
+	bls	.L236
 	ldr	r3, [r0, #28]
 	cmp	r3, r1
-	bls	.L149
+	bls	.L236
 	ldrb	r3, [r0]	@ zero_extendqisi2
 	cmp	r3, #2
-	beq	.L137
-	bhi	.L138
+	beq	.L224
+	bhi	.L225
 	cmp	r3, #1
-	beq	.L139
-.L149:
+	beq	.L226
+.L236:
 	movs	r0, #2
-	b	.L136
-.L138:
+	b	.L223
+.L225:
 	subs	r3, r3, #3
 	cmp	r3, #1
-	bhi	.L149
+	bhi	.L236
 	ldr	r1, [r0, #40]
 	add	r1, r1, r4, lsr #7
 	bl	move_window
 	cmp	r0, #0
-	bne	.L136
+	bne	.L223
 	ldrb	r2, [r6]	@ zero_extendqisi2
 	lsls	r4, r4, #2
 	add	r3, r6, #56
 	and	r4, r4, #508
 	cmp	r2, #4
 	add	r3, r3, r4
-	beq	.L146
+	beq	.L233
 	mov	r0, r3
 	bl	ld_dword
 	bic	r5, r5, #-268435456
 	and	r0, r0, #-268435456
 	orrs	r5, r5, r0
-.L146:
+.L233:
 	mov	r1, r5
 	mov	r0, r3
 	bl	st_dword
-	b	.L145
-.L139:
+	b	.L232
+.L226:
 	ubfx	r1, r1, #1, #15
 	uxtah	r1, r1, r4
 	ldr	r3, [r0, #40]
@@ -887,7 +1278,7 @@ put_fat:
 	ubfx	r1, r1, #9, #7
 	add	r1, r1, r3
 	bl	move_window
-	cbnz	r0, .L136
+	cbnz	r0, .L223
 	add	r8, r6, #56
 	add	r7, r9, #1
 	ubfx	r9, r9, #0, #9
@@ -908,30 +1299,30 @@ put_fat:
 	add	r1, r1, r7, lsr #9
 	mov	r0, r6
 	bl	move_window
-	cbnz	r0, .L136
+	cbnz	r0, .L223
 	ubfx	r7, r7, #0, #9
-	cbz	r4, .L143
+	cbz	r4, .L230
 	ubfx	r5, r5, #4, #8
-.L144:
+.L231:
 	strb	r5, [r8, r7]
-.L145:
+.L232:
 	movs	r3, #1
 	strb	r3, [r6, #3]
 	movs	r0, #0
-.L136:
+.L223:
 	pop	{r3, r4, r5, r6, r7, r8, r9, pc}
-.L143:
+.L230:
 	ldrb	r3, [r8, r7]	@ zero_extendqisi2
 	ubfx	r5, r5, #8, #4
 	bic	r3, r3, #15
 	orrs	r5, r5, r3
-	b	.L144
-.L137:
+	b	.L231
+.L224:
 	ldr	r1, [r0, #40]
 	add	r1, r1, r4, lsr #8
 	bl	move_window
 	cmp	r0, #0
-	bne	.L136
+	bne	.L223
 	lsls	r4, r4, #1
 	add	r3, r6, #56
 	and	r4, r4, #510
@@ -939,7 +1330,7 @@ put_fat:
 	strb	r5, [r3, r4]
 	ubfx	r5, r5, #8, #8
 	strb	r5, [r2, #1]
-	b	.L145
+	b	.L232
 	.size	put_fat, .-put_fat
 	.section	.text.fill_last_frag,"ax",%progbits
 	.align	1
@@ -954,13 +1345,13 @@ fill_last_frag:
 	mov	r4, r0
 	mov	r6, r1
 	mov	r7, r2
-.L155:
+.L242:
 	ldr	r3, [r4, #28]
-	cbnz	r3, .L158
+	cbnz	r3, .L245
 	mov	r0, r3
-.L157:
+.L244:
 	pop	{r3, r4, r5, r6, r7, pc}
-.L158:
+.L245:
 	cmp	r3, #1
 	sub	r5, r6, r3
 	ite	ne
@@ -970,11 +1361,11 @@ fill_last_frag:
 	adds	r1, r5, #1
 	bl	put_fat
 	cmp	r0, #0
-	bne	.L157
+	bne	.L244
 	ldr	r3, [r4, #28]
 	subs	r3, r3, #1
 	str	r3, [r4, #28]
-	b	.L155
+	b	.L242
 	.size	fill_last_frag, .-fill_last_frag
 	.section	.text.fill_first_frag,"ax",%progbits
 	.align	1
@@ -989,30 +1380,30 @@ fill_first_frag:
 	ldrb	r3, [r0, #7]	@ zero_extendqisi2
 	cmp	r3, #3
 	mov	r4, r0
-	beq	.L161
-.L165:
+	beq	.L248
+.L252:
 	movs	r0, #0
-.L162:
+.L249:
 	pop	{r4, r5, r6, pc}
-.L161:
+.L248:
 	ldr	r1, [r0, #8]
 	ldr	r3, [r0, #24]
 	adds	r5, r1, r3
-.L163:
+.L250:
 	cmp	r1, r5
-	bne	.L164
+	bne	.L251
 	movs	r3, #0
 	strb	r3, [r4, #7]
-	b	.L165
-.L164:
+	b	.L252
+.L251:
 	adds	r6, r1, #1
 	ldr	r0, [r4]
 	mov	r2, r6
 	bl	put_fat
 	cmp	r0, #0
-	bne	.L162
+	bne	.L249
 	mov	r1, r6
-	b	.L163
+	b	.L250
 	.size	fill_first_frag, .-fill_first_frag
 	.section	.text.create_chain,"ax",%progbits
 	.align	1
@@ -1027,17 +1418,17 @@ create_chain:
 	ldr	r5, [r0]
 	mov	r6, r0
 	mov	r8, r1
-	cbnz	r1, .L167
+	cbnz	r1, .L254
 	ldr	r7, [r5, #20]
-	cbz	r7, .L189
+	cbz	r7, .L276
 	ldr	r3, [r5, #28]
 	cmp	r3, r7
 	it	ls
 	movls	r7, #1
-.L168:
+.L255:
 	ldrb	r3, [r5]	@ zero_extendqisi2
 	cmp	r3, #4
-	bne	.L190
+	bne	.L277
 	movs	r2, #1
 	mov	r1, r7
 	mov	r0, r5
@@ -1045,83 +1436,83 @@ create_chain:
 	subs	r3, r0, #1
 	adds	r3, r3, #3
 	mov	r4, r0
-	bhi	.L166
+	bhi	.L253
 	movs	r3, #1
 	mov	r1, r0
 	mov	r2, r3
 	mov	r0, r5
 	bl	change_bitmap
 	cmp	r0, #2
-	beq	.L173
+	beq	.L260
 	cmp	r0, #1
-	beq	.L171
+	beq	.L258
 	cmp	r8, #0
-	bne	.L174
+	bne	.L261
 	movs	r3, #2
 	strb	r3, [r6, #7]
-.L175:
-	cbnz	r0, .L173
-	b	.L181
-.L167:
+.L262:
+	cbnz	r0, .L260
+	b	.L268
+.L254:
 	bl	get_fat
 	cmp	r0, #1
 	mov	r4, r0
-	bhi	.L169
-.L173:
+	bhi	.L256
+.L260:
 	movs	r4, #1
-.L166:
+.L253:
 	mov	r0, r4
 	pop	{r4, r5, r6, r7, r8, pc}
-.L169:
+.L256:
 	adds	r3, r0, #1
-	beq	.L171
+	beq	.L258
 	ldr	r3, [r5, #28]
 	cmp	r3, r0
-	bhi	.L166
+	bhi	.L253
 	mov	r7, r8
-	b	.L168
-.L189:
+	b	.L255
+.L276:
 	movs	r7, #1
-	b	.L168
-.L174:
+	b	.L255
+.L261:
 	ldrb	r3, [r6, #7]	@ zero_extendqisi2
 	cmp	r3, #2
-	bne	.L176
+	bne	.L263
 	adds	r3, r7, #1
 	cmp	r3, r4
-	beq	.L175
+	beq	.L262
 	ldr	r3, [r6, #8]
 	subs	r3, r7, r3
 	str	r3, [r6, #24]
 	movs	r3, #3
 	strb	r3, [r6, #7]
-.L176:
+.L263:
 	add	r2, r8, #1
 	cmp	r2, r4
 	ldr	r3, [r6, #28]
-	bne	.L217
-	cbz	r3, .L191
+	bne	.L304
+	cbz	r3, .L278
 	adds	r3, r3, #1
-.L177:
+.L264:
 	str	r3, [r6, #28]
-	b	.L175
-.L191:
+	b	.L262
+.L278:
 	movs	r3, #2
-	b	.L177
-.L217:
-	cbnz	r3, .L179
+	b	.L264
+.L304:
+	cbnz	r3, .L266
 	movs	r3, #1
 	str	r3, [r6, #28]
-.L179:
+.L266:
 	mov	r2, r4
 	mov	r1, r8
 	mov	r0, r6
 	bl	fill_last_frag
 	cmp	r0, #0
-	bne	.L180
+	bne	.L267
 	movs	r3, #1
 	str	r3, [r6, #28]
-.L181:
+.L268:
 	ldrd	r3, r2, [r5, #24]
 	subs	r2, r2, #2
 	cmp	r3, r2
@@ -1132,53 +1523,53 @@ create_chain:
 	str	r4, [r5, #20]
 	orr	r3, r3, #1
 	strb	r3, [r5, #4]
-	b	.L166
-.L190:
+	b	.L253
+.L277:
 	mov	r4, r7
-.L172:
+.L259:
 	ldr	r3, [r5, #28]
 	adds	r4, r4, #1
 	cmp	r3, r4
-	bhi	.L182
+	bhi	.L269
 	cmp	r7, #1
-	bne	.L192
-.L184:
+	bne	.L279
+.L271:
 	movs	r4, #0
-	b	.L166
-.L192:
+	b	.L253
+.L279:
 	movs	r4, #2
-.L182:
+.L269:
 	mov	r1, r4
 	mov	r0, r6
 	bl	get_fat
-	cbz	r0, .L183
+	cbz	r0, .L270
 	cmp	r0, #1
-	beq	.L173
+	beq	.L260
 	adds	r0, r0, #1
-	beq	.L171
+	beq	.L258
 	cmp	r4, r7
-	bne	.L172
-	b	.L184
-.L183:
+	bne	.L259
+	b	.L271
+.L270:
 	mov	r2, #-1
 	mov	r1, r4
 	mov	r0, r5
 	bl	put_fat
-	cbnz	r0, .L180
+	cbnz	r0, .L267
 	cmp	r8, #0
-	beq	.L181
+	beq	.L268
 	mov	r2, r4
 	mov	r1, r8
 	mov	r0, r5
 	bl	put_fat
 	cmp	r0, #0
-	beq	.L181
-.L180:
+	beq	.L268
+.L267:
 	cmp	r0, #1
-	bne	.L173
-.L171:
+	bne	.L260
+.L258:
 	mov	r4, #-1
-	b	.L166
+	b	.L253
 	.size	create_chain, .-create_chain
 	.section	.text.dir_next,"ax",%progbits
 	.align	1
@@ -1195,7 +1586,7 @@ dir_next:
 	ldr	r3, [r0, #56]
 	mov	r5, r0
 	mov	r10, r1
-	cbz	r3, .L220
+	cbz	r3, .L307
 	ldr	r4, [r0]
 	ldrb	r2, [r4]	@ zero_extendqisi2
 	cmp	r2, #4
@@ -1203,58 +1594,58 @@ dir_next:
 	movne	r2, #2097152
 	moveq	r2, #268435456
 	cmp	r2, r9
-	bls	.L220
+	bls	.L307
 	ubfx	r8, r9, #0, #9
 	cmp	r8, #0
-	bne	.L223
+	bne	.L310
 	ldr	r1, [r0, #52]
 	adds	r3, r3, #1
 	str	r3, [r0, #56]
-	cbnz	r1, .L224
+	cbnz	r1, .L311
 	ldrh	r3, [r4, #8]
 	cmp	r3, r9, lsr #5
-	bhi	.L223
-.L230:
+	bhi	.L310
+.L317:
 	movs	r3, #0
 	str	r3, [r5, #56]
-.L220:
+.L307:
 	movs	r0, #4
-.L226:
+.L313:
 	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
-.L224:
+.L311:
 	ldrh	r7, [r4, #10]
 	subs	r7, r7, #1
 	ands	r7, r7, r9, lsr #9
-	bne	.L223
+	bne	.L310
 	bl	get_fat
 	cmp	r0, #1
 	mov	r6, r0
-	bhi	.L227
-.L231:
+	bhi	.L314
+.L318:
 	movs	r0, #2
-	b	.L226
-.L227:
+	b	.L313
+.L314:
 	adds	r2, r0, #1
-	bne	.L228
-.L232:
+	bne	.L315
+.L319:
 	movs	r0, #1
-	b	.L226
-.L228:
+	b	.L313
+.L315:
 	ldr	r3, [r4, #28]
 	cmp	r3, r0
-	bhi	.L229
+	bhi	.L316
 	cmp	r10, #0
-	beq	.L230
+	beq	.L317
 	ldr	r1, [r5, #52]
 	mov	r0, r5
 	bl	create_chain
 	mov	r6, r0
 	cmp	r0, #0
-	beq	.L236
+	beq	.L323
 	cmp	r0, #1
-	beq	.L231
+	beq	.L318
 	adds	r3, r0, #1
-	beq	.L232
+	beq	.L319
 	ldrb	r3, [r5, #7]	@ zero_extendqisi2
 	orr	r3, r3, #4
 	strb	r3, [r5, #7]
@@ -1262,49 +1653,172 @@ dir_next:
 	bl	sync_window
 	mov	r1, r0
 	cmp	r0, #0
-	bne	.L232
-	add	r0, r4, #56
+	bne	.L319
 	mov	r2, #512
-	bl	mem_set
+	add	r0, r4, #56
+	bl	memset
 	mov	r1, r6
 	mov	r0, r4
 	bl	clust2sect
 	mov	r10, #1
-.L233:
+.L320:
 	ldrh	r2, [r4, #10]
 	str	r0, [r4, #52]
 	uxth	r3, r7
 	cmp	r2, r3
-	bhi	.L234
+	bhi	.L321
 	subs	r0, r0, r3
 	str	r0, [r4, #52]
-.L229:
+.L316:
 	str	r6, [r5, #52]
 	mov	r1, r6
 	mov	r0, r4
 	bl	clust2sect
 	str	r0, [r5, #56]
-.L223:
+.L310:
 	adds	r4, r4, #56
 	add	r4, r4, r8
 	str	r9, [r5, #48]
 	str	r4, [r5, #60]
 	movs	r0, #0
-	b	.L226
-.L234:
+	b	.L313
+.L321:
 	strb	r10, [r4, #3]
 	mov	r0, r4
 	bl	sync_window
 	adds	r7, r7, #1
 	cmp	r0, #0
-	bne	.L232
+	bne	.L319
 	ldr	r0, [r4, #52]
 	adds	r0, r0, #1
-	b	.L233
-.L236:
+	b	.L320
+.L323:
 	movs	r0, #7
-	b	.L226
+	b	.L313
 	.size	dir_next, .-dir_next
+	.section	.text.dir_alloc,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	dir_alloc, %function
+dir_alloc:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r3, r4, r5, r6, r7, lr}
+	mov	r6, r1
+	movs	r1, #0
+	ldr	r7, [r0]
+	mov	r5, r0
+	bl	dir_sdi
+	cbnz	r0, .L337
+	mov	r4, r0
+.L342:
+	ldr	r1, [r5, #56]
+	mov	r0, r7
+	bl	move_window
+	cbnz	r0, .L337
+	ldrb	r2, [r7]	@ zero_extendqisi2
+	ldr	r3, [r5, #60]
+	cmp	r2, #4
+	ldrb	r3, [r3]	@ zero_extendqisi2
+	bne	.L338
+	lsls	r3, r3, #24
+	bpl	.L339
+.L343:
+	mov	r4, r0
+.L340:
+	movs	r1, #1
+	mov	r0, r5
+	bl	dir_next
+	cmp	r0, #0
+	beq	.L342
+.L337:
+	cmp	r0, #4
+	it	eq
+	moveq	r0, #7
+	b	.L341
+.L338:
+	cmp	r3, #229
+	beq	.L339
+	cmp	r3, #0
+	bne	.L343
+.L339:
+	adds	r4, r4, #1
+	uxth	r4, r4
+	cmp	r4, r6
+	bne	.L340
+.L341:
+	ldr	r2, .L349
+	ldr	r3, [r2]
+	adds	r3, r3, #1
+	str	r3, [r2]
+	pop	{r3, r4, r5, r6, r7, pc}
+.L350:
+	.align	2
+.L349:
+	.word	DirRev
+	.size	dir_alloc, .-dir_alloc
+	.section	.text.dir_remove,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	dir_remove, %function
+dir_remove:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	ldr	r1, [r0, #88]
+	push	{r3, r4, r5, r6, r7, lr}
+	adds	r3, r1, #1
+	ldr	r5, [r0]
+	ldr	r6, [r0, #48]
+	mov	r4, r0
+	bne	.L352
+.L354:
+	movs	r7, #1
+.L353:
+	ldr	r1, [r4, #56]
+	mov	r0, r5
+	bl	move_window
+	cbnz	r0, .L356
+	ldrb	r3, [r5]	@ zero_extendqisi2
+	ldr	r2, [r4, #60]
+	cmp	r3, #4
+	itet	eq
+	ldrbeq	r3, [r2]	@ zero_extendqisi2
+	movne	r3, #229
+	andeq	r3, r3, #127
+	strb	r3, [r2]
+	strb	r7, [r5, #3]
+	ldr	r3, [r4, #48]
+	cmp	r3, r6
+	bcs	.L355
+	movs	r1, #0
+	mov	r0, r4
+	bl	dir_next
+	cmp	r0, #0
+	beq	.L353
+.L356:
+	cmp	r0, #4
+	it	eq
+	moveq	r0, #2
+	b	.L355
+.L352:
+	bl	dir_sdi
+	cmp	r0, #0
+	beq	.L354
+.L355:
+	ldr	r2, .L364
+	ldr	r3, [r2]
+	adds	r3, r3, #1
+	str	r3, [r2]
+	pop	{r3, r4, r5, r6, r7, pc}
+.L365:
+	.align	2
+.L364:
+	.word	DirRev
+	.size	dir_remove, .-dir_remove
 	.section	.text.load_xdir,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -1321,79 +1835,79 @@ load_xdir:
 	ldr	r7, [r0, #16]
 	bl	move_window
 	mov	r4, r0
-	cbnz	r0, .L250
+	cbnz	r0, .L367
 	ldr	r1, [r6, #60]
 	ldrb	r3, [r1]	@ zero_extendqisi2
 	cmp	r3, #133
-	beq	.L251
-.L252:
+	beq	.L368
+.L369:
 	movs	r4, #2
-.L250:
+.L367:
 	mov	r0, r4
 	pop	{r3, r4, r5, r6, r7, r8, r9, pc}
-.L251:
+.L368:
 	movs	r2, #32
 	mov	r0, r7
-	bl	mem_cpy.part.0
+	bl	memcpy
 	ldrb	r8, [r7, #1]	@ zero_extendqisi2
 	add	r8, r8, #1
 	lsl	r8, r8, #5
 	sub	r3, r8, #96
 	uxth	r3, r3
 	cmp	r3, #512
-	bhi	.L252
+	bhi	.L369
 	mov	r1, r4
 	mov	r0, r6
 	bl	dir_next
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L250
+	bne	.L367
 	ldr	r1, [r6, #56]
 	ldr	r0, [r6]
 	bl	move_window
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L250
+	bne	.L367
 	ldr	r1, [r6, #60]
 	ldrb	r3, [r1]	@ zero_extendqisi2
 	cmp	r3, #192
-	bne	.L252
+	bne	.L369
 	movs	r2, #32
 	adds	r0, r7, r2
-	bl	mem_cpy.part.0
+	bl	memcpy
 	ldrb	r3, [r7, #35]	@ zero_extendqisi2
 	movs	r2, #15
 	adds	r3, r3, #44
 	udiv	r3, r3, r2
 	cmp	r8, r3, lsl #5
-	bcc	.L252
+	bcc	.L369
 	add	r9, r7, #64
 	movs	r5, #64
-.L253:
+.L370:
 	movs	r1, #0
 	mov	r0, r6
 	bl	dir_next
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L250
+	bne	.L367
 	ldr	r1, [r6, #56]
 	ldr	r0, [r6]
 	bl	move_window
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L250
+	bne	.L367
 	ldr	r1, [r6, #60]
 	ldrb	r3, [r1]	@ zero_extendqisi2
 	cmp	r3, #193
-	bne	.L252
+	bne	.L369
 	adds	r5, r5, #32
 	mov	r0, r9
 	movs	r2, #32
 	uxth	r5, r5
-	bl	mem_cpy.part.0
+	bl	memcpy
 	cmp	r8, r5
 	add	r9, r9, #32
-	bhi	.L253
+	bhi	.L370
 	mov	r0, r7
 	bl	xdir_sum
 	ldrh	r4, [r7, #2]	@ unaligned
@@ -1401,7 +1915,7 @@ load_xdir:
 	it	ne
 	movne	r4, #1
 	lsls	r4, r4, #1
-	b	.L250
+	b	.L367
 	.size	load_xdir, .-load_xdir
 	.section	.text.dir_read,"ax",%progbits
 	.align	1
@@ -1419,78 +1933,78 @@ dir_read:
 	mov	r7, r1
 	mov	r8, r5
 	movs	r0, #4
-.L256:
+.L373:
 	ldr	r1, [r4, #56]
-	cbnz	r1, .L276
-	cbz	r0, .L275
-.L294:
+	cbnz	r1, .L393
+	cbz	r0, .L392
+.L411:
 	movs	r0, #4
-	b	.L262
-.L276:
+	b	.L379
+.L393:
 	mov	r0, r6
 	bl	move_window
 	cmp	r0, #0
-	bne	.L262
+	bne	.L379
 	ldr	r0, [r4, #60]
 	ldrb	r1, [r0]	@ zero_extendqisi2
 	cmp	r1, #0
-	beq	.L294
+	beq	.L411
 	ldrb	r3, [r6]	@ zero_extendqisi2
 	cmp	r3, #4
-	bne	.L258
-	cbz	r7, .L259
+	bne	.L375
+	cbz	r7, .L376
 	cmp	r1, #131
-	bne	.L261
-.L275:
+	bne	.L378
+.L392:
 	movs	r0, #0
-.L293:
+.L410:
 	pop	{r3, r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L259:
+.L376:
 	cmp	r1, #133
-	bne	.L261
+	bne	.L378
 	ldr	r3, [r4, #48]
 	str	r3, [r4, #88]
 	mov	r0, r4
 	bl	load_xdir
 	cmp	r0, #0
-	bne	.L262
+	bne	.L379
 	ldr	r3, [r6, #16]
 	ldrb	r3, [r3, #4]	@ zero_extendqisi2
 	and	r3, r3, #63
 	strb	r3, [r4, #6]
-	b	.L275
-.L258:
+	b	.L392
+.L375:
 	ldrb	r3, [r0, #11]	@ zero_extendqisi2
 	cmp	r1, #229
 	and	r3, r3, #63
 	strb	r3, [r4, #6]
-	beq	.L282
+	beq	.L399
 	cmp	r1, #46
-	beq	.L282
+	beq	.L399
 	bic	r2, r3, #32
 	sub	ip, r2, #8
 	rsbs	r2, ip, #0
 	adc	r2, r2, ip
 	cmp	r2, r7
-	bne	.L282
+	bne	.L399
 	cmp	r3, #15
-	bne	.L264
+	bne	.L381
 	lsls	r3, r1, #25
-	bpl	.L265
+	bpl	.L382
 	ldr	r3, [r4, #48]
 	ldrb	r5, [r0, #13]	@ zero_extendqisi2
 	str	r3, [r4, #88]
 	and	r1, r1, #191
-.L266:
+.L383:
 	ldrb	r3, [r0, #13]	@ zero_extendqisi2
 	cmp	r3, r5
-	bne	.L282
+	bne	.L399
 	ldrh	ip, [r0, #26]	@ unaligned
 	cmp	ip, #0
-	bne	.L282
+	bne	.L399
 	ldrb	r2, [r0]	@ zero_extendqisi2
 	ldr	lr, [r6, #12]
-	ldr	r9, .L295
+	ldr	r9, .L412
 	bic	r2, r2, #64
 	subs	r2, r2, #1
 	add	r3, r2, r2, lsl #1
@@ -1498,130 +2012,67 @@ dir_read:
 	uxth	r3, r2
 	mov	r8, #1
 	movw	r10, #65535
-.L271:
+.L388:
 	ldrb	r2, [r9], #1	@ zero_extendqisi2
 	ldrh	r2, [r0, r2]	@ unaligned
 	cmp	r8, #0
-	beq	.L268
+	beq	.L385
 	cmp	r3, #254
-	bhi	.L282
+	bhi	.L399
 	add	fp, r3, #1
 	strh	r2, [lr, r3, lsl #1]	@ movhi
 	mov	r8, r2
 	uxth	r3, fp
-.L269:
+.L386:
 	add	ip, ip, #1
 	uxth	ip, ip
 	cmp	ip, #13
-	bne	.L271
+	bne	.L388
 	ldrb	r2, [r0]	@ zero_extendqisi2
 	lsls	r2, r2, #25
-	bpl	.L272
+	bpl	.L389
 	cmp	r3, #254
-	bhi	.L282
+	bhi	.L399
 	movs	r2, #0
 	strh	r2, [lr, r3, lsl #1]	@ movhi
-.L272:
+.L389:
 	subs	r3, r1, #1
 	uxtb	r8, r3
-.L261:
+.L378:
 	movs	r1, #0
 	mov	r0, r4
 	bl	dir_next
 	cmp	r0, #0
-	beq	.L256
-.L262:
+	beq	.L373
+.L379:
 	movs	r3, #0
 	str	r3, [r4, #56]
-	b	.L293
-.L265:
+	b	.L410
+.L382:
 	cmp	r8, r1
-	beq	.L266
-.L282:
+	beq	.L383
+.L399:
 	mov	r8, #255
-	b	.L261
-.L268:
+	b	.L378
+.L385:
 	cmp	r2, r10
-	beq	.L269
-	b	.L282
-.L264:
+	beq	.L386
+	b	.L399
+.L381:
 	cmp	r8, #0
-	bne	.L274
+	bne	.L391
 	bl	sum_sfn
 	cmp	r0, r5
-	beq	.L275
-.L274:
+	beq	.L392
+.L391:
 	mov	r3, #-1
 	str	r3, [r4, #88]
-	b	.L275
-.L296:
+	b	.L392
+.L413:
 	.align	2
-.L295:
+.L412:
 	.word	LfnOfs
 	.size	dir_read, .-dir_read
-	.section	.text.dir_alloc,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	dir_alloc, %function
-dir_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
-	mov	r6, r1
-	movs	r1, #0
-	ldr	r7, [r0]
-	mov	r5, r0
-	bl	dir_sdi
-	cbnz	r0, .L298
-	mov	r4, r0
-.L303:
-	ldr	r1, [r5, #56]
-	mov	r0, r7
-	bl	move_window
-	cbnz	r0, .L298
-	ldrb	r2, [r7]	@ zero_extendqisi2
-	ldr	r3, [r5, #60]
-	cmp	r2, #4
-	ldrb	r3, [r3]	@ zero_extendqisi2
-	bne	.L299
-	lsls	r3, r3, #24
-	bpl	.L300
-.L304:
-	mov	r4, r0
-.L301:
-	movs	r1, #1
-	mov	r0, r5
-	bl	dir_next
-	cmp	r0, #0
-	beq	.L303
-.L298:
-	cmp	r0, #4
-	it	eq
-	moveq	r0, #7
-	b	.L302
-.L299:
-	cmp	r3, #229
-	beq	.L300
-	cmp	r3, #0
-	bne	.L304
-.L300:
-	adds	r4, r4, #1
-	uxth	r4, r4
-	cmp	r4, r6
-	bne	.L301
-.L302:
-	ldr	r2, .L310
-	ldr	r3, [r2]
-	adds	r3, r3, #1
-	str	r3, [r2]
-	pop	{r3, r4, r5, r6, r7, pc}
-.L311:
-	.align	2
-.L310:
-	.word	DirRev
-	.size	dir_alloc, .-dir_alloc
 	.section	.text.store_xdir,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -1647,96 +2098,36 @@ store_xdir:
 	add	r7, r6, r7, lsl #5
 	mov	r4, r0
 	mov	r8, #1
-.L313:
-	cbz	r4, .L315
-.L314:
+.L415:
+	cbz	r4, .L417
+.L416:
 	cmp	r4, #2
 	it	cs
 	movcs	r4, #2
 	uxtb	r0, r4
 	pop	{r4, r5, r6, r7, r8, pc}
-.L315:
+.L417:
 	ldr	r1, [r5, #56]
 	ldr	r0, [r5]
 	bl	move_window
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L314
+	bne	.L416
 	ldr	r0, [r5, #60]
 	movs	r2, #32
 	mov	r1, r6
-	bl	mem_cpy.part.0
+	bl	memcpy
 	ldr	r3, [r5]
 	cmp	r6, r7
 	strb	r8, [r3, #3]
-	beq	.L314
+	beq	.L416
 	mov	r1, r4
 	mov	r0, r5
 	bl	dir_next
 	adds	r6, r6, #32
 	mov	r4, r0
-	b	.L313
+	b	.L415
 	.size	store_xdir, .-store_xdir
-	.section	.text.dir_remove,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	dir_remove, %function
-dir_remove:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	ldr	r1, [r0, #88]
-	push	{r3, r4, r5, r6, r7, lr}
-	adds	r3, r1, #1
-	ldr	r5, [r0]
-	ldr	r6, [r0, #48]
-	mov	r4, r0
-	bne	.L317
-.L319:
-	movs	r7, #1
-.L318:
-	ldr	r1, [r4, #56]
-	mov	r0, r5
-	bl	move_window
-	cbnz	r0, .L321
-	ldrb	r3, [r5]	@ zero_extendqisi2
-	ldr	r2, [r4, #60]
-	cmp	r3, #4
-	itet	eq
-	ldrbeq	r3, [r2]	@ zero_extendqisi2
-	movne	r3, #229
-	andeq	r3, r3, #127
-	strb	r3, [r2]
-	strb	r7, [r5, #3]
-	ldr	r3, [r4, #48]
-	cmp	r3, r6
-	bcs	.L320
-	movs	r1, #0
-	mov	r0, r4
-	bl	dir_next
-	cmp	r0, #0
-	beq	.L318
-.L321:
-	cmp	r0, #4
-	it	eq
-	moveq	r0, #2
-	b	.L320
-.L317:
-	bl	dir_sdi
-	cmp	r0, #0
-	beq	.L319
-.L320:
-	ldr	r2, .L329
-	ldr	r3, [r2]
-	adds	r3, r3, #1
-	str	r3, [r2]
-	pop	{r3, r4, r5, r6, r7, pc}
-.L330:
-	.align	2
-.L329:
-	.word	DirRev
-	.size	dir_remove, .-dir_remove
 	.section	.text.remove_chain,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -1752,118 +2143,118 @@ remove_chain:
 	mov	r6, r0
 	mov	r4, r1
 	mov	r7, r2
-	bhi	.L332
-.L334:
+	bhi	.L419
+.L421:
 	movs	r0, #2
-.L333:
+.L420:
 	pop	{r3, r4, r5, r6, r7, r8, r9, pc}
-.L332:
+.L419:
 	ldr	r3, [r5, #28]
 	cmp	r3, r1
-	bls	.L334
-	cbnz	r2, .L335
-.L338:
+	bls	.L421
+	cbnz	r2, .L422
+.L425:
 	mov	r9, r4
-.L336:
+.L423:
 	mov	r1, r4
 	mov	r0, r6
 	bl	get_fat
 	mov	r8, r4
 	mov	r4, r0
-	cbnz	r0, .L339
-.L349:
+	cbnz	r0, .L426
+.L436:
 	ldrb	r3, [r5]	@ zero_extendqisi2
 	cmp	r3, #4
-	bne	.L341
+	bne	.L428
 	cmp	r7, #0
-	bne	.L350
+	bne	.L437
 	strb	r7, [r6, #7]
-.L341:
+.L428:
 	movs	r0, #0
-	b	.L333
-.L335:
+	b	.L420
+.L422:
 	ldrb	r3, [r5]	@ zero_extendqisi2
 	cmp	r3, #4
-	bne	.L337
+	bne	.L424
 	ldrb	r3, [r0, #7]	@ zero_extendqisi2
 	cmp	r3, #2
-	beq	.L338
-.L337:
+	beq	.L425
+.L424:
 	mov	r2, #-1
 	mov	r1, r7
 	mov	r0, r5
 	bl	put_fat
 	cmp	r0, #0
-	beq	.L338
-	b	.L333
-.L339:
+	beq	.L425
+	b	.L420
+.L426:
 	cmp	r0, #1
-	beq	.L334
+	beq	.L421
 	adds	r3, r0, #1
-	beq	.L351
+	beq	.L438
 	ldrb	r3, [r5]	@ zero_extendqisi2
 	cmp	r3, #4
-	bne	.L342
-.L345:
+	bne	.L429
+.L432:
 	ldrd	r3, r2, [r5, #24]
 	subs	r2, r2, #2
 	cmp	r3, r2
-	bcc	.L343
-.L344:
+	bcc	.L430
+.L431:
 	add	r2, r8, #1
 	cmp	r2, r4
-	beq	.L346
+	beq	.L433
 	ldrb	r3, [r5]	@ zero_extendqisi2
 	cmp	r3, #4
-	beq	.L347
-.L348:
+	beq	.L434
+.L435:
 	mov	r9, r4
-.L346:
+.L433:
 	ldr	r3, [r5, #28]
 	cmp	r3, r4
-	bhi	.L336
-	b	.L349
-.L342:
+	bhi	.L423
+	b	.L436
+.L429:
 	movs	r2, #0
 	mov	r1, r8
 	mov	r0, r5
 	bl	put_fat
 	cmp	r0, #0
-	beq	.L345
-	b	.L333
-.L343:
+	beq	.L432
+	b	.L420
+.L430:
 	adds	r3, r3, #1
 	str	r3, [r5, #24]
 	ldrb	r3, [r5, #4]	@ zero_extendqisi2
 	orr	r3, r3, #1
 	strb	r3, [r5, #4]
-	b	.L344
-.L347:
+	b	.L431
+.L434:
 	movs	r3, #0
 	sub	r2, r2, r9
 	mov	r1, r9
 	mov	r0, r5
 	bl	change_bitmap
 	cmp	r0, #0
-	beq	.L348
-	b	.L333
-.L350:
+	beq	.L435
+	b	.L420
+.L437:
 	ldrb	r3, [r6, #7]	@ zero_extendqisi2
 	cmp	r3, #3
-	bne	.L341
+	bne	.L428
 	ldr	r3, [r6, #8]
 	cmp	r3, r7
-	bhi	.L341
+	bhi	.L428
 	ldr	r2, [r6, #24]
 	add	r3, r3, r2
 	cmp	r3, r7
-	bcc	.L341
+	bcc	.L428
 	movs	r3, #2
 	strb	r3, [r6, #7]
-	b	.L341
-.L351:
+	b	.L428
+.L438:
 	movs	r0, #1
-	b	.L333
+	b	.L420
 	.size	remove_chain, .-remove_chain
 	.section	.text.sync_fs,"ax",%progbits
 	.align	1
@@ -1879,19 +2270,19 @@ sync_fs:
 	bl	sync_window
 	mov	r5, r0
 	cmp	r0, #0
-	bne	.L360
+	bne	.L447
 	ldrb	r3, [r4]	@ zero_extendqisi2
 	cmp	r3, #3
-	bne	.L361
+	bne	.L448
 	ldrb	r7, [r4, #4]	@ zero_extendqisi2
 	cmp	r7, #1
-	bne	.L361
+	bne	.L448
 	add	r6, r4, #56
 	mov	r1, r0
 	mov	r2, #512
 	mov	r0, r6
+	bl	memset
 	movs	r3, #85
-	bl	mem_set
 	strb	r3, [r4, #566]
 	movs	r3, #170
 	strb	r3, [r4, #567]
@@ -1913,7 +2304,7 @@ sync_fs:
 	ldr	r1, [r4, #20]
 	add	r0, r4, #548
 	bl	st_dword
-	ldr	r3, .L362
+	ldr	r3, .L449
 	ldr	r2, [r4, #36]
 	ldr	r1, [r3]
 	ldrb	r0, [r4, #1]	@ zero_extendqisi2
@@ -1925,7 +2316,7 @@ sync_fs:
 	mov	r1, r6
 	bl	disk_write
 	strb	r5, [r4, #4]
-.L361:
+.L448:
 	movs	r2, #0
 	ldrb	r0, [r4, #1]	@ zero_extendqisi2
 	mov	r1, r2
@@ -1933,11 +2324,11 @@ sync_fs:
 	subs	r0, r0, #0
 	it	ne
 	movne	r0, #1
-.L360:
+.L447:
 	pop	{r3, r4, r5, r6, r7, pc}
-.L363:
+.L450:
 	.align	2
-.L362:
+.L449:
 	.word	WriteCnt
 	.size	sync_fs, .-sync_fs
 	.section	.text.get_fileinfo,"ax",%progbits
@@ -1956,24 +2347,24 @@ get_fileinfo:
 	ldr	r3, [r0, #56]
 	mov	r7, r0
 	mov	r4, r1
-	cbz	r3, .L364
+	cbz	r3, .L451
 	ldrb	r3, [r6]	@ zero_extendqisi2
 	cmp	r3, #4
-	bne	.L366
+	bne	.L453
 	ldr	r7, [r6, #16]
 	add	r8, r1, #25
 	movs	r6, #64
-.L367:
+.L454:
 	ldrb	r2, [r7, #35]	@ zero_extendqisi2
 	uxth	r3, r5
 	cmp	r2, r3
-	bhi	.L370
-	cbnz	r3, .L371
-.L369:
+	bhi	.L457
+	cbnz	r3, .L458
+.L456:
 	movs	r3, #63
 	strb	r3, [r4, #26]
 	movs	r3, #1
-.L371:
+.L458:
 	add	r3, r3, r4
 	movs	r2, #0
 	strb	r2, [r3, #26]
@@ -1981,18 +2372,18 @@ get_fileinfo:
 	ldrb	r3, [r7, #4]	@ zero_extendqisi2
 	strb	r3, [r4, #12]
 	lsls	r3, r3, #27
-	bmi	.L391
+	bmi	.L478
 	add	r0, r7, #56
 	bl	ld_qword
-.L372:
+.L459:
 	strd	r0, r1, [r4]
 	ldrh	r3, [r7, #12]	@ unaligned
 	strh	r3, [r4, #10]	@ movhi
 	ldrh	r3, [r7, #14]	@ unaligned
 	strh	r3, [r4, #8]	@ movhi
-.L364:
+.L451:
 	pop	{r3, r4, r5, r6, r7, r8, r9, pc}
-.L370:
+.L457:
 	lsls	r2, r6, #27
 	itt	eq
 	addeq	r6, r6, #2
@@ -2002,42 +2393,42 @@ get_fileinfo:
 	bl	ff_convert
 	adds	r5, r5, #1
 	cmp	r0, #0
-	beq	.L369
+	beq	.L456
 	adds	r6, r6, #2
 	strb	r0, [r8, #1]!
 	uxth	r6, r6
-	b	.L367
-.L391:
+	b	.L454
+.L478:
 	movs	r0, #0
 	mov	r1, r0
-	b	.L372
-.L366:
+	b	.L459
+.L453:
 	ldr	r3, [r0, #88]
 	adds	r3, r3, #1
-	beq	.L373
+	beq	.L460
 	add	r8, r1, #25
-.L374:
+.L461:
 	ldr	r3, [r6, #12]
 	ldrh	r0, [r3, r5, lsl #1]
-	cbnz	r0, .L376
+	cbnz	r0, .L463
 	uxth	r0, r5
-.L375:
+.L462:
 	adds	r3, r4, r0
 	movs	r2, #0
 	strb	r2, [r3, #26]
-.L373:
+.L460:
 	ldr	r5, [r7, #60]
 	ldrb	r1, [r4, #26]	@ zero_extendqisi2
 	movs	r3, #0
 	add	r8, r5, #-1
 	mov	r0, r3
 	mov	lr, #46
-.L388:
+.L475:
 	ldrb	r2, [r8, #1]!	@ zero_extendqisi2
 	adds	r0, r0, #1
 	cmp	r2, #32
 	uxth	r0, r0
-	beq	.L377
+	beq	.L464
 	cmp	r2, #5
 	it	eq
 	moveq	r2, #229
@@ -2045,59 +2436,59 @@ get_fileinfo:
 	mov	r7, r3
 	add	r6, r3, #1
 	add	r9, r4, r3
-	bne	.L379
+	bne	.L466
 	uxth	r7, r6
 	uxtah	r6, r4, r6
-	cbz	r1, .L380
+	cbz	r1, .L467
 	adds	r3, r3, #2
 	strb	lr, [r9, #13]
 	uxth	r3, r3
 	strb	r2, [r6, #13]
-	b	.L388
-.L376:
+	b	.L475
+.L463:
 	movs	r1, #0
 	bl	ff_convert
 	cmp	r0, #0
-	beq	.L375
+	beq	.L462
 	adds	r5, r5, #1
 	cmp	r5, #256
-	beq	.L392
+	beq	.L479
 	strb	r0, [r8, #1]!
-	b	.L374
-.L392:
+	b	.L461
+.L479:
 	movs	r0, #0
-	b	.L375
-.L380:
+	b	.L462
+.L467:
 	sub	r3, r2, #65
 	cmp	r3, #25
 	strb	lr, [r9, #26]
 	strb	lr, [r9, #13]
 	strb	r2, [r6, #13]
-	bhi	.L393
+	bhi	.L480
 	ldrb	r6, [r5, #12]	@ zero_extendqisi2
 	mov	r3, r7
-.L383:
+.L470:
 	lsls	r6, r6, #27
-	bpl	.L382
+	bpl	.L469
 	adds	r2, r2, #32
 	uxtb	r2, r2
-.L382:
+.L469:
 	add	r7, r7, r4
 	strb	r2, [r7, #26]
-.L384:
+.L471:
 	adds	r3, r3, #1
 	uxth	r3, r3
-.L377:
+.L464:
 	cmp	r0, #11
-	bne	.L388
-	cbnz	r1, .L389
+	bne	.L475
+	cbnz	r1, .L476
 	adds	r2, r4, r3
 	strb	r1, [r2, #26]
 	ldrb	r2, [r5, #12]	@ zero_extendqisi2
-	cbz	r2, .L390
-.L389:
+	cbz	r2, .L477
+.L476:
 	mov	r1, r3
-.L390:
+.L477:
 	add	r1, r1, r4
 	movs	r3, #0
 	strb	r3, [r1, #13]
@@ -2111,29 +2502,29 @@ get_fileinfo:
 	strh	r0, [r4, #10]	@ movhi
 	lsrs	r0, r0, #16
 	strh	r0, [r4, #8]	@ movhi
-	b	.L364
-.L379:
+	b	.L451
+.L466:
 	strb	r2, [r9, #13]
 	cmp	r1, #0
-	bne	.L384
+	bne	.L471
 	sub	ip, r2, #65
 	cmp	ip, #25
-	bhi	.L382
+	bhi	.L469
 	cmp	r0, #8
 	ldrb	ip, [r5, #12]	@ zero_extendqisi2
-	bhi	.L385
+	bhi	.L472
 	tst	ip, #8
 	it	ne
 	addne	r2, r2, #32
 	strb	r2, [r9, #26]
 	uxth	r3, r6
-	b	.L388
-.L385:
+	b	.L475
+.L472:
 	mov	r6, ip
-	b	.L383
-.L393:
+	b	.L470
+.L480:
 	mov	r3, r7
-	b	.L382
+	b	.L469
 	.size	get_fileinfo, .-get_fileinfo
 	.section	.text.set_dir_hint,"ax",%progbits
 	.align	1
@@ -2145,37 +2536,37 @@ set_dir_hint:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
-	ldr	r3, .L423
+	ldr	r3, .L510
 	ldrb	r2, [r3, #6]	@ zero_extendqisi2
-	cbz	r2, .L415
+	cbz	r2, .L502
 	cmp	r1, #512
-	bcc	.L415
+	bcc	.L502
 	ldr	r0, [r0, #8]
 	ldr	r2, [r3, #12]
 	cmp	r0, r2
-	beq	.L418
+	beq	.L505
 	ldr	r2, [r3, #20]
 	cmp	r0, r2
-	beq	.L419
+	beq	.L506
 	ldrb	r2, [r3, #7]	@ zero_extendqisi2
 	adds	r4, r2, #1
 	and	r4, r4, #1
 	strb	r4, [r3, #7]
-.L417:
+.L504:
 	adds	r2, r2, #1
 	add	r3, r3, r2, lsl #3
 	strd	r0, r1, [r3, #4]
-.L415:
+.L502:
 	pop	{r4, pc}
-.L418:
+.L505:
 	movs	r2, #0
-	b	.L417
-.L419:
+	b	.L504
+.L506:
 	movs	r2, #1
-	b	.L417
-.L424:
+	b	.L504
+.L511:
 	.align	2
-.L423:
+.L510:
 	.word	DirHint
 	.size	set_dir_hint, .-set_dir_hint
 	.section	.text.dir_find_from,"ax",%progbits
@@ -2191,74 +2582,74 @@ dir_find_from:
 	ldr	r9, [r0]
 	sub	sp, sp, #28
 	mov	r4, r0
-	cbnz	r1, .L426
-	ldr	r3, .L505
+	cbnz	r1, .L513
+	ldr	r3, .L588
 	ldrb	r2, [r3, #6]	@ zero_extendqisi2
-	cbz	r2, .L426
+	cbz	r2, .L513
 	ldr	r2, [r3, #16]
-	cbz	r2, .L427
+	cbz	r2, .L514
 	ldr	r5, [r3, #12]
 	ldr	r0, [r0, #8]
 	cmp	r5, r0
-	beq	.L428
-.L427:
+	beq	.L515
+.L514:
 	ldr	r2, [r3, #24]
-	cbz	r2, .L466
+	cbz	r2, .L552
 	ldr	r5, [r3, #20]
 	ldr	r0, [r4, #8]
 	cmp	r5, r0
-	bne	.L426
-.L428:
+	bne	.L513
+.L515:
 	movs	r1, #2
 	strb	r1, [r3, #6]
-.L466:
+.L552:
 	mov	r1, r2
-.L426:
+.L513:
 	mov	r0, r4
 	bl	dir_sdi
 	mov	r8, r0
-	cbnz	r0, .L429
+	cbnz	r0, .L516
 	ldrb	r3, [r9]	@ zero_extendqisi2
 	cmp	r3, #4
-	bne	.L430
+	bne	.L517
 	ldr	r0, [r9, #12]
 	bl	xname_sum
 	movs	r5, #1
 	mov	r10, r0
-.L433:
+.L520:
 	movs	r1, #0
 	mov	r0, r4
 	bl	dir_read
-	cbz	r0, .L440
-.L504:
+	cbz	r0, .L527
+.L587:
 	mov	r8, r0
-	b	.L429
-.L440:
-	cbz	r5, .L432
+	b	.L516
+.L527:
+	cbz	r5, .L519
 	ldr	r1, [r4, #88]
 	mov	r0, r4
 	bl	set_dir_hint
-.L432:
+.L519:
 	ldr	r3, [r9, #16]
 	ldrh	r2, [r3, #36]	@ unaligned
 	cmp	r2, r10
 	mov	r5, #0
-	bne	.L433
+	bne	.L520
 	ldrb	r7, [r3, #35]	@ zero_extendqisi2
 	movs	r6, #64
-.L434:
+.L521:
 	cmp	r5, r7
-	bne	.L437
-.L438:
+	bne	.L524
+.L525:
 	ldr	r3, [r9, #12]
 	ldrh	r3, [r3, r5, lsl #1]
-	cbnz	r3, .L439
-.L429:
+	cbnz	r3, .L526
+.L516:
 	mov	r0, r8
 	add	sp, sp, #28
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L437:
+.L524:
 	lsls	r2, r6, #27
 	itt	eq
 	addeq	r6, r6, #2
@@ -2272,198 +2663,189 @@ dir_find_from:
 	bl	ff_wtoupper
 	cmp	fp, r0
 	add	r3, r5, #1
-	bne	.L436
+	bne	.L523
 	adds	r6, r6, #2
 	uxth	r6, r6
 	mov	r5, r3
-	b	.L434
-.L436:
+	b	.L521
+.L523:
 	subs	r7, r7, r5
 	uxtb	r7, r7
 	cmp	r7, #0
-	beq	.L438
-.L439:
+	beq	.L525
+.L526:
 	movs	r5, #0
-	b	.L433
-.L430:
+	b	.L520
+.L517:
 	mov	fp, #-1
 	movs	r3, #1
 	mov	r10, #255
 	str	fp, [r4, #88]
 	str	r3, [sp, #4]
-	mov	r6, r10
-.L465:
+	mov	r5, r10
+.L551:
 	ldr	r1, [r4, #56]
 	mov	r0, r9
 	bl	move_window
 	cmp	r0, #0
-	bne	.L467
-	ldr	r5, [r4, #60]
+	bne	.L553
+	ldr	r6, [r4, #60]
 	str	r0, [sp]
-	ldrb	r7, [r5]	@ zero_extendqisi2
+	ldrb	r7, [r6]	@ zero_extendqisi2
 	cmp	r7, #0
-	beq	.L468
+	beq	.L554
 	ldr	r3, [sp, #4]
 	cmp	r3, #0
-	beq	.L441
+	beq	.L528
 	cmp	r7, #229
-	beq	.L442
+	beq	.L529
 	cmp	r7, #46
-	beq	.L443
+	beq	.L530
 	ldr	r1, [r4, #48]
 	mov	r0, r4
 	bl	set_dir_hint
-	ldrb	r1, [r5, #11]	@ zero_extendqisi2
+	ldrb	r1, [r6, #11]	@ zero_extendqisi2
 	ldr	r3, [sp]
 	str	r3, [sp, #4]
 	and	r2, r1, #63
 	strb	r2, [r4, #6]
-.L444:
+.L531:
 	lsls	r3, r1, #28
-	bpl	.L446
+	bpl	.L533
 	cmp	r2, #15
-	bne	.L462
-.L447:
+	bne	.L550
+.L534:
 	ldrb	r3, [r4, #75]	@ zero_extendqisi2
 	lsls	r0, r3, #25
-	bmi	.L448
+	bmi	.L535
 	lsls	r1, r7, #25
-	bpl	.L450
+	bpl	.L537
 	ldr	r3, [r4, #48]
-	ldrb	r10, [r5, #13]	@ zero_extendqisi2
+	ldrb	r10, [r6, #13]	@ zero_extendqisi2
 	str	r3, [r4, #88]
 	and	r7, r7, #191
-.L451:
-	ldrb	r3, [r5, #13]	@ zero_extendqisi2
+.L538:
+	ldrb	r3, [r6, #13]	@ zero_extendqisi2
 	cmp	r3, r10
-	bne	.L469
-	ldrh	r3, [r5, #26]	@ unaligned
+	bne	.L555
+	ldrh	r3, [r6, #26]	@ unaligned
 	cmp	r3, #0
-	bne	.L469
-	ldrb	r6, [r5]	@ zero_extendqisi2
+	bne	.L555
+	ldrb	r5, [r6]	@ zero_extendqisi2
 	ldr	r3, [r9, #12]
 	str	r3, [sp]
-	and	r6, r6, #63
-	subs	r6, r6, #1
-	add	r3, r6, r6, lsl #1
-	add	r6, r6, r3, lsl #2
-	ldr	r3, .L505+4
-	uxth	r6, r6
+	and	r5, r5, #63
+	subs	r5, r5, #1
+	add	r3, r5, r5, lsl #1
+	add	r5, r5, r3, lsl #2
+	ldr	r3, .L588+4
+	uxth	r5, r5
 	movs	r0, #1
-.L458:
+.L545:
 	ldrb	r2, [r3], #1	@ zero_extendqisi2
-	ldrh	r2, [r5, r2]	@ unaligned
+	ldrh	r2, [r6, r2]	@ unaligned
 	cmp	r0, #0
-	beq	.L454
-	cmp	r6, #254
-	bhi	.L469
+	beq	.L541
+	cmp	r5, #254
+	bhi	.L555
 	mov	r0, r2
 	str	r3, [sp, #20]
 	str	r2, [sp, #16]
 	bl	ff_wtoupper
 	ldr	r3, [sp]
 	str	r0, [sp, #8]
-	adds	r1, r6, #1
-	ldrh	r0, [r3, r6, lsl #1]
+	adds	r1, r5, #1
+	ldrh	r0, [r3, r5, lsl #1]
 	uxth	r1, r1
 	str	r1, [sp, #12]
 	bl	ff_wtoupper
 	ldr	r3, [sp, #8]
 	cmp	r3, r0
-	bne	.L469
+	bne	.L555
 	ldr	r2, [sp, #16]
 	ldr	r1, [sp, #12]
 	ldr	r3, [sp, #20]
 	mov	r0, r2
-	mov	r6, r1
-.L457:
-	ldr	r2, .L505+8
+	mov	r5, r1
+.L544:
+	ldr	r2, .L588+8
 	cmp	r3, r2
-	bne	.L458
-	ldrb	r3, [r5]	@ zero_extendqisi2
+	bne	.L545
+	ldrb	r3, [r6]	@ zero_extendqisi2
 	lsls	r2, r3, #25
-	bpl	.L459
-	cbz	r0, .L459
+	bpl	.L546
+	cbz	r0, .L546
 	ldr	r3, [sp]
-	ldrh	r3, [r3, r6, lsl #1]
-	cmp	r3, #0
-	bne	.L469
-.L459:
+	ldrh	r3, [r3, r5, lsl #1]
+	cbnz	r3, .L555
+.L546:
 	subs	r7, r7, #1
-	uxtb	r6, r7
-.L448:
+	uxtb	r5, r7
+.L535:
 	movs	r1, #0
 	mov	r0, r4
 	bl	dir_next
 	cmp	r0, #0
-	beq	.L465
-	b	.L504
-.L442:
-	ldrb	r3, [r5, #11]	@ zero_extendqisi2
+	beq	.L551
+	b	.L587
+.L529:
+	ldrb	r3, [r6, #11]	@ zero_extendqisi2
 	and	r3, r3, #63
 	strb	r3, [r4, #6]
-.L462:
+.L550:
 	str	fp, [r4, #88]
-	b	.L469
-.L443:
-	ldrb	r1, [r5, #11]	@ zero_extendqisi2
+	b	.L555
+.L530:
+	ldrb	r1, [r6, #11]	@ zero_extendqisi2
 	and	r2, r1, #63
 	strb	r2, [r4, #6]
-	b	.L444
-.L441:
-	ldrb	r1, [r5, #11]	@ zero_extendqisi2
+	b	.L531
+.L528:
+	ldrb	r1, [r6, #11]	@ zero_extendqisi2
 	cmp	r7, #229
 	and	r2, r1, #63
 	strb	r2, [r4, #6]
-	bne	.L444
-	b	.L462
-.L446:
+	bne	.L531
+	b	.L550
+.L533:
 	cmp	r2, #15
-	beq	.L447
-	cbnz	r6, .L460
-	mov	r0, r5
+	beq	.L534
+	cbnz	r5, .L547
+	mov	r0, r6
 	bl	sum_sfn
 	cmp	r0, r10
-	beq	.L429
-.L460:
+	beq	.L516
+.L547:
 	ldrb	r3, [r4, #75]	@ zero_extendqisi2
 	lsls	r3, r3, #31
-	bmi	.L462
-	add	r2, r4, #64
-	add	r1, r5, #11
-.L464:
-	ldrb	r3, [r5], #1	@ zero_extendqisi2
-	ldrb	r0, [r2], #1	@ zero_extendqisi2
-	cmp	r5, r1
-	sub	r3, r3, r0
-	beq	.L463
-	cmp	r3, #0
-	beq	.L464
-	b	.L462
-.L450:
-	cmp	r6, r7
-	beq	.L451
-.L469:
-	movs	r6, #255
-	b	.L448
-.L454:
+	bmi	.L550
+	movs	r2, #11
+	add	r1, r4, #64
+	mov	r0, r6
+	bl	memcmp
+	cmp	r0, #0
+	bne	.L550
+	b	.L516
+.L537:
+	cmp	r5, r7
+	beq	.L538
+.L555:
+	movs	r5, #255
+	b	.L535
+.L541:
 	movw	r1, #65535
 	cmp	r2, r1
-	beq	.L457
-	b	.L469
-.L463:
-	cmp	r3, #0
-	bne	.L462
-	b	.L429
-.L467:
+	beq	.L544
+	b	.L555
+.L553:
 	mov	r8, r0
-	b	.L429
-.L468:
+	b	.L516
+.L554:
 	mov	r8, #4
-	b	.L429
-.L506:
+	b	.L516
+.L589:
 	.align	2
-.L505:
+.L588:
 	.word	DirHint
 	.word	LfnOfs
 	.word	LfnOfs+13
@@ -2500,18 +2882,18 @@ dir_register:
 	ands	r3, r3, #160
 	sub	sp, sp, #116
 	mov	r4, r0
-	bne	.L545
+	bne	.L628
 	ldr	r6, [r0]
 	ldr	r1, [r6, #12]
-.L511:
+.L594:
 	uxth	r5, r3
 	adds	r3, r3, #1
 	ldrh	r2, [r1, r5, lsl #1]
 	cmp	r2, #0
-	bne	.L511
+	bne	.L594
 	ldrb	r3, [r6]	@ zero_extendqisi2
 	cmp	r3, #4
-	bne	.L512
+	bne	.L595
 	movs	r3, #15
 	adds	r5, r5, #14
 	udiv	r5, r5, r3
@@ -2522,72 +2904,73 @@ dir_register:
 	bl	dir_alloc
 	mov	r8, r0
 	cmp	r0, #0
-	bne	.L510
+	bne	.L593
 	ldr	r3, [r4, #48]
 	subs	r5, r5, #1
 	sub	r3, r3, r5, lsl #5
 	str	r3, [r4, #88]
 	ldr	r3, [r4, #8]
 	cmp	r3, #0
-	bne	.L514
-.L516:
+	bne	.L597
+.L599:
 	ldrd	r5, r4, [r6, #12]
 	movs	r2, #64
 	movs	r1, #0
 	mov	r0, r4
+	bl	memset
 	movs	r3, #133
-	bl	mem_set
 	strb	r3, [r4]
-	movs	r2, #1
+	movs	r2, #0
 	movs	r3, #192
+	movs	r1, #1
 	strb	r3, [r4, #32]
-	mov	r0, r2
+	mov	r0, r1
 	movs	r3, #64
 	movs	r7, #193
-	mov	ip, r1
-.L515:
+	mov	ip, r2
+.L598:
 	adds	r6, r3, #1
 	uxth	r6, r6
 	strb	r7, [r4, r3]
 	adds	r3, r3, #2
 	strb	ip, [r4, r6]
 	uxth	r3, r3
-.L518:
-	cbz	r2, .L517
-	ldrh	r2, [r5, r1, lsl #1]
-	cbz	r2, .L517
-	adds	r1, r1, #1
-	uxtb	r1, r1
-.L517:
+.L601:
+	cbz	r1, .L600
+	ldrh	r1, [r5, r2, lsl #1]
+	cbz	r1, .L600
+	adds	r2, r2, #1
+	uxtb	r2, r2
+.L600:
 	adds	r6, r4, r3
-	lsr	lr, r2, #8
-	strb	r2, [r4, r3]
+	lsr	lr, r1, #8
+	strb	r1, [r4, r3]
 	strb	lr, [r6, #1]
 	adds	r6, r3, #2
 	uxth	r3, r6
 	lsls	r6, r6, #27
-	bne	.L518
-	ldrh	r6, [r5, r1, lsl #1]
+	bne	.L601
+	ldrh	r6, [r5, r2, lsl #1]
 	adds	r0, r0, #1
 	uxtb	r0, r0
 	cmp	r6, #0
-	bne	.L515
+	bne	.L598
 	strb	r0, [r4, #1]
-	strb	r1, [r4, #35]
+	strb	r2, [r4, #35]
 	mov	r0, r5
 	bl	xname_sum
 	strb	r0, [r4, #36]
 	lsrs	r0, r0, #8
 	strb	r0, [r4, #37]
-.L510:
+.L593:
 	mov	r0, r8
 	add	sp, sp, #116
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L514:
+.L597:
 	ldrb	r3, [r4, #7]	@ zero_extendqisi2
 	lsls	r7, r3, #29
-	bpl	.L516
+	bpl	.L599
 	ldrd	r3, r2, [r4, #16]
 	ldrh	r0, [r6, #10]
 	mov	r1, #512
@@ -2596,12 +2979,12 @@ dir_register:
 	mov	r0, r4
 	bl	fill_first_frag
 	cmp	r0, #0
-	bne	.L550
+	bne	.L633
 	ldr	r1, [r4, #52]
 	mov	r2, #-1
 	mov	r0, r4
 	bl	fill_last_frag
-	cbnz	r0, .L550
+	cbnz	r0, .L633
 	ldr	r3, [r4]
 	str	r3, [sp, #16]
 	ldr	r3, [r4, #32]
@@ -2614,10 +2997,10 @@ dir_register:
 	strd	r3, r8, [sp, #32]
 	str	r1, [sp, #104]
 	bl	dir_sdi
-	cbnz	r0, .L550
+	cbnz	r0, .L633
 	add	r0, sp, #16
 	bl	load_xdir
-	cbnz	r0, .L550
+	cbnz	r0, .L633
 	ldr	r0, [r6, #16]
 	ldrd	r2, [r4, #16]
 	adds	r0, r0, #56
@@ -2633,35 +3016,35 @@ dir_register:
 	add	r0, sp, #16
 	bl	store_xdir
 	cmp	r0, #0
-	beq	.L516
-.L550:
+	beq	.L599
+.L633:
 	mov	r8, r0
-	b	.L510
-.L512:
+	b	.L593
+.L595:
 	add	r7, r4, #64
 	movs	r2, #12
 	mov	r1, r7
 	add	r0, sp, #16
-	bl	mem_cpy.part.0
-	ldrb	fp, [sp, #27]	@ zero_extendqisi2
-	tst	fp, #1
-	beq	.L519
+	bl	memcpy
+	ldrb	r3, [sp, #27]	@ zero_extendqisi2
+	lsls	r3, r3, #31
+	bpl	.L602
 	movs	r3, #64
-	ldr	r10, .L580
+	ldr	r9, .L663
 	strb	r3, [r4, #75]
-	mov	r9, #1
-.L532:
+	mov	r10, #1
+.L615:
 	movs	r2, #11
 	add	r1, sp, #16
 	mov	r0, r7
 	ldr	r8, [r6, #12]
-	bl	mem_cpy.part.0
-	cmp	r9, #5
-	bhi	.L520
-	uxth	r3, r9
-.L521:
+	bl	memcpy
+	cmp	r10, #5
+	bhi	.L603
+	uxth	r3, r10
+.L604:
 	movs	r1, #7
-.L526:
+.L609:
 	and	r2, r3, #15
 	add	r0, r2, #48
 	cmp	r0, #57
@@ -2674,22 +3057,22 @@ dir_register:
 	strb	r0, [r1, #-104]
 	uxth	r2, r2
 	ubfx	r0, r3, #4, #16
-	bhi	.L552
+	bhi	.L635
 	add	r3, r2, #112
 	add	r3, sp, r3
 	movs	r1, #126
 	strb	r1, [r3, #-104]
 	add	r0, r4, #63
 	movs	r3, #0
-.L528:
+.L611:
 	uxth	r1, r3
 	cmp	r2, r1
-	bls	.L530
+	bls	.L613
 	ldrb	ip, [r0, #1]!	@ zero_extendqisi2
 	cmp	ip, #32
 	add	r3, r3, #1
-	bne	.L528
-.L530:
+	bne	.L611
+.L613:
 	cmp	r2, #7
 	ittte	ls
 	addls	r3, r2, #1
@@ -2704,28 +3087,28 @@ dir_register:
 	adds	r3, r1, #1
 	uxth	r3, r3
 	cmp	r3, #7
-	bls	.L554
+	bls	.L637
 	movs	r1, #0
 	mov	r0, r4
 	bl	dir_find_from
 	mov	r8, r0
-	cbnz	r0, .L531
-	add	r9, r9, #1
-	cmp	r9, #100
-	bne	.L532
+	cbnz	r0, .L614
+	add	r10, r10, #1
+	cmp	r10, #100
+	bne	.L615
 	mov	r8, #7
-	b	.L510
-.L520:
+	b	.L593
+.L603:
 	sub	r0, r8, #2
-	mov	r3, r9
-.L522:
+	mov	r3, r10
+.L605:
 	ldrh	r1, [r0, #2]!
-	cbnz	r1, .L551
+	cbnz	r1, .L634
 	uxth	r3, r3
-	b	.L521
-.L551:
+	b	.L604
+.L634:
 	movs	r2, #16
-.L524:
+.L607:
 	and	ip, r1, #1
 	add	r3, ip, r3, lsl #1
 	subs	r2, r2, #1
@@ -2733,80 +3116,82 @@ dir_register:
 	uxth	r2, r2
 	lsr	r1, r1, #1
 	it	ne
-	eorne	r3, r3, r10
+	eorne	r3, r3, r9
 	cmp	r2, #0
-	bne	.L524
-	b	.L522
-.L552:
+	bne	.L607
+	b	.L605
+.L635:
 	mov	r1, r2
 	mov	r3, r0
-	b	.L526
-.L554:
+	b	.L609
+.L637:
 	mov	r1, r3
-	b	.L530
-.L531:
+	b	.L613
+.L614:
 	cmp	r0, #4
-	bne	.L510
-	strb	fp, [r4, #75]
-.L519:
-	tst	fp, #2
-	itttt	ne
-	addne	r5, r5, #12
-	movne	r3, #13
-	udivne	r5, r5, r3
-	addne	r5, r5, #1
-	ite	ne
-	uxthne	r5, r5
-	moveq	r5, #1
+	bne	.L593
+	ldrb	r3, [sp, #27]	@ zero_extendqisi2
+	strb	r3, [r4, #75]
+.L602:
+	ldrb	r3, [sp, #27]	@ zero_extendqisi2
+	lsls	r3, r3, #30
+	itttt	mi
+	addmi	r5, r5, #12
+	movmi	r3, #13
+	udivmi	r5, r5, r3
+	addmi	r5, r5, #1
+	ite	mi
+	uxthmi	r5, r5
+	movpl	r5, #1
 	mov	r1, r5
 	mov	r0, r4
 	bl	dir_alloc
 	mov	r8, r0
 	cmp	r0, #0
-	bne	.L510
+	bne	.L593
 	subs	r5, r5, #1
 	uxth	r5, r5
-	cbnz	r5, .L534
-.L543:
+	cbnz	r5, .L617
+.L626:
 	ldr	r1, [r4, #56]
 	mov	r0, r6
 	bl	move_window
 	mov	r8, r0
 	cmp	r0, #0
-	bne	.L510
+	bne	.L593
 	mov	r1, r0
 	movs	r2, #32
 	ldr	r0, [r4, #60]
-	bl	mem_set
+	bl	memset
 	movs	r2, #11
 	ldr	r0, [r4, #60]
 	mov	r1, r7
-	bl	mem_cpy.part.0
+	bl	memcpy
 	ldrb	r3, [r4, #75]	@ zero_extendqisi2
 	ldr	r2, [r4, #60]
 	and	r3, r3, #24
 	strb	r3, [r2, #12]
 	movs	r3, #1
 	strb	r3, [r6, #3]
-	b	.L510
-.L534:
+	b	.L593
+.L617:
 	ldr	r1, [r4, #48]
 	mov	r0, r4
 	sub	r1, r1, r5, lsl #5
 	bl	dir_sdi
 	mov	r8, r0
 	cmp	r0, #0
-	bne	.L510
+	bne	.L593
 	mov	r0, r7
 	bl	sum_sfn
 	str	r0, [sp, #4]
-.L542:
+.L625:
 	ldr	r1, [r4, #56]
 	mov	r0, r6
 	bl	move_window
 	mov	r8, r0
 	cmp	r0, #0
-	bne	.L510
+	bne	.L593
 	ldr	r3, [r6, #12]
 	ldr	r2, [r4, #60]
 	str	r3, [sp]
@@ -2818,35 +3203,35 @@ dir_register:
 	add	r3, ip, #-1
 	add	r1, r3, r3, lsl #1
 	add	r3, r3, r1, lsl #2
-	ldr	r9, .L580+4
+	ldr	r9, .L663+4
 	strb	r0, [r2, #12]
 	strb	r0, [r2, #26]
 	strb	r0, [r2, #27]
 	uxth	r3, r3
 	mov	r1, r0
 	mov	r10, #255
-.L539:
+.L622:
 	ldrb	r8, [r9], #1	@ zero_extendqisi2
 	movw	lr, #65535
 	cmp	r0, lr
 	add	fp, r2, r8
-	bne	.L537
+	bne	.L620
 	strb	r10, [r2, r8]
 	strb	r10, [fp, #1]
-.L538:
+.L621:
 	adds	r1, r1, #1
 	uxth	r1, r1
 	cmp	r1, #13
-	bne	.L539
+	bne	.L622
 	movw	r1, #65535
 	cmp	r0, r1
-	beq	.L540
+	beq	.L623
 	ldr	r1, [sp]
 	ldrh	r3, [r1, r3, lsl #1]
-	cbnz	r3, .L541
-.L540:
+	cbnz	r3, .L624
+.L623:
 	orr	ip, ip, #64
-.L541:
+.L624:
 	movs	r3, #1
 	strb	ip, [r2]
 	movs	r1, #0
@@ -2855,13 +3240,13 @@ dir_register:
 	bl	dir_next
 	mov	r8, r0
 	cmp	r0, #0
-	bne	.L510
+	bne	.L593
 	subs	r5, r5, #1
 	uxth	r5, r5
 	cmp	r5, #0
-	bne	.L542
-	b	.L543
-.L537:
+	bne	.L625
+	b	.L626
+.L620:
 	ldr	r0, [sp]
 	ldrh	r0, [r0, r3, lsl #1]
 	strb	r0, [r2, r8]
@@ -2871,457 +3256,18 @@ dir_register:
 	strb	r3, [fp, #1]
 	mov	r3, lr
 	cmp	r0, #0
-	bne	.L538
+	bne	.L621
 	movw	r0, #65535
-	b	.L538
-.L545:
+	b	.L621
+.L628:
 	mov	r8, #6
-	b	.L510
-.L581:
+	b	.L593
+.L664:
 	.align	2
-.L580:
+.L663:
 	.word	69665
 	.word	LfnOfs
 	.size	dir_register, .-dir_register
-	.section	.rodata.check_fs.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"\353v\220EXFAT   \000"
-	.section	.text.check_fs,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	check_fs, %function
-check_fs:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	movs	r3, #0
-	push	{r4, lr}
-	strb	r3, [r0, #3]
-	mov	r3, #-1
-	str	r3, [r0, #52]
-	mov	r4, r0
-	bl	move_window
-	mov	r3, r0
-	cbnz	r0, .L588
-	ldrh	r1, [r4, #566]	@ unaligned
-	movw	r2, #43605
-	cmp	r1, r2
-	bne	.L589
-	ldrb	r2, [r4, #56]	@ zero_extendqisi2
-	cmp	r2, #233
-	beq	.L584
-	ldr	r2, [r4, #56]
-	ldr	r1, .L597
-	and	r2, r2, #16711935
-	cmp	r2, r1
-	bne	.L585
-.L584:
-	add	r0, r4, #110
-	bl	ld_dword
-	ldr	r2, .L597+4
-	bic	r0, r0, #-16777216
-	cmp	r0, r2
-	beq	.L583
-	add	r0, r4, #138
-	bl	ld_dword
-	add	r2, r2, #855638016
-	cmp	r0, r2
-	beq	.L583
-.L585:
-	ldr	r1, .L597+8
-	add	r2, r4, #56
-	adds	r4, r4, #67
-.L587:
-	ldrb	r3, [r2], #1	@ zero_extendqisi2
-	ldrb	r0, [r1], #1	@ zero_extendqisi2
-	cmp	r4, r2
-	sub	r3, r3, r0
-	beq	.L586
-	cmp	r3, #0
-	beq	.L587
-	movs	r3, #2
-.L583:
-	mov	r0, r3
-	pop	{r4, pc}
-.L586:
-	cmp	r3, #0
-	ite	ne
-	movne	r3, #2
-	moveq	r3, #1
-	b	.L583
-.L588:
-	movs	r3, #4
-	b	.L583
-.L589:
-	movs	r3, #3
-	b	.L583
-.L598:
-	.align	2
-.L597:
-	.word	9437419
-	.word	5521734
-	.word	.LC0
-	.size	check_fs, .-check_fs
-	.section	.text.find_volume,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	find_volume, %function
-find_volume:
-	@ args = 0, pretend = 0, frame = 16
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, r7, r8, lr}
-	movs	r3, #0
-	str	r3, [r1]
-	mov	r7, r1
-	mov	r6, r2
-	bl	get_ldnumber
-	subs	r5, r0, #0
-	blt	.L634
-	ldr	r3, .L676
-	ldr	r4, [r3, r5, lsl #2]
-	cmp	r4, #0
-	beq	.L635
-	str	r4, [r7]
-	ldrb	r3, [r4]	@ zero_extendqisi2
-	and	r6, r6, #254
-	cbz	r3, .L601
-	ldrb	r0, [r4, #1]	@ zero_extendqisi2
-	bl	disk_status
-	lsls	r7, r0, #31
-	bmi	.L601
-	cbz	r6, .L602
-	lsls	r6, r0, #29
-	bmi	.L603
-.L602:
-	movs	r0, #0
-.L671:
-	add	sp, sp, #16
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, pc}
-.L603:
-	movs	r0, #10
-	b	.L671
-.L601:
-	uxtb	r0, r5
-	movs	r3, #0
-	strb	r3, [r4]
-	strb	r0, [r4, #1]
-	bl	disk_initialize
-	lsls	r5, r0, #31
-	bmi	.L636
-	cbz	r6, .L604
-	lsls	r1, r0, #29
-	bmi	.L603
-.L604:
-	movs	r1, #0
-	mov	r0, r4
-	bl	check_fs
-	cmp	r0, #2
-	bne	.L605
-	mov	r7, sp
-	add	r3, r4, #510
-	addw	r1, r4, #574
-	mov	r2, r7
-.L607:
-	ldrb	r0, [r3, #-4]	@ zero_extendqisi2
-	cbz	r0, .L606
-	mov	r0, r3
-	bl	ld_dword
-.L606:
-	adds	r3, r3, #16
-	cmp	r3, r1
-	str	r0, [r2], #4
-	bne	.L607
-	movs	r6, #0
-.L610:
-	ldr	r5, [r7], #4
-	cmp	r5, #0
-	beq	.L638
-	mov	r1, r5
-	mov	r0, r4
-	bl	check_fs
-	cmp	r0, #1
-	bhi	.L608
-.L609:
-	ldr	r2, .L676+4
-	ldr	r3, [r2]
-	cmp	r0, #1
-	add	r3, r3, #1
-	str	r3, [r2]
-	bne	.L613
-	add	r1, r4, #66
-	movs	r3, #11
-.L614:
-	ldrb	r2, [r1, #1]!	@ zero_extendqisi2
-	cmp	r2, #0
-	bne	.L617
-	adds	r3, r3, #1
-	cmp	r3, #64
-	bne	.L614
-	ldrh	r3, [r4, #160]	@ unaligned
-	cmp	r3, #256
-	bne	.L617
-	ldrb	r3, [r4, #164]	@ zero_extendqisi2
-	cmp	r3, #9
-	bne	.L617
-	add	r0, r4, #128
-	bl	ld_qword
-	mov	r3, #-1
-	adds	r6, r5, r0
-	adc	r1, r1, #0
-	cmp	r3, r6
-	sbcs	r3, r2, r1
-	bcc	.L617
-	add	r0, r4, #140
-	bl	ld_dword
-	str	r0, [r4, #32]
-	ldrb	r0, [r4, #166]	@ zero_extendqisi2
-	strb	r0, [r4, #2]
-	cmp	r0, #1
-	bne	.L617
-	ldrb	r3, [r4, #165]	@ zero_extendqisi2
-	lsl	r3, r0, r3
-	uxth	r0, r3
-	strh	r0, [r4, #10]	@ movhi
-	cmp	r0, #0
-	beq	.L617
-	add	r0, r4, #148
-	bl	ld_dword
-	mov	r8, r0
-	ldr	r0, .L676+8
-	cmp	r8, r0
-	bhi	.L617
-	add	r0, r8, #2
-	str	r0, [r4, #28]
-	str	r5, [r4, #36]
-	add	r0, r4, #144
-	bl	ld_dword
-	adds	r7, r0, r5
-	str	r7, [r4, #48]
-	add	r0, r4, #136
-	bl	ld_dword
-	uxth	r3, r3
-	add	r5, r5, r0
-	mul	r0, r8, r3
-	adds	r0, r0, r7
-	adc	r3, r2, r2
-	cmp	r6, r0
-	sbcs	r3, r1, r3
-	str	r5, [r4, #40]
-	bcc	.L617
-	add	r0, r4, #152
-	bl	ld_dword
-	mov	r1, r0
-	str	r0, [r4, #44]
-	mov	r0, r4
-	bl	clust2sect
-	mov	r1, r0
-	mov	r0, r4
-	bl	move_window
-	cbnz	r0, .L618
-	add	r3, r4, #76
-	movs	r2, #0
-.L621:
-	ldrb	r1, [r3, #-20]	@ zero_extendqisi2
-	cmp	r1, #129
-	bne	.L619
-	mov	r0, r3
-	bl	ld_dword
-	cmp	r0, #2
-	beq	.L620
-.L619:
-	adds	r2, r2, #32
-	cmp	r2, #512
-	add	r3, r3, #32
-	bne	.L621
-	b	.L617
-.L638:
-	movs	r0, #3
-.L608:
-	adds	r6, r6, #1
-	uxth	r6, r6
-	cmp	r6, #4
-	bne	.L610
-	cmp	r0, #4
-	bne	.L617
-	b	.L618
-.L605:
-	cmp	r0, #4
-	bne	.L612
-.L618:
-	movs	r0, #1
-	b	.L671
-.L612:
-	cmp	r0, #1
-	bls	.L639
-.L617:
-	movs	r0, #13
-	b	.L671
-.L639:
-	movs	r5, #0
-	b	.L609
-.L620:
-	mov	r3, #-1
-	strd	r3, r3, [r4, #20]
-	movs	r6, #4
-.L622:
-	ldr	r2, .L676+12
-	strb	r6, [r4]
-	ldrh	r3, [r2]
-	adds	r3, r3, #1
-	uxth	r3, r3
-	strh	r3, [r2]	@ movhi
-	strh	r3, [r4, #6]	@ movhi
-	b	.L602
-.L677:
-	.align	2
-.L676:
-	.word	FatFs
-	.word	DirRev
-	.word	2147483645
-	.word	Fsid
-.L613:
-	ldrh	r3, [r4, #67]	@ unaligned
-	cmp	r3, #512
-	bne	.L617
-	ldrh	r1, [r4, #78]	@ unaligned
-	cbnz	r1, .L623
-	add	r0, r4, #92
-	bl	ld_dword
-	mov	r1, r0
-.L623:
-	ldrb	r3, [r4, #72]	@ zero_extendqisi2
-	str	r1, [r4, #32]
-	subs	r2, r3, #1
-	cmp	r2, #1
-	strb	r3, [r4, #2]
-	bhi	.L617
-	ldrb	r8, [r4, #69]	@ zero_extendqisi2
-	strh	r8, [r4, #10]	@ movhi
-	cmp	r8, #0
-	beq	.L617
-	add	r2, r8, #-1
-	tst	r2, r8
-	bne	.L617
-	ldrh	r7, [r4, #73]	@ unaligned
-	strh	r7, [r4, #8]	@ movhi
-	lsls	r2, r7, #28
-	bne	.L617
-	ldrh	r0, [r4, #75]	@ unaligned
-	cbnz	r0, .L624
-	add	r0, r4, #88
-	bl	ld_dword
-.L624:
-	ldrh	r2, [r4, #70]	@ unaligned
-	cmp	r2, #0
-	beq	.L617
-	mul	ip, r1, r3
-	add	r6, r2, r7, lsr #4
-	add	r6, r6, ip
-	cmp	r0, r6
-	bcc	.L617
-	subs	r3, r0, r6
-	cmp	r3, r8
-	udiv	r0, r3, r8
-	bcc	.L617
-	movw	lr, #65525
-	cmp	r0, lr
-	add	r3, r0, #2
-	add	r2, r2, r5
-	add	r6, r6, r5
-	bls	.L625
-	strd	r5, r2, [r4, #36]
-	ldrh	r2, [r4, #98]	@ unaligned
-	str	r3, [r4, #28]
-	orrs	r2, r2, r7
-	str	r6, [r4, #48]
-	bne	.L617
-	add	r0, r4, #100
-	bl	ld_dword
-	lsls	r3, r3, #2
-	movs	r6, #3
-.L630:
-	addw	r3, r3, #511
-	cmp	r1, r3, lsr #9
-	str	r0, [r4, #44]
-	bcc	.L617
-	mov	r3, #-1
-	strd	r3, r3, [r4, #20]
-	cmp	r6, #3
-	mov	r3, #128
-	strb	r3, [r4, #4]
-	bne	.L622
-	ldrh	r3, [r4, #104]	@ unaligned
-	cmp	r3, #1
-	bne	.L622
-	adds	r1, r5, #1
-	mov	r0, r4
-	bl	move_window
-	cmp	r0, #0
-	bne	.L622
-	ldrh	r2, [r4, #566]	@ unaligned
-	strb	r0, [r4, #4]
-	movw	r3, #43605
-	cmp	r2, r3
-	bne	.L622
-	add	r0, r4, #56
-	bl	ld_dword
-	ldr	r3, .L678
-	cmp	r0, r3
-	bne	.L622
-	add	r0, r4, #540
-	bl	ld_dword
-	add	r3, r3, #534773760
-	add	r3, r3, #8192
-	adds	r3, r3, #32
-	cmp	r0, r3
-	bne	.L622
-	add	r0, r4, #544
-	bl	ld_dword
-	str	r0, [r4, #24]
-	add	r0, r4, #548
-	bl	ld_dword
-	str	r0, [r4, #20]
-	b	.L622
-.L625:
-	movw	lr, #4085
-	cmp	r0, lr
-	strd	r5, r2, [r4, #36]
-	str	r3, [r4, #28]
-	str	r6, [r4, #48]
-	bls	.L627
-	cmp	r7, #0
-	beq	.L617
-	add	r0, ip, r2
-	lsls	r3, r3, #1
-	movs	r6, #2
-	b	.L630
-.L627:
-	cmp	r7, #0
-	beq	.L617
-	add	r0, ip, r2
-	add	r2, r3, r3, lsl #1
-	and	r3, r3, #1
-	add	r3, r3, r2, lsr #1
-	movs	r6, #1
-	b	.L630
-.L634:
-	movs	r0, #11
-	b	.L671
-.L635:
-	movs	r0, #12
-	b	.L671
-.L636:
-	movs	r0, #3
-	b	.L671
-.L679:
-	.align	2
-.L678:
-	.word	1096897106
-	.size	find_volume, .-find_volume
 	.section	.rodata.follow_path_near.str1.1,"aMS",%progbits,1
 .LC1:
 	.ascii	"\"*:<>?|\177\000"
@@ -3342,19 +3288,19 @@ follow_path_near:
 	str	r3, [sp, #4]
 	mov	r4, r0
 	mov	r10, r2
-.L797:
+.L782:
 	mov	fp, r1
 	ldrb	r3, [r1], #1	@ zero_extendqisi2
 	cmp	r3, #47
-	beq	.L797
+	beq	.L782
 	cmp	r3, #92
-	beq	.L797
+	beq	.L782
 	movs	r3, #0
 	str	r3, [r4, #8]
 	str	r3, [r4, #28]
 	ldrb	r3, [fp]	@ zero_extendqisi2
 	cmp	r3, #31
-	bhi	.L682
+	bhi	.L667
 	movs	r3, #128
 	movs	r1, #0
 	mov	r0, r4
@@ -3363,79 +3309,79 @@ follow_path_near:
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	b	dir_sdi
-.L687:
+.L672:
 	adds	r7, r7, #1
 	uxth	r7, r7
-	b	.L686
-.L823:
+	b	.L671
+.L808:
 	cmp	r7, #256
 	str	r3, [sp, #8]
-	beq	.L688
+	beq	.L673
 	movs	r1, #1
 	mov	r0, r5
 	bl	ff_convert
-	cbz	r0, .L688
+	cbz	r0, .L673
 	cmp	r0, #127
 	ldr	r3, [sp, #8]
-	bhi	.L689
-	ldr	r1, .L829
-.L690:
+	bhi	.L674
+	ldr	r1, .L814
+.L675:
 	ldrb	r2, [r1], #1	@ zero_extendqisi2
-	cbz	r2, .L689
+	cbz	r2, .L674
 	cmp	r0, r2
-	bne	.L690
-.L688:
+	bne	.L675
+.L673:
 	movs	r0, #6
-	b	.L746
-.L689:
+	b	.L731
+.L674:
 	strh	r0, [r8, #2]!	@ movhi
 	mov	r6, r7
-	b	.L691
-.L695:
+	b	.L676
+.L680:
 	ldrh	r1, [r2, #-2]!
 	cmp	r1, #32
-	beq	.L693
+	beq	.L678
 	cmp	r1, #46
-	bne	.L694
-.L693:
+	bne	.L679
+.L678:
 	subs	r6, r6, #1
 	uxth	r6, r6
-	b	.L692
-.L697:
+	b	.L677
+.L682:
 	adds	r1, r1, #1
-	b	.L696
-.L705:
+	b	.L681
+.L690:
 	cmp	r8, r2
-	bcs	.L708
+	bcs	.L693
 	cmp	r9, r6
-	bne	.L824
-.L706:
+	bne	.L809
+.L691:
 	cmp	r2, #11
-	bne	.L713
-	b	.L743
-.L708:
+	bne	.L698
+	b	.L728
+.L693:
 	cmp	r2, #11
-	bne	.L710
-.L743:
+	bne	.L695
+.L728:
 	ldrb	r3, [r4, #64]	@ zero_extendqisi2
 	cmp	r3, #229
-	bne	.L712
+	bne	.L697
 	movs	r3, #5
 	strb	r3, [r4, #64]
-.L712:
+.L697:
 	orr	r5, r5, #3
-.L719:
+.L704:
 	and	r3, r7, #12
 	cmp	r3, #12
-	beq	.L721
+	beq	.L706
 	and	r2, r7, #3
 	cmp	r2, #3
-	bne	.L722
-.L721:
+	bne	.L707
+.L706:
 	orr	r5, r5, #2
-.L722:
+.L707:
 	lsls	r6, r5, #30
-	bmi	.L723
+	bmi	.L708
 	and	r7, r7, #3
 	cmp	r7, #1
 	it	eq
@@ -3443,67 +3389,67 @@ follow_path_near:
 	cmp	r3, #4
 	it	eq
 	orreq	r5, r5, #8
-.L723:
+.L708:
 	strb	r5, [r4, #75]
 	cmp	r10, #0
-	bne	.L725
+	bne	.L710
 	mov	r1, r10
 	mov	r0, r4
 	bl	dir_find_from
 	cmp	r0, #0
-	beq	.L825
-.L726:
+	beq	.L810
+.L711:
 	cmp	r0, #4
-	bne	.L746
+	bne	.L731
 	lsls	r2, r5, #29
-	bmi	.L746
-	b	.L730
-.L710:
+	bmi	.L731
+	b	.L715
+.L695:
 	cmp	r9, r6
-	beq	.L713
+	beq	.L698
 	orr	r5, r5, #3
-	bhi	.L703
-.L713:
+	bhi	.L688
+.L698:
 	lsls	r7, r7, #2
 	uxtb	r7, r7
 	mov	r9, r6
 	movs	r2, #11
 	mov	r8, #8
-	b	.L707
-.L824:
+	b	.L692
+.L809:
 	cmp	r0, #127
-	bls	.L714
+	bls	.L699
 	movs	r1, #0
 	strd	r3, r2, [sp, #8]
 	bl	ff_convert
 	orr	r5, r5, #2
 	ldrd	r3, r2, [sp, #8]
-	cbz	r0, .L715
-	ldr	r1, .L829+4
+	cbz	r0, .L700
+	ldr	r1, .L814+4
 	add	r0, r0, r1
 	ldrb	r0, [r0, #-128]	@ zero_extendqisi2
-	cbz	r0, .L715
-.L714:
-	ldr	ip, .L829+8
-.L717:
+	cbz	r0, .L700
+.L699:
+	ldr	ip, .L814+8
+.L702:
 	ldrb	r1, [ip], #1	@ zero_extendqisi2
 	cmp	r1, #0
-	beq	.L716
+	beq	.L701
 	cmp	r1, r0
-	bne	.L717
-.L715:
+	bne	.L702
+.L700:
 	orr	r5, r5, #3
 	movs	r0, #95
-.L718:
+.L703:
 	add	r1, r8, #1
 	add	r8, r8, r4
 	strb	r0, [r8, #64]
 	uxth	r8, r1
-	b	.L707
-.L744:
+	b	.L692
+.L729:
 	orr	r7, r7, #2
-	b	.L718
-.L703:
+	b	.L703
+.L688:
 	ldrb	r3, [r4, #64]	@ zero_extendqisi2
 	cmp	r3, #229
 	itt	eq
@@ -3513,73 +3459,73 @@ follow_path_near:
 	itt	eq
 	lsleq	r7, r7, #2
 	uxtbeq	r7, r7
-	b	.L719
-.L725:
+	b	.L704
+.L710:
 	ands	r1, r5, #4
-	bne	.L728
+	bne	.L713
 	mov	r0, r4
 	bl	dir_find_from
 	cmp	r0, #0
-	bne	.L729
-.L740:
+	bne	.L714
+.L725:
 	ldrb	r3, [r4, #6]	@ zero_extendqisi2
 	lsls	r0, r3, #27
-	bmi	.L826
-.L730:
+	bmi	.L811
+.L715:
 	movs	r0, #5
-	b	.L746
-.L728:
+	b	.L731
+.L713:
 	ldr	r2, [r10, #8]
 	ldr	r3, [r4, #8]
 	cmp	r2, r3
-	beq	.L732
-.L828:
+	beq	.L717
+.L813:
 	movs	r1, #0
 	mov	r0, r4
 	bl	dir_find_from
-	b	.L733
-.L732:
+	b	.L718
+.L717:
 	ldr	r6, [r10, #88]
 	adds	r1, r6, #1
-	bne	.L734
+	bne	.L719
 	ldr	r3, [r10, #48]
-	cbnz	r3, .L735
+	cbnz	r3, .L720
 	mov	r1, r6
 	mov	r0, r4
 	bl	dir_find_from
-.L736:
-	cbnz	r0, .L737
-.L739:
+.L721:
+	cbnz	r0, .L722
+.L724:
 	movs	r0, #0
-.L746:
+.L731:
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L735:
+.L720:
 	sub	r6, r3, #32
-.L734:
+.L719:
 	mov	r1, r6
 	mov	r0, r4
 	bl	dir_find_from
 	cmp	r6, #0
-	bne	.L736
-.L733:
+	bne	.L721
+.L718:
 	cmp	r0, #0
-	bne	.L726
-	b	.L739
-.L737:
+	bne	.L711
+	b	.L724
+.L722:
 	cmp	r0, #1
-	bne	.L828
-	b	.L746
-.L825:
+	bne	.L813
+	b	.L731
+.L810:
 	lsls	r3, r5, #29
-	bpl	.L740
-	b	.L739
-.L826:
+	bpl	.L725
+	b	.L724
+.L811:
 	ldr	r3, [sp, #4]
 	ldrb	r0, [r3]	@ zero_extendqisi2
 	cmp	r0, #4
-	bne	.L741
+	bne	.L726
 	ldr	r3, [r4, #8]
 	str	r3, [r4, #32]
 	ldr	r3, [r4, #16]
@@ -3600,91 +3546,93 @@ follow_path_near:
 	add	r0, r3, #56
 	bl	ld_qword
 	strd	r0, [r4, #16]
-.L682:
+.L667:
 	ldr	r3, [r4]
 	ldr	r3, [r3, #12]
 	add	r9, fp, #-1
 	sub	r8, r3, #2
 	movs	r6, #0
-.L691:
+.L676:
 	ldrb	r5, [r9, #1]!	@ zero_extendqisi2
 	adds	r7, r6, #1
 	cmp	r5, #31
 	uxth	r7, r7
-	bls	.L683
+	bls	.L668
 	cmp	r5, #47
-	beq	.L686
+	beq	.L671
 	cmp	r5, #92
-	bne	.L823
-.L686:
+	bne	.L808
+.L671:
 	ldrb	r2, [fp, r7]	@ zero_extendqisi2
 	cmp	r2, #47
-	beq	.L687
+	beq	.L672
 	cmp	r2, #92
-	beq	.L687
-.L683:
+	beq	.L672
+.L668:
 	add	fp, fp, r7
 	add	r2, r3, r6, lsl #1
-.L692:
+.L677:
 	cmp	r6, #0
-	bne	.L695
-.L694:
+	bne	.L680
+.L679:
 	mov	r2, #0	@ movhi
 	strh	r2, [r3, r6, lsl #1]	@ movhi
+	str	r3, [sp, #8]
 	cmp	r6, #0
-	beq	.L688
+	beq	.L673
 	movs	r1, #32
 	movs	r2, #11
 	add	r0, r4, #64
-	bl	mem_set
+	bl	memset
+	ldr	r3, [sp, #8]
 	movs	r1, #0
-.L696:
+.L681:
 	uxth	r2, r1
 	ldrh	r2, [r3, r2, lsl #1]
 	cmp	r2, #32
-	beq	.L697
+	beq	.L682
 	cmp	r2, #46
-	beq	.L697
+	beq	.L682
 	cmp	r5, #31
 	ite	hi
 	movhi	r5, #0
 	movls	r5, #1
 	uxth	r1, r1
 	lsls	r5, r5, #2
-	cbz	r1, .L698
+	cbz	r1, .L683
 	orr	r5, r5, #3
-.L698:
+.L683:
 	add	r2, r3, r6, lsl #1
-.L699:
+.L684:
 	ldrh	r0, [r2, #-2]!
 	cmp	r0, #46
-	beq	.L700
+	beq	.L685
 	subs	r6, r6, #1
 	uxth	r6, r6
 	cmp	r6, #0
-	bne	.L699
-.L700:
+	bne	.L684
+.L685:
 	mov	r8, #0
 	movs	r2, #8
 	mov	r7, r8
-.L702:
+.L687:
 	ldrh	r0, [r3, r1, lsl #1]
 	add	r9, r1, #1
 	uxth	r9, r9
 	cmp	r0, #0
-	beq	.L703
+	beq	.L688
 	cmp	r0, #32
-	beq	.L704
+	beq	.L689
 	cmp	r0, #46
-	bne	.L705
+	bne	.L690
 	cmp	r9, r6
-	beq	.L706
-.L704:
+	beq	.L691
+.L689:
 	orr	r5, r5, #3
-.L707:
+.L692:
 	mov	r1, r9
-	b	.L702
-.L741:
+	b	.L687
+.L726:
 	ldr	r3, [sp, #4]
 	add	r1, r3, #56
 	ldr	r3, [r4, #48]
@@ -3692,28 +3640,28 @@ follow_path_near:
 	add	r1, r1, r3
 	bl	ld_clust.isra.0
 	str	r0, [r4, #8]
-	b	.L682
-.L729:
+	b	.L667
+.L714:
 	cmp	r0, #4
-	beq	.L730
-	b	.L746
-.L830:
+	beq	.L715
+	b	.L731
+.L815:
 	.align	2
-.L829:
+.L814:
 	.word	.LC1
 	.word	ExCvt
 	.word	.LC2
-.L716:
+.L701:
 	sub	r1, r0, #65
 	cmp	r1, #25
-	bls	.L744
+	bls	.L729
 	sub	r1, r0, #97
 	cmp	r1, #25
 	ittt	ls
 	subls	r0, r0, #32
 	orrls	r7, r7, #1
 	uxthls	r0, r0
-	b	.L718
+	b	.L703
 	.size	follow_path_near, .-follow_path_near
 	.section	.text.f_mount,"ax",%progbits
 	.align	1
@@ -3732,38 +3680,38 @@ f_mount:
 	str	r1, [sp, #12]
 	bl	get_ldnumber
 	cmp	r0, #0
-	blt	.L837
-	ldr	r1, .L841
+	blt	.L822
+	ldr	r1, .L826
 	ldr	r3, [r1, r0, lsl #2]
-	cbz	r3, .L833
+	cbz	r3, .L818
 	movs	r2, #0
 	strb	r2, [r3]
-.L833:
+.L818:
 	ldr	r3, [sp, #4]
-	cbnz	r3, .L834
+	cbnz	r3, .L819
 	str	r3, [r1, r0, lsl #2]
-.L835:
+.L820:
 	movs	r0, #0
-.L832:
+.L817:
 	add	sp, sp, #16
 	@ sp needed
 	pop	{r4, pc}
-.L834:
+.L819:
 	movs	r2, #0
 	cmp	r4, #1
 	str	r3, [r1, r0, lsl #2]
 	strb	r2, [r3]
-	bne	.L835
+	bne	.L820
 	add	r1, sp, #4
 	mov	r0, sp
 	bl	find_volume
-	b	.L832
-.L837:
+	b	.L817
+.L822:
 	movs	r0, #11
-	b	.L832
-.L842:
+	b	.L817
+.L827:
 	.align	2
-.L841:
+.L826:
 	.word	FatFs
 	.size	f_mount, .-f_mount
 	.section	.text.f_open_near,"ax",%progbits
@@ -3783,84 +3731,84 @@ f_open_near:
 	mov	r6, r3
 	mov	r4, r0
 	cmp	r0, #0
-	beq	.L865
+	beq	.L850
 	and	r8, r2, #63
 	mov	r2, r8
 	add	r1, sp, #12
 	add	r0, sp, #4
 	bl	find_volume
 	mov	r7, r0
-	cbnz	r0, .L845
+	cbnz	r0, .L830
 	ldr	r5, [sp, #12]
 	str	r5, [sp, #16]
 	add	r3, sp, #112
 	str	r3, [r5, #12]
 	add	r3, sp, #624
 	str	r3, [r5, #16]
-	cbz	r6, .L846
+	cbz	r6, .L831
 	ldr	r3, [r6]
 	cmp	r5, r3
-	bne	.L868
+	bne	.L853
 	ldrh	r2, [r6, #4]
 	ldrh	r3, [r5, #6]
 	cmp	r2, r3
-	bne	.L868
+	bne	.L853
 	ldrb	r3, [r5, #3]	@ zero_extendqisi2
 	cmp	r3, #0
 	it	ne
 	movne	r6, #0
-.L846:
+.L831:
 	ldr	r1, [sp, #4]
 	mov	r2, r6
 	add	r0, sp, #16
 	bl	follow_path_near
-	cbz	r0, .L847
+	cbz	r0, .L832
 	tst	r9, #28
-	bne	.L848
-.L845:
+	bne	.L833
+.L830:
 	movs	r3, #0
 	str	r3, [r4]
 	mov	r7, r0
-.L844:
+.L829:
 	mov	r0, r7
 	addw	sp, sp, #1236
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L868:
+.L853:
 	mov	r6, r7
-	b	.L846
-.L847:
+	b	.L831
+.L832:
 	ldrsb	r3, [sp, #91]
 	cmp	r3, #0
-	blt	.L869
+	blt	.L854
 	tst	r9, #28
 	ldrb	r3, [sp, #22]	@ zero_extendqisi2
-	bne	.L849
+	bne	.L834
 	lsls	r1, r3, #27
-	bmi	.L872
+	bmi	.L857
 	tst	r9, #2
-	beq	.L855
+	beq	.L840
 	lsls	r2, r3, #31
-	bpl	.L855
-.L873:
+	bpl	.L840
+.L858:
 	movs	r0, #7
-	b	.L845
-.L848:
+	b	.L830
+.L833:
 	cmp	r0, #4
-	bne	.L845
+	bne	.L830
 	add	r0, sp, #16
 	bl	dir_register
 	cmp	r0, #0
-	bne	.L845
+	bne	.L830
 	orr	r8, r8, #8
-.L851:
+.L836:
 	tst	r8, #8
-	beq	.L856
+	beq	.L841
 	bl	get_fattime
 	ldrb	r3, [r5]	@ zero_extendqisi2
 	cmp	r3, #4
 	mov	r6, r0
-	bne	.L853
+	bne	.L838
 	ldr	r9, [r5, #16]
 	str	r5, [r4]
 	add	r0, r9, #52
@@ -3917,30 +3865,30 @@ f_open_near:
 	add	r0, sp, #16
 	bl	store_xdir
 	cmp	r0, #0
-	bne	.L845
+	bne	.L830
 	ldr	r1, [r4, #8]
-	cbz	r1, .L855
+	cbz	r1, .L840
 	mov	r2, r0
 	mov	r0, r4
 	bl	remove_chain
 	ldr	r6, [r4, #8]
-.L902:
+.L887:
 	subs	r6, r6, #1
 	str	r6, [r5, #20]
 	cmp	r0, #0
-	bne	.L845
-.L855:
+	bne	.L830
+.L840:
 	tst	r8, #8
 	it	ne
 	orrne	r8, r8, #64
-.L856:
+.L841:
 	ldr	r3, [r5, #52]
 	ldr	r1, [sp, #76]
 	str	r3, [r4, #72]
 	str	r1, [r4, #76]
 	ldrb	r0, [r5]	@ zero_extendqisi2
 	cmp	r0, #4
-	bne	.L857
+	bne	.L842
 	ldr	r3, [sp, #24]
 	str	r3, [r4, #32]
 	ldr	r3, [sp, #32]
@@ -3960,7 +3908,7 @@ f_open_near:
 	ldrb	r3, [r2, #33]	@ zero_extendqisi2
 	and	r3, r3, #2
 	strb	r3, [r4, #7]
-.L858:
+.L843:
 	ldrh	r3, [r5, #6]
 	strh	r3, [r4, #4]	@ movhi
 	mov	r10, #0
@@ -3976,82 +3924,85 @@ f_open_near:
 	mov	r2, #512
 	mov	r1, r10
 	mov	r0, r9
-	bl	mem_set
+	bl	memset
 	tst	r8, #32
-	beq	.L844
+	beq	.L829
 	ldrd	r6, r8, [r4, #16]
 	orrs	r3, r6, r8
-	beq	.L844
+	beq	.L829
 	ldrh	fp, [r5, #10]
 	ldr	r1, [r4, #8]
 	lsl	fp, fp, #9
 	cmp	fp, r6
 	sbcs	r3, r10, r8
 	strd	r6, r8, [r4, #56]
-	bcs	.L861
-.L863:
+	bcs	.L846
+.L848:
 	mov	r0, r4
 	bl	get_fat
 	subs	r6, r6, fp
 	sbc	r8, r8, #0
 	cmp	r0, #1
 	mov	r1, r0
-	bls	.L874
+	bls	.L859
 	adds	r3, r0, #1
-	beq	.L875
+	beq	.L860
 	cmp	fp, r6
 	sbcs	r3, r10, r8
-	bcc	.L863
+	bcc	.L848
 	movs	r0, #0
-.L862:
+.L847:
 	str	r1, [r4, #64]
 	cmp	r0, #0
-	bne	.L845
-	b	.L864
-.L849:
+	bne	.L830
+	b	.L849
+.L834:
 	tst	r3, #17
-	bne	.L873
+	bne	.L858
 	tst	r9, #4
-	beq	.L851
+	beq	.L836
 	movs	r0, #8
-	b	.L845
-.L853:
-	ldr	r2, [sp, #76]
-	mov	r1, r0
-	add	r0, r2, #14
-	bl	st_dword
-	add	r0, r2, #22
+	b	.L830
+.L838:
+	ldr	r0, [sp, #76]
 	mov	r1, r6
+	adds	r0, r0, #14
 	bl	st_dword
-	movs	r3, #32
-	strb	r3, [r2, #11]
-	mov	r1, r2
+	ldr	r0, [sp, #76]
+	mov	r1, r6
+	adds	r0, r0, #22
+	bl	st_dword
+	ldr	r3, [sp, #76]
+	movs	r2, #32
+	strb	r2, [r3, #11]
+	ldr	r1, [sp, #76]
 	ldrb	r0, [r5]	@ zero_extendqisi2
 	bl	ld_clust.isra.0
 	movs	r2, #0
 	mov	r6, r0
 	mov	r0, r5
 	bl	st_clust
+	ldr	r3, [sp, #76]
 	movs	r2, #0
+	strb	r2, [r3, #28]
+	strb	r2, [r3, #29]
+	strb	r2, [r3, #30]
+	strb	r2, [r3, #31]
 	movs	r3, #1
-	strb	r2, [r1, #28]
-	strb	r2, [r1, #29]
-	strb	r2, [r1, #30]
-	strb	r2, [r1, #31]
 	strb	r3, [r5, #3]
 	cmp	r6, #0
-	beq	.L855
+	beq	.L840
 	mov	r1, r6
 	add	r0, sp, #16
 	ldr	r9, [r5, #52]
 	bl	remove_chain
 	cmp	r0, #0
-	bne	.L845
+	bne	.L830
 	mov	r1, r9
 	mov	r0, r5
 	bl	move_window
-	b	.L902
-.L857:
+	b	.L887
+.L842:
 	bl	ld_clust.isra.0
 	str	r0, [r4, #8]
 	add	r0, r1, #28
@@ -4059,16 +4010,16 @@ f_open_near:
 	movs	r3, #0
 	str	r0, [r4, #16]
 	str	r3, [r4, #20]
-	b	.L858
-.L861:
+	b	.L843
+.L846:
 	str	r1, [r4, #64]
-.L864:
+.L849:
 	ubfx	r3, r6, #0, #9
 	cmp	r3, #0
-	beq	.L844
+	beq	.L829
 	mov	r0, r5
 	bl	clust2sect
-	cbz	r0, .L876
+	cbz	r0, .L861
 	lsrs	r6, r6, #9
 	orr	r6, r6, r8, lsl #23
 	adds	r2, r0, r6
@@ -4078,27 +4029,27 @@ f_open_near:
 	mov	r1, r9
 	bl	disk_read
 	cmp	r0, #0
-	beq	.L844
+	beq	.L829
 	movs	r0, #1
-	b	.L845
-.L874:
+	b	.L830
+.L859:
 	movs	r0, #2
-	b	.L862
-.L875:
+	b	.L847
+.L860:
 	movs	r0, #1
-	b	.L862
-.L869:
+	b	.L847
+.L854:
 	movs	r0, #6
-	b	.L845
-.L872:
+	b	.L830
+.L857:
 	movs	r0, #4
-	b	.L845
-.L876:
+	b	.L830
+.L861:
 	movs	r0, #2
-	b	.L845
-.L865:
+	b	.L830
+.L850:
 	movs	r7, #9
-	b	.L844
+	b	.L829
 	.size	f_open_near, .-f_open_near
 	.section	.text.f_open,"ax",%progbits
 	.align	1
@@ -4135,13 +4086,13 @@ f_read:
 	mov	r6, r2
 	bl	validate
 	mov	r5, r0
-	cbnz	r0, .L905
+	cbnz	r0, .L890
 	ldrb	r5, [r4, #49]	@ zero_extendqisi2
-	cbnz	r5, .L905
+	cbnz	r5, .L890
 	ldrb	r3, [r4, #48]	@ zero_extendqisi2
 	ands	r3, r3, #1
 	str	r3, [sp, #4]
-	beq	.L924
+	beq	.L909
 	ldrd	r3, r2, [r4, #16]
 	ldrd	r0, r1, [r4, #56]
 	subs	r3, r3, r0
@@ -4152,63 +4103,63 @@ f_read:
 	uxthcc	r6, r3
 	add	r3, r4, #84
 	str	r3, [sp, #8]
-.L907:
-	cbz	r6, .L905
+.L892:
+	cbz	r6, .L890
 	ldrd	r2, r3, [r4, #56]
 	ubfx	r1, r2, #0, #9
 	cmp	r1, #0
-	bne	.L908
+	bne	.L893
 	ldr	r10, [sp, #20]
 	ldrh	r8, [r10, #10]
 	add	r8, r8, #-1
 	and	r8, r8, r2, lsr #9
 	uxth	r8, r8
 	cmp	r8, #0
-	bne	.L909
+	bne	.L894
 	orrs	r1, r2, r3
-	bne	.L910
+	bne	.L895
 	ldr	r0, [r4, #8]
-.L911:
+.L896:
 	cmp	r0, #1
-	bhi	.L913
-.L915:
+	bhi	.L898
+.L900:
 	movs	r5, #2
 	strb	r5, [r4, #49]
-.L905:
+.L890:
 	mov	r0, r5
 	add	sp, sp, #28
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L910:
+.L895:
 	ldr	r1, [r4, #80]
-	cbz	r1, .L912
+	cbz	r1, .L897
 	mov	r0, r4
 	bl	clmt_clust
-	b	.L911
-.L912:
+	b	.L896
+.L897:
 	ldr	r1, [r4, #64]
 	mov	r0, r4
 	bl	get_fat
-	b	.L911
-.L913:
+	b	.L896
+.L898:
 	adds	r3, r0, #1
-	bne	.L914
-.L918:
+	bne	.L899
+.L903:
 	movs	r3, #1
 	ldr	r5, [sp, #4]
 	strb	r3, [r4, #49]
-	b	.L905
-.L914:
+	b	.L890
+.L899:
 	str	r0, [r4, #64]
-.L909:
+.L894:
 	ldr	r1, [r4, #64]
 	mov	r0, r10
 	bl	clust2sect
 	cmp	r0, #0
-	beq	.L915
+	beq	.L900
 	cmp	r6, #512
 	add	r7, r8, r0
-	bcc	.L916
+	bcc	.L901
 	ldrh	r2, [r10, #10]
 	ldrb	r0, [r10, #1]	@ zero_extendqisi2
 	add	r1, r8, r6, lsr #9
@@ -4223,24 +4174,24 @@ f_read:
 	str	r3, [sp, #12]
 	bl	disk_read
 	cmp	r0, #0
-	bne	.L918
+	bne	.L903
 	ldrsb	r2, [r4, #48]
 	ldr	r3, [sp, #12]
 	cmp	r2, #0
-	bge	.L919
+	bge	.L904
 	ldr	r0, [r4, #68]
 	subs	r0, r0, r7
 	cmp	r0, r3
-	bcs	.L919
+	bcs	.L904
 	mov	r2, #512
 	add	r1, r4, #84
 	add	r0, r9, r0, lsl #9
-	bl	mem_cpy.part.0
+	bl	memcpy
 	ldr	r3, [sp, #12]
-.L919:
+.L904:
 	lsls	r7, r3, #9
 	uxth	r7, r7
-.L920:
+.L905:
 	ldrd	r3, r2, [r4, #56]
 	adds	r3, r3, r7
 	adc	r2, r2, #0
@@ -4251,17 +4202,17 @@ f_read:
 	subs	r7, r6, r7
 	strh	r3, [fp]	@ movhi
 	uxth	r6, r7
-	b	.L907
-.L916:
+	b	.L892
+.L901:
 	ldr	r2, [r4, #68]
 	cmp	r2, r7
-	beq	.L921
+	beq	.L906
 	ldrsb	r3, [r4, #48]
 	ldrb	r0, [r10, #1]	@ zero_extendqisi2
 	cmp	r3, #0
 	add	r8, r4, #84
-	bge	.L922
-	ldr	r1, .L928
+	bge	.L907
+	ldr	r1, .L913
 	ldr	r3, [r1]
 	adds	r3, r3, #1
 	str	r3, [r1]
@@ -4269,21 +4220,21 @@ f_read:
 	mov	r1, r8
 	bl	disk_write
 	cmp	r0, #0
-	bne	.L918
+	bne	.L903
 	ldrb	r3, [r4, #48]	@ zero_extendqisi2
 	and	r3, r3, #127
 	strb	r3, [r4, #48]
-.L922:
+.L907:
 	ldrb	r0, [r10, #1]	@ zero_extendqisi2
 	movs	r3, #1
 	mov	r2, r7
 	mov	r1, r8
 	bl	disk_read
 	cmp	r0, #0
-	bne	.L918
-.L921:
+	bne	.L903
+.L906:
 	str	r7, [r4, #68]
-.L908:
+.L893:
 	ldr	r1, [r4, #56]
 	ldr	r3, [sp, #8]
 	ubfx	r1, r1, #0, #9
@@ -4295,14 +4246,14 @@ f_read:
 	mov	r2, r7
 	add	r1, r1, r3
 	mov	r0, r9
-	bl	mem_cpy.part.0
-	b	.L920
-.L924:
-	movs	r5, #7
+	bl	memcpy
 	b	.L905
-.L929:
+.L909:
+	movs	r5, #7
+	b	.L890
+.L914:
 	.align	2
-.L928:
+.L913:
 	.word	WriteCnt
 	.size	f_read, .-f_read
 	.section	.text.f_write,"ax",%progbits
@@ -4327,89 +4278,89 @@ f_write:
 	bl	validate
 	mov	r5, r0
 	cmp	r0, #0
-	bne	.L931
+	bne	.L916
 	ldrb	r5, [r4, #49]	@ zero_extendqisi2
 	cmp	r5, #0
-	bne	.L931
+	bne	.L916
 	ldrb	r3, [r4, #48]	@ zero_extendqisi2
 	lsls	r2, r3, #30
-	bpl	.L955
+	bpl	.L940
 	ldr	r8, [sp, #20]
 	ldrb	r3, [r8]	@ zero_extendqisi2
 	cmp	r3, #4
-	beq	.L932
+	beq	.L917
 	ldr	r3, [r4, #56]
 	cmn	r6, r3
 	itt	cs
 	mvncs	r3, r3
 	uxthcs	r6, r3
-.L932:
+.L917:
 	add	r3, r4, #84
-	ldr	fp, .L964
+	ldr	fp, .L949
 	str	r3, [sp, #4]
-.L933:
-	cbz	r6, .L954
+.L918:
+	cbz	r6, .L939
 	ldrd	r2, r3, [r4, #56]
 	ubfx	r1, r2, #0, #9
 	cmp	r1, #0
-	bne	.L934
+	bne	.L919
 	ldrh	r7, [r8, #10]
 	subs	r7, r7, #1
 	and	r7, r7, r2, lsr #9
 	uxth	r7, r7
-	cbnz	r7, .L936
+	cbnz	r7, .L921
 	orrs	r1, r2, r3
-	bne	.L937
+	bne	.L922
 	ldr	r0, [r4, #8]
-	cbnz	r0, .L938
+	cbnz	r0, .L923
 	mov	r1, r0
-.L962:
+.L947:
 	mov	r0, r4
 	bl	create_chain
-	b	.L939
-.L937:
+	b	.L924
+.L922:
 	ldr	r1, [r4, #80]
-	cbz	r1, .L940
+	cbz	r1, .L925
 	mov	r0, r4
 	bl	clmt_clust
+.L924:
+	cbnz	r0, .L923
 .L939:
-	cbnz	r0, .L938
-.L954:
 	ldrb	r3, [r4, #48]	@ zero_extendqisi2
 	orr	r3, r3, #64
 	strb	r3, [r4, #48]
-.L931:
+.L916:
 	mov	r0, r5
 	add	sp, sp, #28
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L940:
+.L925:
 	ldr	r1, [r4, #64]
-	b	.L962
-.L938:
+	b	.L947
+.L923:
 	cmp	r0, #1
-	bne	.L941
-.L946:
+	bne	.L926
+.L931:
 	movs	r5, #2
-.L963:
+.L948:
 	strb	r5, [r4, #49]
-	b	.L931
-.L941:
+	b	.L916
+.L926:
 	adds	r3, r0, #1
-	bne	.L942
-.L945:
+	bne	.L927
+.L930:
 	movs	r5, #1
-	b	.L963
-.L942:
+	b	.L948
+.L927:
 	ldr	r3, [r4, #8]
 	str	r0, [r4, #64]
-	cbnz	r3, .L936
+	cbnz	r3, .L921
 	str	r0, [r4, #8]
-.L936:
+.L921:
 	ldrsb	r3, [r4, #48]
 	cmp	r3, #0
-	bge	.L944
-	ldr	r2, .L964
+	bge	.L929
+	ldr	r2, .L949
 	ldrb	r0, [r8, #1]	@ zero_extendqisi2
 	ldr	r3, [r2]
 	adds	r3, r3, #1
@@ -4419,19 +4370,19 @@ f_write:
 	movs	r3, #1
 	bl	disk_write
 	cmp	r0, #0
-	bne	.L945
+	bne	.L930
 	ldrb	r3, [r4, #48]	@ zero_extendqisi2
 	and	r3, r3, #127
 	strb	r3, [r4, #48]
-.L944:
+.L929:
 	ldr	r1, [r4, #64]
 	mov	r0, r8
 	bl	clust2sect
 	cmp	r0, #0
-	beq	.L946
+	beq	.L931
 	cmp	r6, #512
 	add	r2, r7, r0
-	bcc	.L947
+	bcc	.L932
 	ldrh	r1, [r8, #10]
 	add	r0, r7, r6, lsr #9
 	cmp	r0, r1
@@ -4448,26 +4399,26 @@ f_write:
 	strd	r2, r3, [sp, #8]
 	bl	disk_write
 	cmp	r0, #0
-	bne	.L945
+	bne	.L930
 	ldr	r1, [r4, #68]
 	ldr	r2, [sp, #8]
 	ldr	r3, [sp, #12]
 	subs	r1, r1, r2
 	cmp	r1, r3
-	bcs	.L949
+	bcs	.L934
 	mov	r2, #512
 	add	r1, r9, r1, lsl #9
 	add	r0, r4, #84
 	str	r3, [sp, #8]
-	bl	mem_cpy.part.0
+	bl	memcpy
 	ldrb	r2, [r4, #48]	@ zero_extendqisi2
 	ldr	r3, [sp, #8]
 	and	r2, r2, #127
 	strb	r2, [r4, #48]
-.L949:
+.L934:
 	lsls	r7, r3, #9
 	uxth	r7, r7
-.L950:
+.L935:
 	ldrd	r3, r2, [r4, #56]
 	ldrd	r0, r1, [r4, #16]
 	adds	r3, r7, r3
@@ -4486,16 +4437,16 @@ f_write:
 	strd	r0, r1, [r4, #16]
 	uxth	r6, r7
 	strh	r3, [r10]	@ movhi
-	b	.L933
-.L947:
+	b	.L918
+.L932:
 	ldr	r1, [r4, #68]
 	cmp	r1, r2
 	ldrd	r7, r3, [r4, #56]
-	beq	.L951
+	beq	.L936
 	ldrd	r0, r1, [r4, #16]
 	cmp	r7, r0
 	sbcs	r3, r3, r1
-	bcs	.L951
+	bcs	.L936
 	ldrb	r0, [r8, #1]	@ zero_extendqisi2
 	str	r2, [sp, #8]
 	movs	r3, #1
@@ -4503,10 +4454,10 @@ f_write:
 	bl	disk_read
 	ldr	r2, [sp, #8]
 	cmp	r0, #0
-	bne	.L945
-.L951:
+	bne	.L930
+.L936:
 	str	r2, [r4, #68]
-.L934:
+.L919:
 	ldr	r0, [r4, #56]
 	ldr	r3, [sp, #4]
 	ubfx	r0, r0, #0, #9
@@ -4518,17 +4469,17 @@ f_write:
 	add	r0, r0, r3
 	mov	r2, r7
 	mov	r1, r9
-	bl	mem_cpy.part.0
+	bl	memcpy
 	ldrb	r3, [r4, #48]	@ zero_extendqisi2
 	orn	r3, r3, #127
 	strb	r3, [r4, #48]
-	b	.L950
-.L955:
+	b	.L935
+.L940:
 	movs	r5, #7
-	b	.L931
-.L965:
+	b	.L916
+.L950:
 	.align	2
-.L964:
+.L949:
 	.word	WriteCnt
 	.size	f_write, .-f_write
 	.section	.text.f_sync,"ax",%progbits
@@ -4548,14 +4499,14 @@ f_sync:
 	bl	validate
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L967
+	bne	.L952
 	ldrb	r3, [r5, #48]	@ zero_extendqisi2
 	ands	r4, r3, #64
-	beq	.L967
+	beq	.L952
 	lsls	r3, r3, #24
 	ldr	r6, [sp, #4]
-	bpl	.L968
-	ldr	r2, .L975
+	bpl	.L953
+	ldr	r2, .L960
 	ldrb	r0, [r6, #1]	@ zero_extendqisi2
 	ldr	r3, [r2]
 	adds	r3, r3, #1
@@ -4565,28 +4516,28 @@ f_sync:
 	movs	r3, #1
 	bl	disk_write
 	cmp	r0, #0
-	bne	.L970
+	bne	.L955
 	ldrb	r3, [r5, #48]	@ zero_extendqisi2
 	and	r3, r3, #127
 	strb	r3, [r5, #48]
-.L968:
+.L953:
 	bl	get_fattime
 	ldrb	r3, [r6]	@ zero_extendqisi2
 	cmp	r3, #4
 	mov	r8, r0
-	bne	.L969
+	bne	.L954
 	mov	r0, r5
 	bl	fill_first_frag
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L967
+	bne	.L952
 	ldr	r1, [r5, #64]
 	mov	r2, #-1
 	mov	r0, r5
 	bl	fill_last_frag
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L967
+	bne	.L952
 	add	r3, sp, #104
 	str	r3, [r6, #12]
 	add	r3, sp, #616
@@ -4605,12 +4556,12 @@ f_sync:
 	bl	dir_sdi
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L967
+	bne	.L952
 	add	r0, sp, #8
 	bl	load_xdir
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L967
+	bne	.L952
 	ldr	r2, [r6, #16]
 	ldrb	r3, [r2, #4]	@ zero_extendqisi2
 	orr	r3, r3, #32
@@ -4645,26 +4596,26 @@ f_sync:
 	strb	r4, [r3, #19]
 	bl	store_xdir
 	mov	r4, r0
-	cbnz	r0, .L967
-.L974:
+	cbnz	r0, .L952
+.L959:
 	mov	r0, r6
 	bl	sync_fs
 	ldrb	r3, [r5, #48]	@ zero_extendqisi2
 	bic	r3, r3, #64
 	mov	r4, r0
 	strb	r3, [r5, #48]
-.L967:
+.L952:
 	mov	r0, r4
 	add	sp, sp, #1224
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L969:
+.L954:
 	ldr	r1, [r5, #72]
 	mov	r0, r6
 	bl	move_window
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L967
+	bne	.L952
 	ldr	r7, [r5, #76]
 	ldrb	r3, [r7, #11]	@ zero_extendqisi2
 	orr	r3, r3, #32
@@ -4683,13 +4634,13 @@ f_sync:
 	strb	r4, [r7, #18]
 	strb	r4, [r7, #19]
 	strb	r3, [r6, #3]
-	b	.L974
-.L970:
+	b	.L959
+.L955:
 	movs	r4, #1
-	b	.L967
-.L976:
+	b	.L952
+.L961:
 	.align	2
-.L975:
+.L960:
 	.word	WriteCnt
 	.size	f_sync, .-f_sync
 	.section	.text.f_close,"ax",%progbits
@@ -4705,13 +4656,13 @@ f_close:
 	push	{r0, r1, r4, lr}
 	mov	r4, r0
 	bl	f_sync
-	cbnz	r0, .L978
+	cbnz	r0, .L963
 	add	r1, sp, #4
 	mov	r0, r4
 	bl	validate
-	cbnz	r0, .L978
+	cbnz	r0, .L963
 	str	r0, [r4]
-.L978:
+.L963:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, pc}
@@ -4735,44 +4686,44 @@ f_lseek:
 	bl	validate
 	mov	r7, r0
 	cmp	r0, #0
-	bne	.L980
+	bne	.L965
 	ldrb	r7, [r4, #49]	@ zero_extendqisi2
 	cmp	r7, #0
-	bne	.L980
+	bne	.L965
 	ldr	r8, [sp, #12]
 	ldrb	r3, [r8]	@ zero_extendqisi2
 	cmp	r3, #4
-	beq	.L981
-.L984:
+	beq	.L966
+.L969:
 	ldr	r3, [r4, #80]
 	cmp	r3, #0
-	bne	.L982
+	bne	.L967
 	ldrb	r2, [r8]	@ zero_extendqisi2
 	cmp	r2, #4
-	beq	.L999
+	beq	.L984
 	mov	r2, #-1
 	cmp	r2, r5
 	sbcs	r1, r3, r6
 	itt	cc
 	movcc	r5, r2
 	movcc	r6, r3
-.L999:
+.L984:
 	ldrd	r0, r1, [r4, #16]
 	cmp	r0, r5
 	sbcs	ip, r1, r6
 	ldrd	r3, r2, [r4, #56]
-	bcs	.L1001
+	bcs	.L986
 	ldrb	ip, [r4, #48]	@ zero_extendqisi2
 	tst	ip, #2
-	beq	.L1021
+	beq	.L1006
 	movs	r0, #0
 	movs	r1, #0
 	strd	r0, [r4, #56]
-.L1002:
+.L987:
 	ldrh	r9, [r8, #10]
 	orrs	r1, r3, r2
 	lsl	r9, r9, #9
-	beq	.L1004
+	beq	.L989
 	adds	fp, r3, #-1
 	adc	r10, r2, #-1
 	subs	r0, r5, #1
@@ -4790,7 +4741,7 @@ f_lseek:
 	cmp	r3, r0
 	ldr	r3, [sp, #4]
 	sbcs	r3, r3, r1
-	bcc	.L1004
+	bcc	.L989
 	rsb	r3, r9, #0
 	and	r3, r3, fp
 	strd	r3, r10, [r4, #56]
@@ -4798,34 +4749,34 @@ f_lseek:
 	subs	r3, r5, r3
 	mov	r5, r3
 	sbc	r6, r6, r10
-.L1005:
+.L990:
 	cmp	r1, #0
-	beq	.L1009
-	b	.L1008
-.L981:
+	beq	.L994
+	b	.L993
+.L966:
 	ldr	r1, [r4, #64]
 	mov	r2, #-1
 	mov	r0, r4
 	bl	fill_last_frag
 	cmp	r0, #0
-	beq	.L984
+	beq	.L969
 	mov	r7, r0
-	b	.L980
-.L982:
+	b	.L965
+.L967:
 	cmp	r6, #-1
 	it	eq
 	cmpeq	r5, #-1
-	bne	.L985
+	bne	.L970
 	mov	r5, r3
 	ldr	r9, [r4, #8]
 	ldr	fp, [r5], #4
 	movs	r6, #2
 	cmp	r9, #0
-	beq	.L986
-.L991:
+	beq	.L971
+.L976:
 	mov	r0, r9
 	mov	r10, #0
-.L989:
+.L974:
 	mov	r1, r0
 	str	r0, [sp]
 	mov	r0, r4
@@ -4833,29 +4784,29 @@ f_lseek:
 	cmp	r0, #1
 	ldr	r1, [sp]
 	add	r10, r10, #1
-	bhi	.L987
-.L995:
-	movs	r7, #2
-.L1044:
-	strb	r7, [r4, #49]
+	bhi	.L972
 .L980:
+	movs	r7, #2
+.L1029:
+	strb	r7, [r4, #49]
+.L965:
 	mov	r0, r7
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L1019:
+.L1004:
 	mov	r9, r0
-	b	.L991
-.L987:
+	b	.L976
+.L972:
 	adds	r3, r0, #1
-	bne	.L988
-.L998:
+	bne	.L973
+.L983:
 	movs	r7, #1
-	b	.L1044
-.L988:
+	b	.L1029
+.L973:
 	adds	r1, r1, #1
 	cmp	r1, r0
-	beq	.L989
+	beq	.L974
 	adds	r6, r6, #2
 	cmp	fp, r6
 	itttt	cs
@@ -4865,16 +4816,16 @@ f_lseek:
 	movcs	r5, r3
 	ldr	r3, [r8, #28]
 	cmp	r3, r0
-	bhi	.L1019
-.L986:
+	bhi	.L1004
+.L971:
 	ldr	r3, [r4, #80]
 	cmp	r6, fp
 	str	r6, [r3]
-	bhi	.L1020
+	bhi	.L1005
 	movs	r3, #0
 	str	r3, [r5]
-	b	.L980
-.L985:
+	b	.L965
+.L970:
 	ldrd	r9, r3, [r4, #16]
 	cmp	r5, r9
 	sbcs	r2, r6, r3
@@ -4883,7 +4834,7 @@ f_lseek:
 	movcc	r3, r6
 	orrs	r2, r9, r3
 	strd	r9, r3, [r4, #56]
-	beq	.L980
+	beq	.L965
 	adds	r10, r9, #-1
 	adc	r6, r3, #-1
 	mov	r2, r10
@@ -4895,26 +4846,26 @@ f_lseek:
 	mov	r0, r8
 	bl	clust2sect
 	cmp	r0, #0
-	beq	.L995
+	beq	.L980
 	ubfx	r1, r9, #0, #9
 	ldrh	r5, [r8, #10]
 	cmp	r1, #0
-	beq	.L980
+	beq	.L965
 	lsr	r2, r10, #9
 	orr	r2, r2, r6, lsl #23
 	subs	r5, r5, #1
 	ands	r5, r5, r2
 	add	r5, r5, r0
-.L1052:
+.L1037:
 	ldr	r2, [r4, #68]
 	cmp	r2, r5
-	beq	.L980
+	beq	.L965
 	ldrsb	r3, [r4, #48]
 	ldrb	r0, [r8, #1]	@ zero_extendqisi2
 	cmp	r3, #0
 	add	r6, r4, #84
-	bge	.L1016
-	ldr	r1, .L1053
+	bge	.L1001
+	ldr	r1, .L1038
 	ldr	r3, [r1]
 	adds	r3, r3, #1
 	str	r3, [r1]
@@ -4922,32 +4873,32 @@ f_lseek:
 	mov	r1, r6
 	bl	disk_write
 	cmp	r0, #0
-	bne	.L998
+	bne	.L983
 	ldrb	r3, [r4, #48]	@ zero_extendqisi2
 	and	r3, r3, #127
 	strb	r3, [r4, #48]
-.L1016:
+.L1001:
 	ldrb	r0, [r8, #1]	@ zero_extendqisi2
 	movs	r3, #1
 	mov	r2, r5
 	mov	r1, r6
 	bl	disk_read
 	cmp	r0, #0
-	bne	.L998
+	bne	.L983
 	str	r5, [r4, #68]
-	b	.L980
-.L1021:
+	b	.L965
+.L1006:
 	mov	r5, r0
 	mov	r6, r1
-.L1001:
+.L986:
 	movs	r1, #0
 	movs	r0, #0
 	strd	r0, [r4, #56]
 	orrs	r1, r5, r6
-	bne	.L1002
-.L1009:
+	bne	.L987
+.L994:
 	movs	r5, #0
-.L1003:
+.L988:
 	ldrd	r3, r2, [r4, #56]
 	ldrd	r0, r1, [r4, #16]
 	cmp	r0, r3
@@ -4960,47 +4911,47 @@ f_lseek:
 	orrcc	r2, r2, #64
 	strbcc	r2, [r4, #48]
 	cmp	r3, #0
-	beq	.L980
-	b	.L1052
-.L1004:
+	beq	.L965
+	b	.L1037
+.L989:
 	ldr	r1, [r4, #8]
-	cbz	r1, .L1006
+	cbz	r1, .L991
 	str	r1, [r4, #64]
-.L1008:
+.L993:
 	mov	r10, #0
-.L1007:
+.L992:
 	cmp	r9, r5
 	sbcs	r0, r10, r6
 	ldrd	r3, r2, [r4, #56]
-	bcc	.L1014
-.L1012:
+	bcc	.L999
+.L997:
 	ldrd	r3, r2, [r4, #56]
 	adds	r3, r3, r5
 	adc	r2, r6, r2
 	strd	r3, r2, [r4, #56]
 	ubfx	r3, r5, #0, #9
 	cmp	r3, #0
-	beq	.L1009
+	beq	.L994
 	mov	r0, r8
 	bl	clust2sect
 	cmp	r0, #0
-	beq	.L995
+	beq	.L980
 	lsrs	r5, r5, #9
 	orr	r5, r5, r6, lsl #23
 	add	r5, r5, r0
-	b	.L1003
-.L1006:
+	b	.L988
+.L991:
 	mov	r0, r4
 	bl	create_chain
 	cmp	r0, #1
 	mov	r1, r0
-	beq	.L995
+	beq	.L980
 	adds	r2, r0, #1
-	beq	.L998
+	beq	.L983
 	str	r0, [r4, #8]
 	str	r0, [r4, #64]
-	b	.L1005
-.L1014:
+	b	.L990
+.L999:
 	subs	r5, r5, r9
 	ldrb	lr, [r4, #48]	@ zero_extendqisi2
 	sbc	r6, r6, #0
@@ -5008,7 +4959,7 @@ f_lseek:
 	adc	r0, r2, #0
 	tst	lr, #2
 	strd	r3, r0, [r4, #56]
-	beq	.L1010
+	beq	.L995
 	ldr	r2, [r4, #20]
 	str	r2, [sp]
 	ldr	r2, [r4, #16]
@@ -5022,30 +4973,30 @@ f_lseek:
 	mov	r0, r4
 	bl	create_chain
 	mov	r1, r0
-	cbnz	r0, .L1013
+	cbnz	r0, .L998
 	mov	r5, r0
 	mov	r6, r0
-	b	.L1012
-.L1010:
+	b	.L997
+.L995:
 	mov	r0, r4
 	bl	get_fat
 	mov	r1, r0
-.L1013:
+.L998:
 	adds	r3, r1, #1
-	beq	.L998
+	beq	.L983
 	cmp	r1, #1
-	bls	.L995
+	bls	.L980
 	ldr	r3, [r8, #28]
 	cmp	r3, r1
-	bls	.L995
+	bls	.L980
 	str	r1, [r4, #64]
-	b	.L1007
-.L1020:
+	b	.L992
+.L1005:
 	movs	r7, #17
-	b	.L980
-.L1054:
+	b	.L965
+.L1039:
 	.align	2
-.L1053:
+.L1038:
 	.word	WriteCnt
 	.size	f_lseek, .-f_lseek
 	.section	.text.f_opendir,"ax",%progbits
@@ -5063,12 +5014,12 @@ f_opendir:
 	mov	r4, r0
 	str	r1, [sp, #4]
 	cmp	r0, #0
-	beq	.L1062
+	beq	.L1047
 	movs	r2, #0
 	add	r1, sp, #12
 	add	r0, sp, #4
 	bl	find_volume
-	cbnz	r0, .L1057
+	cbnz	r0, .L1042
 	ldr	r5, [sp, #12]
 	str	r5, [r4]
 	add	r3, sp, #16
@@ -5079,25 +5030,25 @@ f_opendir:
 	str	r3, [r5, #16]
 	mov	r0, r4
 	bl	follow_path_near
-	cbz	r0, .L1058
+	cbz	r0, .L1043
 	cmp	r0, #4
-	bne	.L1057
-.L1060:
+	bne	.L1042
+.L1045:
 	movs	r0, #5
-.L1057:
+.L1042:
 	movs	r3, #0
 	str	r3, [r4]
-	b	.L1056
-.L1058:
+	b	.L1041
+.L1043:
 	ldrsb	r3, [r4, #75]
 	cmp	r3, #0
-	blt	.L1059
+	blt	.L1044
 	ldrb	r3, [r4, #6]	@ zero_extendqisi2
 	lsls	r3, r3, #27
-	bpl	.L1060
+	bpl	.L1045
 	ldrb	r0, [r5]	@ zero_extendqisi2
 	cmp	r0, #4
-	bne	.L1061
+	bne	.L1046
 	ldr	r3, [r4, #8]
 	str	r3, [r4, #32]
 	ldr	r3, [r4, #16]
@@ -5117,36 +5068,36 @@ f_opendir:
 	ldrb	r3, [r2, #33]	@ zero_extendqisi2
 	and	r3, r3, #2
 	strb	r3, [r4, #7]
-.L1059:
+.L1044:
 	ldrh	r3, [r5, #6]
 	strh	r3, [r4, #4]	@ movhi
 	movs	r1, #0
 	mov	r0, r4
 	bl	dir_sdi
-	ldr	r3, .L1072
+	ldr	r3, .L1057
 	ldr	r3, [r3]
 	str	r3, [r4, #76]
 	cmp	r0, #4
 	mov	r3, #-1
 	str	r3, [r4, #80]
-	beq	.L1060
+	beq	.L1045
 	cmp	r0, #0
-	bne	.L1057
-.L1056:
+	bne	.L1042
+.L1041:
 	addw	sp, sp, #1140
 	@ sp needed
 	pop	{r4, r5, pc}
-.L1061:
+.L1046:
 	ldr	r1, [r4, #60]
 	bl	ld_clust.isra.0
 	str	r0, [r4, #8]
-	b	.L1059
-.L1062:
+	b	.L1044
+.L1047:
 	movs	r0, #9
-	b	.L1056
-.L1073:
+	b	.L1041
+.L1058:
 	.align	2
-.L1072:
+.L1057:
 	.word	DirRev
 	.size	f_opendir, .-f_opendir
 	.section	.text.f_closedir,"ax",%progbits
@@ -5163,9 +5114,9 @@ f_closedir:
 	add	r1, sp, #4
 	mov	r4, r0
 	bl	validate
-	cbnz	r0, .L1075
+	cbnz	r0, .L1060
 	str	r0, [r4]
-.L1075:
+.L1060:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, pc}
@@ -5187,23 +5138,23 @@ f_readdir:
 	mov	r4, r0
 	bl	validate
 	mov	r5, r0
-	cbnz	r0, .L1077
+	cbnz	r0, .L1062
 	mov	r3, #-1
 	str	r3, [r4, #80]
-	cbnz	r6, .L1078
+	cbnz	r6, .L1063
 	mov	r1, r0
 	mov	r0, r4
 	bl	dir_sdi
-	ldr	r3, .L1090
+	ldr	r3, .L1075
 	ldr	r3, [r3]
 	str	r3, [r4, #76]
 	mov	r5, r0
-.L1077:
+.L1062:
 	mov	r0, r5
 	addw	sp, sp, #1132
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L1078:
+.L1063:
 	ldr	r3, [sp, #4]
 	add	r2, sp, #8
 	str	r2, [r3, #12]
@@ -5212,10 +5163,10 @@ f_readdir:
 	str	r2, [r3, #16]
 	mov	r0, r4
 	bl	dir_read
-	cbz	r0, .L1079
+	cbz	r0, .L1064
 	cmp	r0, #4
-	bne	.L1084
-.L1083:
+	bne	.L1069
+.L1068:
 	mov	r1, r6
 	mov	r0, r4
 	bl	get_fileinfo
@@ -5225,13 +5176,13 @@ f_readdir:
 	cmp	r0, #4
 	it	ne
 	movne	r5, r0
-	b	.L1077
-.L1079:
+	b	.L1062
+.L1064:
 	ldr	r2, [r4, #88]
 	ldr	r3, [r4, #48]
-	ldr	r0, .L1090+4
+	ldr	r0, .L1075+4
 	ldr	r1, [r4, #60]
-	ldr	r7, .L1090+4
+	ldr	r7, .L1075+4
 	cmp	r2, #-1
 	it	ne
 	movne	r3, r2
@@ -5251,7 +5202,7 @@ f_readdir:
 	moveq	r3, #2
 	movne	r3, #10
 	movw	ip, #65535
-.L1082:
+.L1067:
 	ldrb	r2, [r1], #1	@ zero_extendqisi2
 	ldr	r0, [r4, #84]
 	subs	r3, r3, #1
@@ -5260,14 +5211,14 @@ f_readdir:
 	muls	r2, r7, r2
 	cmp	r3, ip
 	str	r2, [r4, #84]
-	bne	.L1082
-	b	.L1083
-.L1084:
+	bne	.L1067
+	b	.L1068
+.L1069:
 	mov	r5, r0
-	b	.L1077
-.L1091:
+	b	.L1062
+.L1076:
 	.align	2
-.L1090:
+.L1075:
 	.word	DirRev
 	.word	16777619
 	.size	f_readdir, .-f_readdir
@@ -5286,21 +5237,21 @@ f_telldir:
 	mov	r3, r1
 	ldm	r0, {r0, r1, r2}
 	stm	r3, {r0, r1, r2}
-	ldr	r2, .L1096
+	ldr	r2, .L1081
 	ldr	r2, [r2]
 	cmp	r0, r2
 	mov	r0, #0
-	bne	.L1093
+	bne	.L1078
 	adds	r1, r1, #1
-	bne	.L1094
-.L1093:
+	bne	.L1079
+.L1078:
 	str	r0, [r3]
 	movs	r0, #4
-.L1094:
+.L1079:
 	bx	lr
-.L1097:
+.L1082:
 	.align	2
-.L1096:
+.L1081:
 	.word	DirRev
 	.size	f_telldir, .-f_telldir
 	.section	.text.f_seekdir,"ax",%progbits
@@ -5320,48 +5271,48 @@ f_seekdir:
 	mov	r5, r0
 	bl	f_readdir
 	mov	r4, r0
-	cbnz	r0, .L1099
-	ldr	r3, .L1103
+	cbnz	r0, .L1084
+	ldr	r3, .L1088
 	ldr	r2, [r6]
 	ldr	r3, [r3]
 	cmp	r2, r3
-	beq	.L1100
-.L1102:
+	beq	.L1085
+.L1087:
 	movs	r4, #4
-.L1101:
+.L1086:
 	movs	r1, #0
 	mov	r0, r5
 	bl	f_readdir
-	b	.L1099
-.L1100:
+	b	.L1084
+.L1085:
 	ldr	r1, [r6, #4]
 	mov	r0, r5
 	bl	dir_sdi
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L1101
+	bne	.L1086
 	mov	r1, sp
 	mov	r0, r5
 	bl	f_readdir
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L1101
+	bne	.L1086
 	ldr	r2, [r5, #80]
 	ldr	r3, [r6, #4]
 	cmp	r2, r3
-	bne	.L1102
+	bne	.L1087
 	ldr	r2, [r5, #84]
 	ldr	r3, [r6, #8]
 	cmp	r2, r3
-	bne	.L1102
-.L1099:
+	bne	.L1087
+.L1084:
 	mov	r0, r4
 	add	sp, sp, #288
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L1104:
+.L1089:
 	.align	2
-.L1103:
+.L1088:
 	.word	DirRev
 	.size	f_seekdir, .-f_seekdir
 	.section	.text.f_stat,"ax",%progbits
@@ -5383,7 +5334,7 @@ f_stat:
 	add	r0, sp, #4
 	bl	find_volume
 	mov	r4, r0
-	cbnz	r0, .L1106
+	cbnz	r0, .L1091
 	ldr	r3, [sp, #8]
 	ldr	r1, [sp, #4]
 	add	r2, sp, #104
@@ -5394,22 +5345,22 @@ f_stat:
 	add	r0, sp, #8
 	bl	follow_path_near
 	mov	r4, r0
-	cbnz	r0, .L1106
+	cbnz	r0, .L1091
 	ldrsb	r3, [sp, #83]
 	cmp	r3, #0
-	blt	.L1108
-	cbz	r5, .L1106
+	blt	.L1093
+	cbz	r5, .L1091
 	mov	r1, r5
 	add	r0, sp, #8
 	bl	get_fileinfo
-.L1106:
+.L1091:
 	mov	r0, r4
 	addw	sp, sp, #1228
 	@ sp needed
 	pop	{r4, r5, pc}
-.L1108:
+.L1093:
 	movs	r4, #6
-	b	.L1106
+	b	.L1091
 	.size	f_stat, .-f_stat
 	.section	.text.f_getfree,"ax",%progbits
 	.align	1
@@ -5431,115 +5382,115 @@ f_getfree:
 	add	r0, sp, #4
 	bl	find_volume
 	mov	r5, r0
-	cbnz	r0, .L1113
+	cbnz	r0, .L1098
 	ldr	r4, [sp, #12]
 	str	r4, [r6]
 	ldrd	r3, r9, [r4, #24]
 	sub	r7, r9, #2
 	cmp	r3, r7
-	bhi	.L1114
+	bhi	.L1099
 	str	r3, [r8]
-.L1113:
+.L1098:
 	mov	r0, r5
 	add	sp, sp, #64
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
-.L1114:
+.L1099:
 	ldrb	r3, [r4]	@ zero_extendqisi2
 	cmp	r3, #1
-	bne	.L1115
+	bne	.L1100
 	str	r4, [sp, #16]
 	movs	r7, #2
 	mov	r6, r0
-.L1118:
+.L1103:
 	mov	r1, r7
 	add	r0, sp, #16
 	bl	get_fat
 	adds	r3, r0, #1
-	beq	.L1131
+	beq	.L1116
 	cmp	r0, #1
-	beq	.L1132
-	cbnz	r0, .L1117
+	beq	.L1117
+	cbnz	r0, .L1102
 	adds	r6, r6, #1
-.L1117:
+.L1102:
 	ldr	r3, [r4, #28]
 	adds	r7, r7, #1
 	cmp	r3, r7
-	bhi	.L1118
-.L1116:
+	bhi	.L1103
+.L1101:
 	str	r6, [r8]
 	ldrb	r3, [r4, #4]	@ zero_extendqisi2
 	str	r6, [r4, #24]
 	orr	r3, r3, #1
 	strb	r3, [r4, #4]
-	b	.L1113
-.L1115:
+	b	.L1098
+.L1100:
 	cmp	r3, #4
-	bne	.L1119
+	bne	.L1104
 	ldr	r1, [r4, #48]
 	mov	r9, r0
 	mov	r6, r0
-.L1124:
+.L1109:
 	cmp	r9, #0
-	bne	.L1120
+	bne	.L1105
 	mov	r0, r4
 	add	r10, r1, #1
 	bl	move_window
 	cmp	r0, #0
-	bne	.L1135
+	bne	.L1120
 	mov	r1, r10
-.L1120:
+.L1105:
 	add	r3, r4, r9
 	ldrb	r3, [r3, #56]	@ zero_extendqisi2
 	cmp	r7, #0
-	beq	.L1116
+	beq	.L1101
 	sub	r2, r7, #8
-.L1123:
+.L1108:
 	lsls	r0, r3, #31
 	add	r7, r7, #-1
 	it	pl
 	addpl	r6, r6, #1
 	cmp	r7, r2
 	lsr	r3, r3, #1
-	beq	.L1122
+	beq	.L1107
 	cmp	r7, #0
-	bne	.L1123
-.L1122:
+	bne	.L1108
+.L1107:
 	add	r9, r9, #1
 	ubfx	r9, r9, #0, #9
 	cmp	r7, #0
-	bne	.L1124
-	b	.L1116
-.L1119:
+	bne	.L1109
+	b	.L1101
+.L1104:
 	ldr	r1, [r4, #40]
 	mov	r2, r0
 	mov	r3, r0
 	mov	r6, r0
-.L1130:
-	cbnz	r3, .L1125
+.L1115:
+	cbnz	r3, .L1110
 	mov	r0, r4
 	adds	r7, r1, #1
 	bl	move_window
-	cbnz	r0, .L1135
+	cbnz	r0, .L1120
 	add	r2, r4, #56
 	mov	r1, r7
 	mov	r3, #512
-.L1125:
+.L1110:
 	ldrb	r0, [r4]	@ zero_extendqisi2
 	cmp	r0, #2
-	bne	.L1126
+	bne	.L1111
 	ldrh	r0, [r2]	@ unaligned
-	cbnz	r0, .L1127
+	cbnz	r0, .L1112
 	adds	r6, r6, #1
-.L1127:
+.L1112:
 	adds	r2, r2, #2
 	subs	r3, r3, #2
-.L1144:
+.L1129:
 	subs	r9, r9, #1
 	uxth	r3, r3
-	bne	.L1130
-	b	.L1116
-.L1126:
+	bne	.L1115
+	b	.L1101
+.L1111:
 	mov	r0, r2
 	bl	ld_dword
 	bics	r0, r0, #-268435456
@@ -5547,16 +5498,16 @@ f_getfree:
 	addeq	r6, r6, #1
 	adds	r2, r2, #4
 	subs	r3, r3, #4
-	b	.L1144
-.L1131:
+	b	.L1129
+.L1116:
 	movs	r5, #1
-	b	.L1116
-.L1132:
+	b	.L1101
+.L1117:
 	movs	r5, #2
-	b	.L1116
-.L1135:
+	b	.L1101
+.L1120:
 	mov	r5, r0
-	b	.L1116
+	b	.L1101
 	.size	f_getfree, .-f_getfree
 	.section	.text.f_truncate,"ax",%progbits
 	.align	1
@@ -5574,80 +5525,80 @@ f_truncate:
 	bl	validate
 	mov	r5, r0
 	cmp	r0, #0
-	bne	.L1146
+	bne	.L1131
 	ldrb	r5, [r4, #49]	@ zero_extendqisi2
 	cmp	r5, #0
-	bne	.L1146
+	bne	.L1131
 	ldrb	r3, [r4, #48]	@ zero_extendqisi2
 	lsls	r1, r3, #30
-	bpl	.L1159
+	bpl	.L1144
 	ldrd	r3, r2, [r4, #56]
 	ldrd	r0, r1, [r4, #16]
 	cmp	r3, r0
 	sbcs	r1, r2, r1
-	bcs	.L1146
+	bcs	.L1131
 	orrs	r3, r3, r2
-	bne	.L1148
+	bne	.L1133
 	ldr	r1, [r4, #8]
 	mov	r2, r5
 	mov	r0, r4
 	bl	remove_chain
 	str	r5, [r4, #8]
-.L1149:
+.L1134:
 	ldrd	r2, [r4, #56]
 	strd	r2, [r4, #16]
 	ldrb	r3, [r4, #48]	@ zero_extendqisi2
 	orr	r3, r3, #64
 	strb	r3, [r4, #48]
-	cbz	r0, .L1156
-	b	.L1152
-.L1148:
+	cbz	r0, .L1141
+	b	.L1137
+.L1133:
 	ldr	r1, [r4, #64]
 	mov	r0, r4
 	bl	get_fat
 	adds	r2, r0, #1
 	mov	r1, r0
-	beq	.L1150
+	beq	.L1135
 	cmp	r0, #1
-	bne	.L1151
+	bne	.L1136
 	ldrd	r2, [r4, #56]
 	strd	r2, [r4, #16]
 	ldrb	r3, [r4, #48]	@ zero_extendqisi2
 	orr	r3, r3, #64
 	strb	r3, [r4, #48]
 	movs	r0, #2
-.L1152:
+.L1137:
 	strb	r0, [r4, #49]
 	mov	r5, r0
-	b	.L1146
-.L1151:
+	b	.L1131
+.L1136:
 	ldr	r3, [sp, #4]
 	ldr	r3, [r3, #28]
 	cmp	r3, r0
-	bls	.L1160
+	bls	.L1145
 	ldr	r2, [r4, #64]
 	mov	r0, r4
 	bl	remove_chain
-	b	.L1149
-.L1150:
+	b	.L1134
+.L1135:
 	ldrd	r2, [r4, #56]
 	strd	r2, [r4, #16]
 	ldrb	r3, [r4, #48]	@ zero_extendqisi2
 	orr	r3, r3, #64
 	strb	r3, [r4, #48]
-.L1155:
+.L1140:
 	movs	r0, #1
-	b	.L1152
-.L1160:
+	b	.L1137
+.L1145:
 	ldrd	r2, [r4, #56]
 	strd	r2, [r4, #16]
 	ldrb	r3, [r4, #48]	@ zero_extendqisi2
 	orr	r3, r3, #64
 	strb	r3, [r4, #48]
-.L1156:
+.L1141:
 	lsls	r3, r3, #24
-	bpl	.L1146
-	ldr	r2, .L1161
+	bpl	.L1131
+	ldr	r2, .L1146
 	ldr	r0, [sp, #4]
 	ldr	r3, [r2]
 	ldrb	r0, [r0, #1]	@ zero_extendqisi2
@@ -5658,21 +5609,21 @@ f_truncate:
 	movs	r3, #1
 	bl	disk_write
 	cmp	r0, #0
-	bne	.L1155
+	bne	.L1140
 	ldrb	r3, [r4, #48]	@ zero_extendqisi2
 	and	r3, r3, #127
 	strb	r3, [r4, #48]
-.L1146:
+.L1131:
 	mov	r0, r5
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, pc}
-.L1159:
+.L1144:
 	movs	r5, #7
-	b	.L1146
-.L1162:
+	b	.L1131
+.L1147:
 	.align	2
-.L1161:
+.L1146:
 	.word	WriteCnt
 	.size	f_truncate, .-f_truncate
 	.section	.text.f_unlink,"ax",%progbits
@@ -5694,35 +5645,35 @@ f_unlink:
 	bl	find_volume
 	ldr	r5, [sp, #12]
 	str	r5, [sp, #64]
-	cbnz	r0, .L1164
+	cbnz	r0, .L1149
 	add	r3, sp, #256
 	str	r3, [r5, #12]
 	add	r3, sp, #768
 	str	r3, [r5, #16]
 	ldrb	r3, [r5, #3]	@ zero_extendqisi2
-	ldr	r4, .L1188
-	cbnz	r3, .L1165
-	ldr	r3, .L1188+4
+	ldr	r4, .L1173
+	cbnz	r3, .L1150
+	ldr	r3, .L1173+4
 	ldr	r2, [r4, #8]
 	ldr	r3, [r3]
 	cmp	r2, r3
-	bne	.L1165
+	bne	.L1150
 	ldr	r3, [r4]
 	cmp	r5, r3
-	bne	.L1165
+	bne	.L1150
 	ldrh	r2, [r4, #4]
 	ldrh	r3, [r5, #6]
 	cmp	r2, r3
-	beq	.L1166
-.L1165:
-	ldr	r0, .L1188
+	beq	.L1151
+.L1150:
+	ldr	r0, .L1173
 	movs	r2, #28
 	movs	r1, #0
-	bl	mem_set
+	bl	memset
 	ldrh	r3, [r5, #6]
 	str	r5, [r4]
 	strh	r3, [r4, #4]	@ movhi
-.L1166:
+.L1151:
 	ldr	r6, [sp, #4]
 	movs	r3, #1
 	movs	r2, #0
@@ -5731,40 +5682,40 @@ f_unlink:
 	strb	r3, [r4, #6]
 	bl	follow_path_near
 	cmp	r0, #1
-	bls	.L1167
+	bls	.L1152
 	ldrb	r3, [r4, #6]	@ zero_extendqisi2
 	movs	r2, #0
 	cmp	r3, #2
 	strb	r2, [r4, #6]
-	beq	.L1168
-.L1164:
+	beq	.L1153
+.L1149:
 	addw	sp, sp, #1380
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L1168:
+.L1153:
 	mov	r1, r6
 	add	r0, sp, #64
 	bl	follow_path_near
-.L1167:
+.L1152:
 	movs	r3, #0
 	strb	r3, [r4, #6]
 	cmp	r0, #0
-	bne	.L1164
+	bne	.L1149
 	ldrsb	r3, [sp, #139]
 	cmp	r3, #0
-	blt	.L1178
+	blt	.L1163
 	ldrb	r7, [sp, #70]	@ zero_extendqisi2
 	lsls	r3, r7, #31
-	bpl	.L1169
-.L1174:
+	bpl	.L1154
+.L1159:
 	movs	r0, #7
-	b	.L1164
-.L1169:
+	b	.L1149
+.L1154:
 	ldrb	r0, [r5]	@ zero_extendqisi2
 	str	r5, [sp, #16]
 	cmp	r0, #4
 	and	r7, r7, #16
-	bne	.L1170
+	bne	.L1155
 	ldr	r2, [r5, #16]
 	add	r0, r2, #52
 	bl	ld_dword
@@ -5776,64 +5727,64 @@ f_unlink:
 	and	r3, r3, #2
 	strd	r0, r1, [sp, #32]
 	strb	r3, [sp, #23]
-	cbnz	r7, .L1171
-.L1172:
+	cbnz	r7, .L1156
+.L1157:
 	add	r0, sp, #64
 	bl	dir_remove
 	cmp	r0, #0
-	bne	.L1164
-	cbnz	r6, .L1175
-.L1177:
+	bne	.L1149
+	cbnz	r6, .L1160
+.L1162:
 	mov	r0, r5
 	bl	sync_fs
 	cmp	r0, #0
-	bne	.L1164
-	ldr	r3, .L1188+4
+	bne	.L1149
+	ldr	r3, .L1173+4
 	ldr	r3, [r3]
 	str	r3, [r4, #8]
-	b	.L1164
-.L1170:
+	b	.L1149
+.L1155:
 	ldr	r1, [sp, #124]
 	bl	ld_clust.isra.0
 	mov	r6, r0
 	cmp	r7, #0
-	beq	.L1172
+	beq	.L1157
 	str	r5, [sp, #160]
 	str	r0, [sp, #168]
-.L1173:
+.L1158:
 	movs	r1, #0
 	add	r0, sp, #160
 	bl	dir_sdi
 	cmp	r0, #0
-	bne	.L1164
+	bne	.L1149
 	mov	r1, r0
 	add	r0, sp, #160
 	bl	dir_read
 	cmp	r0, #0
-	beq	.L1174
+	beq	.L1159
 	cmp	r0, #4
-	bne	.L1164
-	b	.L1172
-.L1171:
+	bne	.L1149
+	b	.L1157
+.L1156:
 	strd	r0, r1, [sp, #176]
 	str	r5, [sp, #160]
 	str	r6, [sp, #168]
 	strb	r3, [sp, #167]
-	b	.L1173
-.L1175:
+	b	.L1158
+.L1160:
 	mov	r2, r0
 	mov	r1, r6
 	add	r0, sp, #16
 	bl	remove_chain
 	cmp	r0, #0
-	bne	.L1164
-	b	.L1177
-.L1178:
+	bne	.L1149
+	b	.L1162
+.L1163:
 	movs	r0, #6
-	b	.L1164
-.L1189:
+	b	.L1149
+.L1174:
 	.align	2
-.L1188:
+.L1173:
 	.word	DirHint
 	.word	WriteCnt
 	.size	f_unlink, .-f_unlink
@@ -5859,7 +5810,7 @@ f_mkdir:
 	mov	r4, r0
 	mov	r7, r0
 	cmp	r0, #0
-	bne	.L1206
+	bne	.L1191
 	add	r3, sp, #112
 	str	r3, [r5, #12]
 	add	r3, sp, #624
@@ -5870,9 +5821,9 @@ f_mkdir:
 	bl	follow_path_near
 	mov	r4, r0
 	cmp	r0, #0
-	beq	.L1203
+	beq	.L1188
 	cmp	r0, #4
-	bne	.L1206
+	bne	.L1191
 	mov	r1, r7
 	add	r0, sp, #16
 	bl	create_chain
@@ -5880,35 +5831,35 @@ f_mkdir:
 	lsls	r3, r3, #9
 	strd	r3, r7, [sp, #32]
 	mov	r6, r0
-	cbz	r0, .L1204
+	cbz	r0, .L1189
 	cmp	r0, #1
-	beq	.L1205
+	beq	.L1190
 	adds	r3, r0, #1
-	bne	.L1193
+	bne	.L1178
 	bl	get_fattime
 	movs	r4, #1
-.L1194:
+.L1179:
 	movs	r2, #0
 	mov	r1, r6
 	add	r0, sp, #16
 	bl	remove_chain
-	b	.L1206
-.L1204:
+	b	.L1191
+.L1189:
 	movs	r4, #7
-.L1192:
+.L1177:
 	bl	get_fattime
-	b	.L1194
-.L1205:
+	b	.L1179
+.L1190:
 	movs	r4, #2
-	b	.L1192
-.L1193:
+	b	.L1177
+.L1178:
 	mov	r0, r5
 	bl	sync_window
 	mov	r4, r0
 	bl	get_fattime
 	mov	r7, r0
 	cmp	r4, #0
-	bne	.L1194
+	bne	.L1179
 	mov	r1, r6
 	mov	r0, r5
 	bl	clust2sect
@@ -5917,14 +5868,14 @@ f_mkdir:
 	mov	r10, r0
 	mov	r1, r4
 	mov	r0, r8
-	bl	mem_set
+	bl	memset
 	ldrb	r2, [r5]	@ zero_extendqisi2
 	cmp	r2, #4
-	beq	.L1195
+	beq	.L1180
 	movs	r2, #11
 	movs	r1, #32
 	mov	r0, r8
-	bl	mem_set
+	bl	memset
 	mov	r9, #46
 	movs	r2, #16
 	strb	r2, [r5, #67]
@@ -5939,34 +5890,34 @@ f_mkdir:
 	bl	st_clust
 	movs	r2, #32
 	mov	r0, r4
-	bl	mem_cpy.part.0
+	bl	memcpy
 	ldrb	r1, [r5]	@ zero_extendqisi2
 	ldr	r2, [sp, #24]
 	strb	r9, [r5, #89]
 	cmp	r1, #3
-	bne	.L1196
+	bne	.L1181
 	ldr	r1, [r5, #44]
 	cmp	r1, r2
 	it	eq
 	moveq	r2, #0
-.L1196:
+.L1181:
 	mov	r1, r4
 	mov	r0, r5
 	bl	st_clust
-.L1195:
+.L1180:
 	ldrh	r9, [r5, #10]
 	add	r9, r9, r10
-.L1197:
+.L1182:
 	cmp	r10, r9
-	bne	.L1198
+	bne	.L1183
 	add	r0, sp, #16
 	bl	dir_register
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L1194
+	bne	.L1179
 	ldrb	r3, [r5]	@ zero_extendqisi2
 	cmp	r3, #4
-	bne	.L1200
+	bne	.L1185
 	ldr	r0, [r5, #16]
 	mov	r1, r7
 	adds	r0, r0, #12
@@ -5993,17 +5944,17 @@ f_mkdir:
 	add	r0, sp, r2
 	bl	store_xdir
 	mov	r4, r0
-	cbnz	r0, .L1206
-.L1201:
+	cbnz	r0, .L1191
+.L1186:
 	mov	r0, r5
 	bl	sync_fs
 	mov	r4, r0
-.L1206:
+.L1191:
 	mov	r0, r4
 	addw	sp, sp, #1236
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L1198:
+.L1183:
 	mov	r3, #1
 	str	r10, [r5, #52]
 	strb	r3, [r5, #3]
@@ -6012,14 +5963,14 @@ f_mkdir:
 	add	fp, r10, #1
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L1194
+	bne	.L1179
 	mov	r1, r0
 	mov	r2, #512
 	mov	r0, r8
-	bl	mem_set
+	bl	memset
 	mov	r10, fp
-	b	.L1197
-.L1200:
+	b	.L1182
+.L1185:
 	ldr	r4, [sp, #76]
 	mov	r1, r7
 	add	r0, r4, #22
@@ -6032,10 +5983,10 @@ f_mkdir:
 	strb	r3, [r4, #11]
 	movs	r3, #1
 	strb	r3, [r5, #3]
-	b	.L1201
-.L1203:
+	b	.L1186
+.L1188:
 	movs	r4, #8
-	b	.L1206
+	b	.L1191
 	.size	f_mkdir, .-f_mkdir
 	.section	.text.f_rename,"ax",%progbits
 	.align	1
@@ -6056,7 +6007,7 @@ f_rename:
 	add	r1, sp, #12
 	add	r0, sp, #4
 	bl	find_volume
-	cbnz	r0, .L1215
+	cbnz	r0, .L1200
 	ldr	r4, [sp, #12]
 	ldr	r1, [sp, #4]
 	str	r4, [sp, #80]
@@ -6067,55 +6018,55 @@ f_rename:
 	str	r3, [r4, #16]
 	add	r0, sp, #80
 	bl	follow_path_near
-	cbnz	r0, .L1215
+	cbnz	r0, .L1200
 	ldrb	r5, [sp, #155]	@ zero_extendqisi2
 	ands	r5, r5, #160
-	bne	.L1225
+	bne	.L1210
 	ldrb	r3, [r4]	@ zero_extendqisi2
 	ldr	r6, [sp]
 	cmp	r3, #4
-	bne	.L1216
+	bne	.L1201
 	ldr	r1, [r4, #16]
 	movs	r2, #64
 	add	r0, sp, #16
-	bl	mem_cpy.part.0
+	bl	memcpy
 	movs	r2, #96
 	add	r1, sp, #80
 	add	r0, sp, #176
-	bl	mem_cpy.part.0
+	bl	memcpy
 	mov	r2, r5
 	mov	r1, r6
 	add	r0, sp, #176
 	bl	follow_path_near
 	cmp	r0, #0
-	bne	.L1217
+	bne	.L1202
 	ldr	r2, [sp, #184]
 	ldr	r3, [sp, #88]
 	cmp	r2, r3
-	beq	.L1218
-.L1220:
+	beq	.L1203
+.L1205:
 	movs	r0, #8
-.L1215:
+.L1200:
 	addw	sp, sp, #1396
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L1218:
+.L1203:
 	ldr	r2, [sp, #224]
 	ldr	r3, [sp, #128]
 	cmp	r2, r3
-	bne	.L1220
-.L1219:
+	bne	.L1205
+.L1204:
 	add	r0, sp, #176
 	bl	dir_register
 	cmp	r0, #0
-	bne	.L1215
+	bne	.L1200
 	ldr	r0, [r4, #16]
 	movs	r2, #64
 	add	r1, sp, #16
 	ldrh	r5, [r0, #36]	@ unaligned
 	ldrb	r7, [r0, #1]	@ zero_extendqisi2
 	ldrb	r6, [r0, #35]	@ zero_extendqisi2
-	bl	mem_cpy.part.0
+	bl	memcpy
 	ldr	r3, [r4, #16]
 	strb	r7, [r3, #1]
 	ldr	r3, [r4, #16]
@@ -6127,53 +6078,53 @@ f_rename:
 	add	r0, sp, #176
 	bl	store_xdir
 	cmp	r0, #0
-	bne	.L1215
-.L1221:
+	bne	.L1200
+.L1206:
 	add	r0, sp, #80
 	bl	dir_remove
 	cmp	r0, #0
-	bne	.L1215
+	bne	.L1200
 	mov	r0, r4
 	bl	sync_fs
-	b	.L1215
-.L1217:
+	b	.L1200
+.L1202:
 	cmp	r0, #4
-	bne	.L1215
-	b	.L1219
-.L1216:
+	bne	.L1200
+	b	.L1204
+.L1201:
 	ldr	r1, [sp, #140]
 	movs	r2, #21
 	adds	r1, r1, #11
 	add	r0, sp, #16
-	bl	mem_cpy.part.0
+	bl	memcpy
 	movs	r2, #96
 	add	r1, sp, #80
 	add	r0, sp, #176
-	bl	mem_cpy.part.0
+	bl	memcpy
 	mov	r2, r5
 	mov	r1, r6
 	add	r0, sp, #176
 	bl	follow_path_near
 	cmp	r0, #0
-	bne	.L1222
+	bne	.L1207
 	ldr	r2, [sp, #184]
 	ldr	r3, [sp, #88]
 	cmp	r2, r3
-	bne	.L1220
+	bne	.L1205
 	ldr	r2, [sp, #224]
 	ldr	r3, [sp, #128]
 	cmp	r2, r3
-	bne	.L1220
-.L1223:
+	bne	.L1205
+.L1208:
 	add	r0, sp, #176
 	bl	dir_register
 	cmp	r0, #0
-	bne	.L1215
+	bne	.L1200
 	ldr	r5, [sp, #236]
 	movs	r2, #19
 	add	r1, sp, #18
 	add	r0, r5, #13
-	bl	mem_cpy.part.0
+	bl	memcpy
 	ldrb	r3, [sp, #16]	@ zero_extendqisi2
 	movs	r6, #1
 	orr	r3, r3, #32
@@ -6181,11 +6132,11 @@ f_rename:
 	strb	r6, [r4, #3]
 	ldrb	r3, [r5, #11]	@ zero_extendqisi2
 	lsls	r3, r3, #27
-	bpl	.L1221
-	ldr	r7, [sp, #184]
-	ldr	r3, [sp, #88]
-	cmp	r3, r7
-	beq	.L1221
+	bpl	.L1206
+	ldr	r2, [sp, #88]
+	ldr	r3, [sp, #184]
+	cmp	r2, r3
+	beq	.L1206
 	mov	r1, r5
 	ldrb	r0, [r4]	@ zero_extendqisi2
 	bl	ld_clust.isra.0
@@ -6193,30 +6144,30 @@ f_rename:
 	mov	r0, r4
 	bl	clust2sect
 	mov	r1, r0
-	cbz	r0, .L1226
+	cbz	r0, .L1211
 	mov	r0, r4
 	bl	move_window
 	cmp	r0, #0
-	bne	.L1215
+	bne	.L1200
 	ldrb	r3, [r4, #89]	@ zero_extendqisi2
 	cmp	r3, #46
-	bne	.L1221
-	mov	r2, r7
+	bne	.L1206
+	ldr	r2, [sp, #184]
 	add	r1, r4, #88
 	mov	r0, r4
 	bl	st_clust
 	strb	r6, [r4, #3]
-	b	.L1221
-.L1222:
+	b	.L1206
+.L1207:
 	cmp	r0, #4
-	bne	.L1215
-	b	.L1223
-.L1225:
+	bne	.L1200
+	b	.L1208
+.L1210:
 	movs	r0, #6
-	b	.L1215
-.L1226:
+	b	.L1200
+.L1211:
 	movs	r0, #2
-	b	.L1215
+	b	.L1200
 	.size	f_rename, .-f_rename
 	.section	.text.f_getlabel,"ax",%progbits
 	.align	1
@@ -6239,8 +6190,8 @@ f_getlabel:
 	bl	find_volume
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L1231
-	cbz	r5, .L1233
+	bne	.L1216
+	cbz	r5, .L1218
 	ldr	r8, [sp, #12]
 	str	r0, [sp, #24]
 	mov	r1, r0
@@ -6248,51 +6199,51 @@ f_getlabel:
 	str	r8, [sp, #16]
 	bl	dir_sdi
 	cmp	r0, #0
-	bne	.L1235
+	bne	.L1220
 	movs	r1, #1
 	add	r0, sp, #16
 	bl	dir_read
 	cmp	r0, #0
-	bne	.L1235
+	bne	.L1220
 	ldrb	r3, [r8]	@ zero_extendqisi2
 	ldr	r6, [sp, #76]
 	cmp	r3, #4
-	bne	.L1236
+	bne	.L1221
 	add	r9, r6, #2
 	mov	r8, r4
-.L1237:
+.L1222:
 	ldrb	r2, [r6, #1]	@ zero_extendqisi2
 	uxth	r3, r8
 	cmp	r2, r3
-	bhi	.L1239
+	bhi	.L1224
 	movs	r3, #0
 	strb	r3, [r5, r8]
-.L1233:
-	cbz	r7, .L1231
+.L1218:
+	cbz	r7, .L1216
 	ldr	r5, [sp, #12]
 	ldr	r1, [r5, #36]
 	mov	r0, r5
 	bl	move_window
 	cmp	r0, #0
-	bne	.L1247
+	bne	.L1232
 	ldrb	r3, [r5]	@ zero_extendqisi2
 	cmp	r3, #3
-	beq	.L1248
+	beq	.L1233
 	cmp	r3, #4
 	ite	eq
 	moveq	r0, #100
 	movne	r0, #39
-.L1245:
+.L1230:
 	adds	r5, r5, #56
 	add	r0, r0, r5
 	bl	ld_dword
 	str	r0, [r7]
-.L1231:
+.L1216:
 	mov	r0, r4
 	add	sp, sp, #116
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, pc}
-.L1239:
+.L1224:
 	ldrh	r0, [r9], #2	@ unaligned
 	movs	r1, #0
 	bl	ff_convert
@@ -6301,41 +6252,41 @@ f_getlabel:
 	moveq	r0, #63
 	strb	r0, [r5, r8]
 	add	r8, r8, #1
-	b	.L1237
-.L1236:
+	b	.L1222
+.L1221:
 	subs	r3, r6, #1
 	subs	r2, r5, #1
 	adds	r6, r6, #10
-.L1240:
+.L1225:
 	ldrb	r1, [r3, #1]!	@ zero_extendqisi2
 	strb	r1, [r2, #1]!
 	cmp	r6, r3
-	bne	.L1240
+	bne	.L1225
 	add	r2, r5, #12
 	movs	r3, #11
 	movs	r0, #0
-.L1242:
+.L1227:
 	strb	r0, [r2, #-1]!
 	cmp	r3, #0
-	beq	.L1233
+	beq	.L1218
 	subs	r3, r3, #1
 	uxth	r3, r3
 	ldrb	r1, [r5, r3]	@ zero_extendqisi2
 	cmp	r1, #32
-	beq	.L1242
-	b	.L1233
-.L1235:
+	beq	.L1227
+	b	.L1218
+.L1220:
 	cmp	r0, #4
-	bne	.L1247
+	bne	.L1232
 	movs	r3, #0
 	strb	r3, [r5]
-	b	.L1233
-.L1248:
+	b	.L1218
+.L1233:
 	movs	r0, #67
-	b	.L1245
-.L1247:
+	b	.L1230
+.L1232:
 	mov	r4, r0
-	b	.L1231
+	b	.L1216
 	.size	f_getlabel, .-f_getlabel
 	.section	.text.f_setlabel,"ax",%progbits
 	.align	1
@@ -6356,96 +6307,94 @@ f_setlabel:
 	bl	find_volume
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L1288
+	bne	.L1273
 	ldr	r6, [sp, #12]
 	ldr	r7, [sp, #4]
 	str	r6, [sp, #40]
-.L1264:
+.L1249:
 	uxth	r2, r0
 	uxtah	r3, r7, r0
 	ldrb	r2, [r7, r2]	@ zero_extendqisi2
 	cmp	r2, #31
 	mov	r5, r0
 	add	r0, r0, #1
-	bhi	.L1264
+	bhi	.L1249
 	ldrb	r2, [r6]	@ zero_extendqisi2
 	cmp	r2, #4
 	uxth	r5, r5
-	bne	.L1266
+	bne	.L1251
 	add	r8, sp, #16
 	movs	r4, #0
-.L1267:
+.L1252:
 	uxth	r3, r4
 	cmp	r5, r3
-	bhi	.L1271
+	bhi	.L1256
 	lsls	r3, r3, #1
 	uxth	r5, r3
-.L1272:
+.L1257:
 	movs	r1, #0
 	add	r0, sp, #40
 	str	r1, [sp, #48]
 	bl	dir_sdi
 	mov	r4, r0
-	cbnz	r0, .L1288
+	cbnz	r0, .L1273
 	movs	r1, #1
 	add	r0, sp, #40
 	bl	dir_read
 	cmp	r0, #0
-	bne	.L1281
+	bne	.L1266
 	ldrb	r3, [r6]	@ zero_extendqisi2
 	ldr	r0, [sp, #100]
 	cmp	r3, #4
-	bne	.L1282
+	bne	.L1267
 	lsrs	r3, r5, #1
 	strb	r3, [r0, #1]
-	cmp	r5, #0
-	beq	.L1321
 	mov	r2, r5
 	add	r1, sp, #16
 	adds	r0, r0, #2
-.L1320:
-	bl	mem_cpy.part.0
-	b	.L1321
-.L1271:
+.L1302:
+	bl	memcpy
+	b	.L1303
+.L1256:
 	ldrb	r0, [r7, r4]	@ zero_extendqisi2
 	movs	r1, #1
 	bl	ff_convert
-	cbz	r0, .L1268
-	ldr	r2, .L1322
-.L1269:
+	cbz	r0, .L1253
+	ldr	r2, .L1304
+.L1254:
 	ldrb	r3, [r2], #1	@ zero_extendqisi2
-	cbz	r3, .L1270
+	cbz	r3, .L1255
 	cmp	r0, r3
-	bne	.L1269
-.L1268:
+	bne	.L1254
+.L1253:
 	movs	r4, #6
-.L1288:
+.L1273:
 	mov	r0, r4
 	add	sp, sp, #136
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L1270:
+.L1255:
 	cmp	r4, #11
 	add	r8, r8, #2
-	beq	.L1268
+	beq	.L1253
 	strb	r0, [r8, #-2]
 	lsrs	r0, r0, #8
 	strb	r0, [r8, #-1]
 	adds	r4, r4, #1
-	b	.L1267
-.L1273:
+	b	.L1252
+.L1258:
 	subs	r5, r5, #1
 	uxth	r5, r5
-.L1266:
+.L1251:
 	cmp	r5, #0
-	beq	.L1272
+	beq	.L1257
 	ldrb	r2, [r3, #-1]!	@ zero_extendqisi2
 	cmp	r2, #32
-	beq	.L1273
+	beq	.L1258
 	movs	r4, #0
 	strb	r4, [sp, #16]
 	add	r8, r7, r5
-.L1280:
+.L1265:
 	movs	r1, #1
 	ldrb	r0, [r7], #1	@ zero_extendqisi2
 	bl	ff_convert
@@ -6453,38 +6402,38 @@ f_setlabel:
 	movs	r1, #0
 	bl	ff_convert
 	cmp	r0, #0
-	beq	.L1268
-	ldr	r2, .L1322
-.L1276:
+	beq	.L1253
+	ldr	r2, .L1304
+.L1261:
 	ldrb	r3, [r2], #1	@ zero_extendqisi2
-	cbz	r3, .L1275
+	cbz	r3, .L1260
 	cmp	r3, r0
-	bne	.L1276
-	b	.L1268
-.L1275:
+	bne	.L1261
+	b	.L1253
+.L1260:
 	cmp	r0, #255
-	bls	.L1277
+	bls	.L1262
 	cmp	r4, #9
-	bhi	.L1268
+	bhi	.L1253
 	add	r2, r4, #136
 	adds	r3, r4, #1
 	add	r4, sp, r2
 	lsrs	r2, r0, #8
 	uxth	r3, r3
 	strb	r2, [r4, #-120]
-	b	.L1279
-.L1277:
+	b	.L1264
+.L1262:
 	cmp	r4, #11
-	beq	.L1268
+	beq	.L1253
 	mov	r3, r4
-.L1279:
+.L1264:
 	adds	r4, r3, #1
 	adds	r3, r3, #136
 	add	r3, sp, r3
 	cmp	r7, r8
 	uxth	r4, r4
 	strb	r0, [r3, #-120]
-	bne	.L1280
+	bne	.L1265
 	cmp	r4, #11
 	add	r3, sp, #16
 	rsb	r2, r4, #11
@@ -6496,61 +6445,61 @@ f_setlabel:
 	bl	memset
 	ldrb	r3, [sp, #16]	@ zero_extendqisi2
 	cmp	r3, #229
-	bne	.L1272
-	b	.L1268
-.L1282:
-	cbz	r5, .L1284
+	bne	.L1257
+	b	.L1253
+.L1267:
+	cbz	r5, .L1269
 	movs	r2, #11
 	add	r1, sp, #16
-	b	.L1320
-.L1284:
+	b	.L1302
+.L1269:
 	movs	r3, #229
 	strb	r3, [r0]
-.L1321:
+.L1303:
 	movs	r3, #1
 	strb	r3, [r6, #3]
 	mov	r0, r6
 	bl	sync_fs
-.L1287:
+.L1272:
 	mov	r4, r0
-	b	.L1288
-.L1281:
+	b	.L1273
+.L1266:
 	cmp	r0, #4
-	bne	.L1287
+	bne	.L1272
 	cmp	r5, #0
-	beq	.L1288
+	beq	.L1273
 	movs	r1, #1
 	add	r0, sp, #40
 	bl	dir_alloc
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L1288
-	ldr	r3, [sp, #100]
-	movs	r2, #32
+	bne	.L1273
+	ldr	r7, [sp, #100]
 	mov	r1, r0
-	mov	r0, r3
-	bl	mem_set
-	ldrb	r2, [r6]	@ zero_extendqisi2
-	cmp	r2, #4
-	bne	.L1285
-	movs	r2, #131
-	strb	r2, [r3]
-	lsrs	r2, r5, #1
-	strb	r2, [r3, #1]
-	add	r1, sp, #16
+	movs	r2, #32
+	mov	r0, r7
+	bl	memset
+	ldrb	r3, [r6]	@ zero_extendqisi2
+	cmp	r3, #4
+	bne	.L1270
+	movs	r3, #131
+	strb	r3, [r7]
+	lsrs	r3, r5, #1
+	strb	r3, [r7, #1]
 	mov	r2, r5
-	adds	r0, r3, #2
-	b	.L1320
-.L1285:
-	movs	r2, #8
-	strb	r2, [r3, #11]
 	add	r1, sp, #16
+	adds	r0, r7, #2
+	b	.L1302
+.L1270:
+	movs	r3, #8
+	strb	r3, [r7, #11]
 	movs	r2, #11
-	mov	r0, r3
-	b	.L1320
-.L1323:
+	add	r1, sp, #16
+	mov	r0, r7
+	b	.L1302
+.L1305:
 	.align	2
-.L1322:
+.L1304:
 	.word	badchr.2
 	.size	f_setlabel, .-f_setlabel
 	.section	.text.f_expand,"ax",%progbits
@@ -6573,31 +6522,31 @@ f_expand:
 	bl	validate
 	mov	r6, r0
 	cmp	r0, #0
-	bne	.L1353
+	bne	.L1335
 	ldrb	r6, [r7, #49]	@ zero_extendqisi2
 	cmp	r6, #0
-	bne	.L1353
+	bne	.L1335
 	orrs	r3, r9, r10
-	bne	.L1326
-.L1349:
+	bne	.L1308
+.L1331:
 	movs	r6, #7
-	b	.L1353
-.L1326:
+	b	.L1335
+.L1308:
 	ldrd	r3, r2, [r7, #16]
 	orrs	r3, r3, r2
-	bne	.L1349
+	bne	.L1331
 	ldrb	r3, [r7, #48]	@ zero_extendqisi2
 	lsls	r1, r3, #30
-	bpl	.L1349
+	bpl	.L1331
 	ldr	r4, [sp, #20]
 	ldrb	r5, [r4]	@ zero_extendqisi2
 	cmp	r5, #4
-	beq	.L1328
+	beq	.L1310
 	mov	r3, #-1
 	cmp	r3, r9
 	sbcs	r3, r6, r10
-	bcc	.L1349
-.L1328:
+	bcc	.L1331
+.L1310:
 	ldrh	r2, [r4, #10]
 	lsls	r2, r2, #9
 	subs	r3, r2, #1
@@ -6612,35 +6561,35 @@ f_expand:
 	ldr	r3, [r4, #20]
 	cmp	r3, #1
 	add	r8, r8, r0
-	bls	.L1342
+	bls	.L1324
 	ldr	r2, [r4, #28]
 	cmp	r2, r3
 	it	ls
 	movls	r3, #2
-.L1329:
+.L1311:
 	cmp	r5, #4
-	bne	.L1343
+	bne	.L1325
 	mov	r2, r8
 	mov	r1, r3
 	mov	r0, r4
 	bl	find_bitmap
 	mov	r5, r0
 	cmp	r0, #0
-	beq	.L1349
+	beq	.L1331
 	adds	r2, r0, #1
-	beq	.L1347
+	beq	.L1329
 	cmp	fp, #0
-	beq	.L1363
+	beq	.L1345
 	mov	r1, r0
 	movs	r3, #1
 	mov	r2, r8
 	mov	r0, r4
 	bl	change_bitmap
 	cmp	r0, #0
-	bne	.L1351
+	bne	.L1333
 	add	r0, r8, #-1
 	add	r0, r0, r5
-.L1332:
+.L1314:
 	str	r0, [r4, #20]
 	movs	r3, #2
 	strb	r3, [r7, #7]
@@ -6652,21 +6601,21 @@ f_expand:
 	subs	r2, r2, #2
 	cmp	r3, r2
 	strd	r9, r10, [r7, #16]
-	bhi	.L1353
+	bhi	.L1335
 	sub	r3, r3, r8
 	str	r3, [r4, #24]
 	ldrb	r3, [r4, #4]	@ zero_extendqisi2
 	orr	r3, r3, #1
 	strb	r3, [r4, #4]
-	b	.L1353
-.L1342:
+	b	.L1335
+.L1324:
 	movs	r3, #2
-	b	.L1329
-.L1343:
+	b	.L1311
+.L1325:
 	mov	r5, r3
 	mov	r1, r3
 	movs	r2, #0
-.L1330:
+.L1312:
 	mov	r0, r7
 	strd	r3, r2, [sp, #8]
 	str	r1, [sp, #4]
@@ -6678,33 +6627,33 @@ f_expand:
 	it	ls
 	movls	r1, #2
 	cmp	r0, #1
-	beq	.L1346
+	beq	.L1328
 	adds	r3, r0, #1
-	beq	.L1347
+	beq	.L1329
 	ldr	r3, [sp, #8]
-	cbnz	r0, .L1348
+	cbnz	r0, .L1330
 	ldr	r2, [sp, #12]
 	adds	r2, r2, #1
 	cmp	r8, r2
-	bne	.L1335
+	bne	.L1317
 	cmp	fp, #0
-	bne	.L1352
-.L1363:
+	bne	.L1334
+.L1345:
 	subs	r5, r5, #1
 	str	r5, [r4, #20]
-.L1353:
+.L1335:
 	mov	r0, r6
 	add	sp, sp, #28
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L1348:
+.L1330:
 	mov	r5, r1
 	movs	r2, #0
-.L1335:
+.L1317:
 	cmp	r1, r3
-	bne	.L1330
-	b	.L1349
-.L1338:
+	bne	.L1312
+	b	.L1331
+.L1320:
 	cmp	fp, #1
 	ite	ne
 	addne	r2, r1, #1
@@ -6712,28 +6661,28 @@ f_expand:
 	mov	r0, r4
 	str	r1, [sp, #4]
 	bl	put_fat
-	cbnz	r0, .L1351
+	cbnz	r0, .L1333
 	ldr	r1, [sp, #4]
 	add	fp, fp, #-1
 	mov	r0, r1
 	adds	r1, r1, #1
-.L1340:
+.L1322:
 	cmp	fp, #0
-	bne	.L1338
-	b	.L1332
-.L1352:
+	bne	.L1320
+	b	.L1314
+.L1334:
 	mov	r1, r5
 	mov	fp, r8
-	b	.L1340
-.L1351:
+	b	.L1322
+.L1333:
 	mov	r6, r0
-	b	.L1353
-.L1346:
+	b	.L1335
+.L1328:
 	movs	r6, #2
-	b	.L1353
-.L1347:
+	b	.L1335
+.L1329:
 	movs	r6, #1
-	b	.L1353
+	b	.L1335
 	.size	f_expand, .-f_expand
 	.section	.rodata.f_mkfs.str1.1,"aMS",%progbits,1
 .LC3:
@@ -6754,416 +6703,417 @@ f_mkfs:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	sub	sp, sp, #100
-	mov	r5, r1
+	mov	r6, r1
 	str	r0, [sp, #68]
 	add	r0, sp, #68
-	ldrh	r7, [sp, #136]
-	mov	r6, r2
+	ldrh	r5, [sp, #136]
+	mov	r7, r2
 	mov	r4, r3
 	bl	get_ldnumber
 	cmp	r0, #0
-	blt	.L1463
-	ldr	r3, .L1532
+	blt	.L1445
+	ldr	r3, .L1514
 	ldr	r3, [r3, r0, lsl #2]
-	cbz	r3, .L1366
+	cbz	r3, .L1348
 	movs	r2, #0
 	strb	r2, [r3]
-.L1366:
+.L1348:
 	uxtb	r3, r0
 	mov	r0, r3
 	str	r3, [sp, #4]
 	bl	disk_initialize
 	lsls	r2, r0, #31
-	bmi	.L1464
+	bmi	.L1446
 	lsls	r3, r0, #29
-	bmi	.L1465
+	bmi	.L1447
 	ldr	r0, [sp, #4]
 	add	r2, sp, #76
 	movs	r1, #3
 	bl	disk_ioctl
-	cbnz	r0, .L1367
+	cbnz	r0, .L1349
 	ldr	r2, [sp, #76]
 	subs	r3, r2, #1
 	cmp	r3, #32768
-	bcs	.L1367
+	bcs	.L1349
 	tst	r2, r3
-	beq	.L1368
-.L1367:
+	beq	.L1350
+.L1349:
 	movs	r3, #1
 	str	r3, [sp, #76]
-.L1368:
-	cbz	r6, .L1369
-	ldr	r3, .L1532+4
-	sub	r2, r6, #512
+.L1350:
+	cbz	r7, .L1351
+	ldr	r3, .L1514+4
+	sub	r2, r7, #512
 	cmp	r2, r3
-	bls	.L1370
-.L1371:
+	bls	.L1352
+.L1353:
 	movs	r0, #19
-.L1526:
+.L1508:
 	add	sp, sp, #100
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L1370:
-	subs	r3, r6, #1
-	tst	r3, r6
-	bne	.L1371
-.L1369:
-	lsrs	r3, r7, #9
+.L1352:
+	subs	r3, r7, #1
+	tst	r3, r7
+	bne	.L1353
+.L1351:
+	lsrs	r3, r5, #9
 	str	r3, [sp, #24]
-	ands	r3, r7, #65024
+	ands	r3, r5, #65024
 	str	r3, [sp, #12]
-	bne	.L1372
-.L1375:
+	bne	.L1354
+.L1357:
 	movs	r0, #14
-	b	.L1526
-.L1372:
+	b	.L1508
+.L1354:
 	ldr	r0, [sp, #4]
 	add	r2, sp, #80
 	movs	r1, #1
 	bl	disk_ioctl
-	cbz	r0, .L1373
-.L1394:
+	cbz	r0, .L1355
+.L1376:
 	movs	r0, #1
-	b	.L1526
-.L1373:
-	ands	r3, r5, #8
+	b	.L1508
+.L1355:
+	ands	r3, r6, #8
 	ldr	r1, [sp, #80]
 	str	r3, [sp, #20]
-	bne	.L1466
+	bne	.L1448
 	cmp	r1, #62
-	bls	.L1375
+	bls	.L1357
 	movs	r3, #63
 	str	r3, [sp, #8]
-.L1374:
+.L1356:
 	ldr	r3, [sp, #8]
 	subs	r3, r1, r3
 	cmp	r3, #127
 	str	r3, [sp, #80]
-	bls	.L1375
-	lsls	r0, r5, #29
-	lsr	fp, r6, #9
-	bpl	.L1376
-	and	r2, r5, #7
+	bls	.L1357
+	lsls	r0, r6, #29
+	lsr	r5, r7, #9
+	bpl	.L1358
+	and	r2, r6, #7
 	cmp	r2, #4
-	beq	.L1377
+	beq	.L1359
 	cmp	r3, #67108864
-	bcs	.L1378
-	cmp	r6, #66048
-	bcs	.L1379
-.L1380:
-	ands	r0, r5, #2
-	beq	.L1381
-	and	r2, r5, #7
+	bcs	.L1360
+	cmp	r7, #66048
+	bcs	.L1361
+.L1362:
+	ands	r0, r6, #2
+	beq	.L1363
+	and	r2, r6, #7
 	cmp	r2, #2
-	beq	.L1467
-	and	r5, r5, #1
-	rsb	r5, r5, #3
-	uxtb	r5, r5
-.L1382:
+	beq	.L1449
+	and	r6, r6, #1
+	rsb	r6, r6, #3
+	uxtb	r6, r6
+.L1364:
 	ldr	r2, [sp, #76]
-	cmp	r5, #3
+	cmp	r6, #3
 	add	ip, r2, #-1
-	rsb	lr, r2, #0
-	beq	.L1428
-.L1429:
-	cmp	fp, #0
-	bne	.L1480
-	ldr	r7, .L1532+8
-	lsrs	r6, r3, #12
-	mov	r2, fp
+	rsb	fp, r2, #0
+	beq	.L1410
+.L1411:
+	cmp	r5, #0
+	bne	.L1462
+	ldr	lr, .L1514+16
+	lsrs	r7, r3, #12
+	mov	r2, r5
 	movs	r1, #1
-.L1435:
-	uxth	r5, r2
-	ldrh	r5, [r7, r5, lsl #1]
-	cbz	r5, .L1434
-	cmp	r5, r6
+.L1417:
+	uxth	r6, r2
+	ldrh	r6, [lr, r6, lsl #1]
+	cbz	r6, .L1416
+	cmp	r6, r7
 	add	r2, r2, #1
-	bls	.L1436
-.L1434:
+	bls	.L1418
+.L1416:
 	movw	r2, #4085
-	udiv	r5, r3, r1
-	cmp	r5, r2
+	udiv	r6, r3, r1
+	cmp	r6, r2
 	ittet	ls
-	addls	r5, r5, r5, lsl #1
-	addls	r5, r5, #1
-	addhi	r5, r5, #2
-	lsrls	r5, r5, #1
+	addls	r6, r6, r6, lsl #1
+	addls	r6, r6, #1
+	addhi	r6, r6, #2
+	lsrls	r6, r6, #1
 	ite	hi
-	lslhi	r5, r5, #1
-	addls	r5, r5, #3
-	addw	r5, r5, #511
-	mov	r2, fp
-	mov	fp, r1
+	lslhi	r6, r6, #1
+	addls	r6, r6, #3
+	addw	r6, r6, #511
+	mov	r2, r5
+	mov	r5, r1
 	mov	r1, #32
 	ite	hi
-	movhi	r6, #2
-	movls	r6, #1
-	lsrs	r5, r5, #9
+	movhi	r7, #2
+	movls	r7, #1
+	lsrs	r6, r6, #9
 	str	r1, [sp, #16]
-	mov	r8, #1
-	b	.L1433
-.L1466:
+	mov	r10, #1
+	b	.L1415
+.L1448:
 	str	r0, [sp, #8]
-	b	.L1374
-.L1376:
-	cmp	r6, #66048
-	bcc	.L1380
-	b	.L1371
-.L1381:
-	lsls	r2, r5, #31
-	bpl	.L1371
-	movs	r5, #2
-	b	.L1382
-.L1379:
+	b	.L1356
+.L1358:
+	cmp	r7, #66048
+	bcc	.L1362
+	b	.L1353
+.L1363:
+	lsls	r2, r6, #31
+	bpl	.L1353
+	movs	r6, #2
+	b	.L1364
+.L1361:
 	cmp	r3, #4096
-	bcc	.L1375
-.L1383:
+	bcc	.L1357
+.L1365:
 	ldr	r2, [sp, #8]
-	ldr	r5, [sp, #76]
+	ldr	r6, [sp, #76]
 	adds	r2, r2, #32
 	str	r2, [sp, #28]
-	udiv	r2, r3, fp
+	udiv	r2, r3, r5
 	lsls	r2, r2, #2
 	addw	r2, r2, #519
 	lsrs	r0, r2, #9
-	ldr	r6, [sp, #28]
-	str	r0, [sp, #56]
-	subs	r0, r5, #1
-	add	r0, r0, r6
+	ldr	r7, [sp, #28]
+	str	r0, [sp, #52]
+	subs	r0, r6, #1
+	add	r0, r0, r7
 	add	r2, r0, r2, lsr #9
-	rsbs	r5, r5, #0
-	ands	r2, r2, r5
+	rsbs	r6, r6, #0
+	ands	r2, r2, r6
 	cmp	r2, r3, lsr #1
 	str	r2, [sp, #16]
-	bcs	.L1375
+	bcs	.L1357
 	subs	r1, r1, r2
-	udiv	r3, r1, fp
+	udiv	r3, r1, r5
 	sub	r2, r3, #16
-	str	r3, [sp, #52]
-	ldr	r3, .L1532+12
+	str	r3, [sp, #48]
+	ldr	r3, .L1514+8
 	cmp	r2, r3
-	bhi	.L1375
-	ldr	r3, [sp, #52]
+	bhi	.L1357
+	ldr	r3, [sp, #48]
 	adds	r3, r3, #7
 	lsrs	r2, r3, #3
-	lsl	r8, fp, #9
-	str	r2, [sp, #60]
-	add	r2, r8, #-1
+	lsl	r9, r5, #9
+	str	r2, [sp, #56]
+	add	r2, r9, #-1
 	add	r3, r2, r3, lsr #3
-	udiv	r3, r3, r8
+	udiv	r3, r3, r9
 	str	r3, [sp, #32]
-	str	r2, [sp, #44]
+	str	r2, [sp, #60]
 	str	r3, [sp, #84]
 	ldr	r2, [sp, #32]
 	ldr	r3, [sp, #16]
-	movs	r7, #0
-	mla	r3, fp, r2, r3
+	mov	r8, #0
+	mla	r3, r5, r2, r3
 	str	r3, [sp, #40]
-	mov	r6, r7
-	mov	r9, r7
-	str	r7, [sp, #48]
-	str	r7, [sp, #36]
-	mov	r10, r7
-.L1396:
-	cbz	r7, .L1384
-	cmp	r7, #1
-	beq	.L1385
-	add	r2, r9, r6
-	uxth	r5, r2
-	mov	r3, r6
-	movs	r7, #0
-	b	.L1387
+	mov	r7, r8
+	mov	r10, r8
+	str	r8, [sp, #44]
+	str	r8, [sp, #36]
+	mov	fp, r8
 .L1378:
-	cmp	r6, #512
+	cmp	r8, #0
+	beq	.L1366
+	cmp	r8, #1
+	beq	.L1367
+	add	r2, r10, r7
+	uxth	r6, r2
+	mov	r3, r7
+	mov	r8, #0
+	b	.L1369
+.L1360:
+	cmp	r7, #512
 	it	cc
-	movcc	fp, #256
-	b	.L1383
-.L1377:
+	movcc	r5, #256
+	b	.L1365
+.L1359:
 	cmp	r3, #4096
-	bcc	.L1375
-	cmp	r6, #512
-	bcs	.L1383
+	bcc	.L1357
+	cmp	r7, #512
+	bcs	.L1365
 	cmp	r3, #524288
-	bcc	.L1468
+	bcc	.L1450
 	cmp	r3, #67108864
 	ite	cc
-	movcc	fp, #64
-	movcs	fp, #256
-	b	.L1383
-.L1468:
-	mov	fp, #8
-	b	.L1383
-.L1384:
-	mov	r0, r9
+	movcc	r5, #64
+	movcs	r5, #256
+	b	.L1365
+.L1450:
+	movs	r5, #8
+	b	.L1365
+.L1366:
+	mov	r0, r10
 	bl	ff_wtoupper
-	add	r5, r9, #1
-	cmp	r9, r0
+	add	r6, r10, #1
+	cmp	r10, r0
 	mov	r3, r0
-	uxth	r5, r5
-	bne	.L1387
-	movs	r6, #1
-.L1388:
-	cmp	r5, #0
-	bne	.L1389
-.L1391:
-	cmp	r6, #127
-	bhi	.L1470
-.L1385:
-	subs	r6, r6, #1
 	uxth	r6, r6
-	add	r5, r9, #1
-	subs	r7, r6, #0
-	uxth	r5, r5
+	bne	.L1369
+	movs	r7, #1
+.L1370:
+	cmp	r6, #0
+	bne	.L1371
+.L1373:
+	cmp	r7, #127
+	bhi	.L1452
+.L1367:
+	subs	r7, r7, #1
+	uxth	r7, r7
+	add	r6, r10, #1
+	subs	r8, r7, #0
+	uxth	r6, r6
 	it	ne
-	movne	r7, #1
-	mov	r3, r9
-.L1387:
-	add	r1, r4, r10
+	movne	r8, #1
+	mov	r3, r10
+.L1369:
+	add	r1, r4, fp
 	uxtb	r2, r3
 	ubfx	r3, r3, #8, #16
-	strb	r2, [r4, r10]
+	strb	r2, [r4, fp]
 	strb	r3, [r1, #1]
-	ldr	r1, [sp, #48]
+	ldr	r1, [sp, #44]
 	add	r2, r2, r1, ror #1
 	add	r3, r3, r2, ror #1
-	str	r3, [sp, #48]
+	str	r3, [sp, #44]
 	ldr	r3, [sp, #36]
-	add	r10, r10, #2
+	add	fp, fp, #2
 	adds	r3, r3, #2
-	uxth	r10, r10
+	uxth	fp, fp
 	str	r3, [sp, #36]
-	cbz	r5, .L1392
+	cbz	r6, .L1374
 	ldr	r3, [sp, #12]
-	cmp	r3, r10
-	bne	.L1393
-.L1392:
-	ldr	r1, .L1532+16
+	cmp	r3, fp
+	bne	.L1375
+.L1374:
+	ldr	r1, .L1514+12
 	ldr	r0, [sp, #4]
 	ldr	r2, [r1]
-	addw	r3, r10, #511
+	addw	r3, fp, #511
 	adds	r2, r2, #1
 	str	r2, [r1]
-	asr	r10, r3, #9
+	asr	fp, r3, #9
 	ldr	r2, [sp, #40]
 	ubfx	r3, r3, #9, #16
 	mov	r1, r4
 	bl	disk_write
 	cmp	r0, #0
-	bne	.L1394
-	cbz	r5, .L1395
+	bne	.L1376
+	cbz	r6, .L1377
 	ldr	r3, [sp, #40]
-	add	r3, r3, r10
+	add	r3, r3, fp
 	str	r3, [sp, #40]
-	mov	r10, r0
-.L1393:
-	mov	r9, r5
-	b	.L1396
-.L1533:
+	mov	fp, r0
+.L1375:
+	mov	r10, r6
+	b	.L1378
+.L1515:
 	.align	2
-.L1532:
+.L1514:
 	.word	FatFs
 	.word	16776704
-	.word	cst.0
 	.word	2147483629
 	.word	WriteCnt
-.L1389:
-	mov	r0, r5
+	.word	cst.0
+.L1371:
+	mov	r0, r6
 	str	r3, [sp, #64]
 	bl	ff_wtoupper
-	cmp	r0, r5
+	cmp	r0, r6
 	ldr	r3, [sp, #64]
-	bne	.L1391
+	bne	.L1373
+	adds	r7, r7, #1
 	adds	r6, r6, #1
-	adds	r5, r5, #1
+	uxth	r7, r7
 	uxth	r6, r6
-	uxth	r5, r5
-	b	.L1388
-.L1470:
-	mov	r5, r3
-	movs	r7, #2
+	b	.L1370
+.L1452:
+	mov	r6, r3
+	mov	r8, #2
 	movw	r3, #65535
-	b	.L1387
-.L1395:
+	b	.L1369
+.L1377:
 	ldr	r2, [sp, #36]
-	ldr	r3, [sp, #44]
-	ldr	r9, .L1534
+	ldr	r3, [sp, #60]
+	ldr	r10, .L1516
 	add	r3, r3, r2
 	movs	r2, #1
 	str	r2, [sp, #92]
-	ldr	r2, [sp, #60]
-	udiv	r3, r3, r8
-	addw	r5, r2, #511
+	ldr	r2, [sp, #56]
+	udiv	r3, r3, r9
+	addw	r6, r2, #511
 	ldr	r2, [sp, #32]
 	str	r3, [sp, #88]
-	ldr	r8, [sp, #16]
+	ldr	r9, [sp, #16]
 	adds	r3, r2, r3
-	lsrs	r5, r5, #9
+	lsrs	r6, r6, #9
 	str	r3, [sp, #40]
-	adds	r6, r3, #1
-	mov	r10, #255
-.L1403:
-	ldrh	r3, [sp, #12]
-	str	r3, [sp, #44]
-	mov	r2, r3
+	adds	r7, r3, #1
+	mov	fp, #255
+.L1385:
+	ldr	r2, [sp, #12]
 	movs	r1, #0
 	mov	r0, r4
-	bl	mem_set
-.L1397:
-	cmp	r6, #7
-	bls	.L1471
-	ldr	r3, [sp, #12]
-	cmp	r3, r1
-	bne	.L1399
-.L1471:
-	movs	r3, #1
-	adds	r0, r4, r1
-	b	.L1400
-.L1399:
-	strb	r10, [r4, r1]
-	subs	r6, r6, #8
-	adds	r1, r1, #1
-	b	.L1397
-.L1402:
-	ldrb	r2, [r0]	@ zero_extendqisi2
-	orrs	r2, r2, r3
-	lsls	r3, r3, #1
-	strb	r2, [r0]
-	uxtb	r3, r3
-	subs	r6, r6, #1
-.L1400:
-	cbz	r6, .L1401
+	bl	memset
+	movs	r3, #0
+.L1379:
+	cmp	r7, #7
+	bls	.L1453
 	ldr	r2, [sp, #12]
-	cmp	r2, r1
-	bhi	.L1402
-.L1401:
-	ldr	r7, [sp, #24]
-	ldr	r3, [r9]
-	ldr	r0, [sp, #4]
-	cmp	r7, r5
-	it	cs
-	movcs	r7, r5
+	cmp	r2, r3
+	bne	.L1381
+.L1453:
+	movs	r2, #1
+	adds	r0, r4, r3
+	b	.L1382
+.L1381:
+	strb	fp, [r4, r3]
+	subs	r7, r7, #8
 	adds	r3, r3, #1
-	str	r3, [r9]
-	mov	r2, r8
-	uxth	r3, r7
+	b	.L1379
+.L1384:
+	ldrb	r1, [r0]	@ zero_extendqisi2
+	orrs	r1, r1, r2
+	lsls	r2, r2, #1
+	strb	r1, [r0]
+	uxtb	r2, r2
+	subs	r7, r7, #1
+.L1382:
+	cbz	r7, .L1383
+	ldr	r1, [sp, #12]
+	cmp	r1, r3
+	bhi	.L1384
+.L1383:
+	ldr	r3, [sp, #24]
+	ldr	r0, [sp, #4]
+	cmp	r3, r6
+	it	cs
+	movcs	r3, r6
+	mov	r8, r3
+	ldr	r3, [r10]
+	adds	r3, r3, #1
+	str	r3, [r10]
+	mov	r2, r9
+	uxth	r3, r8
 	mov	r1, r4
 	bl	disk_write
 	cmp	r0, #0
-	bne	.L1394
-	subs	r5, r5, r7
-	add	r8, r8, r7
-	bne	.L1403
-	ldr	r8, [sp, #56]
-	ldr	r10, .L1534
-	mov	r6, r5
-	mov	r7, r5
-.L1411:
-	ldr	r2, [sp, #44]
+	bne	.L1376
+	subs	r6, r6, r8
+	add	r9, r9, r8
+	bne	.L1385
+	ldr	r7, [sp, #52]
+	ldr	fp, .L1516
+	mov	r8, r6
+	mov	r9, r6
+.L1393:
+	ldr	r2, [sp, #12]
 	movs	r1, #0
 	mov	r0, r4
-	bl	mem_set
-	cmp	r5, #0
-	bne	.L1472
+	bl	memset
+	cmp	r6, #0
+	bne	.L1454
 	mvn	r3, #7
 	strb	r3, [r4]
 	movs	r3, #255
@@ -7174,69 +7124,69 @@ f_mkfs:
 	strb	r3, [r4, #5]
 	strb	r3, [r4, #6]
 	strb	r3, [r4, #7]
-	movs	r5, #2
+	movs	r6, #2
 	movs	r2, #8
-.L1404:
-	mov	r9, r6
-	b	.L1406
-.L1408:
-	cmp	r7, #1
-	add	r5, r5, #1
+.L1386:
+	mov	r10, r8
+	b	.L1388
+.L1390:
+	cmp	r9, #1
+	add	r6, r6, #1
 	add	r0, r4, r2
 	ite	ne
-	movne	r1, r5
+	movne	r1, r6
 	moveq	r1, #-1
 	bl	st_dword
 	adds	r2, r2, #4
 	uxth	r2, r2
-	subs	r7, r7, #1
-.L1406:
-	cmp	r7, #0
-	beq	.L1407
-.L1410:
+	add	r9, r9, #-1
+.L1388:
+	cmp	r9, #0
+	beq	.L1389
+.L1392:
 	ldr	r3, [sp, #12]
 	cmp	r2, r3
-	bcc	.L1408
-.L1409:
+	bcc	.L1390
+.L1391:
 	ldr	r3, [sp, #24]
 	ldr	r2, [sp, #28]
 	ldr	r0, [sp, #4]
-	cmp	r3, r8
+	cmp	r3, r7
 	it	cs
-	movcs	r3, r8
-	mov	r9, r3
-	ldr	r3, [r10]
+	movcs	r3, r7
+	mov	r10, r3
+	ldr	r3, [fp]
 	adds	r3, r3, #1
-	str	r3, [r10]
+	str	r3, [fp]
 	mov	r1, r4
-	uxth	r3, r9
+	uxth	r3, r10
 	bl	disk_write
 	cmp	r0, #0
-	bne	.L1394
+	bne	.L1376
 	ldr	r3, [sp, #28]
-	subs	r8, r8, r9
-	add	r3, r3, r9
+	subs	r7, r7, r10
+	add	r3, r3, r10
 	str	r3, [sp, #28]
-	bne	.L1411
-	ldr	r2, [sp, #44]
-	ldr	r5, .L1534
-	mov	r1, r8
+	bne	.L1393
+	ldr	r2, [sp, #12]
+	ldr	r6, .L1516
+	mov	r1, r7
 	mov	r0, r4
+	bl	memset
 	movs	r3, #131
-	bl	mem_set
 	strb	r3, [r4]
 	movs	r3, #129
 	strb	r3, [r4, #32]
 	movs	r3, #2
-	ldr	r1, [sp, #60]
+	ldr	r1, [sp, #56]
 	strb	r3, [r4, #52]
 	add	r0, r4, #56
-	strb	r8, [r4, #53]
-	strb	r8, [r4, #54]
-	strb	r8, [r4, #55]
+	strb	r7, [r4, #53]
+	strb	r7, [r4, #54]
+	strb	r7, [r4, #55]
 	bl	st_dword
 	movs	r3, #130
-	ldr	r1, [sp, #48]
+	ldr	r1, [sp, #44]
 	strb	r3, [r4, #64]
 	add	r0, r4, #68
 	bl	st_dword
@@ -7253,42 +7203,42 @@ f_mkfs:
 	bl	st_dword
 	ldr	r3, [sp, #16]
 	ldr	r2, [sp, #40]
-	mov	r9, fp
-	mla	r7, fp, r2, r3
-.L1412:
-	ldr	r6, [sp, #24]
-	ldr	r3, [r5]
+	mov	r10, r5
+	mla	r8, r5, r2, r3
+.L1394:
+	ldr	r7, [sp, #24]
+	ldr	r3, [r6]
 	ldr	r0, [sp, #4]
-	cmp	r6, r9
+	cmp	r7, r10
 	it	cs
-	movcs	r6, r9
+	movcs	r7, r10
 	adds	r3, r3, #1
-	str	r3, [r5]
+	str	r3, [r6]
 	mov	r1, r4
-	uxth	r3, r6
-	mov	r2, r7
+	uxth	r3, r7
+	mov	r2, r8
 	bl	disk_write
 	mov	r1, r0
 	cmp	r0, #0
-	bne	.L1394
+	bne	.L1376
 	mov	r2, #512
 	mov	r0, r4
-	bl	mem_set
-	subs	r9, r9, r6
-	add	r7, r7, r6
-	bne	.L1412
-	ldr	r6, [sp, #8]
+	bl	memset
+	subs	r10, r10, r7
+	add	r8, r8, r7
+	bne	.L1394
+	ldr	r7, [sp, #8]
 	movs	r3, #2
-.L1530:
+.L1512:
 	mov	r2, #512
 	movs	r1, #0
 	mov	r0, r4
 	str	r3, [sp, #44]
-	bl	mem_set
-	ldr	r1, .L1534+4
+	bl	memset
+	ldr	r1, .L1516+4
 	movs	r2, #11
 	mov	r0, r4
-	bl	mem_cpy.part.0
+	bl	memcpy
 	ldr	r1, [sp, #8]
 	add	r0, r4, #64
 	bl	st_dword
@@ -7296,19 +7246,19 @@ f_mkfs:
 	add	r0, r4, #72
 	bl	st_dword
 	movs	r3, #32
-	ldr	r1, [sp, #56]
+	ldr	r1, [sp, #52]
 	ldr	r0, [sp, #28]
 	strb	r3, [r4, #80]
-	strb	r9, [r4, #81]
-	strb	r9, [r4, #82]
-	strb	r9, [r4, #83]
+	strb	r10, [r4, #81]
+	strb	r10, [r4, #82]
+	strb	r10, [r4, #83]
 	bl	st_dword
 	ldr	r3, [sp, #16]
 	ldr	r2, [sp, #8]
 	ldr	r0, [sp, #32]
 	subs	r1, r3, r2
 	bl	st_dword
-	ldr	r1, [sp, #52]
+	ldr	r1, [sp, #48]
 	add	r0, r4, #92
 	bl	st_dword
 	ldr	r3, [sp, #40]
@@ -7323,12 +7273,12 @@ f_mkfs:
 	strb	r3, [r4, #105]
 	movs	r3, #9
 	strb	r3, [r4, #108]
-	strb	r9, [r4, #104]
-	uxth	r7, fp
+	strb	r10, [r4, #104]
+	uxth	r8, r5
 	movs	r3, #0
-.L1413:
-	lsrs	r7, r7, #1
-	bne	.L1414
+.L1395:
+	lsrs	r8, r8, #1
+	bne	.L1396
 	strb	r3, [r4, #109]
 	mov	r3, #1
 	strb	r3, [r4, #110]
@@ -7342,161 +7292,161 @@ f_mkfs:
 	strb	r3, [r4, #510]
 	movs	r3, #170
 	strb	r3, [r4, #511]
-	mov	r5, r7
-.L1418:
-	sub	r3, r7, #106
+	mov	r6, r8
+.L1400:
+	sub	r3, r8, #106
 	uxth	r3, r3
 	cmp	r3, #1
-	bhi	.L1415
-	adds	r7, r7, #1
-	b	.L1418
-.L1472:
-	mov	r2, r1
-	b	.L1404
-.L1407:
-	cmp	r6, #2
-	bhi	.L1409
+	bhi	.L1397
+	add	r8, r8, #1
+	b	.L1400
+.L1454:
+	movs	r2, #0
+	b	.L1386
+.L1389:
+	cmp	r8, #2
+	bhi	.L1391
 	add	r3, sp, #96
-	add	r9, r3, r9, lsl #2
-	adds	r6, r6, #1
-	ldr	r7, [r9, #-12]
-	uxth	r6, r6
-	cmp	r7, #0
-	beq	.L1409
+	add	r10, r3, r10, lsl #2
+	add	r8, r8, #1
+	ldr	r9, [r10, #-12]
+	uxth	r8, r8
+	cmp	r9, #0
+	beq	.L1391
 	ldr	r3, [sp, #12]
 	cmp	r2, r3
-	bcs	.L1409
-	mov	r9, r6
-	b	.L1410
-.L1477:
+	bcs	.L1391
+	mov	r10, r8
+	b	.L1392
+.L1459:
 	movs	r3, #1
-	b	.L1530
-.L1414:
+	b	.L1512
+.L1396:
 	adds	r3, r3, #1
 	uxtb	r3, r3
-	b	.L1413
-.L1415:
-	cmp	r7, #112
-	beq	.L1476
-	ldrb	r3, [r4, r7]	@ zero_extendqisi2
-	adds	r7, r7, #1
-	cmp	r7, #512
-	add	r5, r3, r5, ror #1
-	bne	.L1418
-	ldr	r10, .L1534
+	b	.L1395
+.L1397:
+	cmp	r8, #112
+	beq	.L1458
+	ldrb	r3, [r4, r8]	@ zero_extendqisi2
+	add	r8, r8, #1
+	cmp	r8, #512
+	add	r6, r3, r6, ror #1
+	bne	.L1400
+	ldr	fp, .L1516
 	ldr	r0, [sp, #4]
-	ldr	r3, [r10]
+	ldr	r3, [fp]
 	adds	r3, r3, #1
-	str	r3, [r10]
+	str	r3, [fp]
 	mov	r1, r4
 	movs	r3, #1
-	mov	r2, r6
+	mov	r2, r7
 	bl	disk_write
-	add	r8, r6, #1
+	add	r9, r7, #1
 	mov	r1, r0
 	cmp	r0, #0
-	bne	.L1394
-	movs	r3, #85
-	mov	r2, r7
+	bne	.L1376
+	mov	r2, r8
 	mov	r0, r4
-	bl	mem_set
+	bl	memset
+	movs	r3, #85
 	strb	r3, [r4, #510]
 	movs	r3, #170
 	strb	r3, [r4, #511]
 	subs	r3, r4, #1
 	str	r3, [sp, #36]
 	addw	r3, r4, #511
-	adds	r6, r6, #9
+	adds	r7, r7, #9
 	str	r3, [sp, #24]
-.L1419:
+.L1401:
 	ldr	r3, [sp, #36]
 	str	r4, [sp, #12]
-.L1420:
+.L1402:
 	ldrb	r2, [r3, #1]!	@ zero_extendqisi2
-	add	r5, r2, r5, ror #1
+	add	r6, r2, r6, ror #1
 	ldr	r2, [sp, #24]
 	cmp	r2, r3
-	bne	.L1420
-	ldr	r3, [r10]
+	bne	.L1402
+	ldr	r3, [fp]
 	ldr	r0, [sp, #4]
 	adds	r3, r3, #1
-	str	r3, [r10]
+	str	r3, [fp]
 	mov	r1, r4
 	movs	r3, #1
-	mov	r2, r8
+	mov	r2, r9
 	bl	disk_write
-	add	r7, r8, #1
+	add	r8, r9, #1
 	mov	r1, r0
 	cmp	r0, #0
-	bne	.L1394
-	cmp	r7, r6
-	beq	.L1421
-	mov	r8, r7
-	b	.L1419
-.L1476:
-	movs	r7, #113
-	b	.L1418
-.L1421:
+	bne	.L1376
+	cmp	r8, r7
+	beq	.L1403
+	mov	r9, r8
+	b	.L1401
+.L1458:
+	mov	r8, #113
+	b	.L1400
+.L1403:
 	mov	r2, #512
 	mov	r0, r4
-	bl	mem_set
-	ldr	r6, .L1534
-	add	r8, r8, #3
-.L1422:
+	bl	memset
+	ldr	r7, .L1516
+	add	r9, r9, #3
+.L1404:
 	ldr	r3, [sp, #36]
-.L1423:
+.L1405:
 	ldrb	r2, [r3, #1]!	@ zero_extendqisi2
-	add	r5, r2, r5, ror #1
+	add	r6, r2, r6, ror #1
 	ldr	r2, [sp, #24]
 	cmp	r2, r3
-	bne	.L1423
-	ldr	r3, [r6]
+	bne	.L1405
+	ldr	r3, [r7]
 	ldr	r0, [sp, #4]
 	adds	r3, r3, #1
-	str	r3, [r6]
-	mov	r2, r7
+	str	r3, [r7]
+	mov	r2, r8
 	movs	r3, #1
 	mov	r1, r4
-	add	r10, r7, #1
+	add	fp, r8, #1
 	bl	disk_write
 	cmp	r0, #0
-	bne	.L1394
-	cmp	r10, r8
-	beq	.L1424
-	mov	r7, r10
-	b	.L1422
-.L1424:
+	bne	.L1376
+	cmp	fp, r9
+	beq	.L1406
+	mov	r8, fp
+	b	.L1404
+.L1406:
 	add	r2, r4, #512
-.L1425:
+.L1407:
 	ldr	r0, [sp, #12]
-	mov	r1, r5
+	mov	r1, r6
 	bl	st_dword
 	ldr	r3, [sp, #12]
 	adds	r3, r3, #4
 	cmp	r2, r3
 	str	r3, [sp, #12]
-	bne	.L1425
-	ldr	r2, .L1534
+	bne	.L1407
+	ldr	r2, .L1516
 	ldr	r0, [sp, #4]
 	ldr	r3, [r2]
 	adds	r3, r3, #1
 	str	r3, [r2]
 	mov	r1, r4
 	movs	r3, #1
-	mov	r2, r10
-	adds	r6, r7, #2
+	mov	r2, fp
+	add	r7, r8, #2
 	bl	disk_write
 	cmp	r0, #0
-	bne	.L1394
+	bne	.L1376
 	ldr	r3, [sp, #44]
 	cmp	r3, #1
-	bne	.L1477
+	bne	.L1459
 	movs	r5, #7
-.L1427:
+.L1409:
 	ldr	r3, [sp, #20]
 	cmp	r3, #0
-	beq	.L1460
-.L1461:
+	beq	.L1442
+.L1443:
 	movs	r2, #0
 	ldr	r0, [sp, #4]
 	mov	r1, r2
@@ -7504,181 +7454,181 @@ f_mkfs:
 	subs	r0, r0, #0
 	it	ne
 	movne	r0, #1
-	b	.L1526
-.L1467:
-	movs	r5, #3
-	b	.L1382
-.L1535:
+	b	.L1508
+.L1449:
+	movs	r6, #3
+	b	.L1364
+.L1517:
 	.align	2
-.L1534:
+.L1516:
 	.word	WriteCnt
 	.word	.LC0
-.L1428:
-	cmp	fp, #0
-	bne	.L1478
-.L1447:
-	ldr	r6, .L1536
-	lsrs	r5, r3, #17
+.L1410:
+	cmp	r5, #0
+	bne	.L1460
+.L1429:
+	ldr	r7, .L1518
+	lsrs	r6, r3, #17
 	movs	r1, #0
-	mov	fp, #1
-.L1431:
+	movs	r5, #1
+.L1413:
 	uxth	r2, r1
-	ldrh	r2, [r6, r2, lsl #1]
-	cbz	r2, .L1430
-	cmp	r2, r5
+	ldrh	r2, [r7, r2, lsl #1]
+	cbz	r2, .L1412
+	cmp	r2, r6
 	add	r1, r1, #1
-	bls	.L1432
+	bls	.L1414
 	movs	r2, #0
-.L1430:
-	udiv	r1, r3, fp
-	ldr	r6, .L1536+4
-	lsls	r5, r1, #2
+.L1412:
+	udiv	r1, r3, r5
+	ldr	r7, .L1518+4
+	lsls	r6, r1, #2
 	sub	r1, r1, #65280
 	subs	r1, r1, #246
-	addw	r5, r5, #519
-	cmp	r1, r6
-	lsr	r5, r5, #9
-	bhi	.L1375
+	addw	r6, r6, #519
+	cmp	r1, r7
+	lsr	r6, r6, #9
+	bhi	.L1357
 	movs	r1, #0
 	str	r1, [sp, #16]
-	mov	r8, #32
-	movs	r6, #3
-.L1433:
+	mov	r10, #32
+	movs	r7, #3
+.L1415:
 	ldr	r1, [sp, #8]
-	add	r9, r1, r8
+	add	r9, r10, r1
 	ldr	r1, [sp, #16]
-	adds	r7, r5, r1
-	add	r7, r7, r9
-	add	r1, r7, ip
-	and	r1, r1, lr
-	subs	r1, r1, r7
-	cmp	r6, #3
+	add	lr, r6, r1
+	add	lr, lr, r9
+	add	r1, lr, ip
+	and	r1, r1, fp
+	sub	r1, r1, lr
+	cmp	r7, #3
 	itte	eq
-	addeq	r8, r8, r1
+	addeq	r10, r10, r1
 	addeq	r9, r9, r1
-	addne	r5, r5, r1
+	addne	r6, r6, r1
 	ldr	r1, [sp, #8]
-	rsb	r1, r1, fp, lsl #4
-	add	r1, r1, r7
+	rsb	r1, r1, r5, lsl #4
+	add	r1, r1, lr
 	cmp	r3, r1
-	bcc	.L1375
+	bcc	.L1357
 	ldr	r1, [sp, #16]
-	subs	r7, r3, r1
-	sub	r7, r7, r8
-	cmp	r6, #3
-	sub	r7, r7, r5
-	udiv	r7, r7, fp
-	bne	.L1441
+	sub	r8, r3, r1
+	sub	r8, r8, r10
+	cmp	r7, #3
+	sub	r8, r8, r6
+	udiv	r8, r8, r5
+	bne	.L1423
 	movw	r1, #65525
-	cmp	r7, r1
-	bhi	.L1442
+	cmp	r8, r1
+	bhi	.L1424
 	cmp	r2, #0
-	bne	.L1375
-	cmp	fp, #1
-	bls	.L1375
-	lsr	fp, fp, #1
-.L1478:
-	mov	r2, fp
-	b	.L1430
-.L1432:
-	lsl	fp, fp, #1
-	b	.L1431
-.L1481:
-	mov	fp, r1
-	b	.L1429
-.L1436:
+	bne	.L1357
+	cmp	r5, #1
+	bls	.L1357
+	lsrs	r5, r5, #1
+.L1460:
+	mov	r2, r5
+	b	.L1412
+.L1414:
+	lsls	r5, r5, #1
+	b	.L1413
+.L1463:
+	mov	r5, r1
+	b	.L1411
+.L1418:
 	lsls	r1, r1, #1
-	b	.L1435
-.L1480:
-	mov	r1, fp
-	b	.L1434
-.L1441:
-	cmp	r6, #2
-	bne	.L1444
+	b	.L1417
+.L1462:
+	mov	r1, r5
+	b	.L1416
+.L1423:
+	cmp	r7, #2
+	bne	.L1426
 	movw	r1, #65525
-	cmp	r7, r1
-	bls	.L1445
-	cbnz	r2, .L1446
-	lsl	r1, fp, #1
+	cmp	r8, r1
+	bls	.L1427
+	cbnz	r2, .L1428
+	lsls	r1, r5, #1
 	cmp	r1, #64
-	bls	.L1481
+	bls	.L1463
 	cmp	r0, #0
-	bne	.L1447
+	bne	.L1429
 	cmp	r1, #128
-	bhi	.L1375
-	mov	fp, r1
-	b	.L1434
-.L1446:
+	bhi	.L1357
+	mov	r5, r1
+	b	.L1416
+.L1428:
 	cmp	r0, #0
-	beq	.L1375
-	mov	fp, r2
-	b	.L1430
-.L1445:
+	beq	.L1357
+	mov	r5, r2
+	b	.L1412
+.L1427:
 	movw	r1, #4085
-	cmp	r7, r1
-	bhi	.L1442
+	cmp	r8, r1
+	bhi	.L1424
 	cmp	r2, #0
-	bne	.L1375
-	lsl	fp, fp, #1
-	cmp	fp, #128
-	bls	.L1429
-	b	.L1375
-.L1444:
+	bne	.L1357
+	lsls	r5, r5, #1
+	cmp	r5, #128
+	bls	.L1411
+	b	.L1357
+.L1426:
 	movw	r3, #4085
-	cmp	r7, r3
-	bhi	.L1375
-	movs	r6, #1
-.L1442:
+	cmp	r8, r3
+	bhi	.L1357
+	movs	r7, #1
+.L1424:
 	mov	r2, #512
 	movs	r1, #0
 	mov	r0, r4
-	bl	mem_set
-	ldr	r1, .L1536+8
+	bl	memset
+	ldr	r1, .L1518+8
 	movs	r2, #11
 	mov	r0, r4
-	bl	mem_cpy.part.0
+	bl	memcpy
 	movs	r3, #0
 	movs	r2, #2
 	ldr	r1, [sp, #80]
 	strb	r3, [r4, #11]
 	strb	r3, [r4, #17]
-	subs	r3, r6, #3
+	subs	r3, r7, #3
 	it	ne
 	movne	r3, #1
 	strb	r2, [r4, #12]
 	movs	r2, #1
-	strb	r8, [r4, #14]
+	strb	r10, [r4, #14]
 	lsls	r3, r3, r2
-	ubfx	r8, r8, #8, #8
+	ubfx	r10, r10, #8, #8
 	cmp	r1, #65536
-	strb	fp, [r4, #13]
-	strb	r8, [r4, #15]
+	strb	r5, [r4, #13]
+	strb	r10, [r4, #15]
 	strb	r2, [r4, #16]
 	strb	r3, [r4, #18]
-	bcs	.L1448
+	bcs	.L1430
 	strb	r1, [r4, #19]
 	ubfx	r1, r1, #8, #8
 	strb	r1, [r4, #20]
-.L1449:
+.L1431:
 	movs	r3, #248
 	strb	r3, [r4, #21]
 	movs	r3, #63
 	strb	r3, [r4, #24]
-	mov	r8, #0
+	mov	r10, #0
 	movs	r3, #255
 	ldr	r1, [sp, #8]
-	strb	r8, [r4, #25]
+	strb	r10, [r4, #25]
 	strb	r3, [r4, #26]
-	strb	r8, [r4, #27]
+	strb	r10, [r4, #27]
 	add	r0, r4, #28
 	bl	st_dword
-	cmp	r6, #3
-	bne	.L1450
+	cmp	r7, #3
+	bne	.L1432
 	bl	get_fattime
 	mov	r1, r0
 	add	r0, r4, #67
 	bl	st_dword
-	mov	r1, r5
+	mov	r1, r6
 	add	r0, r4, #36
 	bl	st_dword
 	movs	r3, #2
@@ -7689,144 +7639,142 @@ f_mkfs:
 	strb	r3, [r4, #50]
 	movs	r3, #128
 	strb	r3, [r4, #64]
-	ldr	r1, .L1536+12
-	strb	r8, [r4, #45]
+	ldr	r1, .L1518+12
+	strb	r10, [r4, #45]
 	movs	r3, #41
-	strb	r8, [r4, #46]
-	strb	r8, [r4, #47]
-	strb	r8, [r4, #49]
-	strb	r8, [r4, #51]
+	strb	r10, [r4, #46]
+	strb	r10, [r4, #47]
+	strb	r10, [r4, #49]
+	strb	r10, [r4, #51]
 	strb	r3, [r4, #66]
 	movs	r2, #19
 	add	r0, r4, #71
-.L1531:
-	bl	mem_cpy.part.0
-	ldr	r8, .L1536+20
+.L1513:
+	bl	memcpy
+	ldr	fp, .L1518+24
 	ldr	r2, [sp, #8]
 	ldr	r0, [sp, #4]
 	mov	r3, #85
 	strb	r3, [r4, #510]
 	mvn	r3, #85
 	strb	r3, [r4, #511]
-	ldr	r3, [r8]
+	ldr	r3, [fp]
 	adds	r3, r3, #1
-	str	r3, [r8]
+	str	r3, [fp]
 	mov	r1, r4
 	movs	r3, #1
 	bl	disk_write
 	mov	r10, r0
 	cmp	r0, #0
-	bne	.L1394
-	ldrh	r3, [sp, #12]
-	str	r3, [sp, #12]
-	cmp	r6, #3
-	beq	.L1452
+	bne	.L1376
+	cmp	r7, #3
+	beq	.L1434
 	mov	r1, r0
-	mov	r2, r3
+	ldr	r2, [sp, #12]
 	mov	r0, r4
-	bl	mem_set
-	cmp	r6, #1
-	ldr	r1, .L1536+16
+	bl	memset
+	cmp	r7, #1
+	ldr	r1, .L1518+16
 	mov	r0, r4
 	it	ne
 	mvnne	r1, #7
 	bl	st_dword
-.L1455:
-	ldr	r7, .L1536+20
-.L1456:
+.L1437:
+	ldr	r8, .L1518+24
+.L1438:
 	ldr	r3, [sp, #24]
 	ldr	r0, [sp, #4]
-	cmp	r3, r5
+	cmp	r3, r6
 	it	cs
-	movcs	r3, r5
-	mov	r8, r3
-	ldr	r3, [r7]
+	movcs	r3, r6
+	mov	r10, r3
+	ldr	r3, [r8]
 	adds	r3, r3, #1
-	str	r3, [r7]
+	str	r3, [r8]
 	mov	r1, r4
-	uxth	r3, r8
+	uxth	r3, r10
 	mov	r2, r9
 	bl	disk_write
 	mov	r1, r0
 	cmp	r0, #0
-	bne	.L1394
+	bne	.L1376
 	mov	r2, #512
 	mov	r0, r4
-	bl	mem_set
-	subs	r5, r5, r8
-	add	r9, r9, r8
-	bne	.L1456
+	bl	memset
+	subs	r6, r6, r10
+	add	r9, r9, r10
+	bne	.L1438
 	ldr	r3, [sp, #16]
-	cmp	r6, #3
+	cmp	r7, #3
 	it	ne
-	movne	fp, r3
-.L1458:
-	ldr	r5, [sp, #24]
-	ldr	r3, [r7]
+	movne	r5, r3
+.L1440:
+	ldr	r6, [sp, #24]
+	ldr	r3, [r8]
 	ldr	r0, [sp, #4]
-	cmp	r5, fp
+	cmp	r6, r5
 	it	cs
-	movcs	r5, fp
+	movcs	r6, r5
 	adds	r3, r3, #1
-	str	r3, [r7]
+	str	r3, [r8]
 	mov	r2, r9
-	uxth	r3, r5
+	uxth	r3, r6
 	mov	r1, r4
 	bl	disk_write
 	cmp	r0, #0
-	bne	.L1394
-	subs	fp, fp, r5
-	add	r9, r9, r5
-	bne	.L1458
-	cmp	r6, #3
-	bne	.L1529
+	bne	.L1376
+	subs	r5, r5, r6
+	add	r9, r9, r6
+	bne	.L1440
+	cmp	r7, #3
+	bne	.L1511
 	movs	r5, #12
-	b	.L1427
-.L1448:
+	b	.L1409
+.L1430:
 	add	r0, r4, #32
 	bl	st_dword
-	b	.L1449
-.L1450:
+	b	.L1431
+.L1432:
 	bl	get_fattime
 	mov	r1, r0
 	add	r0, r4, #39
 	bl	st_dword
-	ubfx	r3, r5, #8, #8
+	ubfx	r3, r6, #8, #8
 	strb	r3, [r4, #23]
 	movs	r3, #128
 	strb	r3, [r4, #36]
 	movs	r3, #41
-	ldr	r1, .L1536+24
-	strb	r5, [r4, #22]
+	ldr	r1, .L1518+20
+	strb	r6, [r4, #22]
 	strb	r3, [r4, #38]
 	movs	r2, #19
 	add	r0, r4, #43
-	b	.L1531
-.L1537:
+	b	.L1513
+.L1519:
 	.align	2
-.L1536:
+.L1518:
 	.word	cst32.1
 	.word	268369919
 	.word	.LC3
 	.word	.LC4
 	.word	16777208
-	.word	WriteCnt
 	.word	.LC5
-.L1452:
-	ldr	r3, [r8]
+	.word	WriteCnt
+.L1434:
+	ldr	r3, [fp]
 	ldr	r2, [sp, #8]
 	ldr	r0, [sp, #4]
 	adds	r3, r3, #1
-	str	r3, [r8]
+	str	r3, [fp]
 	adds	r2, r2, #6
 	movs	r3, #1
 	mov	r1, r4
 	bl	disk_write
-	movs	r3, #82
 	mov	r2, #512
 	mov	r1, r10
 	mov	r0, r4
-	bl	mem_set
+	bl	memset
+	movs	r3, #82
 	movs	r2, #65
 	movs	r1, #114
 	strb	r3, [r4]
@@ -7838,7 +7786,7 @@ f_mkfs:
 	strb	r1, [r4, #485]
 	strb	r2, [r4, #486]
 	strb	r3, [r4, #487]
-	subs	r1, r7, #1
+	add	r1, r8, #-1
 	add	r0, r4, #488
 	bl	st_dword
 	movs	r3, #2
@@ -7847,32 +7795,32 @@ f_mkfs:
 	strb	r3, [r4, #510]
 	mvn	r3, #85
 	strb	r3, [r4, #511]
-	ldr	r3, [r8]
+	ldr	r3, [fp]
 	ldr	r2, [sp, #8]
 	ldr	r0, [sp, #4]
 	strb	r10, [r4, #493]
 	adds	r3, r3, #1
-	str	r3, [r8]
+	str	r3, [fp]
 	adds	r2, r2, #7
 	movs	r3, #1
 	mov	r1, r4
 	strb	r10, [r4, #494]
 	strb	r10, [r4, #495]
 	bl	disk_write
-	ldr	r3, [r8]
+	ldr	r3, [fp]
 	ldr	r2, [sp, #8]
 	ldr	r0, [sp, #4]
 	adds	r3, r3, #1
-	str	r3, [r8]
+	str	r3, [fp]
 	movs	r3, #1
 	add	r2, r2, r3
 	mov	r1, r4
 	bl	disk_write
-	movs	r3, #248
 	ldr	r2, [sp, #12]
 	mov	r1, r10
 	mov	r0, r4
-	bl	mem_set
+	bl	memset
+	movs	r3, #248
 	strb	r3, [r4]
 	movs	r3, #255
 	strb	r3, [r4, #1]
@@ -7887,25 +7835,25 @@ f_mkfs:
 	strb	r3, [r4, #10]
 	movs	r3, #15
 	strb	r3, [r4, #11]
-	b	.L1455
-.L1529:
+	b	.L1437
+.L1511:
 	ldr	r3, [sp, #80]
 	cmp	r3, #65536
-	bcs	.L1484
-	cmp	r6, #2
+	bcs	.L1466
+	cmp	r7, #2
 	ite	ne
 	movne	r5, #1
 	moveq	r5, #4
-	b	.L1427
-.L1484:
+	b	.L1409
+.L1466:
 	movs	r5, #6
-	b	.L1427
-.L1460:
+	b	.L1409
+.L1442:
 	ldr	r1, [sp, #20]
 	mov	r2, #512
 	mov	r0, r4
+	bl	memset
 	movs	r3, #85
-	bl	mem_set
 	strb	r3, [r4, #510]
 	movs	r3, #170
 	strb	r3, [r4, #511]
@@ -7916,7 +7864,7 @@ f_mkfs:
 	ldr	r3, [sp, #8]
 	ldr	r5, [sp, #80]
 	ldr	r1, [sp, #8]
-	adds	r2, r3, r5
+	adds	r2, r5, r3
 	movw	r3, #16065
 	udiv	r2, r2, r3
 	movs	r3, #254
@@ -7927,7 +7875,7 @@ f_mkfs:
 	strb	r3, [r4, #452]
 	strb	r2, [r4, #453]
 	add	r0, r4, #454
-	ldr	r2, .L1538
+	ldr	r2, .L1520
 	strb	r6, [r4, #447]
 	strb	r6, [r4, #448]
 	bl	st_dword
@@ -7943,20 +7891,20 @@ f_mkfs:
 	mov	r3, r6
 	bl	disk_write
 	cmp	r0, #0
-	beq	.L1461
-	b	.L1394
-.L1463:
+	beq	.L1443
+	b	.L1376
+.L1445:
 	movs	r0, #11
-	b	.L1526
-.L1464:
+	b	.L1508
+.L1446:
 	movs	r0, #3
-	b	.L1526
-.L1465:
+	b	.L1508
+.L1447:
 	movs	r0, #10
-	b	.L1526
-.L1539:
+	b	.L1508
+.L1521:
 	.align	2
-.L1538:
+.L1520:
 	.word	WriteCnt
 	.size	f_mkfs, .-f_mkfs
 	.section	.rodata.cst.0,"a"

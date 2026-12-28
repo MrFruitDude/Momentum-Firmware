@@ -969,12 +969,12 @@ stream_delete:
 stream_copy:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, lr}
-	mov	r8, r1
-	mov	r9, r2
-	mov	r7, r0
+	push	{r3, r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	mov	r9, r1
+	mov	r10, r2
+	mov	r8, r0
 	cbnz	r0, .L118
-.L122:
+.L125:
 	mov	ip, #2
 	.syntax unified
 	sukima1033:
@@ -983,39 +983,46 @@ stream_copy:
 	bl	__furi_crash_implementation
 .L118:
 	cmp	r1, #0
-	beq	.L122
-	mov	r0, #512
-	bl	malloc
-	movs	r4, #0
-	mov	r5, r0
-.L121:
-	sub	r10, r9, r4
-	cmp	r10, #512
+	beq	.L125
+	cmp	r2, #1
+	mov	r7, r2
+	it	cc
+	movcc	r7, #1
+	cmp	r7, #2048
 	it	cs
-	movcs	r10, #512
-	cmp	r4, r9
-	beq	.L120
-	mov	r2, r10
-	mov	r1, r5
+	movcs	r7, #2048
 	mov	r0, r7
-	bl	stream_read
-	uxth	r6, r0
-	cmp	r6, r10
-	bne	.L120
-	mov	r2, r6
-	mov	r1, r5
+	bl	malloc
+	movs	r6, #0
+	mov	r4, r0
+.L121:
+	sub	fp, r10, r6
+	cmp	fp, r7
+	it	cs
+	movcs	fp, r7
+	cmp	fp, #0
+	beq	.L120
+	mov	r2, fp
+	mov	r1, r4
 	mov	r0, r8
-	bl	stream_write
-	uxth	r3, r0
-	cmp	r3, r6
+	bl	stream_read
+	uxth	r5, r0
+	cmp	r5, fp
 	bne	.L120
-	add	r4, r4, r3
+	mov	r2, r5
+	mov	r1, r4
+	mov	r0, r9
+	bl	stream_write
+	uxth	r0, r0
+	cmp	r0, r5
+	bne	.L120
+	add	r6, r6, r0
 	b	.L121
 .L120:
-	mov	r0, r5
-	bl	free
 	mov	r0, r4
-	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
+	bl	free
+	mov	r0, r6
+	pop	{r3, r4, r5, r6, r7, r8, r9, r10, fp, pc}
 	.size	stream_copy, .-stream_copy
 	.section	.text.stream_copy_full,"ax",%progbits
 	.align	1
@@ -1030,26 +1037,26 @@ stream_copy_full:
 	push	{r3, r4, r5, lr}
 	mov	r5, r1
 	mov	r4, r0
-	cbnz	r0, .L124
-.L132:
+	cbnz	r0, .L127
+.L135:
 	mov	ip, #2
 	.syntax unified
-	sukima1096:
+	sukima1101:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L124:
+.L127:
 	cmp	r1, #0
-	beq	.L132
+	beq	.L135
 	movs	r2, #1
 	movs	r1, #0
 	bl	stream_seek
-	cbz	r0, .L127
+	cbz	r0, .L130
 	movs	r2, #1
 	movs	r1, #0
 	mov	r0, r5
 	bl	stream_seek
-	cbz	r0, .L127
+	cbz	r0, .L130
 	mov	r0, r4
 	bl	stream_size
 	mov	r1, r5
@@ -1057,7 +1064,7 @@ stream_copy_full:
 	mov	r0, r4
 	pop	{r3, r4, r5, lr}
 	b	stream_copy
-.L127:
+.L130:
 	movs	r0, #0
 	pop	{r3, r4, r5, pc}
 	.size	stream_copy_full, .-stream_copy_full
@@ -1075,14 +1082,14 @@ stream_split:
 	mov	r7, r1
 	mov	r8, r2
 	mov	r4, r0
-	cbnz	r0, .L134
+	cbnz	r0, .L137
 	mov	ip, #2
 	.syntax unified
-	sukima1149:
+	sukima1154:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L134:
+.L137:
 	bl	stream_size
 	mov	r5, r0
 	mov	r0, r4
@@ -1094,22 +1101,22 @@ stream_split:
 	mov	r0, r4
 	bl	stream_copy
 	cmp	r5, r0
-	bne	.L136
+	bne	.L139
 	mov	r0, r4
 	bl	stream_rewind
-	cbz	r0, .L136
+	cbz	r0, .L139
 	mov	r1, r7
 	mov	r2, r6
 	mov	r0, r4
 	bl	stream_copy
 	cmp	r0, r6
 	mov	r1, r0
-	bne	.L136
+	bne	.L139
 	mov	r0, r4
 	movs	r2, #1
 	pop	{r4, r5, r6, r7, r8, lr}
 	b	stream_seek
-.L136:
+.L139:
 	movs	r0, #0
 	pop	{r4, r5, r6, r7, r8, pc}
 	.size	stream_split, .-stream_split
@@ -1127,17 +1134,17 @@ stream_load_from_file:
 	mov	r6, r0
 	mov	r4, r2
 	mov	r0, r1
-	cbnz	r6, .L142
-.L146:
+	cbnz	r6, .L145
+.L149:
 	mov	ip, #2
 	.syntax unified
-	sukima1209:
+	sukima1214:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L142:
+.L145:
 	cmp	r1, #0
-	beq	.L146
+	beq	.L149
 	bl	file_stream_alloc
 	movs	r3, #1
 	mov	r1, r4
@@ -1145,7 +1152,7 @@ stream_load_from_file:
 	mov	r5, r0
 	bl	file_stream_open
 	mov	r4, r0
-	cbz	r0, .L144
+	cbz	r0, .L147
 	mov	r0, r5
 	bl	stream_size
 	mov	r1, r6
@@ -1153,7 +1160,7 @@ stream_load_from_file:
 	mov	r0, r5
 	bl	stream_copy
 	mov	r4, r0
-.L144:
+.L147:
 	mov	r0, r5
 	bl	stream_free
 	mov	r0, r4
@@ -1174,17 +1181,17 @@ stream_save_to_file:
 	mov	r4, r2
 	mov	r0, r1
 	mov	r7, r3
-	cbnz	r5, .L148
-.L152:
+	cbnz	r5, .L151
+.L155:
 	mov	ip, #2
 	.syntax unified
-	sukima1259:
+	sukima1264:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L148:
+.L151:
 	cmp	r1, #0
-	beq	.L152
+	beq	.L155
 	bl	file_stream_alloc
 	mov	r1, r4
 	mov	r3, r7
@@ -1192,7 +1199,7 @@ stream_save_to_file:
 	mov	r6, r0
 	bl	file_stream_open
 	mov	r4, r0
-	cbz	r0, .L150
+	cbz	r0, .L153
 	mov	r0, r5
 	bl	stream_size
 	mov	r1, r6
@@ -1200,7 +1207,7 @@ stream_save_to_file:
 	mov	r0, r5
 	bl	stream_copy
 	mov	r4, r0
-.L150:
+.L153:
 	mov	r0, r6
 	bl	stream_free
 	mov	r0, r4
@@ -1231,64 +1238,64 @@ stream_dump_data:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, lr}
 	mov	r4, r0
-	cbnz	r0, .L154
+	cbnz	r0, .L157
 	mov	ip, #2
 	.syntax unified
-	sukima1305:
+	sukima1310:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L154:
+.L157:
 	bl	stream_size
 	mov	r5, r0
 	mov	r0, r4
 	bl	stream_tell
 	mov	r1, r4
 	mov	r7, r0
-	ldr	r0, .L159
+	ldr	r0, .L162
 	bl	printf
 	mov	r1, r5
-	ldr	r0, .L159+4
+	ldr	r0, .L162+4
 	bl	printf
 	mov	r1, r7
-	ldr	r0, .L159+8
+	ldr	r0, .L162+8
 	bl	printf
-	ldr	r0, .L159+12
+	ldr	r0, .L162+12
 	bl	puts
 	mov	r0, #512
 	bl	malloc
 	mov	r5, r0
 	mov	r0, r4
 	bl	stream_rewind
-.L157:
+.L160:
 	mov	r2, #512
 	mov	r1, r5
 	mov	r0, r4
 	bl	stream_read
-	cbz	r0, .L155
+	cbz	r0, .L158
 	mov	r8, r5
 	adds	r6, r5, r0
-.L156:
+.L159:
 	ldrb	r0, [r8], #1	@ zero_extendqisi2
 	bl	putchar
 	cmp	r8, r6
-	bne	.L156
-	b	.L157
-.L155:
+	bne	.L159
+	b	.L160
+.L158:
 	mov	r0, r5
 	bl	free
-	ldr	r0, .L159+16
+	ldr	r0, .L162+16
 	bl	puts
-	ldr	r0, .L159+20
+	ldr	r0, .L162+20
 	bl	puts
 	mov	r1, r7
 	mov	r0, r4
 	movs	r2, #1
 	pop	{r4, r5, r6, r7, r8, lr}
 	b	stream_seek
-.L160:
+.L163:
 	.align	2
-.L159:
+.L162:
 	.word	.LC0
 	.word	.LC1
 	.word	.LC2

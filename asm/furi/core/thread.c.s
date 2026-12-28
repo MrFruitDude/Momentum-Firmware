@@ -1846,42 +1846,53 @@ furi_thread_stdout_write:
 	b	__furi_thread_stdout_flush
 .L318:
 	adds	r7, r4, r6
+	ldr	r0, [r0, #192]
 	ldrb	r3, [r7, #-1]	@ zero_extendqisi2
 	cmp	r3, #10
 	bne	.L319
+	cmp	r6, #32
+	bls	.L320
+.L323:
+	mov	r0, r5
 	bl	__furi_thread_stdout_flush
 	ldr	r3, [r5, #188]
-	cbz	r3, .L320
-	ldr	r2, [r5, #196]
-	mov	r1, r6
-	mov	r0, r4
-	blx	r3
-.L322:
-	mov	r0, r6
-	pop	{r3, r4, r5, r6, r7, pc}
-.L320:
+	cbnz	r3, .L321
 	mov	r1, r6
 	mov	r0, r4
 	bl	furi_log_tx
-	b	.L322
+	b	.L329
+.L320:
+	cmp	r0, #0
+	beq	.L323
+	bl	furi_string_empty
+	cmp	r0, #0
+	bne	.L323
 .L319:
-	ldr	r3, [r0, #192]
-	cbnz	r3, .L325
+	ldr	r3, [r5, #192]
+	cbnz	r3, .L328
 	bl	furi_string_alloc
 	str	r0, [r5, #192]
-.L325:
+.L328:
 	ldrb	r1, [r4]	@ zero_extendqisi2
 	ldr	r0, [r5, #192]
 	bl	furi_string_push_back
 	ldrb	r3, [r4], #1	@ zero_extendqisi2
 	cmp	r3, #10
-	bne	.L324
+	bne	.L327
 	mov	r0, r5
 	bl	__furi_thread_stdout_flush
-.L324:
+.L327:
 	cmp	r4, r7
-	bne	.L325
-	b	.L322
+	bne	.L328
+	b	.L329
+.L321:
+	ldr	r2, [r5, #196]
+	mov	r1, r6
+	mov	r0, r4
+	blx	r3
+.L329:
+	mov	r0, r6
+	pop	{r3, r4, r5, r6, r7, pc}
 	.size	furi_thread_stdout_write, .-furi_thread_stdout_write
 	.section	.text.furi_thread_stdout_flush,"ax",%progbits
 	.align	1
@@ -1895,14 +1906,14 @@ furi_thread_stdout_flush:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
 	bl	furi_thread_get_current
-	cbnz	r0, .L331
+	cbnz	r0, .L339
 	mov	ip, #2
 	.syntax unified
-	sukima1967:
+	sukima1982:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L331:
+.L339:
 	pop	{r3, lr}
 	b	__furi_thread_stdout_flush
 	.size	furi_thread_stdout_flush, .-furi_thread_stdout_flush
@@ -1922,24 +1933,24 @@ furi_thread_stdin_read:
 	mov	r10, r2
 	bl	furi_thread_get_current
 	mov	r6, r0
-	cbnz	r0, .L333
+	cbnz	r0, .L341
 	mov	ip, #2
 	.syntax unified
-	sukima1991:
+	sukima2006:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L333:
+.L341:
 	ldr	r9, [r0, #204]
 	cmp	r9, #0
-	bne	.L334
+	bne	.L342
 	ldr	r4, [r0, #200]
-	cbnz	r4, .L338
+	cbnz	r4, .L346
 	mov	r5, r4
-.L336:
+.L344:
 	adds	r0, r5, r4
 	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
-.L334:
+.L342:
 	mov	r0, r9
 	bl	furi_string_size
 	ldr	r4, [r6, #200]
@@ -1947,18 +1958,18 @@ furi_thread_stdin_read:
 	it	cs
 	movcs	r0, r7
 	mov	r5, r0
-	cbz	r4, .L337
+	cbz	r4, .L345
 	subs	r7, r7, r0
 	add	r0, r8, r0
-.L335:
+.L343:
 	ldr	r3, [r6, #208]
 	mov	r2, r10
 	mov	r1, r7
 	blx	r4
 	mov	r4, r0
-.L337:
+.L345:
 	cmp	r5, #0
-	beq	.L336
+	beq	.L344
 	mov	r0, r9
 	bl	furi_string_get_cstr
 	mov	r2, r5
@@ -1968,11 +1979,11 @@ furi_thread_stdin_read:
 	mov	r1, r5
 	mov	r0, r9
 	bl	furi_string_right
-	b	.L336
-.L338:
+	b	.L344
+.L346:
 	mov	r0, r8
 	mov	r5, r9
-	b	.L335
+	b	.L343
 	.size	furi_thread_stdin_read, .-furi_thread_stdin_read
 	.section	.text.furi_thread_stdin_unread,"ax",%progbits
 	.align	1
@@ -1989,26 +2000,26 @@ furi_thread_stdin_unread:
 	mov	r7, r1
 	bl	furi_thread_get_current
 	mov	r4, r0
-	cbnz	r0, .L344
+	cbnz	r0, .L352
 	mov	ip, #2
 	.syntax unified
-	sukima2071:
+	sukima2086:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L344:
+.L352:
 	bl	furi_string_alloc
 	mov	r1, r6
 	mov	r2, r7
 	mov	r5, r0
 	bl	furi_string_set_strn
 	ldr	r1, [r4, #204]
-	cbz	r1, .L345
+	cbz	r1, .L353
 	mov	r0, r5
 	bl	furi_string_cat
 	ldr	r0, [r4, #204]
 	bl	furi_string_free
-.L345:
+.L353:
 	str	r5, [r4, #204]
 	pop	{r3, r4, r5, r6, r7, pc}
 	.size	furi_thread_stdin_unread, .-furi_thread_stdin_unread
@@ -2023,14 +2034,14 @@ furi_thread_suspend:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L350
+	cbnz	r0, .L358
 	mov	ip, #2
 	.syntax unified
-	sukima2106:
+	sukima2121:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L350:
+.L358:
 	pop	{r3, lr}
 	b	vTaskSuspend
 	.size	furi_thread_suspend, .-furi_thread_suspend
@@ -2045,22 +2056,22 @@ furi_thread_resume:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L352
+	cbnz	r0, .L360
 	mov	ip, #2
 	.syntax unified
-	sukima2126:
+	sukima2141:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L352:
+.L360:
 	.syntax unified
 	MRS r3, ipsr
 	.thumb
 	.syntax unified
-	cbz	r3, .L353
+	cbz	r3, .L361
 	pop	{r3, lr}
 	b	xTaskResumeFromISR
-.L353:
+.L361:
 	pop	{r3, lr}
 	b	vTaskResume
 	.size	furi_thread_resume, .-furi_thread_resume
@@ -2075,14 +2086,14 @@ furi_thread_is_suspended:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L355
+	cbnz	r0, .L363
 	mov	ip, #2
 	.syntax unified
-	sukima2156:
+	sukima2171:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L355:
+.L363:
 	bl	eTaskGetState
 	subs	r3, r0, #3
 	rsbs	r0, r3, #0

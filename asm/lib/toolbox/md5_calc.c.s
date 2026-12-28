@@ -44,7 +44,7 @@ md5_calc_file_ex:
 	mov	r0, r7
 	pop	{r3, r4, r5, r6, r7, r8, r9, r10, fp, pc}
 .L2:
-	mov	r0, #512
+	mov	r0, #2048
 	bl	malloc
 	mov	r8, r0
 	movs	r0, #88
@@ -57,7 +57,7 @@ md5_calc_file_ex:
 	cmp	fp, #0
 	bne	.L5
 .L8:
-	mov	r2, #512
+	mov	r2, #2048
 	mov	r1, r8
 	mov	r0, r4
 	bl	storage_file_read
