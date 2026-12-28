@@ -1031,3 +1031,6 @@ ccid_device_desc:
 	.byte	2
 	.byte	3
 	.byte	1
+@ The same code is also used as:
+	.global	folded_targets_f7_furi_hal_furi_hal_usb_ccid_c_ccid_set_string_descr
+	.thumb_set	folded_targets_f7_furi_hal_furi_hal_usb_ccid_c_ccid_set_string_descr, ccid_set_string_descr

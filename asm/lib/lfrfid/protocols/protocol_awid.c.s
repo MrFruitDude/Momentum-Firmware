@@ -549,3 +549,26 @@ protocol_awid:
 	.word	protocol_awid_render_data
 	.word	protocol_awid_render_brief_data
 	.word	protocol_awid_write_data
+@ The same code is also used as:
+	.global	protocol_pac_stanley_get_data
+	.thumb_set	protocol_pac_stanley_get_data, protocol_awid_get_data
+	.global	protocol_paradox_get_data
+	.thumb_set	protocol_paradox_get_data, protocol_awid_get_data
+	.global	protocol_hid_generic_alloc
+	.thumb_set	protocol_hid_generic_alloc, protocol_awid_alloc
+	.global	protocol_fdx_a_free
+	.thumb_set	protocol_fdx_a_free, protocol_awid_free
+	.global	protocol_h10301_free
+	.thumb_set	protocol_h10301_free, protocol_awid_free
+	.global	protocol_hid_ex_generic_free
+	.thumb_set	protocol_hid_ex_generic_free, protocol_awid_free
+	.global	protocol_hid_generic_free
+	.thumb_set	protocol_hid_generic_free, protocol_awid_free
+	.global	protocol_paradox_free
+	.thumb_set	protocol_paradox_free, protocol_awid_free
+	.global	protocol_pyramid_free
+	.thumb_set	protocol_pyramid_free, protocol_awid_free
+	.global	protocol_paradox_decoder_start
+	.thumb_set	protocol_paradox_decoder_start, protocol_awid_decoder_start
+	.global	protocol_paradox_encoder_yield
+	.thumb_set	protocol_paradox_encoder_yield, protocol_awid_encoder_yield

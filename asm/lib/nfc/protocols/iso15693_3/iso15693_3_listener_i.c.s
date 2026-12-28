@@ -50,21 +50,7 @@ iso15693_3_listener_select_handler:
 	movpl	r0, #7
 	bx	lr
 	.size	iso15693_3_listener_select_handler, .-iso15693_3_listener_select_handler
-	.section	.text.iso15693_3_listener_reset_to_ready_handler,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	iso15693_3_listener_reset_to_ready_handler, %function
-iso15693_3_listener_reset_to_ready_handler:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	mov	r3, r0
-	movs	r0, #0
-	strb	r0, [r3, #8]
-	bx	lr
-	.size	iso15693_3_listener_reset_to_ready_handler, .-iso15693_3_listener_reset_to_ready_handler
+	.set	iso15693_3_listener_reset_to_ready_handler, iso15693_3_listener_ready
 	.section	.text.iso15693_3_listener_get_multi_blocks_security_handler,"ax",%progbits
 	.align	1
 	.syntax unified

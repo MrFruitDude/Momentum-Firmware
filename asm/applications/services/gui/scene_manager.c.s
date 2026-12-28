@@ -80,46 +80,7 @@ SceneManagerIdStack_resize:
 	adds	r3, r3, #1
 	b	.L8
 	.size	SceneManagerIdStack_resize, .-SceneManagerIdStack_resize
-	.section	.text.SceneManagerIdStack_push_raw,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	SceneManagerIdStack_push_raw, %function
-SceneManagerIdStack_push_raw:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
-	ldrd	r2, r3, [r0]
-	cmp	r2, r3
-	mov	r4, r0
-	bcc	.L15
-	cmp	r3, #8
-	mov	r1, r3
-	it	cc
-	movcc	r1, #8
-	cmp	r3, r1, lsl #1
-	lsl	r5, r1, #1
-	bcc	.L16
-.L18:
-	bl	abort
-.L16:
-	cmp	r5, #1073741824
-	bcs	.L18
-	ldr	r0, [r0, #8]
-	lsls	r1, r1, #3
-	bl	realloc
-	cmp	r0, #0
-	beq	.L18
-	strd	r5, r0, [r4, #4]
-.L15:
-	ldr	r3, [r4]
-	ldr	r0, [r4, #8]
-	adds	r2, r3, #1
-	str	r2, [r4]
-	add	r0, r0, r3, lsl #2
-	pop	{r3, r4, r5, pc}
-	.size	SceneManagerIdStack_push_raw, .-SceneManagerIdStack_push_raw
+	.set	SceneManagerIdStack_push_raw, folded_applications_services_gui_gui_c_ViewPortArray_push_raw
 	.section	.text.scene_manager_alloc,"ax",%progbits
 	.align	1
 	.global	scene_manager_alloc

@@ -600,44 +600,6 @@ furi_hal_power_shutdown:
 	.word	-536810240
 	.word	.LC2
 	.size	furi_hal_power_shutdown, .-furi_hal_power_shutdown
-	.section	.text.furi_hal_power_reset,"ax",%progbits
-	.align	1
-	.global	furi_hal_power_reset
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_hal_power_reset, %function
-furi_hal_power_reset:
-	@ Volatile: function does not return.
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	.syntax unified
-	dsb 0xF
-	.thumb
-	.syntax unified
-	ldr	r1, .L93
-	ldr	r3, .L93+4
-	ldr	r2, [r1, #12]
-	and	r2, r2, #1792
-	orrs	r3, r3, r2
-	str	r3, [r1, #12]
-	.syntax unified
-	dsb 0xF
-	.thumb
-	.syntax unified
-.L92:
-	.syntax unified
-	nop
-	.thumb
-	.syntax unified
-	b	.L92
-.L94:
-	.align	2
-.L93:
-	.word	-536810240
-	.word	100270084
-	.size	furi_hal_power_reset, .-furi_hal_power_reset
 	.section	.text.furi_hal_power_enable_otg,"ax",%progbits
 	.align	1
 	.global	furi_hal_power_enable_otg

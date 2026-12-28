@@ -194,3 +194,14 @@ infrared_decoder_rc5_reset:
 	ldr	r0, [r0]
 	b	infrared_common_decoder_reset
 	.size	infrared_decoder_rc5_reset, .-infrared_decoder_rc5_reset
+@ The same code is also used as:
+	.global	folded_lib_infrared_encoder_decoder_rc5_infrared_decoder_rc5_c_reverse
+	.thumb_set	folded_lib_infrared_encoder_decoder_rc5_infrared_decoder_rc5_c_reverse, reverse
+	.global	infrared_decoder_rc6_check_ready
+	.thumb_set	infrared_decoder_rc6_check_ready, infrared_decoder_rc5_check_ready
+	.global	infrared_decoder_rc6_decode
+	.thumb_set	infrared_decoder_rc6_decode, infrared_decoder_rc5_decode
+	.global	infrared_decoder_rc6_free
+	.thumb_set	infrared_decoder_rc6_free, infrared_decoder_rc5_free
+	.global	infrared_decoder_rc6_reset
+	.thumb_set	infrared_decoder_rc6_reset, infrared_decoder_rc5_reset

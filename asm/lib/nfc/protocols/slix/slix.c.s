@@ -34,20 +34,6 @@ slix_password_set_defaults:
 	str	r3, [r0, #16]
 	bx	lr
 	.size	slix_password_set_defaults, .-slix_password_set_defaults
-	.section	.text.slix_verify,"ax",%progbits
-	.align	1
-	.global	slix_verify
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	slix_verify, %function
-slix_verify:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	slix_verify, .-slix_verify
 	.section	.text.slix_alloc,"ax",%progbits
 	.align	1
 	.global	slix_alloc

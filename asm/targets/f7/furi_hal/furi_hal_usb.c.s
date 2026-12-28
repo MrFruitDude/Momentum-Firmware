@@ -289,32 +289,7 @@ furi_hal_usb_send_message:
 .L69:
 	.word	usb
 	.size	furi_hal_usb_send_message, .-furi_hal_usb_send_message
-	.section	.text.NVIC_EncodePriority.constprop.0,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	NVIC_EncodePriority.constprop.0, %function
-NVIC_EncodePriority.constprop.0:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	and	r0, r0, #7
-	rsb	r2, r0, #7
-	adds	r3, r0, #4
-	cmp	r2, #4
-	it	cs
-	movcs	r2, #4
-	cmp	r3, #6
-	mov	r3, #-1
-	lsl	r3, r3, r2
-	ite	hi
-	subhi	r0, r0, #3
-	movls	r0, #0
-	bic	r1, r1, r3
-	lsl	r0, r1, r0
-	bx	lr
-	.size	NVIC_EncodePriority.constprop.0, .-NVIC_EncodePriority.constprop.0
+	.set	NVIC_EncodePriority.constprop.0, folded_targets_f7_furi_hal_furi_hal_interrupt_c_NVIC_EncodePriority_constprop_0
 	.section	.text.usbd_connect.constprop.0.isra.0,"ax",%progbits
 	.align	1
 	.syntax unified

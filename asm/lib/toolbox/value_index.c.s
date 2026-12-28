@@ -43,32 +43,6 @@ value_index_int32:
 	adds	r0, r0, #1
 	b	.L2
 	.size	value_index_int32, .-value_index_int32
-	.section	.text.value_index_uint32,"ax",%progbits
-	.align	1
-	.global	value_index_uint32
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	value_index_uint32, %function
-value_index_uint32:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r3, r0
-	movs	r0, #0
-.L6:
-	cmp	r0, r2
-	bne	.L8
-	movs	r0, #0
-.L5:
-	pop	{r4, pc}
-.L8:
-	ldr	r4, [r1, r0, lsl #2]
-	cmp	r4, r3
-	beq	.L5
-	adds	r0, r0, #1
-	b	.L6
-	.size	value_index_uint32, .-value_index_uint32
 	.section	.text.value_index_float,"ax",%progbits
 	.align	1
 	.global	value_index_float
@@ -131,3 +105,6 @@ value_index_bool:
 	adds	r0, r0, #1
 	b	.L16
 	.size	value_index_bool, .-value_index_bool
+@ The same code is also used as:
+	.global	value_index_uint32
+	.thumb_set	value_index_uint32, value_index_int32

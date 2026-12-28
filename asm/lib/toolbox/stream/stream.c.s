@@ -17,24 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"stream.c"
 	.text
-	.section	.text.stream_free.part.0,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	stream_free.part.0, %function
-stream_free.part.0:
-	@ Volatile: function does not return.
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	mov	ip, #2
-	.syntax unified
-	sukima7:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-	.size	stream_free.part.0, .-stream_free.part.0
+	.set	stream_free.part.0, folded_lib_toolbox_bit_buffer_c_bit_buffer_has_partial_byte_part_0
 	.thumb_set stream_insert_vaformat.part.0,stream_free.part.0
 	.thumb_set stream_delete_and_insert_cstring.part.0,stream_free.part.0
 	.thumb_set stream_delete_and_insert_string.part.0,stream_free.part.0

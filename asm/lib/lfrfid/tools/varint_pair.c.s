@@ -34,19 +34,6 @@ varint_pair_alloc:
 	str	r2, [r0]
 	pop	{r3, pc}
 	.size	varint_pair_alloc, .-varint_pair_alloc
-	.section	.text.varint_pair_free,"ax",%progbits
-	.align	1
-	.global	varint_pair_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	varint_pair_free, %function
-varint_pair_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	varint_pair_free, .-varint_pair_free
 	.section	.text.varint_pair_pack,"ax",%progbits
 	.align	1
 	.global	varint_pair_pack

@@ -17,20 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"protocol_indala224.c"
 	.text
-	.section	.text.protocol_indala224_get_data,"ax",%progbits
-	.align	1
-	.global	protocol_indala224_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_indala224_get_data, %function
-protocol_indala224_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	adds	r0, r0, #64
-	bx	lr
-	.size	protocol_indala224_get_data, .-protocol_indala224_get_data
 	.section	.text.protocol_indala224_alloc,"ax",%progbits
 	.align	1
 	.global	protocol_indala224_alloc
@@ -45,19 +31,6 @@ protocol_indala224_alloc:
 	movs	r0, #96
 	b	malloc
 	.size	protocol_indala224_alloc, .-protocol_indala224_alloc
-	.section	.text.protocol_indala224_free,"ax",%progbits
-	.align	1
-	.global	protocol_indala224_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_indala224_free, %function
-protocol_indala224_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	protocol_indala224_free, .-protocol_indala224_free
 	.section	.text.protocol_indala224_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_indala224_decoder_start

@@ -56,19 +56,6 @@ fsk_demod_alloc:
 	strb	r3, [r0, #32]
 	pop	{r3, r4, r5, r6, r7, pc}
 	.size	fsk_demod_alloc, .-fsk_demod_alloc
-	.section	.text.fsk_demod_free,"ax",%progbits
-	.align	1
-	.global	fsk_demod_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	fsk_demod_free, %function
-fsk_demod_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	fsk_demod_free, .-fsk_demod_free
 	.section	.text.fsk_demod_feed,"ax",%progbits
 	.align	1
 	.global	fsk_demod_feed

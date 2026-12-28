@@ -17,20 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"mf_ultralight_listener.c"
 	.text
-	.section	.text.mf_ultralight_listener_get_data,"ax",%progbits
-	.align	1
-	.global	mf_ultralight_listener_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	mf_ultralight_listener_get_data, %function
-mf_ultralight_listener_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #8]
-	bx	lr
-	.size	mf_ultralight_listener_get_data, .-mf_ultralight_listener_get_data
 	.section	.text.mf_ultralight_listener_set_callback,"ax",%progbits
 	.align	1
 	.global	mf_ultralight_listener_set_callback

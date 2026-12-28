@@ -67,29 +67,3 @@ infrared_encoder_rca_alloc:
 .L3:
 	.word	infrared_protocol_rca
 	.size	infrared_encoder_rca_alloc, .-infrared_encoder_rca_alloc
-	.section	.text.infrared_encoder_rca_free,"ax",%progbits
-	.align	1
-	.global	infrared_encoder_rca_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_encoder_rca_free, %function
-infrared_encoder_rca_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	infrared_common_encoder_free
-	.size	infrared_encoder_rca_free, .-infrared_encoder_rca_free
-	.section	.text.infrared_encoder_rca_encode,"ax",%progbits
-	.align	1
-	.global	infrared_encoder_rca_encode
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_encoder_rca_encode, %function
-infrared_encoder_rca_encode:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	infrared_common_encode
-	.size	infrared_encoder_rca_encode, .-infrared_encoder_rca_encode

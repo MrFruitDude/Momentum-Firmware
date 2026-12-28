@@ -285,20 +285,6 @@ archive_scene_search_on_event:
 	.word	archive_scene_search_dirwalk
 	.word	.LC12
 	.size	archive_scene_search_on_event, .-archive_scene_search_on_event
-	.section	.text.archive_scene_search_on_exit,"ax",%progbits
-	.align	1
-	.global	archive_scene_search_on_exit
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	archive_scene_search_on_exit, %function
-archive_scene_search_on_exit:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #24]
-	b	text_input_reset
-	.size	archive_scene_search_on_exit, .-archive_scene_search_on_exit
 	.section	.rodata.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"/ext/asset_packs\000"

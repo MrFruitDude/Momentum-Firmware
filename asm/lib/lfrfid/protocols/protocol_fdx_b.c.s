@@ -45,19 +45,6 @@ protocol_fdx_b_alloc:
 	movs	r0, #40
 	b	malloc
 	.size	protocol_fdx_b_alloc, .-protocol_fdx_b_alloc
-	.section	.text.protocol_fdx_b_free,"ax",%progbits
-	.align	1
-	.global	protocol_fdx_b_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_fdx_b_free, %function
-protocol_fdx_b_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	protocol_fdx_b_free, .-protocol_fdx_b_free
 	.section	.text.protocol_fdx_b_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_fdx_b_decoder_start

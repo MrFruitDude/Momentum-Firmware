@@ -17,19 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"iso14443_4_layer.c"
 	.text
-	.section	.text.iso14443_4_layer_free,"ax",%progbits
-	.align	1
-	.global	iso14443_4_layer_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	iso14443_4_layer_free, %function
-iso14443_4_layer_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	iso14443_4_layer_free, .-iso14443_4_layer_free
 	.section	.text.iso14443_4_layer_reset,"ax",%progbits
 	.align	1
 	.global	iso14443_4_layer_reset

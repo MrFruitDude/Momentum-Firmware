@@ -191,20 +191,6 @@ storage_data_timestamp:
 	str	r0, [r4, #20]
 	pop	{r4, pc}
 	.size	storage_data_timestamp, .-storage_data_timestamp
-	.section	.text.storage_data_get_timestamp,"ax",%progbits
-	.align	1
-	.global	storage_data_get_timestamp
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	storage_data_get_timestamp, %function
-storage_data_get_timestamp:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #20]
-	bx	lr
-	.size	storage_data_get_timestamp, .-storage_data_get_timestamp
 	.section	.text.storage_has_file,"ax",%progbits
 	.align	1
 	.global	storage_has_file

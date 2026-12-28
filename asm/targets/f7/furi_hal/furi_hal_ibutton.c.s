@@ -294,3 +294,6 @@ furi_hal_ibutton_pin_write:
 	.size	furi_hal_ibutton, 4
 furi_hal_ibutton:
 	.space	4
+@ The same code is also used as:
+	.global	furi_hal_rfid_set_read_period
+	.thumb_set	furi_hal_rfid_set_read_period, furi_hal_ibutton_emulate_set_next

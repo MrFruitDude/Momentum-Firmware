@@ -40,19 +40,6 @@ fsk_osc_alloc:
 	strh	r4, [r0, #4]	@ movhi
 	pop	{r4, r5, r6, pc}
 	.size	fsk_osc_alloc, .-fsk_osc_alloc
-	.section	.text.fsk_osc_free,"ax",%progbits
-	.align	1
-	.global	fsk_osc_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	fsk_osc_free, %function
-fsk_osc_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	fsk_osc_free, .-fsk_osc_free
 	.section	.text.fsk_osc_reset,"ax",%progbits
 	.align	1
 	.global	fsk_osc_reset

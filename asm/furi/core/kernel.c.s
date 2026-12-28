@@ -379,3 +379,6 @@ furi_delay_us:
 	@ link register save eliminated.
 	b	furi_hal_cortex_delay_us
 	.size	furi_delay_us, .-furi_delay_us
+@ The same code is also used as:
+	.global	vPortInitialiseBlocks
+	.thumb_set	vPortInitialiseBlocks, furi_ms_to_ticks

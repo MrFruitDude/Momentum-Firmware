@@ -62,34 +62,6 @@ desktop_main_input_callback:
 	bl	desktop_run_keybind
 	b	.L2
 	.size	desktop_main_input_callback, .-desktop_main_input_callback
-	.section	.text.desktop_main_set_callback,"ax",%progbits
-	.align	1
-	.global	desktop_main_set_callback
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	desktop_main_set_callback, %function
-desktop_main_set_callback:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	strd	r1, r2, [r0, #4]
-	bx	lr
-	.size	desktop_main_set_callback, .-desktop_main_set_callback
-	.section	.text.desktop_main_get_view,"ax",%progbits
-	.align	1
-	.global	desktop_main_get_view
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	desktop_main_get_view, %function
-desktop_main_get_view:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	bx	lr
-	.size	desktop_main_get_view, .-desktop_main_get_view
 	.section	.text.desktop_main_alloc,"ax",%progbits
 	.align	1
 	.global	desktop_main_alloc
@@ -118,21 +90,3 @@ desktop_main_alloc:
 .L10:
 	.word	desktop_main_input_callback
 	.size	desktop_main_alloc, .-desktop_main_alloc
-	.section	.text.desktop_main_free,"ax",%progbits
-	.align	1
-	.global	desktop_main_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	desktop_main_free, %function
-desktop_main_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0]
-	bl	view_free
-	mov	r0, r4
-	pop	{r4, lr}
-	b	free
-	.size	desktop_main_free, .-desktop_main_free

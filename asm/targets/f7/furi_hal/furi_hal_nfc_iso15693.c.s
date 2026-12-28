@@ -17,20 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"furi_hal_nfc_iso15693.c"
 	.text
-	.section	.text.furi_hal_nfc_iso15693_listener_sleep,"ax",%progbits
-	.align	1
-	.global	furi_hal_nfc_iso15693_listener_sleep
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_hal_nfc_iso15693_listener_sleep, %function
-furi_hal_nfc_iso15693_listener_sleep:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	furi_hal_nfc_iso15693_listener_sleep, .-furi_hal_nfc_iso15693_listener_sleep
 	.section	.text.furi_hal_nfc_iso15693_wait_event,"ax",%progbits
 	.align	1
 	.syntax unified

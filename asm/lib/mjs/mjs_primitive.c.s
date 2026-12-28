@@ -288,19 +288,6 @@ mjs_legit_pointer_to_value:
 	movs	r1, #0
 	bx	lr
 	.size	mjs_legit_pointer_to_value, .-mjs_legit_pointer_to_value
-	.section	.text.get_ptr,"ax",%progbits
-	.align	1
-	.global	get_ptr
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	get_ptr, %function
-get_ptr:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	get_ptr, .-get_ptr
 	.section	.text.mjs_get_ptr,"ax",%progbits
 	.align	1
 	.global	mjs_get_ptr
@@ -339,25 +326,6 @@ mjs_mk_foreign:
 .L38:
 	.word	-917504
 	.size	mjs_mk_foreign, .-mjs_mk_foreign
-	.section	.text.mjs_mk_foreign_func,"ax",%progbits
-	.align	1
-	.global	mjs_mk_foreign_func
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	mjs_mk_foreign_func, %function
-mjs_mk_foreign_func:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	mov	r0, r1
-	ldr	r1, .L41
-	bx	lr
-.L42:
-	.align	2
-.L41:
-	.word	-917504
-	.size	mjs_mk_foreign_func, .-mjs_mk_foreign_func
 	.section	.text.mjs_is_foreign,"ax",%progbits
 	.align	1
 	.global	mjs_is_foreign
@@ -595,3 +563,6 @@ mjs_number_to_string:
 	.word	.LC1
 	.word	.LC2
 	.size	mjs_number_to_string, .-mjs_number_to_string
+@ The same code is also used as:
+	.global	mjs_mk_foreign_func
+	.thumb_set	mjs_mk_foreign_func, mjs_mk_foreign

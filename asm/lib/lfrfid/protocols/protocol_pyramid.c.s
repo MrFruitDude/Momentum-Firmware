@@ -31,54 +31,6 @@ protocol_pyramid_get_data:
 	adds	r0, r0, #35
 	bx	lr
 	.size	protocol_pyramid_get_data, .-protocol_pyramid_get_data
-	.section	.text.protocol_pyramid_alloc,"ax",%progbits
-	.align	1
-	.global	protocol_pyramid_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_pyramid_alloc, %function
-protocol_pyramid_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #40
-	bl	malloc
-	movs	r3, #5
-	mov	r4, r0
-	movs	r2, #100
-	movs	r1, #6
-	movs	r0, #44
-	bl	fsk_demod_alloc
-	movs	r2, #50
-	str	r0, [r4]
-	movs	r1, #10
-	movs	r0, #8
-	bl	fsk_osc_alloc
-	str	r0, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
-	.size	protocol_pyramid_alloc, .-protocol_pyramid_alloc
-	.section	.text.protocol_pyramid_free,"ax",%progbits
-	.align	1
-	.global	protocol_pyramid_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_pyramid_free, %function
-protocol_pyramid_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0]
-	bl	fsk_demod_free
-	ldr	r0, [r4, #4]
-	bl	fsk_osc_free
-	mov	r0, r4
-	pop	{r4, lr}
-	b	free
-	.size	protocol_pyramid_free, .-protocol_pyramid_free
 	.section	.text.protocol_pyramid_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_pyramid_decoder_start

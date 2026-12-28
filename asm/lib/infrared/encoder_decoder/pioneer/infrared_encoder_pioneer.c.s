@@ -76,19 +76,6 @@ infrared_encoder_pioneer_alloc:
 .L5:
 	.word	infrared_protocol_pioneer
 	.size	infrared_encoder_pioneer_alloc, .-infrared_encoder_pioneer_alloc
-	.section	.text.infrared_encoder_pioneer_free,"ax",%progbits
-	.align	1
-	.global	infrared_encoder_pioneer_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_encoder_pioneer_free, %function
-infrared_encoder_pioneer_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	infrared_common_encoder_free
-	.size	infrared_encoder_pioneer_free, .-infrared_encoder_pioneer_free
 	.section	.text.infrared_encoder_pioneer_encode_repeat,"ax",%progbits
 	.align	1
 	.global	infrared_encoder_pioneer_encode_repeat
@@ -137,3 +124,6 @@ infrared_encoder_pioneer_encode:
 .L10:
 	pop	{r4, pc}
 	.size	infrared_encoder_pioneer_encode, .-infrared_encoder_pioneer_encode
+@ The same code is also used as:
+	.global	infrared_encoder_sirc_encode
+	.thumb_set	infrared_encoder_sirc_encode, infrared_encoder_pioneer_encode

@@ -91,48 +91,6 @@ cs_read_file:
 .L10:
 	.word	.LC0
 	.size	cs_read_file, .-cs_read_file
-	.section	.text.json_fread,"ax",%progbits
-	.align	1
-	.global	json_fread
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	json_fread, %function
-json_fread:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	json_fread, .-json_fread
-	.section	.text.json_vfprintf,"ax",%progbits
-	.align	1
-	.global	json_vfprintf
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	json_vfprintf, %function
-json_vfprintf:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	json_vfprintf, .-json_vfprintf
-	.section	.text.json_prettify_file,"ax",%progbits
-	.align	1
-	.global	json_prettify_file
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	json_prettify_file, %function
-json_prettify_file:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	json_prettify_file, .-json_prettify_file
 	.section	.text.json_printer_file,"ax",%progbits
 	.align	1
 	.global	json_printer_file
@@ -176,3 +134,12 @@ cs_log_printf:
 	add	sp, sp, #16
 	bx	lr
 	.size	cs_log_printf, .-cs_log_printf
+@ The same code is also used as:
+	.global	json_fread
+	.thumb_set	json_fread, cs_log_print_prefix
+	.global	json_prettify_file
+	.thumb_set	json_prettify_file, cs_log_print_prefix
+	.global	json_vfprintf
+	.thumb_set	json_vfprintf, cs_log_print_prefix
+	.global	dlsym
+	.thumb_set	dlsym, cs_log_print_prefix

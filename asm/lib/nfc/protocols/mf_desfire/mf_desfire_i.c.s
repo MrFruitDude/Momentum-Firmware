@@ -2676,3 +2676,8 @@ mf_desfire_key_version_array_config:
 	.word	0
 	.word	0
 	.word	1
+@ The same code is also used as:
+	.global	mf_plus_version_load
+	.thumb_set	mf_plus_version_load, mf_desfire_version_load
+	.global	mf_plus_version_save
+	.thumb_set	mf_plus_version_save, mf_desfire_version_save

@@ -35,19 +35,6 @@ pulse_glue_alloc:
 	str	r2, [r0, #8]
 	pop	{r3, pc}
 	.size	pulse_glue_alloc, .-pulse_glue_alloc
-	.section	.text.pulse_glue_free,"ax",%progbits
-	.align	1
-	.global	pulse_glue_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	pulse_glue_free, %function
-pulse_glue_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	pulse_glue_free, .-pulse_glue_free
 	.section	.text.pulse_glue_reset,"ax",%progbits
 	.align	1
 	.global	pulse_glue_reset

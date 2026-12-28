@@ -31,33 +31,6 @@ protocol_nexwatch_get_data:
 	adds	r0, r0, #48
 	bx	lr
 	.size	protocol_nexwatch_get_data, .-protocol_nexwatch_get_data
-	.section	.text.protocol_nexwatch_alloc,"ax",%progbits
-	.align	1
-	.global	protocol_nexwatch_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_nexwatch_alloc, %function
-protocol_nexwatch_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #61
-	b	malloc
-	.size	protocol_nexwatch_alloc, .-protocol_nexwatch_alloc
-	.section	.text.protocol_nexwatch_free,"ax",%progbits
-	.align	1
-	.global	protocol_nexwatch_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_nexwatch_free, %function
-protocol_nexwatch_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	protocol_nexwatch_free, .-protocol_nexwatch_free
 	.section	.text.protocol_nexwatch_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_nexwatch_decoder_start

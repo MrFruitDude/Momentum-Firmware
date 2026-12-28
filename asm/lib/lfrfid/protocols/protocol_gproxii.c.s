@@ -48,33 +48,6 @@ protocol_gproxii_encoder_start:
 	movs	r0, #1
 	bx	lr
 	.size	protocol_gproxii_encoder_start, .-protocol_gproxii_encoder_start
-	.section	.text.protocol_gproxii_alloc,"ax",%progbits
-	.align	1
-	.global	protocol_gproxii_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_gproxii_alloc, %function
-protocol_gproxii_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #32
-	b	malloc
-	.size	protocol_gproxii_alloc, .-protocol_gproxii_alloc
-	.section	.text.protocol_gproxii_free,"ax",%progbits
-	.align	1
-	.global	protocol_gproxii_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_gproxii_free, %function
-protocol_gproxii_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	protocol_gproxii_free, .-protocol_gproxii_free
 	.section	.text.protocol_gproxii_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_gproxii_decoder_start
@@ -618,3 +591,6 @@ protocol_gproxii:
 	.word	protocol_gproxii_render_data
 	.word	protocol_gproxii_render_data
 	.word	protocol_gproxii_write_data
+@ The same code is also used as:
+	.global	protocol_io_prox_xsf_get_data
+	.thumb_set	protocol_io_prox_xsf_get_data, protocol_gproxii_get_data

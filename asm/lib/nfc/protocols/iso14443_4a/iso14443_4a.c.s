@@ -17,20 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"iso14443_4a.c"
 	.text
-	.section	.text.iso14443_4a_verify,"ax",%progbits
-	.align	1
-	.global	iso14443_4a_verify
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	iso14443_4a_verify, %function
-iso14443_4a_verify:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	iso14443_4a_verify, .-iso14443_4a_verify
 	.section	.rodata.iso14443_4a_get_device_name.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"ISO14443-4A (Unknown)\000"

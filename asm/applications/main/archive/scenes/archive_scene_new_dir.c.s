@@ -196,3 +196,8 @@ archive_scene_new_dir_on_exit:
 	ldr	r0, [r0, #24]
 	b	text_input_reset
 	.size	archive_scene_new_dir_on_exit, .-archive_scene_new_dir_on_exit
+@ The same code is also used as:
+	.global	archive_scene_rename_on_exit
+	.thumb_set	archive_scene_rename_on_exit, archive_scene_new_dir_on_exit
+	.global	archive_scene_search_on_exit
+	.thumb_set	archive_scene_search_on_exit, archive_scene_new_dir_on_exit

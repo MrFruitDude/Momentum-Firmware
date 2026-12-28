@@ -247,19 +247,6 @@ infrared_common_encoder_alloc:
 	mov	r0, r5
 	pop	{r4, r5, r6, pc}
 	.size	infrared_common_encoder_alloc, .-infrared_common_encoder_alloc
-	.section	.text.infrared_common_encoder_free,"ax",%progbits
-	.align	1
-	.global	infrared_common_encoder_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_common_encoder_free, %function
-infrared_common_encoder_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	infrared_common_encoder_free, .-infrared_common_encoder_free
 	.section	.text.infrared_common_encoder_reset,"ax",%progbits
 	.align	1
 	.global	infrared_common_encoder_reset

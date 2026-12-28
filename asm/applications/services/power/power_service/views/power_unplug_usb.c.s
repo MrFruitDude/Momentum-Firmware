@@ -105,35 +105,3 @@ power_unplug_usb_alloc:
 .L5:
 	.word	power_unplug_usb_draw_callback
 	.size	power_unplug_usb_alloc, .-power_unplug_usb_alloc
-	.section	.text.power_unplug_usb_free,"ax",%progbits
-	.align	1
-	.global	power_unplug_usb_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	power_unplug_usb_free, %function
-power_unplug_usb_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0]
-	bl	view_free
-	mov	r0, r4
-	pop	{r4, lr}
-	b	free
-	.size	power_unplug_usb_free, .-power_unplug_usb_free
-	.section	.text.power_unplug_usb_get_view,"ax",%progbits
-	.align	1
-	.global	power_unplug_usb_get_view
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	power_unplug_usb_get_view, %function
-power_unplug_usb_get_view:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	bx	lr
-	.size	power_unplug_usb_get_view, .-power_unplug_usb_get_view

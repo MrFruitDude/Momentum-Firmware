@@ -30,31 +30,8 @@ ibutton_protocol_group_misc_get_features:
 	movs	r0, #0
 	bx	lr
 	.size	ibutton_protocol_group_misc_get_features, .-ibutton_protocol_group_misc_get_features
-	.section	.text.ibutton_protocol_group_misc_render_error,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ibutton_protocol_group_misc_render_error, %function
-ibutton_protocol_group_misc_render_error:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	ibutton_protocol_group_misc_render_error, .-ibutton_protocol_group_misc_render_error
-	.section	.text.ibutton_protocol_group_misc_is_valid,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ibutton_protocol_group_misc_is_valid, %function
-ibutton_protocol_group_misc_is_valid:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #1
-	bx	lr
-	.size	ibutton_protocol_group_misc_is_valid, .-ibutton_protocol_group_misc_is_valid
+	.set	ibutton_protocol_group_misc_render_error, folded_lib_ibutton_ibutton_worker_modes_c_ibutton_worker_mode_emulate_tick
+	.set	ibutton_protocol_group_misc_is_valid, folded_lib_ibutton_protocols_dallas_protocol_ds_generic_c_ds_generic_is_data_valid
 	.section	.text.ibutton_protocol_group_misc_get_editable_data,"ax",%progbits
 	.align	1
 	.syntax unified

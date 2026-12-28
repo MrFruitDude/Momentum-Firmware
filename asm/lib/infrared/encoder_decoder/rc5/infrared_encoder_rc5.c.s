@@ -17,34 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"infrared_encoder_rc5.c"
 	.text
-	.section	.text.reverse,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	reverse, %function
-reverse:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	movs	r2, #0
-	push	{r4, lr}
-	mov	r1, r0
-	movs	r4, #1
-	mov	r0, r2
-.L3:
-	asr	r3, r1, r2
-	ands	r3, r3, #1
-	ittt	ne
-	rsbne	r3, r2, #7
-	lslne	r3, r4, r3
-	sxtbne	r3, r3
-	adds	r2, r2, #1
-	orrs	r3, r3, r0
-	cmp	r2, #8
-	uxtb	r0, r3
-	bne	.L3
-	pop	{r4, pc}
-	.size	reverse, .-reverse
+	.set	reverse, folded_lib_infrared_encoder_decoder_rc5_infrared_decoder_rc5_c_reverse
 	.section	.text.infrared_encoder_rc5_reset,"ax",%progbits
 	.align	1
 	.global	infrared_encoder_rc5_reset
@@ -150,3 +123,8 @@ infrared_encoder_rc5_free:
 	pop	{r4, lr}
 	b	free
 	.size	infrared_encoder_rc5_free, .-infrared_encoder_rc5_free
+@ The same code is also used as:
+	.global	infrared_encoder_rc6_encode
+	.thumb_set	infrared_encoder_rc6_encode, infrared_encoder_rc5_encode
+	.global	infrared_encoder_rc6_free
+	.thumb_set	infrared_encoder_rc6_free, infrared_encoder_rc5_free

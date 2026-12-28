@@ -149,3 +149,12 @@ sd_fatfs_driver:
 	.word	driver_read
 	.word	driver_write
 	.word	driver_ioctl
+@ The same code is also used as:
+	.global	folded_targets_f7_fatfs_user_diskio_c_driver_initialize
+	.thumb_set	folded_targets_f7_fatfs_user_diskio_c_driver_initialize, driver_initialize
+	.global	furi_hal_nfc_felica_listener_idle
+	.thumb_set	furi_hal_nfc_felica_listener_idle, driver_initialize
+	.global	furi_hal_nfc_felica_listener_sleep
+	.thumb_set	furi_hal_nfc_felica_listener_sleep, driver_initialize
+	.global	furi_hal_nfc_iso15693_listener_sleep
+	.thumb_set	furi_hal_nfc_iso15693_listener_sleep, driver_initialize

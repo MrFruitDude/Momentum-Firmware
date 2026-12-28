@@ -383,16 +383,3 @@ view_stack_remove_view:
 	movs	r1, #0
 	b	.L69
 	.size	view_stack_remove_view, .-view_stack_remove_view
-	.section	.text.view_stack_get_view,"ax",%progbits
-	.align	1
-	.global	view_stack_get_view
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	view_stack_get_view, %function
-view_stack_get_view:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	view_stack_get_view, .-view_stack_get_view

@@ -1654,3 +1654,6 @@ gui_srv:
 	.word	.LC7
 	.word	.LC6
 	.size	gui_srv, .-gui_srv
+@ The same code is also used as:
+	.global	folded_applications_services_gui_gui_c_ViewPortArray_push_raw
+	.thumb_set	folded_applications_services_gui_gui_c_ViewPortArray_push_raw, ViewPortArray_push_raw

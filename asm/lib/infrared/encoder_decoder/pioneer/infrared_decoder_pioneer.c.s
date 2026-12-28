@@ -17,19 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"infrared_decoder_pioneer.c"
 	.text
-	.section	.text.infrared_decoder_pioneer_check_ready,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_pioneer_check_ready
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_pioneer_check_ready, %function
-infrared_decoder_pioneer_check_ready:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	infrared_common_decoder_check_ready
-	.size	infrared_decoder_pioneer_check_ready, .-infrared_decoder_pioneer_check_ready
 	.section	.text.infrared_decoder_pioneer_interpret,"ax",%progbits
 	.align	1
 	.global	infrared_decoder_pioneer_interpret
@@ -93,42 +80,3 @@ infrared_decoder_pioneer_alloc:
 .L9:
 	.word	infrared_protocol_pioneer
 	.size	infrared_decoder_pioneer_alloc, .-infrared_decoder_pioneer_alloc
-	.section	.text.infrared_decoder_pioneer_decode,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_pioneer_decode
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_pioneer_decode, %function
-infrared_decoder_pioneer_decode:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	infrared_common_decode
-	.size	infrared_decoder_pioneer_decode, .-infrared_decoder_pioneer_decode
-	.section	.text.infrared_decoder_pioneer_free,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_pioneer_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_pioneer_free, %function
-infrared_decoder_pioneer_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	infrared_common_decoder_free
-	.size	infrared_decoder_pioneer_free, .-infrared_decoder_pioneer_free
-	.section	.text.infrared_decoder_pioneer_reset,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_pioneer_reset
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_pioneer_reset, %function
-infrared_decoder_pioneer_reset:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	infrared_common_decoder_reset
-	.size	infrared_decoder_pioneer_reset, .-infrared_decoder_pioneer_reset

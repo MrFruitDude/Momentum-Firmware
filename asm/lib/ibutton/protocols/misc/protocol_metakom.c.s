@@ -17,18 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"protocol_metakom.c"
 	.text
-	.section	.text.protocol_metakom_get_data,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_metakom_get_data, %function
-protocol_metakom_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	protocol_metakom_get_data, .-protocol_metakom_get_data
+	.set	protocol_metakom_get_data, folded_lib_ibutton_ibutton_worker_modes_c_ibutton_worker_mode_emulate_tick
 	.section	.text.protocol_metakom_decoder_start,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -218,18 +207,7 @@ protocol_metakom_encoder_yield:
 	.word	1059648963
 	.word	1051260355
 	.size	protocol_metakom_encoder_yield, .-protocol_metakom_encoder_yield
-	.section	.text.protocol_metakom_free,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_metakom_free, %function
-protocol_metakom_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	protocol_metakom_free, .-protocol_metakom_free
+	.set	protocol_metakom_free, folded_lib_ibutton_protocols_misc_protocol_cyfral_c_protocol_cyfral_free
 	.section	.text.protocol_metakom_alloc,"ax",%progbits
 	.align	1
 	.syntax unified

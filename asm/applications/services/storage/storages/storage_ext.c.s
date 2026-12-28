@@ -38,19 +38,7 @@ storage_ext_parse_error:
 .L4:
 	.word	CSWTCH.27
 	.size	storage_ext_parse_error, .-storage_ext_parse_error
-	.section	.text.mnt_driver_initialize,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	mnt_driver_initialize, %function
-mnt_driver_initialize:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	mnt_driver_initialize, .-mnt_driver_initialize
+	.set	mnt_driver_initialize, locale_on_system_start
 	.section	.text.mnt_driver_status,"ax",%progbits
 	.align	1
 	.syntax unified

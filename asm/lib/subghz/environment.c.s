@@ -332,3 +332,10 @@ subghz_environment_reset_keeloq:
 	ldr	r0, [r0]
 	b	subghz_keystore_reset_kl
 	.size	subghz_environment_reset_keeloq, .-subghz_environment_reset_keeloq
+@ The same code is also used as:
+	.global	subghz_protocol_decoder_secplus_v1_reset
+	.thumb_set	subghz_protocol_decoder_secplus_v1_reset, subghz_environment_set_came_atomo_rainbow_table_file_name
+	.global	subghz_protocol_decoder_secplus_v2_reset
+	.thumb_set	subghz_protocol_decoder_secplus_v2_reset, subghz_environment_set_came_atomo_rainbow_table_file_name
+	.global	subghz_keystore_get_data
+	.thumb_set	subghz_keystore_get_data, subghz_environment_set_came_atomo_rainbow_table_file_name

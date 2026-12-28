@@ -17,18 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"ibutton_worker_modes.c"
 	.text
-	.section	.text.ibutton_worker_mode_idle_start,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ibutton_worker_mode_idle_start, %function
-ibutton_worker_mode_idle_start:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	ibutton_worker_mode_idle_start, .-ibutton_worker_mode_idle_start
+	.set	ibutton_worker_mode_idle_start, ibutton_worker_mode_emulate_tick
 	.section	.text.ibutton_worker_mode_emulate_stop,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -208,18 +197,7 @@ ibutton_worker_mode_read_tick:
 .L16:
 	pop	{r4, pc}
 	.size	ibutton_worker_mode_read_tick, .-ibutton_worker_mode_read_tick
-	.section	.text.ibutton_worker_mode_idle_stop,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ibutton_worker_mode_idle_stop, %function
-ibutton_worker_mode_idle_stop:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	ibutton_worker_mode_idle_stop, .-ibutton_worker_mode_idle_stop
+	.set	ibutton_worker_mode_idle_stop, ibutton_worker_mode_emulate_tick
 	.section	.text.ibutton_worker_mode_emulate_tick,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -232,18 +210,7 @@ ibutton_worker_mode_emulate_tick:
 	@ link register save eliminated.
 	bx	lr
 	.size	ibutton_worker_mode_emulate_tick, .-ibutton_worker_mode_emulate_tick
-	.section	.text.ibutton_worker_mode_idle_tick,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ibutton_worker_mode_idle_tick, %function
-ibutton_worker_mode_idle_tick:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	ibutton_worker_mode_idle_tick, .-ibutton_worker_mode_idle_tick
+	.set	ibutton_worker_mode_idle_tick, ibutton_worker_mode_emulate_tick
 	.global	ibutton_worker_modes
 	.section	.rodata.ibutton_worker_modes,"a"
 	.align	2
@@ -270,3 +237,6 @@ ibutton_worker_modes:
 	.word	ibutton_worker_mode_emulate_start
 	.word	ibutton_worker_mode_emulate_tick
 	.word	ibutton_worker_mode_emulate_stop
+@ The same code is also used as:
+	.global	folded_lib_ibutton_ibutton_worker_modes_c_ibutton_worker_mode_emulate_tick
+	.thumb_set	folded_lib_ibutton_ibutton_worker_modes_c_ibutton_worker_mode_emulate_tick, ibutton_worker_mode_emulate_tick

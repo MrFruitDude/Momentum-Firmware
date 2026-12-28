@@ -144,19 +144,6 @@ furi_hal_rtc_alarm_handler:
 	.word	furi_hal_rtc
 	.word	1476397056
 	.size	furi_hal_rtc_alarm_handler, .-furi_hal_rtc_alarm_handler
-	.section	.text.furi_hal_rtc_deinit_early,"ax",%progbits
-	.align	1
-	.global	furi_hal_rtc_deinit_early
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_hal_rtc_deinit_early, %function
-furi_hal_rtc_deinit_early:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	furi_hal_rtc_deinit_early, .-furi_hal_rtc_deinit_early
 	.section	.text.furi_hal_rtc_prepare_for_shutdown,"ax",%progbits
 	.align	1
 	.global	furi_hal_rtc_prepare_for_shutdown

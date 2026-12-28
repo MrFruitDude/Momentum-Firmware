@@ -218,38 +218,6 @@ power_off_alloc:
 	.word	power_off_draw_callback
 	.word	power_off_input_callback
 	.size	power_off_alloc, .-power_off_alloc
-	.section	.text.power_off_free,"ax",%progbits
-	.align	1
-	.global	power_off_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	power_off_free, %function
-power_off_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0]
-	bl	view_free
-	mov	r0, r4
-	pop	{r4, lr}
-	b	free
-	.size	power_off_free, .-power_off_free
-	.section	.text.power_off_get_view,"ax",%progbits
-	.align	1
-	.global	power_off_get_view
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	power_off_get_view, %function
-power_off_get_view:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	bx	lr
-	.size	power_off_get_view, .-power_off_get_view
 	.section	.text.power_off_set_time_left,"ax",%progbits
 	.align	1
 	.global	power_off_set_time_left

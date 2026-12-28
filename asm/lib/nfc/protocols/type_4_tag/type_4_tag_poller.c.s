@@ -17,32 +17,8 @@
 	.eabi_attribute 18, 4
 	.file	"type_4_tag_poller.c"
 	.text
-	.section	.text.type_4_tag_poller_get_data,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	type_4_tag_poller_get_data, %function
-type_4_tag_poller_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #8]
-	bx	lr
-	.size	type_4_tag_poller_get_data, .-type_4_tag_poller_get_data
-	.section	.text.type_4_tag_poller_set_callback,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	type_4_tag_poller_set_callback, %function
-type_4_tag_poller_set_callback:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	strd	r1, r2, [r0, #48]
-	bx	lr
-	.size	type_4_tag_poller_set_callback, .-type_4_tag_poller_set_callback
+	.set	type_4_tag_poller_get_data, emv_poller_get_data
+	.set	type_4_tag_poller_set_callback, folded_lib_nfc_protocols_iso14443_4a_iso14443_4a_listener_c_iso14443_4a_listener_set_callback
 	.section	.text.type_4_tag_poller_detect,"ax",%progbits
 	.align	1
 	.syntax unified

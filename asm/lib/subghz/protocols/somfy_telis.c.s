@@ -17,68 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"somfy_telis.c"
 	.text
-	.section	.text.subghz_protocol_encoder_somfy_telis_stop,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_somfy_telis_stop
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_somfy_telis_stop, %function
-subghz_protocol_encoder_somfy_telis_stop:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r3, #0
-	strb	r3, [r0, #4]
-	bx	lr
-	.size	subghz_protocol_encoder_somfy_telis_stop, .-subghz_protocol_encoder_somfy_telis_stop
-	.section	.text.subghz_protocol_encoder_somfy_telis_yield,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_somfy_telis_yield
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_somfy_telis_yield, %function
-subghz_protocol_encoder_somfy_telis_yield:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	ldr	r1, [r0, #8]
-	push	{r4, lr}
-	cbz	r1, .L3
-	ldrb	r3, [r0, #4]	@ zero_extendqisi2
-	cbnz	r3, .L4
-.L3:
-	movs	r3, #0
-	strb	r3, [r0, #4]
-	mov	r0, r3
-	bfi	r0, r3, #30, #2
-.L5:
-	pop	{r4, pc}
-.L4:
-	ldr	r2, [r0, #12]
-	ldr	r3, [r0, #20]
-	ldr	r4, [r0, #16]
-	ldr	r3, [r3, r2, lsl #2]
-	adds	r2, r2, #1
-	cmp	r2, r4
-	str	r2, [r0, #12]
-	bne	.L6
-	ldr	r2, .L11
-	ldrb	r2, [r2, #16]	@ zero_extendqisi2
-	cbnz	r2, .L7
-	subs	r1, r1, #1
-	str	r1, [r0, #8]
-.L7:
-	movs	r2, #0
-	str	r2, [r0, #12]
-.L6:
-	mov	r0, r3
-	b	.L5
-.L12:
-	.align	2
-.L11:
-	.word	subghz_block_generic_global
-	.size	subghz_protocol_encoder_somfy_telis_yield, .-subghz_protocol_encoder_somfy_telis_yield
 	.section	.rodata.subghz_protocol_encoder_somfy_telis_alloc.str1.1,"aMS",%progbits,1
 .LC17:
 	.ascii	"Somfy Telis\000"
@@ -141,51 +79,6 @@ subghz_protocol_decoder_somfy_telis_alloc:
 	.word	subghz_protocol_somfy_telis
 	.word	.LC17
 	.size	subghz_protocol_decoder_somfy_telis_alloc, .-subghz_protocol_decoder_somfy_telis_alloc
-	.section	.text.subghz_protocol_encoder_somfy_telis_free,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_somfy_telis_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_somfy_telis_free, %function
-subghz_protocol_encoder_somfy_telis_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0, #20]
-	bl	free
-	mov	r0, r4
-	pop	{r4, lr}
-	b	free
-	.size	subghz_protocol_encoder_somfy_telis_free, .-subghz_protocol_encoder_somfy_telis_free
-	.section	.text.subghz_protocol_decoder_somfy_telis_free,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_somfy_telis_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_somfy_telis_free, %function
-subghz_protocol_decoder_somfy_telis_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	subghz_protocol_decoder_somfy_telis_free, .-subghz_protocol_decoder_somfy_telis_free
-	.section	.text.subghz_protocol_decoder_somfy_telis_serialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_somfy_telis_serialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_somfy_telis_serialize, %function
-subghz_protocol_decoder_somfy_telis_serialize:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	adds	r0, r0, #40
-	b	subghz_block_generic_serialize
-	.size	subghz_protocol_decoder_somfy_telis_serialize, .-subghz_protocol_decoder_somfy_telis_serialize
 	.section	.rodata.subghz_protocol_somfy_telis_gen_data.str1.1,"aMS",%progbits,1
 .LC18:
 	.ascii	"Button sucessfully changed to 0x%X\000"
@@ -407,24 +300,6 @@ subghz_protocol_somfy_telis_gen_data:
 	.word	.LC19
 	.word	-2147483647
 	.size	subghz_protocol_somfy_telis_gen_data, .-subghz_protocol_somfy_telis_gen_data
-	.section	.text.subghz_protocol_decoder_somfy_telis_reset,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_somfy_telis_reset
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_somfy_telis_reset, %function
-subghz_protocol_decoder_somfy_telis_reset:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r3, #0
-	str	r3, [r0, #16]
-	add	r2, r0, #90
-	movs	r1, #8
-	ldrb	r0, [r0, #90]	@ zero_extendqisi2
-	b	manchester_advance
-	.size	subghz_protocol_decoder_somfy_telis_reset, .-subghz_protocol_decoder_somfy_telis_reset
 	.section	.text.subghz_protocol_decoder_somfy_telis_feed,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_somfy_telis_feed
@@ -661,23 +536,6 @@ subghz_protocol_decoder_somfy_telis_feed:
 	strb	r3, [r4, #32]
 	b	.L66
 	.size	subghz_protocol_decoder_somfy_telis_feed, .-subghz_protocol_decoder_somfy_telis_feed
-	.section	.text.subghz_protocol_decoder_somfy_telis_get_hash_data,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_somfy_telis_get_hash_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_somfy_telis_get_hash_data, %function
-subghz_protocol_decoder_somfy_telis_get_hash_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldrb	r1, [r0, #32]	@ zero_extendqisi2
-	lsrs	r1, r1, #3
-	adds	r1, r1, #1
-	adds	r0, r0, #16
-	b	subghz_protocol_blocks_get_hash_data_long
-	.size	subghz_protocol_decoder_somfy_telis_get_hash_data, .-subghz_protocol_decoder_somfy_telis_get_hash_data
 	.section	.text.subghz_protocol_decoder_somfy_telis_deserialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_somfy_telis_deserialize

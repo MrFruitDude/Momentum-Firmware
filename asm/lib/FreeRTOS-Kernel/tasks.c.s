@@ -1200,25 +1200,6 @@ xTaskGetTickCount:
 .L176:
 	.word	xTickCount
 	.size	xTaskGetTickCount, .-xTaskGetTickCount
-	.section	.text.xTaskGetTickCountFromISR,"ax",%progbits
-	.align	1
-	.global	xTaskGetTickCountFromISR
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	xTaskGetTickCountFromISR, %function
-xTaskGetTickCountFromISR:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r3, .L179
-	ldr	r0, [r3]
-	bx	lr
-.L180:
-	.align	2
-.L179:
-	.word	xTickCount
-	.size	xTaskGetTickCountFromISR, .-xTaskGetTickCountFromISR
 	.section	.text.uxTaskGetNumberOfTasks,"ax",%progbits
 	.align	1
 	.global	uxTaskGetNumberOfTasks
@@ -3931,3 +3912,6 @@ pxReadyTasksLists:
 	.size	pxCurrentTCB, 4
 pxCurrentTCB:
 	.space	4
+@ The same code is also used as:
+	.global	xTaskGetTickCountFromISR
+	.thumb_set	xTaskGetTickCountFromISR, xTaskGetTickCount

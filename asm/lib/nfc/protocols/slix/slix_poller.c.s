@@ -17,20 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"slix_poller.c"
 	.text
-	.section	.text.slix_poller_get_data,"ax",%progbits
-	.align	1
-	.global	slix_poller_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	slix_poller_get_data, %function
-slix_poller_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #8]
-	bx	lr
-	.size	slix_poller_get_data, .-slix_poller_get_data
 	.section	.text.slix_poller_handler_error,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -73,19 +59,7 @@ slix_poller_handler_ready:
 	ldr	r4, [sp], #4
 	bx	ip
 	.size	slix_poller_handler_ready, .-slix_poller_handler_ready
-	.section	.text.slix_poller_set_callback,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	slix_poller_set_callback, %function
-slix_poller_set_callback:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	strd	r1, r2, [r0, #56]
-	bx	lr
-	.size	slix_poller_set_callback, .-slix_poller_set_callback
+	.set	slix_poller_set_callback, folded_lib_nfc_protocols_mf_plus_mf_plus_poller_c_mf_plus_poller_set_callback
 	.section	.text.slix_poller_handler_idle,"ax",%progbits
 	.align	1
 	.syntax unified

@@ -135,38 +135,7 @@ hid_deinit:
 .L23:
 	.word	usb_hid
 	.size	hid_deinit, .-hid_deinit
-	.section	.text.hid_set_string_descr,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	hid_set_string_descr, %function
-hid_set_string_descr:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
-	mov	r5, r0
-	bl	strlen
-	adds	r4, r0, #1
-	lsls	r4, r4, #1
-	mov	r0, r4
-	bl	malloc
-	movs	r3, #3
-	strb	r4, [r0]
-	subs	r4, r4, #2
-	strb	r3, [r0, #1]
-	mov	r2, r0
-	subs	r3, r5, #1
-	add	r4, r4, r0
-.L26:
-	cmp	r2, r4
-	bne	.L27
-	pop	{r3, r4, r5, pc}
-.L27:
-	ldrb	r1, [r3, #1]!	@ zero_extendqisi2
-	strh	r1, [r2, #2]!	@ movhi
-	b	.L26
-	.size	hid_set_string_descr, .-hid_set_string_descr
+	.set	hid_set_string_descr, folded_targets_f7_furi_hal_furi_hal_usb_ccid_c_ccid_set_string_descr
 	.section	.text.hid_on_wakeup,"ax",%progbits
 	.align	1
 	.syntax unified

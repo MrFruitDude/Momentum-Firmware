@@ -446,3 +446,6 @@ furi_message_queue_reset:
 furi_message_queue_event_loop_contract:
 	.word	furi_message_queue_event_loop_get_link
 	.word	furi_message_queue_event_loop_get_level
+@ The same code is also used as:
+	.global	folded_furi_core_message_queue_c_furi_message_queue_event_loop_get_link
+	.thumb_set	folded_furi_core_message_queue_c_furi_message_queue_event_loop_get_link, furi_message_queue_event_loop_get_link

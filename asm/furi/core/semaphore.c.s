@@ -17,19 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"semaphore.c"
 	.text
-	.section	.text.furi_semaphore_event_loop_get_link,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_semaphore_event_loop_get_link, %function
-furi_semaphore_event_loop_get_link:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	adds	r0, r0, #80
-	bx	lr
-	.size	furi_semaphore_event_loop_get_link, .-furi_semaphore_event_loop_get_link
+	.set	furi_semaphore_event_loop_get_link, folded_furi_core_message_queue_c_furi_message_queue_event_loop_get_link
 	.section	.text.furi_semaphore_alloc,"ax",%progbits
 	.align	1
 	.global	furi_semaphore_alloc

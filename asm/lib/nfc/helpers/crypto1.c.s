@@ -918,3 +918,6 @@ crypto1_decrypt_nt_enc:
 	@ sp needed
 	pop	{r4, r5, pc}
 	.size	crypto1_decrypt_nt_enc, .-crypto1_decrypt_nt_enc
+@ The same code is also used as:
+	.global	iso14443_4_layer_free
+	.thumb_set	iso14443_4_layer_free, crypto1_free

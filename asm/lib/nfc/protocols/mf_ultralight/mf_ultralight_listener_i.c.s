@@ -66,19 +66,7 @@ mf_ultralight_i2c_page_validator_for_sector0:
 	movs	r0, #0
 	bx	lr
 	.size	mf_ultralight_i2c_page_validator_for_sector0, .-mf_ultralight_i2c_page_validator_for_sector0
-	.section	.text.mf_ultralight_i2c_page_validator_for_sector2,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	mf_ultralight_i2c_page_validator_for_sector2, %function
-mf_ultralight_i2c_page_validator_for_sector2:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	mf_ultralight_i2c_page_validator_for_sector2, .-mf_ultralight_i2c_page_validator_for_sector2
+	.set	mf_ultralight_i2c_page_validator_for_sector2, felica_verify
 	.section	.text.mf_ultralight_i2c_page_validator_for_sector3,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -153,18 +141,7 @@ mf_ultralight_i2c_page_provider_for_sector1:
 	add	r0, r0, #256
 	b	.L23
 	.size	mf_ultralight_i2c_page_provider_for_sector1, .-mf_ultralight_i2c_page_provider_for_sector1
-	.section	.text.mf_ultralight_i2c_page_provider_for_sector2,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	mf_ultralight_i2c_page_provider_for_sector2, %function
-mf_ultralight_i2c_page_provider_for_sector2:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	mf_ultralight_i2c_page_provider_for_sector2, .-mf_ultralight_i2c_page_provider_for_sector2
+	.set	mf_ultralight_i2c_page_provider_for_sector2, felica_listener_set_callback
 	.section	.text.mf_ultralight_i2c_page_provider_for_sector3,"ax",%progbits
 	.align	1
 	.syntax unified

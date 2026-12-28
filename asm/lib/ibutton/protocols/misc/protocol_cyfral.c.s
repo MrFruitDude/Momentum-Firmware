@@ -17,18 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"protocol_cyfral.c"
 	.text
-	.section	.text.protocol_cyfral_get_data,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_cyfral_get_data, %function
-protocol_cyfral_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	protocol_cyfral_get_data, .-protocol_cyfral_get_data
+	.set	protocol_cyfral_get_data, folded_lib_ibutton_ibutton_worker_modes_c_ibutton_worker_mode_emulate_tick
 	.section	.text.protocol_cyfral_encoder_start,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -485,3 +474,6 @@ ibutton_protocol_misc_cyfral:
 	.space	4
 	.word	protocol_cyfral_render_brief_data
 	.space	4
+@ The same code is also used as:
+	.global	folded_lib_ibutton_protocols_misc_protocol_cyfral_c_protocol_cyfral_free
+	.thumb_set	folded_lib_ibutton_protocols_misc_protocol_cyfral_c_protocol_cyfral_free, protocol_cyfral_free

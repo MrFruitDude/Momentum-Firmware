@@ -17,21 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"ido.c"
 	.text
-	.section	.text.subghz_protocol_decoder_ido_reset,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_ido_reset
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_ido_reset, %function
-subghz_protocol_decoder_ido_reset:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r3, #0
-	str	r3, [r0, #16]
-	bx	lr
-	.size	subghz_protocol_decoder_ido_reset, .-subghz_protocol_decoder_ido_reset
 	.section	.rodata.subghz_protocol_decoder_ido_alloc.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"iDo 117/111\000"
@@ -59,19 +44,6 @@ subghz_protocol_decoder_ido_alloc:
 	.word	subghz_protocol_ido
 	.word	.LC0
 	.size	subghz_protocol_decoder_ido_alloc, .-subghz_protocol_decoder_ido_alloc
-	.section	.text.subghz_protocol_decoder_ido_free,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_ido_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_ido_free, %function
-subghz_protocol_decoder_ido_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	subghz_protocol_decoder_ido_free, .-subghz_protocol_decoder_ido_free
 	.section	.text.subghz_protocol_decoder_ido_feed,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_ido_feed
@@ -200,52 +172,6 @@ subghz_protocol_decoder_ido_feed:
 	movs	r1, #1
 	b	.L40
 	.size	subghz_protocol_decoder_ido_feed, .-subghz_protocol_decoder_ido_feed
-	.section	.text.subghz_protocol_decoder_ido_get_hash_data,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_ido_get_hash_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_ido_get_hash_data, %function
-subghz_protocol_decoder_ido_get_hash_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldrb	r1, [r0, #32]	@ zero_extendqisi2
-	lsrs	r1, r1, #3
-	adds	r1, r1, #1
-	adds	r0, r0, #16
-	b	subghz_protocol_blocks_get_hash_data_long
-	.size	subghz_protocol_decoder_ido_get_hash_data, .-subghz_protocol_decoder_ido_get_hash_data
-	.section	.text.subghz_protocol_decoder_ido_serialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_ido_serialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_ido_serialize, %function
-subghz_protocol_decoder_ido_serialize:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	adds	r0, r0, #40
-	b	subghz_block_generic_serialize
-	.size	subghz_protocol_decoder_ido_serialize, .-subghz_protocol_decoder_ido_serialize
-	.section	.text.subghz_protocol_decoder_ido_deserialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_ido_deserialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_ido_deserialize, %function
-subghz_protocol_decoder_ido_deserialize:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r2, #48
-	adds	r0, r0, #40
-	b	subghz_block_generic_deserialize_check_count_bit
-	.size	subghz_protocol_decoder_ido_deserialize, .-subghz_protocol_decoder_ido_deserialize
 	.section	.rodata.subghz_protocol_decoder_ido_get_string.str1.1,"aMS",%progbits,1
 .LC1:
 	.ascii	"%s %dbit\015\012Key:0x%lX%08lX\015\012Fix:%06lX \015"

@@ -2196,3 +2196,18 @@ nfc_device_felica:
 	.size	felica_data_format_version, 4
 felica_data_format_version:
 	.word	2
+@ The same code is also used as:
+	.global	iso14443_3b_verify
+	.thumb_set	iso14443_3b_verify, felica_verify
+	.global	iso14443_4a_verify
+	.thumb_set	iso14443_4a_verify, felica_verify
+	.global	iso14443_4b_verify
+	.thumb_set	iso14443_4b_verify, felica_verify
+	.global	ntag4xx_verify
+	.thumb_set	ntag4xx_verify, felica_verify
+	.global	slix_verify
+	.thumb_set	slix_verify, felica_verify
+	.global	type_4_tag_verify
+	.thumb_set	type_4_tag_verify, felica_verify
+	.global	iso15693_3_get_base_data
+	.thumb_set	iso15693_3_get_base_data, felica_get_base_data

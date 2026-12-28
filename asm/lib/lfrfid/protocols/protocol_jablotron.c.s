@@ -45,19 +45,6 @@ protocol_jablotron_alloc:
 	movs	r0, #24
 	b	malloc
 	.size	protocol_jablotron_alloc, .-protocol_jablotron_alloc
-	.section	.text.protocol_jablotron_free,"ax",%progbits
-	.align	1
-	.global	protocol_jablotron_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_jablotron_free, %function
-protocol_jablotron_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	protocol_jablotron_free, .-protocol_jablotron_free
 	.section	.text.protocol_jablotron_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_jablotron_decoder_start

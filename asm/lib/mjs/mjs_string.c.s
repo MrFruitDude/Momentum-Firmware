@@ -17,36 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"mjs_string.c"
 	.text
-	.section	.text.hex,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	hex, %function
-hex:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	mov	r3, r0
-	subs	r0, r0, #48
-	cmp	r0, #9
-	bls	.L1
-	sub	r2, r3, #97
-	cmp	r2, #5
-	bhi	.L4
-	sub	r0, r3, #87
-	bx	lr
-.L4:
-	sub	r2, r3, #65
-	cmp	r2, #5
-	bhi	.L5
-	sub	r0, r3, #55
-	bx	lr
-.L5:
-	movs	r0, #0
-.L1:
-	bx	lr
-	.size	hex, .-hex
+	.set	hex, folded_lib_mjs_common_str_util_c_fourbit
 	.section	.text.mjs_is_string,"ax",%progbits
 	.align	1
 	.global	mjs_is_string

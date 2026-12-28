@@ -381,19 +381,6 @@ u8g2_update_page_win_r3:
 	strh	r3, [r0, #78]	@ movhi
 	b	u8g2_apply_clip_window
 	.size	u8g2_update_page_win_r3, .-u8g2_update_page_win_r3
-	.section	.text.u8g2_update_dimension_r2,"ax",%progbits
-	.align	1
-	.global	u8g2_update_dimension_r2
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	u8g2_update_dimension_r2, %function
-u8g2_update_dimension_r2:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	u8g2_update_dimension_common
-	.size	u8g2_update_dimension_r2, .-u8g2_update_dimension_r2
 	.section	.text.u8g2_SetMaxClipWindow,"ax",%progbits
 	.align	1
 	.global	u8g2_SetMaxClipWindow
@@ -598,3 +585,8 @@ u8g2_cb_r0:
 	.word	u8g2_update_dimension_r0
 	.word	u8g2_update_page_win_r0
 	.word	u8g2_draw_l90_r0
+@ The same code is also used as:
+	.global	u8g2_update_dimension_r2
+	.thumb_set	u8g2_update_dimension_r2, u8g2_update_dimension_r0
+	.global	u8x8_SendF
+	.thumb_set	u8x8_SendF, u8g2_SendF

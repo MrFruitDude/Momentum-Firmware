@@ -45,19 +45,6 @@ protocol_idteck_alloc:
 	movs	r0, #77
 	b	malloc
 	.size	protocol_idteck_alloc, .-protocol_idteck_alloc
-	.section	.text.protocol_idteck_free,"ax",%progbits
-	.align	1
-	.global	protocol_idteck_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_idteck_free, %function
-protocol_idteck_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	protocol_idteck_free, .-protocol_idteck_free
 	.section	.text.protocol_idteck_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_idteck_decoder_start
@@ -456,3 +443,6 @@ protocol_idteck:
 	.word	protocol_idteck_render_data
 	.word	protocol_idteck_render_data
 	.word	protocol_idteck_write_data
+@ The same code is also used as:
+	.global	protocol_indala224_get_data
+	.thumb_set	protocol_indala224_get_data, protocol_idteck_get_data

@@ -148,20 +148,6 @@ desktop_view_locked_input:
 	bne	.L11
 	b	.L17
 	.size	desktop_view_locked_input, .-desktop_view_locked_input
-	.section	.text.desktop_view_locked_set_callback,"ax",%progbits
-	.align	1
-	.global	desktop_view_locked_set_callback
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	desktop_view_locked_set_callback, %function
-desktop_view_locked_set_callback:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	strd	r1, r2, [r0, #4]
-	bx	lr
-	.size	desktop_view_locked_set_callback, .-desktop_view_locked_set_callback
 	.section	.rodata.desktop_view_locked_draw_lockscreen.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"PM\000"
@@ -484,20 +470,6 @@ desktop_view_locked_update:
 	movs	r1, #1
 	b	.L76
 	.size	desktop_view_locked_update, .-desktop_view_locked_update
-	.section	.text.desktop_view_locked_get_view,"ax",%progbits
-	.align	1
-	.global	desktop_view_locked_get_view
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	desktop_view_locked_get_view, %function
-desktop_view_locked_get_view:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	bx	lr
-	.size	desktop_view_locked_get_view, .-desktop_view_locked_get_view
 	.section	.text.desktop_view_locked_alloc,"ax",%progbits
 	.align	1
 	.global	desktop_view_locked_alloc

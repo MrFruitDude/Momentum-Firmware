@@ -144,20 +144,6 @@ cli_shell_line_get_selected:
 	ldr	r0, [r0, r3, lsl #2]
 	bx	lr
 	.size	cli_shell_line_get_selected, .-cli_shell_line_get_selected
-	.section	.text.cli_shell_line_get_editing,"ax",%progbits
-	.align	1
-	.global	cli_shell_line_get_editing
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	cli_shell_line_get_editing, %function
-cli_shell_line_get_editing:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #8]
-	bx	lr
-	.size	cli_shell_line_get_editing, .-cli_shell_line_get_editing
 	.section	.rodata.cli_shell_line_format_prompt.str1.1,"aMS",%progbits,1
 .LC3:
 	.ascii	"\000"
@@ -752,20 +738,6 @@ cli_shell_line_set_about_to_exit:
 	strb	r3, [r0, #56]
 	bx	lr
 	.size	cli_shell_line_set_about_to_exit, .-cli_shell_line_set_about_to_exit
-	.section	.text.cli_shell_line_get_line_position,"ax",%progbits
-	.align	1
-	.global	cli_shell_line_get_line_position
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	cli_shell_line_get_line_position, %function
-cli_shell_line_get_line_position:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #4]
-	bx	lr
-	.size	cli_shell_line_get_line_position, .-cli_shell_line_get_line_position
 	.section	.text.cli_shell_line_set_line_position,"ax",%progbits
 	.align	1
 	.global	cli_shell_line_set_line_position

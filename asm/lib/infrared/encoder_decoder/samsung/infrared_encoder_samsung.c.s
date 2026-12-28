@@ -115,32 +115,6 @@ infrared_encoder_samsung32_alloc:
 .L9:
 	.word	infrared_protocol_samsung32
 	.size	infrared_encoder_samsung32_alloc, .-infrared_encoder_samsung32_alloc
-	.section	.text.infrared_encoder_samsung32_free,"ax",%progbits
-	.align	1
-	.global	infrared_encoder_samsung32_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_encoder_samsung32_free, %function
-infrared_encoder_samsung32_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	infrared_common_encoder_free
-	.size	infrared_encoder_samsung32_free, .-infrared_encoder_samsung32_free
-	.section	.text.infrared_encoder_samsung32_encode,"ax",%progbits
-	.align	1
-	.global	infrared_encoder_samsung32_encode
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_encoder_samsung32_encode, %function
-infrared_encoder_samsung32_encode:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	infrared_common_encode
-	.size	infrared_encoder_samsung32_encode, .-infrared_encoder_samsung32_encode
 	.section	.rodata.repeat_timings,"a"
 	.align	2
 	.type	repeat_timings, %object

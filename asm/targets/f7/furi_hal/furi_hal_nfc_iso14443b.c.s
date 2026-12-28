@@ -17,19 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"furi_hal_nfc_iso14443b.c"
 	.text
-	.section	.text.furi_hal_nfc_iso14443b_poller_deinit,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_hal_nfc_iso14443b_poller_deinit, %function
-furi_hal_nfc_iso14443b_poller_deinit:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	furi_hal_nfc_iso14443b_poller_deinit, .-furi_hal_nfc_iso14443b_poller_deinit
+	.set	furi_hal_nfc_iso14443b_poller_deinit, folded_targets_f7_fatfs_user_diskio_c_driver_initialize
 	.section	.text.furi_hal_nfc_iso14443b_poller_init,"ax",%progbits
 	.align	1
 	.syntax unified

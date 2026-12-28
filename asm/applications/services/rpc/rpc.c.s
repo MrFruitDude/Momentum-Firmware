@@ -114,71 +114,7 @@ rpc_session_thread_state_callback:
 .L23:
 	.word	rpc_session_thread_pending_callback
 	.size	rpc_session_thread_state_callback, .-rpc_session_thread_state_callback
-	.section	.text.RpcHandlerDict_array_list_pair_resize,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	RpcHandlerDict_array_list_pair_resize, %function
-RpcHandlerDict_array_list_pair_resize:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	ldr	r3, [r0]
-	cmp	r3, r1
-	push	{r4, r5, r6, r7, r8, lr}
-	mov	r4, r0
-	mov	r5, r1
-	bhi	.L38
-	bcs	.L25
-	ldr	r3, [r0, #4]
-	cmp	r1, r3
-	bls	.L32
-	cmp	r1, #1073741824
-	bcc	.L33
-.L34:
-	bl	abort
-.L30:
-	ldr	r3, [r4, #8]
-	ldr	r0, [r3, r6, lsl #2]
-	str	r7, [r3, r6, lsl #2]
-.L28:
-	cbnz	r0, .L29
-	adds	r6, r6, #1
-.L26:
-	ldr	r3, [r4]
-	cmp	r3, r6
-	bhi	.L30
-.L37:
-	str	r5, [r4]
-.L25:
-	pop	{r4, r5, r6, r7, r8, pc}
-.L29:
-	ldr	r8, [r0]
-	bl	free
-	mov	r0, r8
-	b	.L28
-.L38:
-	mov	r6, r1
-	movs	r7, #0
-	b	.L26
-.L33:
-	ldr	r0, [r0, #8]
-	lsls	r1, r1, #2
-	bl	realloc
-	cmp	r0, #0
-	beq	.L34
-	strd	r5, r0, [r4, #4]
-.L32:
-	ldr	r3, [r4]
-	movs	r2, #0
-.L35:
-	cmp	r5, r3
-	bls	.L37
-	ldr	r1, [r4, #8]
-	str	r2, [r1, r3, lsl #2]
-	adds	r3, r3, #1
-	b	.L35
-	.size	RpcHandlerDict_array_list_pair_resize, .-RpcHandlerDict_array_list_pair_resize
+	.set	RpcHandlerDict_array_list_pair_resize, folded_applications_services_gui_view_dispatcher_c_ViewDict_array_list_pair_resize
 	.section	.text.rpc_session_set_close_callback.part.0,"ax",%progbits
 	.align	1
 	.syntax unified

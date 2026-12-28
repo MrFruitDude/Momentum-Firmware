@@ -216,20 +216,6 @@ updater_main_model_set_state:
 	pop	{r4, r5, r6, r7, r8, lr}
 	b	view_commit_model
 	.size	updater_main_model_set_state, .-updater_main_model_set_state
-	.section	.text.updater_main_get_view,"ax",%progbits
-	.align	1
-	.global	updater_main_get_view
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	updater_main_get_view, %function
-updater_main_get_view:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	bx	lr
-	.size	updater_main_get_view, .-updater_main_get_view
 	.section	.rodata.updater_main_alloc.str1.1,"aMS",%progbits,1
 .LC3:
 	.ascii	"Waiting for SD card\000"
@@ -304,45 +290,3 @@ updater_main_free:
 	pop	{r4, lr}
 	b	free
 	.size	updater_main_free, .-updater_main_free
-	.section	.text.updater_main_set_storage_pubsub,"ax",%progbits
-	.align	1
-	.global	updater_main_set_storage_pubsub
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	updater_main_set_storage_pubsub, %function
-updater_main_set_storage_pubsub:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	str	r1, [r0, #8]
-	bx	lr
-	.size	updater_main_set_storage_pubsub, .-updater_main_set_storage_pubsub
-	.section	.text.updater_main_get_storage_pubsub,"ax",%progbits
-	.align	1
-	.global	updater_main_get_storage_pubsub
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	updater_main_get_storage_pubsub, %function
-updater_main_get_storage_pubsub:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #8]
-	bx	lr
-	.size	updater_main_get_storage_pubsub, .-updater_main_get_storage_pubsub
-	.section	.text.updater_main_set_view_dispatcher,"ax",%progbits
-	.align	1
-	.global	updater_main_set_view_dispatcher
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	updater_main_set_view_dispatcher, %function
-updater_main_set_view_dispatcher:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	str	r1, [r0, #4]
-	bx	lr
-	.size	updater_main_set_view_dispatcher, .-updater_main_set_view_dispatcher

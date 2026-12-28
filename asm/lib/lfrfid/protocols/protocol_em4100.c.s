@@ -17,19 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"protocol_em4100.c"
 	.text
-	.section	.text.protocol_em4100_get_data,"ax",%progbits
-	.align	1
-	.global	protocol_em4100_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_em4100_get_data, %function
-protocol_em4100_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	protocol_em4100_get_data, .-protocol_em4100_get_data
 	.section	.text.protocol_em4100_encoder_yield,"ax",%progbits
 	.align	1
 	.global	protocol_em4100_encoder_yield
@@ -126,19 +113,6 @@ protocol_em4100_32_alloc:
 	strb	r3, [r0, #27]
 	pop	{r3, pc}
 	.size	protocol_em4100_32_alloc, .-protocol_em4100_32_alloc
-	.section	.text.protocol_em4100_free,"ax",%progbits
-	.align	1
-	.global	protocol_em4100_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_em4100_free, %function
-protocol_em4100_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	protocol_em4100_free, .-protocol_em4100_free
 	.section	.text.protocol_em4100_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_em4100_decoder_start

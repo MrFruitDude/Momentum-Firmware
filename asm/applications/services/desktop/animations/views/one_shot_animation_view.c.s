@@ -184,20 +184,6 @@ one_shot_view_free:
 	pop	{r4, lr}
 	b	free
 	.size	one_shot_view_free, .-one_shot_view_free
-	.section	.text.one_shot_view_set_interact_callback,"ax",%progbits
-	.align	1
-	.global	one_shot_view_set_interact_callback
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	one_shot_view_set_interact_callback, %function
-one_shot_view_set_interact_callback:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	strd	r1, r2, [r0, #8]
-	bx	lr
-	.size	one_shot_view_set_interact_callback, .-one_shot_view_set_interact_callback
 	.section	.text.one_shot_view_start_animation,"ax",%progbits
 	.align	1
 	.global	one_shot_view_start_animation
@@ -241,17 +227,3 @@ one_shot_view_start_animation:
 	udiv	r1, r1, r3
 	b	furi_timer_start
 	.size	one_shot_view_start_animation, .-one_shot_view_start_animation
-	.section	.text.one_shot_view_get_view,"ax",%progbits
-	.align	1
-	.global	one_shot_view_get_view
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	one_shot_view_get_view, %function
-one_shot_view_get_view:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	bx	lr
-	.size	one_shot_view_get_view, .-one_shot_view_get_view

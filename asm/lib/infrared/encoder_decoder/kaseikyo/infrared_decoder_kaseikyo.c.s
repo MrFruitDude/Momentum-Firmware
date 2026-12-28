@@ -137,3 +137,56 @@ infrared_decoder_kaseikyo_reset:
 	@ link register save eliminated.
 	b	infrared_common_decoder_reset
 	.size	infrared_decoder_kaseikyo_reset, .-infrared_decoder_kaseikyo_reset
+@ The same code is also used as:
+	.global	infrared_decoder_nec_check_ready
+	.thumb_set	infrared_decoder_nec_check_ready, infrared_decoder_kaseikyo_check_ready
+	.global	infrared_decoder_pioneer_check_ready
+	.thumb_set	infrared_decoder_pioneer_check_ready, infrared_decoder_kaseikyo_check_ready
+	.global	infrared_decoder_rca_check_ready
+	.thumb_set	infrared_decoder_rca_check_ready, infrared_decoder_kaseikyo_check_ready
+	.global	infrared_decoder_samsung32_check_ready
+	.thumb_set	infrared_decoder_samsung32_check_ready, infrared_decoder_kaseikyo_check_ready
+	.global	infrared_decoder_sirc_check_ready
+	.thumb_set	infrared_decoder_sirc_check_ready, infrared_decoder_kaseikyo_check_ready
+	.global	infrared_decoder_nec_decode
+	.thumb_set	infrared_decoder_nec_decode, infrared_decoder_kaseikyo_decode
+	.global	infrared_decoder_pioneer_decode
+	.thumb_set	infrared_decoder_pioneer_decode, infrared_decoder_kaseikyo_decode
+	.global	infrared_decoder_rca_decode
+	.thumb_set	infrared_decoder_rca_decode, infrared_decoder_kaseikyo_decode
+	.global	infrared_decoder_samsung32_decode
+	.thumb_set	infrared_decoder_samsung32_decode, infrared_decoder_kaseikyo_decode
+	.global	infrared_decoder_sirc_decode
+	.thumb_set	infrared_decoder_sirc_decode, infrared_decoder_kaseikyo_decode
+	.global	infrared_encoder_kaseikyo_free
+	.thumb_set	infrared_encoder_kaseikyo_free, infrared_decoder_kaseikyo_free
+	.global	infrared_decoder_nec_free
+	.thumb_set	infrared_decoder_nec_free, infrared_decoder_kaseikyo_free
+	.global	infrared_encoder_nec_free
+	.thumb_set	infrared_encoder_nec_free, infrared_decoder_kaseikyo_free
+	.global	infrared_decoder_pioneer_free
+	.thumb_set	infrared_decoder_pioneer_free, infrared_decoder_kaseikyo_free
+	.global	infrared_encoder_pioneer_free
+	.thumb_set	infrared_encoder_pioneer_free, infrared_decoder_kaseikyo_free
+	.global	infrared_decoder_rca_free
+	.thumb_set	infrared_decoder_rca_free, infrared_decoder_kaseikyo_free
+	.global	infrared_encoder_rca_free
+	.thumb_set	infrared_encoder_rca_free, infrared_decoder_kaseikyo_free
+	.global	infrared_decoder_samsung32_free
+	.thumb_set	infrared_decoder_samsung32_free, infrared_decoder_kaseikyo_free
+	.global	infrared_encoder_samsung32_free
+	.thumb_set	infrared_encoder_samsung32_free, infrared_decoder_kaseikyo_free
+	.global	infrared_decoder_sirc_free
+	.thumb_set	infrared_decoder_sirc_free, infrared_decoder_kaseikyo_free
+	.global	infrared_encoder_sirc_free
+	.thumb_set	infrared_encoder_sirc_free, infrared_decoder_kaseikyo_free
+	.global	infrared_decoder_nec_reset
+	.thumb_set	infrared_decoder_nec_reset, infrared_decoder_kaseikyo_reset
+	.global	infrared_decoder_pioneer_reset
+	.thumb_set	infrared_decoder_pioneer_reset, infrared_decoder_kaseikyo_reset
+	.global	infrared_decoder_rca_reset
+	.thumb_set	infrared_decoder_rca_reset, infrared_decoder_kaseikyo_reset
+	.global	infrared_decoder_samsung32_reset
+	.thumb_set	infrared_decoder_samsung32_reset, infrared_decoder_kaseikyo_reset
+	.global	infrared_decoder_sirc_reset
+	.thumb_set	infrared_decoder_sirc_reset, infrared_decoder_kaseikyo_reset

@@ -17,19 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"furi_hal_serial_control.c"
 	.text
-	.section	.text.furi_hal_serial_control_handler_stop,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_hal_serial_control_handler_stop, %function
-furi_hal_serial_control_handler_stop:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	furi_hal_serial_control_handler_stop, .-furi_hal_serial_control_handler_stop
+	.set	furi_hal_serial_control_handler_stop, folded_targets_f7_fatfs_user_diskio_c_driver_initialize
 	.section	.text.furi_hal_serial_control_handler_is_busy,"ax",%progbits
 	.align	1
 	.syntax unified

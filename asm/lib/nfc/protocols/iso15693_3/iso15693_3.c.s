@@ -69,29 +69,6 @@ iso15693_3_alloc:
 	.section	.rodata.iso15693_3_get_base_data.str1.1,"aMS",%progbits,1
 .LC1:
 	.ascii	"No base data\000"
-	.section	.text.iso15693_3_get_base_data,"ax",%progbits
-	.align	1
-	.global	iso15693_3_get_base_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	iso15693_3_get_base_data, %function
-iso15693_3_get_base_data:
-	@ Volatile: function does not return.
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	ldr	ip, .L8
-	.syntax unified
-	sukima53:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L9:
-	.align	2
-.L8:
-	.word	.LC1
-	.size	iso15693_3_get_base_data, .-iso15693_3_get_base_data
 	.section	.text.iso15693_3_copy,"ax",%progbits
 	.align	1
 	.global	iso15693_3_copy

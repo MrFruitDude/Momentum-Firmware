@@ -308,3 +308,8 @@ buffer_stream_reset:
 	str	r2, [r1, #20]
 	b	.L30
 	.size	buffer_stream_reset, .-buffer_stream_reset
+@ The same code is also used as:
+	.global	cli_shell_line_get_editing
+	.thumb_set	cli_shell_line_get_editing, buffer_get_data
+	.global	cli_shell_line_get_line_position
+	.thumb_set	cli_shell_line_get_line_position, buffer_get_size

@@ -17,32 +17,8 @@
 	.eabi_attribute 18, 4
 	.file	"slix_listener.c"
 	.text
-	.section	.text.slix_listener_set_callback,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	slix_listener_set_callback, %function
-slix_listener_set_callback:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	strd	r1, r2, [r0, #44]
-	bx	lr
-	.size	slix_listener_set_callback, .-slix_listener_set_callback
-	.section	.text.slix_listener_get_data,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	slix_listener_get_data, %function
-slix_listener_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #4]
-	bx	lr
-	.size	slix_listener_get_data, .-slix_listener_get_data
+	.set	slix_listener_set_callback, folded_lib_nfc_protocols_iso14443_3b_iso14443_3b_poller_c_iso14443_3b_poller_set_callback
+	.set	slix_listener_get_data, felica_listener_get_data
 	.section	.text.slix_listener_run,"ax",%progbits
 	.align	1
 	.syntax unified

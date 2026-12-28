@@ -118,26 +118,6 @@ protocol_h10301_alloc:
 	mov	r0, r4
 	pop	{r4, pc}
 	.size	protocol_h10301_alloc, .-protocol_h10301_alloc
-	.section	.text.protocol_h10301_free,"ax",%progbits
-	.align	1
-	.global	protocol_h10301_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_h10301_free, %function
-protocol_h10301_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0]
-	bl	fsk_demod_free
-	ldr	r0, [r4, #4]
-	bl	fsk_osc_free
-	mov	r0, r4
-	pop	{r4, lr}
-	b	free
-	.size	protocol_h10301_free, .-protocol_h10301_free
 	.section	.text.protocol_h10301_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_h10301_decoder_start
@@ -627,3 +607,6 @@ protocol_h10301:
 	.word	protocol_h10301_render_data
 	.word	protocol_h10301_render_data
 	.word	protocol_h10301_write_data
+@ The same code is also used as:
+	.global	protocol_paradox_alloc
+	.thumb_set	protocol_paradox_alloc, protocol_h10301_alloc

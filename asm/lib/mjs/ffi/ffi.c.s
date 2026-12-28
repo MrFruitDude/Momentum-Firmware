@@ -17,23 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"ffi.c"
 	.text
-	.section	.text.ffi_set_word,"ax",%progbits
-	.align	1
-	.global	ffi_set_word
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ffi_set_word, %function
-ffi_set_word:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r3, #0
-	strb	r3, [r0]
-	asrs	r3, r1, #31
-	strd	r1, r3, [r0, #8]
-	bx	lr
-	.size	ffi_set_word, .-ffi_set_word
 	.section	.text.ffi_set_bool,"ax",%progbits
 	.align	1
 	.global	ffi_set_bool
@@ -641,3 +624,6 @@ ffi_call_mjs:
 	blx	r5
 	b	.L108
 	.size	ffi_call_mjs, .-ffi_call_mjs
+@ The same code is also used as:
+	.global	ffi_set_word
+	.thumb_set	ffi_set_word, ffi_set_ptr

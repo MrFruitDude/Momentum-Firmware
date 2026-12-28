@@ -406,19 +406,6 @@ mjs_prepend_errorf:
 .L26:
 	.word	.LC13
 	.size	mjs_prepend_errorf, .-mjs_prepend_errorf
-	.section	.text.mjs_print_error,"ax",%progbits
-	.align	1
-	.global	mjs_print_error
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	mjs_print_error, %function
-mjs_print_error:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	mjs_print_error, .-mjs_print_error
 	.section	.text.mjs_strerror,"ax",%progbits
 	.align	1
 	.global	mjs_strerror
@@ -1070,3 +1057,8 @@ mjs_set_generate_jsc:
 	.word	.LC6
 	.word	.LC7
 	.word	.LC8
+@ The same code is also used as:
+	.global	mjs_print_error
+	.thumb_set	mjs_print_error, mjs_get_func_addr
+	.global	get_ptr
+	.thumb_set	get_ptr, mjs_get_func_addr

@@ -17,21 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"protocol_ds1971.c"
 	.text
-	.section	.text.dallas_ds1971_get_editable_data,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	dallas_ds1971_get_editable_data, %function
-dallas_ds1971_get_editable_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r3, #8
-	str	r1, [r0]
-	str	r3, [r0, #4]
-	bx	lr
-	.size	dallas_ds1971_get_editable_data, .-dallas_ds1971_get_editable_data
+	.set	dallas_ds1971_get_editable_data, folded_lib_ibutton_protocols_dallas_protocol_ds1420_c_dallas_ds1420_get_editable_data
 	.section	.text.dallas_ds1971_apply_edits,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -45,40 +31,8 @@ dallas_ds1971_apply_edits:
 	movs	r1, #20
 	b	dallas_common_apply_edits
 	.size	dallas_ds1971_apply_edits, .-dallas_ds1971_apply_edits
-	.section	.text.dallas_ds1971_is_data_valid,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	dallas_ds1971_is_data_valid, %function
-dallas_ds1971_is_data_valid:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	dallas_common_is_valid_crc
-	.size	dallas_ds1971_is_data_valid, .-dallas_ds1971_is_data_valid
-	.section	.text.dallas_ds1971_render_error,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	dallas_ds1971_render_error, %function
-dallas_ds1971_render_error:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
-	mov	r5, r0
-	mov	r0, r1
-	mov	r4, r1
-	bl	dallas_common_is_valid_crc
-	cbnz	r0, .L4
-	mov	r1, r4
-	mov	r0, r5
-	pop	{r3, r4, r5, lr}
-	b	dallas_common_render_crc_error
-.L4:
-	pop	{r3, r4, r5, pc}
-	.size	dallas_ds1971_render_error, .-dallas_ds1971_render_error
+	.set	dallas_ds1971_is_data_valid, folded_lib_ibutton_protocols_dallas_protocol_ds1420_c_dallas_ds1420_is_data_valid
+	.set	dallas_ds1971_render_error, folded_lib_ibutton_protocols_dallas_protocol_ds1420_c_dallas_ds1420_render_error
 	.section	.rodata.dallas_ds1971_render_brief_data.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"EEPROM\000"
@@ -140,18 +94,7 @@ dallas_ds1971_render_data:
 	.word	.LC1
 	.word	.LC2
 	.size	dallas_ds1971_render_data, .-dallas_ds1971_render_data
-	.section	.text.dallas_ds1971_render_uid,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	dallas_ds1971_render_uid, %function
-dallas_ds1971_render_uid:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	dallas_common_render_uid
-	.size	dallas_ds1971_render_uid, .-dallas_ds1971_render_uid
+	.set	dallas_ds1971_render_uid, folded_lib_ibutton_protocols_dallas_protocol_ds1420_c_dallas_ds1420_render_uid
 	.section	.rodata.dallas_ds1971_load.str1.1,"aMS",%progbits,1
 .LC3:
 	.ascii	"Eeprom Data\000"
@@ -480,3 +423,6 @@ ibutton_protocol_ds1971:
 	.word	dallas_ds1971_is_data_valid
 	.word	dallas_ds1971_get_editable_data
 	.word	dallas_ds1971_apply_edits
+@ The same code is also used as:
+	.global	folded_lib_ibutton_protocols_dallas_protocol_ds1971_c_dallas_ds1971_write_id
+	.thumb_set	folded_lib_ibutton_protocols_dallas_protocol_ds1971_c_dallas_ds1971_write_id, dallas_ds1971_write_id

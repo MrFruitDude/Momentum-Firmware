@@ -808,19 +808,6 @@ subghz_keystore_save:
 	.word	.LC25
 	.word	.LC28
 	.size	subghz_keystore_save, .-subghz_keystore_save
-	.section	.text.subghz_keystore_get_data,"ax",%progbits
-	.align	1
-	.global	subghz_keystore_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_keystore_get_data, %function
-subghz_keystore_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	subghz_keystore_get_data, .-subghz_keystore_get_data
 	.section	.rodata.subghz_keystore_raw_encrypted_save.str1.1,"aMS",%progbits,1
 .LC29:
 	.ascii	"Flipper SubGhz Keystore RAW File\000"

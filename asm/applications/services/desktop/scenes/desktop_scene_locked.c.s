@@ -221,16 +221,3 @@ desktop_scene_locked_on_event:
 	.word	desktop_shutdown
 	.word	sequence_display_backlight_off
 	.size	desktop_scene_locked_on_event, .-desktop_scene_locked_on_event
-	.section	.text.desktop_scene_locked_on_exit,"ax",%progbits
-	.align	1
-	.global	desktop_scene_locked_on_exit
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	desktop_scene_locked_on_exit, %function
-desktop_scene_locked_on_exit:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	desktop_scene_locked_on_exit, .-desktop_scene_locked_on_exit

@@ -17,24 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"furi_hal_flash.c"
 	.text
-	.section	.text.furi_hal_flash_unlock.part.0,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_hal_flash_unlock.part.0, %function
-furi_hal_flash_unlock.part.0:
-	@ Volatile: function does not return.
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	mov	ip, #2
-	.syntax unified
-	sukima7:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-	.size	furi_hal_flash_unlock.part.0, .-furi_hal_flash_unlock.part.0
+	.set	furi_hal_flash_unlock.part.0, folded_targets_f7_furi_hal_furi_hal_crypto_c_furi_hal_crypto_load_key_bswap_part_0
 	.thumb_set furi_hal_flash_ob_lock.part.0,furi_hal_flash_unlock.part.0
 	.thumb_set furi_hal_flash_ob_unlock.part.0,furi_hal_flash_unlock.part.0
 	.thumb_set furi_hal_flash_write_dword_internal.part.0,furi_hal_flash_unlock.part.0
@@ -271,20 +254,6 @@ furi_hal_flash_get_read_block_size:
 	movs	r0, #8
 	bx	lr
 	.size	furi_hal_flash_get_read_block_size, .-furi_hal_flash_get_read_block_size
-	.section	.text.furi_hal_flash_get_write_block_size,"ax",%progbits
-	.align	1
-	.global	furi_hal_flash_get_write_block_size
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_hal_flash_get_write_block_size, %function
-furi_hal_flash_get_write_block_size:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #8
-	bx	lr
-	.size	furi_hal_flash_get_write_block_size, .-furi_hal_flash_get_write_block_size
 	.section	.text.furi_hal_flash_get_page_size,"ax",%progbits
 	.align	1
 	.global	furi_hal_flash_get_page_size
@@ -1201,3 +1170,8 @@ furi_hal_flash_ob_reg_map:
 	.byte	10
 	.space	3
 	.word	0
+@ The same code is also used as:
+	.global	furi_hal_flash_get_write_block_size
+	.thumb_set	furi_hal_flash_get_write_block_size, furi_hal_flash_get_read_block_size
+	.global	furi_hal_version_uid_size
+	.thumb_set	furi_hal_version_uid_size, furi_hal_flash_get_read_block_size

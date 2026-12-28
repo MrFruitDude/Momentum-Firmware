@@ -220,28 +220,6 @@ u8x8_cad_vsendf:
 	bl	u8x8_cad_SendData
 	b	.L11
 	.size	u8x8_cad_vsendf, .-u8x8_cad_vsendf
-	.section	.text.u8x8_SendF,"ax",%progbits
-	.align	1
-	.global	u8x8_SendF
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	u8x8_SendF, %function
-u8x8_SendF:
-	@ args = 4, pretend = 12, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 1
-	push	{r1, r2, r3}
-	push	{r0, r1, lr}
-	add	r2, sp, #12
-	ldr	r1, [r2], #4
-	str	r2, [sp, #4]
-	bl	u8x8_cad_vsendf
-	add	sp, sp, #8
-	@ sp needed
-	ldr	lr, [sp], #4
-	add	sp, sp, #12
-	bx	lr
-	.size	u8x8_SendF, .-u8x8_SendF
 	.section	.text.u8x8_cad_SendSequence,"ax",%progbits
 	.align	1
 	.global	u8x8_cad_SendSequence

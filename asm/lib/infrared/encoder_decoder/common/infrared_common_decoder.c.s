@@ -568,3 +568,6 @@ infrared_common_decode:
 	add	r6, r4, #32
 	b	.L72
 	.size	infrared_common_decode, .-infrared_common_decode
+@ The same code is also used as:
+	.global	infrared_common_encoder_free
+	.thumb_set	infrared_common_encoder_free, infrared_common_decoder_free

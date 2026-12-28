@@ -59,26 +59,6 @@ protocol_fdx_a_alloc:
 	mov	r0, r4
 	pop	{r4, pc}
 	.size	protocol_fdx_a_alloc, .-protocol_fdx_a_alloc
-	.section	.text.protocol_fdx_a_free,"ax",%progbits
-	.align	1
-	.global	protocol_fdx_a_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_fdx_a_free, %function
-protocol_fdx_a_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0]
-	bl	fsk_demod_free
-	ldr	r0, [r4, #4]
-	bl	fsk_osc_free
-	mov	r0, r4
-	pop	{r4, lr}
-	b	free
-	.size	protocol_fdx_a_free, .-protocol_fdx_a_free
 	.section	.text.protocol_fdx_a_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_fdx_a_decoder_start
@@ -469,3 +449,8 @@ protocol_fdx_a:
 	.word	protocol_fdx_a_render_data
 	.word	protocol_fdx_a_render_data
 	.word	protocol_fdx_a_write_data
+@ The same code is also used as:
+	.global	protocol_pyramid_alloc
+	.thumb_set	protocol_pyramid_alloc, protocol_fdx_a_alloc
+	.global	protocol_hid_generic_encoder_yield
+	.thumb_set	protocol_hid_generic_encoder_yield, protocol_fdx_a_encoder_yield

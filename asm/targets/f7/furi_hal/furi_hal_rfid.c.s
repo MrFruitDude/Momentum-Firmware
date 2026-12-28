@@ -664,25 +664,6 @@ furi_hal_rfid_tim_emulate_dma_stop:
 .L47:
 	.word	1073873920
 	.size	furi_hal_rfid_tim_emulate_dma_stop, .-furi_hal_rfid_tim_emulate_dma_stop
-	.section	.text.furi_hal_rfid_set_read_period,"ax",%progbits
-	.align	1
-	.global	furi_hal_rfid_set_read_period
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_hal_rfid_set_read_period, %function
-furi_hal_rfid_set_read_period:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r3, .L50
-	str	r0, [r3, #44]
-	bx	lr
-.L51:
-	.align	2
-.L50:
-	.word	1073818624
-	.size	furi_hal_rfid_set_read_period, .-furi_hal_rfid_set_read_period
 	.section	.text.furi_hal_rfid_set_read_pulse,"ax",%progbits
 	.align	1
 	.global	furi_hal_rfid_set_read_pulse

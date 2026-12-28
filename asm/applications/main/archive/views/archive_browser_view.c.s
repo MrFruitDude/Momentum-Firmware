@@ -1740,3 +1740,34 @@ ArchiveTabNames:
 	.word	.LC31
 	.word	.LC32
 	.word	.LC33
+@ The same code is also used as:
+	.global	subghz_view_receiver_set_callback
+	.thumb_set	subghz_view_receiver_set_callback, archive_browser_set_callback
+	.global	subghz_frequency_analyzer_get_view
+	.thumb_set	subghz_frequency_analyzer_get_view, archive_browser_get_view
+	.global	subghz_read_raw_get_view
+	.thumb_set	subghz_read_raw_get_view, archive_browser_get_view
+	.global	subghz_view_transmitter_get_view
+	.thumb_set	subghz_view_transmitter_get_view, archive_browser_get_view
+	.global	bubble_animation_get_view
+	.thumb_set	bubble_animation_get_view, archive_browser_get_view
+	.global	one_shot_view_get_view
+	.thumb_set	one_shot_view_get_view, archive_browser_get_view
+	.global	desktop_lock_menu_get_view
+	.thumb_set	desktop_lock_menu_get_view, archive_browser_get_view
+	.global	desktop_view_locked_get_view
+	.thumb_set	desktop_view_locked_get_view, archive_browser_get_view
+	.global	desktop_main_get_view
+	.thumb_set	desktop_main_get_view, archive_browser_get_view
+	.global	desktop_view_pin_input_get_view
+	.thumb_set	desktop_view_pin_input_get_view, archive_browser_get_view
+	.global	desktop_view_pin_timeout_get_view
+	.thumb_set	desktop_view_pin_timeout_get_view, archive_browser_get_view
+	.global	desktop_view_slideshow_get_view
+	.thumb_set	desktop_view_slideshow_get_view, archive_browser_get_view
+	.global	power_off_get_view
+	.thumb_set	power_off_get_view, archive_browser_get_view
+	.global	power_unplug_usb_get_view
+	.thumb_set	power_unplug_usb_get_view, archive_browser_get_view
+	.global	updater_main_get_view
+	.thumb_set	updater_main_get_view, archive_browser_get_view

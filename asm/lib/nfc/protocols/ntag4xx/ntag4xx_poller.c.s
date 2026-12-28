@@ -17,32 +17,8 @@
 	.eabi_attribute 18, 4
 	.file	"ntag4xx_poller.c"
 	.text
-	.section	.text.ntag4xx_poller_get_data,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ntag4xx_poller_get_data, %function
-ntag4xx_poller_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #8]
-	bx	lr
-	.size	ntag4xx_poller_get_data, .-ntag4xx_poller_get_data
-	.section	.text.ntag4xx_poller_set_callback,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ntag4xx_poller_set_callback, %function
-ntag4xx_poller_set_callback:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	strd	r1, r2, [r0, #52]
-	bx	lr
-	.size	ntag4xx_poller_set_callback, .-ntag4xx_poller_set_callback
+	.set	ntag4xx_poller_get_data, emv_poller_get_data
+	.set	ntag4xx_poller_set_callback, folded_lib_nfc_protocols_mf_desfire_mf_desfire_poller_c_mf_desfire_poller_set_callback
 	.section	.text.ntag4xx_poller_detect,"ax",%progbits
 	.align	1
 	.syntax unified

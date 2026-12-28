@@ -17,20 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"st25tb_poller.c"
 	.text
-	.section	.text.st25tb_poller_get_data,"ax",%progbits
-	.align	1
-	.global	st25tb_poller_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	st25tb_poller_get_data, %function
-st25tb_poller_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #8]
-	bx	lr
-	.size	st25tb_poller_get_data, .-st25tb_poller_get_data
 	.section	.text.st25tb_poller_set_callback,"ax",%progbits
 	.align	1
 	.syntax unified

@@ -17,84 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"protocol_paradox.c"
 	.text
-	.section	.text.protocol_paradox_get_data,"ax",%progbits
-	.align	1
-	.global	protocol_paradox_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_paradox_get_data, %function
-protocol_paradox_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	adds	r0, r0, #25
-	bx	lr
-	.size	protocol_paradox_get_data, .-protocol_paradox_get_data
-	.section	.text.protocol_paradox_alloc,"ax",%progbits
-	.align	1
-	.global	protocol_paradox_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_paradox_alloc, %function
-protocol_paradox_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #32
-	bl	malloc
-	movs	r3, #5
-	mov	r4, r0
-	movs	r2, #100
-	movs	r1, #6
-	movs	r0, #44
-	bl	fsk_demod_alloc
-	movs	r2, #50
-	str	r0, [r4]
-	movs	r1, #10
-	movs	r0, #8
-	bl	fsk_osc_alloc
-	str	r0, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
-	.size	protocol_paradox_alloc, .-protocol_paradox_alloc
-	.section	.text.protocol_paradox_free,"ax",%progbits
-	.align	1
-	.global	protocol_paradox_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_paradox_free, %function
-protocol_paradox_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0]
-	bl	fsk_demod_free
-	ldr	r0, [r4, #4]
-	bl	fsk_osc_free
-	mov	r0, r4
-	pop	{r4, lr}
-	b	free
-	.size	protocol_paradox_free, .-protocol_paradox_free
-	.section	.text.protocol_paradox_decoder_start,"ax",%progbits
-	.align	1
-	.global	protocol_paradox_decoder_start
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_paradox_decoder_start, %function
-protocol_paradox_decoder_start:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r2, #13
-	movs	r1, #0
-	adds	r0, r0, #12
-	b	memset
-	.size	protocol_paradox_decoder_start, .-protocol_paradox_decoder_start
 	.section	.text.protocol_paradox_decode,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -276,43 +198,6 @@ protocol_paradox_encoder_start:
 	movs	r0, #1
 	pop	{r4, pc}
 	.size	protocol_paradox_encoder_start, .-protocol_paradox_encoder_start
-	.section	.text.protocol_paradox_encoder_yield,"ax",%progbits
-	.align	1
-	.global	protocol_paradox_encoder_yield
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_paradox_encoder_yield, %function
-protocol_paradox_encoder_yield:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, lr}
-	mov	r4, r0
-	ldrb	r1, [r0, #8]	@ zero_extendqisi2
-	adds	r0, r0, #12
-	bl	bit_lib_get_bit
-	add	r3, sp, #4
-	mov	r1, r0
-	add	r2, sp, #3
-	ldr	r0, [r4, #4]
-	bl	fsk_osc_next_half
-	cbz	r0, .L28
-	ldrb	r3, [r4, #8]	@ zero_extendqisi2
-	movs	r2, #96
-	adds	r3, r3, #1
-	udiv	r1, r3, r2
-	mls	r3, r2, r1, r3
-	strb	r3, [r4, #8]
-.L28:
-	ldrb	r0, [sp, #3]	@ zero_extendqisi2
-	ldr	r3, [sp, #4]
-	adds	r0, r0, #1
-	bic	r3, r3, #-1073741824
-	orr	r0, r3, r0, lsl #30
-	add	sp, sp, #8
-	@ sp needed
-	pop	{r4, pc}
-	.size	protocol_paradox_encoder_yield, .-protocol_paradox_encoder_yield
 	.section	.text.protocol_paradox_calculate_checksum,"ax",%progbits
 	.align	1
 	.syntax unified

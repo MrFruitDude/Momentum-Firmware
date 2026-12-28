@@ -35,19 +35,6 @@ stream_cache_alloc:
 	str	r2, [r0, #1028]
 	pop	{r3, pc}
 	.size	stream_cache_alloc, .-stream_cache_alloc
-	.section	.text.stream_cache_free,"ax",%progbits
-	.align	1
-	.global	stream_cache_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	stream_cache_free, %function
-stream_cache_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	stream_cache_free, .-stream_cache_free
 	.section	.text.stream_cache_drop,"ax",%progbits
 	.align	1
 	.global	stream_cache_drop

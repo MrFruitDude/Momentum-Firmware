@@ -340,25 +340,6 @@ furi_hal_version_get_hw_region:
 .L49:
 	.word	furi_hal_version
 	.size	furi_hal_version_get_hw_region, .-furi_hal_version_get_hw_region
-	.section	.text.furi_hal_version_get_hw_region_otp,"ax",%progbits
-	.align	1
-	.global	furi_hal_version_get_hw_region_otp
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_hal_version_get_hw_region_otp, %function
-furi_hal_version_get_hw_region_otp:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r3, .L52
-	ldrb	r0, [r3, #9]	@ zero_extendqisi2
-	bx	lr
-.L53:
-	.align	2
-.L52:
-	.word	furi_hal_version
-	.size	furi_hal_version_get_hw_region_otp, .-furi_hal_version_get_hw_region_otp
 	.section	.rodata.furi_hal_version_get_hw_region_name.str1.1,"aMS",%progbits,1
 .LC4:
 	.ascii	"R??\000"
@@ -528,20 +509,6 @@ furi_hal_version_get_firmware_version:
 	@ link register save eliminated.
 	b	version_get
 	.size	furi_hal_version_get_firmware_version, .-furi_hal_version_get_firmware_version
-	.section	.text.furi_hal_version_uid_size,"ax",%progbits
-	.align	1
-	.global	furi_hal_version_uid_size
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_hal_version_uid_size, %function
-furi_hal_version_uid_size:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #8
-	bx	lr
-	.size	furi_hal_version_uid_size, .-furi_hal_version_uid_size
 	.section	.text.furi_hal_version_uid_default,"ax",%progbits
 	.align	1
 	.global	furi_hal_version_uid_default
@@ -612,3 +579,6 @@ CSWTCH.17:
 	.size	furi_hal_version, 48
 furi_hal_version:
 	.space	48
+@ The same code is also used as:
+	.global	furi_hal_version_get_hw_region_otp
+	.thumb_set	furi_hal_version_get_hw_region_otp, furi_hal_version_get_hw_region

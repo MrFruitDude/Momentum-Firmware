@@ -17,19 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"furi_hal_nfc_felica.c"
 	.text
-	.section	.text.furi_hal_nfc_felica_poller_deinit,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_hal_nfc_felica_poller_deinit, %function
-furi_hal_nfc_felica_poller_deinit:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	furi_hal_nfc_felica_poller_deinit, .-furi_hal_nfc_felica_poller_deinit
+	.set	furi_hal_nfc_felica_poller_deinit, folded_targets_f7_fatfs_user_diskio_c_driver_initialize
 	.section	.text.furi_hal_nfc_felica_listener_tx,"ax",%progbits
 	.align	1
 	.global	furi_hal_nfc_felica_listener_tx
@@ -177,47 +165,7 @@ furi_hal_nfc_felica_poller_init:
 	movs	r0, #0
 	pop	{r4, pc}
 	.size	furi_hal_nfc_felica_poller_init, .-furi_hal_nfc_felica_poller_init
-	.section	.text.furi_hal_nfc_felica_listener_sleep,"ax",%progbits
-	.align	1
-	.global	furi_hal_nfc_felica_listener_sleep
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_hal_nfc_felica_listener_sleep, %function
-furi_hal_nfc_felica_listener_sleep:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	furi_hal_nfc_felica_listener_sleep, .-furi_hal_nfc_felica_listener_sleep
-	.section	.text.furi_hal_nfc_felica_listener_idle,"ax",%progbits
-	.align	1
-	.global	furi_hal_nfc_felica_listener_idle
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_hal_nfc_felica_listener_idle, %function
-furi_hal_nfc_felica_listener_idle:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	furi_hal_nfc_felica_listener_idle, .-furi_hal_nfc_felica_listener_idle
-	.section	.text.furi_hal_nfc_felica_listener_deinit,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	furi_hal_nfc_felica_listener_deinit, %function
-furi_hal_nfc_felica_listener_deinit:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	furi_hal_nfc_felica_listener_deinit, .-furi_hal_nfc_felica_listener_deinit
+	.set	furi_hal_nfc_felica_listener_deinit, folded_targets_f7_fatfs_user_diskio_c_driver_initialize
 	.section	.text.furi_hal_nfc_felica_listener_set_sensf_res_data,"ax",%progbits
 	.align	1
 	.global	furi_hal_nfc_felica_listener_set_sensf_res_data

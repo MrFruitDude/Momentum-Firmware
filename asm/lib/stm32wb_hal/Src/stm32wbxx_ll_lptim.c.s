@@ -62,22 +62,6 @@ LL_LPTIM_DeInit:
 	.word	1073773568
 	.word	1073779712
 	.size	LL_LPTIM_DeInit, .-LL_LPTIM_DeInit
-	.section	.text.LL_LPTIM_StructInit,"ax",%progbits
-	.align	1
-	.global	LL_LPTIM_StructInit
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	LL_LPTIM_StructInit, %function
-LL_LPTIM_StructInit:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r3, #0
-	strd	r3, r3, [r0]
-	strd	r3, r3, [r0, #8]
-	bx	lr
-	.size	LL_LPTIM_StructInit, .-LL_LPTIM_StructInit
 	.section	.text.LL_LPTIM_Init,"ax",%progbits
 	.align	1
 	.global	LL_LPTIM_Init

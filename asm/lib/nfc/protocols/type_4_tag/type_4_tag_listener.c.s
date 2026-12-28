@@ -17,32 +17,8 @@
 	.eabi_attribute 18, 4
 	.file	"type_4_tag_listener.c"
 	.text
-	.section	.text.type_4_tag_listener_set_callback,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	type_4_tag_listener_set_callback, %function
-type_4_tag_listener_set_callback:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	strd	r1, r2, [r0, #40]
-	bx	lr
-	.size	type_4_tag_listener_set_callback, .-type_4_tag_listener_set_callback
-	.section	.text.type_4_tag_listener_get_data,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	type_4_tag_listener_get_data, %function
-type_4_tag_listener_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #4]
-	bx	lr
-	.size	type_4_tag_listener_get_data, .-type_4_tag_listener_get_data
+	.set	type_4_tag_listener_set_callback, iso14443_3a_listener_set_callback
+	.set	type_4_tag_listener_get_data, felica_listener_get_data
 	.section	.text.type_4_tag_listener_run,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -99,23 +75,7 @@ type_4_tag_listener_run:
 	pop	{r4, r5, r6, lr}
 	bx	ip
 	.size	type_4_tag_listener_run, .-type_4_tag_listener_run
-	.section	.text.type_4_tag_listener_free,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	type_4_tag_listener_free, %function
-type_4_tag_listener_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0, #12]
-	bl	bit_buffer_free
-	mov	r0, r4
-	pop	{r4, lr}
-	b	free
-	.size	type_4_tag_listener_free, .-type_4_tag_listener_free
+	.set	type_4_tag_listener_free, iso14443_3a_listener_free
 	.section	.text.type_4_tag_listener_alloc,"ax",%progbits
 	.align	1
 	.syntax unified

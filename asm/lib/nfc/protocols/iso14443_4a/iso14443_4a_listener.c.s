@@ -30,19 +30,7 @@ iso14443_4a_listener_set_callback:
 	strd	r1, r2, [r0, #48]
 	bx	lr
 	.size	iso14443_4a_listener_set_callback, .-iso14443_4a_listener_set_callback
-	.section	.text.iso14443_4a_listener_get_data,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	iso14443_4a_listener_get_data, %function
-iso14443_4a_listener_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #4]
-	bx	lr
-	.size	iso14443_4a_listener_get_data, .-iso14443_4a_listener_get_data
+	.set	iso14443_4a_listener_get_data, felica_listener_get_data
 	.section	.text.iso14443_4a_listener_free,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -237,3 +225,6 @@ nfc_listener_iso14443_4a:
 	.word	iso14443_4a_listener_set_callback
 	.word	iso14443_4a_listener_run
 	.word	iso14443_4a_listener_get_data
+@ The same code is also used as:
+	.global	folded_lib_nfc_protocols_iso14443_4a_iso14443_4a_listener_c_iso14443_4a_listener_set_callback
+	.thumb_set	folded_lib_nfc_protocols_iso14443_4a_iso14443_4a_listener_c_iso14443_4a_listener_set_callback, iso14443_4a_listener_set_callback

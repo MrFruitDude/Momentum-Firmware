@@ -340,20 +340,6 @@ view_holder_set_free_callback:
 	strd	r1, r2, [r0, #12]
 	pop	{r3, pc}
 	.size	view_holder_set_free_callback, .-view_holder_set_free_callback
-	.section	.text.view_holder_get_free_context,"ax",%progbits
-	.align	1
-	.global	view_holder_get_free_context
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	view_holder_get_free_context, %function
-view_holder_get_free_context:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #16]
-	bx	lr
-	.size	view_holder_get_free_context, .-view_holder_get_free_context
 	.section	.text.view_holder_set_back_callback,"ax",%progbits
 	.align	1
 	.global	view_holder_set_back_callback

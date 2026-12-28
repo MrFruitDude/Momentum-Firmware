@@ -17,19 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"protocol_gallagher.c"
 	.text
-	.section	.text.protocol_gallagher_get_data,"ax",%progbits
-	.align	1
-	.global	protocol_gallagher_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_gallagher_get_data, %function
-protocol_gallagher_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	protocol_gallagher_get_data, .-protocol_gallagher_get_data
 	.section	.text.protocol_gallagher_alloc,"ax",%progbits
 	.align	1
 	.global	protocol_gallagher_alloc
@@ -44,19 +31,6 @@ protocol_gallagher_alloc:
 	movs	r0, #25
 	b	malloc
 	.size	protocol_gallagher_alloc, .-protocol_gallagher_alloc
-	.section	.text.protocol_gallagher_free,"ax",%progbits
-	.align	1
-	.global	protocol_gallagher_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_gallagher_free, %function
-protocol_gallagher_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	protocol_gallagher_free, .-protocol_gallagher_free
 	.section	.text.protocol_gallagher_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_gallagher_decoder_start

@@ -17,20 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"iso14443_4a_poller.c"
 	.text
-	.section	.text.iso14443_4a_poller_get_data,"ax",%progbits
-	.align	1
-	.global	iso14443_4a_poller_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	iso14443_4a_poller_get_data, %function
-iso14443_4a_poller_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #8]
-	bx	lr
-	.size	iso14443_4a_poller_get_data, .-iso14443_4a_poller_get_data
 	.section	.text.iso14443_4a_poller_handler_ready,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -51,19 +37,7 @@ iso14443_4a_poller_handler_ready:
 	ldr	r4, [sp], #4
 	bx	ip
 	.size	iso14443_4a_poller_handler_ready, .-iso14443_4a_poller_handler_ready
-	.section	.text.iso14443_4a_poller_set_callback,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	iso14443_4a_poller_set_callback, %function
-iso14443_4a_poller_set_callback:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	strd	r1, r2, [r0, #48]
-	bx	lr
-	.size	iso14443_4a_poller_set_callback, .-iso14443_4a_poller_set_callback
+	.set	iso14443_4a_poller_set_callback, folded_lib_nfc_protocols_iso14443_4a_iso14443_4a_listener_c_iso14443_4a_listener_set_callback
 	.section	.text.iso14443_4a_poller_handler_error,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -318,3 +292,6 @@ iso14443_4a_poller_state_handler:
 	.word	iso14443_4a_poller_handler_read_ats
 	.word	iso14443_4a_poller_handler_error
 	.word	iso14443_4a_poller_handler_ready
+@ The same code is also used as:
+	.global	folded_lib_nfc_protocols_iso14443_4a_iso14443_4a_poller_c_iso14443_4a_poller_handler_ready
+	.thumb_set	folded_lib_nfc_protocols_iso14443_4a_iso14443_4a_poller_c_iso14443_4a_poller_handler_ready, iso14443_4a_poller_handler_ready

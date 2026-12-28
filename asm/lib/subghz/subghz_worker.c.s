@@ -117,28 +117,31 @@ subghz_worker_rx_callback:
 	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, lr}
-	ldrb	r3, [r2, #9]	@ zero_extendqisi2
-	adds	r0, r0, #1
-	bic	r1, r1, #-1073741824
-	orr	r1, r1, r0, lsl #30
+	mov	r3, r0
+	ldr	r0, [r2, #4]
 	mov	r4, r2
+	cbz	r0, .L19
+	adds	r3, r3, #1
+	bic	r1, r1, #-1073741824
+	orr	r1, r1, r3, lsl #30
+	ldrb	r3, [r2, #9]	@ zero_extendqisi2
 	str	r1, [sp, #4]
-	cbz	r3, .L20
+	cbz	r3, .L21
 	ldrb	r3, [sp, #7]	@ zero_extendqisi2
 	movs	r2, #0
 	bfi	r3, r2, #6, #2
 	strb	r2, [r4, #9]
 	strb	r3, [sp, #7]
-.L20:
+.L21:
 	movs	r2, #4
 	movs	r3, #0
-	ldr	r0, [r4, #4]
 	add	r1, sp, r2
 	bl	furi_stream_buffer_send
 	cmp	r0, #4
 	itt	ne
 	movne	r3, #1
 	strbne	r3, [r4, #9]
+.L19:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, pc}
@@ -156,24 +159,20 @@ subghz_worker_alloc:
 	push	{r4, lr}
 	movs	r0, #32
 	bl	malloc
-	ldr	r2, .L29
+	ldr	r2, .L30
 	mov	r4, r0
 	mov	r3, r0
 	mov	r1, #2048
-	ldr	r0, .L29+4
+	ldr	r0, .L30+4
 	bl	furi_thread_alloc_ex
-	movs	r1, #4
-	str	r0, [r4]
-	mov	r0, #16384
-	bl	furi_stream_buffer_alloc
 	movs	r3, #30
-	str	r0, [r4, #4]
+	str	r0, [r4]
 	strh	r3, [r4, #16]	@ movhi
 	mov	r0, r4
 	pop	{r4, pc}
-.L30:
+.L31:
 	.align	2
-.L29:
+.L30:
 	.word	subghz_worker_thread_callback
 	.word	.LC1
 	.size	subghz_worker_alloc, .-subghz_worker_alloc
@@ -189,16 +188,18 @@ subghz_worker_free:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
 	mov	r4, r0
-	cbnz	r0, .L32
+	cbnz	r0, .L33
 	mov	ip, #2
 	.syntax unified
-	sukima213:
+	sukima212:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L32:
+.L33:
 	ldr	r0, [r0, #4]
+	cbz	r0, .L34
 	bl	furi_stream_buffer_free
+.L34:
 	ldr	r0, [r4]
 	bl	furi_thread_free
 	mov	r0, r4
@@ -216,14 +217,14 @@ subghz_worker_set_overrun_callback:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L34
+	cbnz	r0, .L39
 	mov	ip, #2
 	.syntax unified
-	sukima237:
+	sukima241:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L34:
+.L39:
 	str	r1, [r0, #20]
 	pop	{r3, pc}
 	.size	subghz_worker_set_overrun_callback, .-subghz_worker_set_overrun_callback
@@ -238,14 +239,14 @@ subghz_worker_set_pair_callback:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L36
+	cbnz	r0, .L41
 	mov	ip, #2
 	.syntax unified
-	sukima256:
+	sukima260:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L36:
+.L41:
 	str	r1, [r0, #24]
 	pop	{r3, pc}
 	.size	subghz_worker_set_pair_callback, .-subghz_worker_set_pair_callback
@@ -260,14 +261,14 @@ subghz_worker_set_context:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L38
+	cbnz	r0, .L43
 	mov	ip, #2
 	.syntax unified
-	sukima275:
+	sukima279:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L38:
+.L43:
 	str	r1, [r0, #28]
 	pop	{r3, pc}
 	.size	subghz_worker_set_context, .-subghz_worker_set_context
@@ -281,23 +282,31 @@ subghz_worker_set_context:
 subghz_worker_start:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	cbnz	r0, .L40
-.L42:
+	push	{r4, lr}
+	mov	r4, r0
+	cbnz	r0, .L45
+.L48:
 	mov	ip, #2
 	.syntax unified
-	sukima295:
+	sukima300:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L40:
+.L45:
 	ldrb	r3, [r0, #8]	@ zero_extendqisi2
 	cmp	r3, #0
-	bne	.L42
+	bne	.L48
+	ldr	r3, [r0, #4]
+	cbnz	r3, .L47
+	movs	r1, #4
+	mov	r0, #16384
+	bl	furi_stream_buffer_alloc
+	str	r0, [r4, #4]
+.L47:
 	movs	r3, #1
-	strb	r3, [r0, #8]
-	pop	{r3, lr}
-	ldr	r0, [r0]
+	ldr	r0, [r4]
+	strb	r3, [r4, #8]
+	pop	{r4, lr}
 	b	furi_thread_start
 	.size	subghz_worker_start, .-subghz_worker_start
 	.section	.text.subghz_worker_stop,"ax",%progbits
@@ -311,18 +320,18 @@ subghz_worker_stop:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L44
-.L46:
+	cbnz	r0, .L50
+.L52:
 	mov	ip, #2
 	.syntax unified
-	sukima323:
+	sukima339:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L44:
+.L50:
 	ldrb	r3, [r0, #8]	@ zero_extendqisi2
 	cmp	r3, #0
-	beq	.L46
+	beq	.L52
 	movs	r3, #0
 	strb	r3, [r0, #8]
 	pop	{r3, lr}
@@ -340,14 +349,14 @@ subghz_worker_is_running:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L48
+	cbnz	r0, .L54
 	mov	ip, #2
 	.syntax unified
-	sukima350:
+	sukima366:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L48:
+.L54:
 	ldrb	r0, [r0, #8]	@ zero_extendqisi2
 	pop	{r3, pc}
 	.size	subghz_worker_is_running, .-subghz_worker_is_running
@@ -362,14 +371,14 @@ subghz_worker_set_filter:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L50
+	cbnz	r0, .L56
 	mov	ip, #2
 	.syntax unified
-	sukima371:
+	sukima387:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L50:
+.L56:
 	strh	r1, [r0, #16]	@ movhi
 	pop	{r3, pc}
 	.size	subghz_worker_set_filter, .-subghz_worker_set_filter

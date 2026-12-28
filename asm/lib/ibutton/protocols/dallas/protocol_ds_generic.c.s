@@ -17,18 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"protocol_ds_generic.c"
 	.text
-	.section	.text.ds_generic_render_error,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ds_generic_render_error, %function
-ds_generic_render_error:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	ds_generic_render_error, .-ds_generic_render_error
+	.set	ds_generic_render_error, folded_lib_ibutton_ibutton_worker_modes_c_ibutton_worker_mode_emulate_tick
 	.section	.text.ds_generic_is_data_valid,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -42,105 +31,17 @@ ds_generic_is_data_valid:
 	movs	r0, #1
 	bx	lr
 	.size	ds_generic_is_data_valid, .-ds_generic_is_data_valid
-	.section	.text.ds_generic_get_editable_data,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ds_generic_get_editable_data, %function
-ds_generic_get_editable_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r3, #8
-	str	r1, [r0]
-	str	r3, [r0, #4]
-	bx	lr
-	.size	ds_generic_get_editable_data, .-ds_generic_get_editable_data
-	.section	.text.ds_generic_apply_edits,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ds_generic_apply_edits, %function
-ds_generic_apply_edits:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	ds_generic_apply_edits, .-ds_generic_apply_edits
+	.set	ds_generic_get_editable_data, folded_lib_ibutton_protocols_dallas_protocol_ds1420_c_dallas_ds1420_get_editable_data
+	.set	ds_generic_apply_edits, folded_lib_ibutton_ibutton_worker_modes_c_ibutton_worker_mode_emulate_tick
 	.section	.rodata.ds_generic_render_brief_data.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"ID: \000"
 .LC1:
 	.ascii	"%02X \000"
-	.section	.text.ds_generic_render_brief_data,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ds_generic_render_brief_data, %function
-ds_generic_render_brief_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
-	mov	r4, r1
-	ldr	r1, .L8
-	ldr	r7, .L8+4
-	mov	r6, r0
-	bl	furi_string_cat_printf
-	subs	r5, r4, #1
-	adds	r4, r4, #7
-.L6:
-	ldrb	r2, [r5, #1]!	@ zero_extendqisi2
-	mov	r1, r7
-	mov	r0, r6
-	bl	furi_string_cat_printf
-	cmp	r5, r4
-	bne	.L6
-	pop	{r3, r4, r5, r6, r7, pc}
-.L9:
-	.align	2
-.L8:
-	.word	.LC0
-	.word	.LC1
-	.size	ds_generic_render_brief_data, .-ds_generic_render_brief_data
-	.section	.text.ds_generic_render_uid,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ds_generic_render_uid, %function
-ds_generic_render_uid:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	dallas_common_render_uid
-	.size	ds_generic_render_uid, .-ds_generic_render_uid
-	.section	.text.ds_generic_load,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ds_generic_load, %function
-ds_generic_load:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	dallas_common_load_rom_data
-	.size	ds_generic_load, .-ds_generic_load
-	.section	.text.ds_generic_save,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ds_generic_save, %function
-ds_generic_save:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	dallas_common_save_rom_data
-	.size	ds_generic_save, .-ds_generic_save
+	.set	ds_generic_render_brief_data, dallas_common_render_uid
+	.set	ds_generic_render_uid, folded_lib_ibutton_protocols_dallas_protocol_ds1420_c_dallas_ds1420_render_uid
+	.set	ds_generic_load, folded_lib_ibutton_protocols_dallas_protocol_ds1420_c_dallas_ds1420_load
+	.set	ds_generic_save, folded_lib_ibutton_protocols_dallas_protocol_ds1420_c_dallas_ds1420_save
 	.section	.text.ds_generic_emulate,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -192,40 +93,8 @@ ds_generic_command_callback:
 	bl	dallas_common_emulate_read_rom
 	b	.L18
 	.size	ds_generic_command_callback, .-ds_generic_command_callback
-	.section	.text.ds_generic_write_id,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ds_generic_write_id, %function
-ds_generic_write_id:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r2, #8
-	b	tm2004_write
-	.size	ds_generic_write_id, .-ds_generic_write_id
-	.section	.text.ds_generic_read,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ds_generic_read, %function
-ds_generic_read:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
-	mov	r4, r0
-	mov	r5, r1
-	bl	onewire_host_reset
-	cbz	r0, .L21
-	mov	r1, r5
-	mov	r0, r4
-	bl	dallas_common_read_rom
-.L21:
-	and	r0, r0, #1
-	pop	{r3, r4, r5, pc}
-	.size	ds_generic_read, .-ds_generic_read
+	.set	ds_generic_write_id, folded_lib_ibutton_protocols_dallas_protocol_ds1971_c_dallas_ds1971_write_id
+	.set	ds_generic_read, folded_lib_ibutton_protocols_dallas_protocol_ds1420_c_dallas_ds1420_read
 	.section	.text.ds_generic_reset_callback,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -276,3 +145,6 @@ ibutton_protocol_ds_generic:
 	.word	ds_generic_is_data_valid
 	.word	ds_generic_get_editable_data
 	.word	ds_generic_apply_edits
+@ The same code is also used as:
+	.global	folded_lib_ibutton_protocols_dallas_protocol_ds_generic_c_ds_generic_is_data_valid
+	.thumb_set	folded_lib_ibutton_protocols_dallas_protocol_ds_generic_c_ds_generic_is_data_valid, ds_generic_is_data_valid

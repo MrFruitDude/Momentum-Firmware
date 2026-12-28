@@ -17,20 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"iso14443_3b_poller.c"
 	.text
-	.section	.text.iso14443_3b_poller_get_data,"ax",%progbits
-	.align	1
-	.global	iso14443_3b_poller_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	iso14443_3b_poller_get_data, %function
-iso14443_3b_poller_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #8]
-	bx	lr
-	.size	iso14443_3b_poller_get_data, .-iso14443_3b_poller_get_data
 	.section	.text.iso14443_3b_poller_set_callback,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -212,3 +198,6 @@ nfc_poller_iso14443_3b:
 	.word	iso14443_3b_poller_run
 	.word	iso14443_3b_poller_detect
 	.word	iso14443_3b_poller_get_data
+@ The same code is also used as:
+	.global	folded_lib_nfc_protocols_iso14443_3b_iso14443_3b_poller_c_iso14443_3b_poller_set_callback
+	.thumb_set	folded_lib_nfc_protocols_iso14443_3b_iso14443_3b_poller_c_iso14443_3b_poller_set_callback, iso14443_3b_poller_set_callback

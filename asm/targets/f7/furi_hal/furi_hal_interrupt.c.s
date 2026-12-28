@@ -1395,19 +1395,6 @@ UsageFault_Handler:
 .L164:
 	.word	.LC23
 	.size	UsageFault_Handler, .-UsageFault_Handler
-	.section	.text.DebugMon_Handler,"ax",%progbits
-	.align	1
-	.global	DebugMon_Handler
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	DebugMon_Handler, %function
-DebugMon_Handler:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	DebugMon_Handler, .-DebugMon_Handler
 	.section	.text.SysTick_Handler,"ax",%progbits
 	.align	1
 	.global	SysTick_Handler
@@ -2005,3 +1992,10 @@ furi_hal_interrupt_irqn:
 	.size	furi_hal_interrupt, 212
 furi_hal_interrupt:
 	.space	212
+@ The same code is also used as:
+	.global	folded_targets_f7_furi_hal_furi_hal_interrupt_c___NVIC_SystemReset
+	.thumb_set	folded_targets_f7_furi_hal_furi_hal_interrupt_c___NVIC_SystemReset, __NVIC_SystemReset
+	.global	furi_hal_power_reset
+	.thumb_set	furi_hal_power_reset, __NVIC_SystemReset
+	.global	folded_targets_f7_furi_hal_furi_hal_interrupt_c_NVIC_EncodePriority_constprop_0
+	.thumb_set	folded_targets_f7_furi_hal_furi_hal_interrupt_c_NVIC_EncodePriority_constprop_0, NVIC_EncodePriority.constprop.0

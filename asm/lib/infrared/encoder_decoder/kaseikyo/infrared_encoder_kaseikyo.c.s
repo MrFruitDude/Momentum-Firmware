@@ -78,19 +78,6 @@ infrared_encoder_kaseikyo_alloc:
 .L3:
 	.word	infrared_protocol_kaseikyo
 	.size	infrared_encoder_kaseikyo_alloc, .-infrared_encoder_kaseikyo_alloc
-	.section	.text.infrared_encoder_kaseikyo_free,"ax",%progbits
-	.align	1
-	.global	infrared_encoder_kaseikyo_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_encoder_kaseikyo_free, %function
-infrared_encoder_kaseikyo_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	infrared_common_encoder_free
-	.size	infrared_encoder_kaseikyo_free, .-infrared_encoder_kaseikyo_free
 	.section	.text.infrared_encoder_kaseikyo_encode,"ax",%progbits
 	.align	1
 	.global	infrared_encoder_kaseikyo_encode
@@ -104,3 +91,10 @@ infrared_encoder_kaseikyo_encode:
 	@ link register save eliminated.
 	b	infrared_common_encode
 	.size	infrared_encoder_kaseikyo_encode, .-infrared_encoder_kaseikyo_encode
+@ The same code is also used as:
+	.global	infrared_encoder_nec_encode
+	.thumb_set	infrared_encoder_nec_encode, infrared_encoder_kaseikyo_encode
+	.global	infrared_encoder_rca_encode
+	.thumb_set	infrared_encoder_rca_encode, infrared_encoder_kaseikyo_encode
+	.global	infrared_encoder_samsung32_encode
+	.thumb_set	infrared_encoder_samsung32_encode, infrared_encoder_kaseikyo_encode

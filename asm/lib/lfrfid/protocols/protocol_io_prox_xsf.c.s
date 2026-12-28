@@ -17,20 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"protocol_io_prox_xsf.c"
 	.text
-	.section	.text.protocol_io_prox_xsf_get_data,"ax",%progbits
-	.align	1
-	.global	protocol_io_prox_xsf_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_io_prox_xsf_get_data, %function
-protocol_io_prox_xsf_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	adds	r0, r0, #20
-	bx	lr
-	.size	protocol_io_prox_xsf_get_data, .-protocol_io_prox_xsf_get_data
 	.section	.text.protocol_io_prox_xsf_alloc,"ax",%progbits
 	.align	1
 	.global	protocol_io_prox_xsf_alloc

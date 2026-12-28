@@ -17,24 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"simple_array.c"
 	.text
-	.section	.text.simple_array_get.part.0,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	simple_array_get.part.0, %function
-simple_array_get.part.0:
-	@ Volatile: function does not return.
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	mov	ip, #2
-	.syntax unified
-	sukima7:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-	.size	simple_array_get.part.0, .-simple_array_get.part.0
+	.set	simple_array_get.part.0, folded_lib_toolbox_bit_buffer_c_bit_buffer_has_partial_byte_part_0
 	.thumb_set simple_array_get_data.part.0,simple_array_get.part.0
 	.thumb_set simple_array_cget.part.0,simple_array_get.part.0
 	.section	.text.simple_array_alloc,"ax",%progbits

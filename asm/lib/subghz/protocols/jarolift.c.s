@@ -17,83 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"jarolift.c"
 	.text
-	.section	.text.subghz_protocol_encoder_jarolift_stop,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_jarolift_stop
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_jarolift_stop, %function
-subghz_protocol_encoder_jarolift_stop:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r3, #0
-	strb	r3, [r0, #4]
-	bx	lr
-	.size	subghz_protocol_encoder_jarolift_stop, .-subghz_protocol_encoder_jarolift_stop
-	.section	.text.subghz_protocol_encoder_jarolift_yield,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_jarolift_yield
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_jarolift_yield, %function
-subghz_protocol_encoder_jarolift_yield:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	ldr	r1, [r0, #8]
-	push	{r4, lr}
-	cbz	r1, .L3
-	ldrb	r3, [r0, #4]	@ zero_extendqisi2
-	cbnz	r3, .L4
-.L3:
-	movs	r3, #0
-	strb	r3, [r0, #4]
-	mov	r0, r3
-	bfi	r0, r3, #30, #2
-.L5:
-	pop	{r4, pc}
-.L4:
-	ldr	r2, [r0, #12]
-	ldr	r3, [r0, #20]
-	ldr	r4, [r0, #16]
-	ldr	r3, [r3, r2, lsl #2]
-	adds	r2, r2, #1
-	cmp	r2, r4
-	str	r2, [r0, #12]
-	bne	.L6
-	ldr	r2, .L11
-	ldrb	r2, [r2, #16]	@ zero_extendqisi2
-	cbnz	r2, .L7
-	subs	r1, r1, #1
-	str	r1, [r0, #8]
-.L7:
-	movs	r2, #0
-	str	r2, [r0, #12]
-.L6:
-	mov	r0, r3
-	b	.L5
-.L12:
-	.align	2
-.L11:
-	.word	subghz_block_generic_global
-	.size	subghz_protocol_encoder_jarolift_yield, .-subghz_protocol_encoder_jarolift_yield
-	.section	.text.subghz_protocol_decoder_jarolift_reset,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_jarolift_reset
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_jarolift_reset, %function
-subghz_protocol_decoder_jarolift_reset:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r3, #0
-	str	r3, [r0, #16]
-	bx	lr
-	.size	subghz_protocol_decoder_jarolift_reset, .-subghz_protocol_decoder_jarolift_reset
 	.section	.text.subghz_protocol_decoder_jarolift_get_hash_data,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_jarolift_get_hash_data
@@ -185,37 +108,6 @@ subghz_protocol_decoder_jarolift_alloc:
 	.word	subghz_protocol_jarolift
 	.word	.LC0
 	.size	subghz_protocol_decoder_jarolift_alloc, .-subghz_protocol_decoder_jarolift_alloc
-	.section	.text.subghz_protocol_encoder_jarolift_free,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_jarolift_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_jarolift_free, %function
-subghz_protocol_encoder_jarolift_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0, #20]
-	bl	free
-	mov	r0, r4
-	pop	{r4, lr}
-	b	free
-	.size	subghz_protocol_encoder_jarolift_free, .-subghz_protocol_encoder_jarolift_free
-	.section	.text.subghz_protocol_decoder_jarolift_free,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_jarolift_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_jarolift_free, %function
-subghz_protocol_decoder_jarolift_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	subghz_protocol_decoder_jarolift_free, .-subghz_protocol_decoder_jarolift_free
 	.section	.rodata.subghz_protocol_decoder_jarolift_serialize.str1.1,"aMS",%progbits,1
 .LC1:
 	.ascii	"Rewind error\000"

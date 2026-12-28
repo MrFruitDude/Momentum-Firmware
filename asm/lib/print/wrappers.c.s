@@ -101,25 +101,6 @@ __wrap_puts:
 .L5:
 	.word	.LC0
 	.size	__wrap_puts, .-__wrap_puts
-	.section	.text.__wrap_putchar,"ax",%progbits
-	.align	1
-	.global	__wrap_putchar
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	__wrap_putchar, %function
-__wrap_putchar:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, lr}
-	movs	r1, #1
-	str	r0, [sp, #4]
-	add	r0, sp, #4
-	bl	furi_thread_stdout_write
-	add	sp, sp, #12
-	@ sp needed
-	ldr	pc, [sp], #4
-	.size	__wrap_putchar, .-__wrap_putchar
 	.section	.text.__wrap_putc,"ax",%progbits
 	.align	1
 	.global	__wrap_putc
@@ -380,3 +361,6 @@ __wrap___assert_func:
 	.syntax unified
 	bl	__furi_crash_implementation
 	.size	__wrap___assert_func, .-__wrap___assert_func
+@ The same code is also used as:
+	.global	__wrap_putchar
+	.thumb_set	__wrap_putchar, __wrap_putc

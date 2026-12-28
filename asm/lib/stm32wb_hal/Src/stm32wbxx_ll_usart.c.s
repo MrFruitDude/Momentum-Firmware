@@ -196,22 +196,6 @@ LL_USART_ClockInit:
 	movs	r0, #1
 	b	.L25
 	.size	LL_USART_ClockInit, .-LL_USART_ClockInit
-	.section	.text.LL_USART_ClockStructInit,"ax",%progbits
-	.align	1
-	.global	LL_USART_ClockStructInit
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	LL_USART_ClockStructInit, %function
-LL_USART_ClockStructInit:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r3, #0
-	strd	r3, r3, [r0]
-	strd	r3, r3, [r0, #8]
-	bx	lr
-	.size	LL_USART_ClockStructInit, .-LL_USART_ClockStructInit
 	.section	.rodata.USART_PRESCALER_TAB,"a"
 	.align	2
 	.type	USART_PRESCALER_TAB, %object

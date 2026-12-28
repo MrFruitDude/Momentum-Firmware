@@ -17,33 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"iso15693_3_poller.c"
 	.text
-	.section	.text.iso15693_3_poller_get_data,"ax",%progbits
-	.align	1
-	.global	iso15693_3_poller_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	iso15693_3_poller_get_data, %function
-iso15693_3_poller_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #8]
-	bx	lr
-	.size	iso15693_3_poller_get_data, .-iso15693_3_poller_get_data
-	.section	.text.iso15693_3_poller_set_callback,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	iso15693_3_poller_set_callback, %function
-iso15693_3_poller_set_callback:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	strd	r1, r2, [r0, #44]
-	bx	lr
-	.size	iso15693_3_poller_set_callback, .-iso15693_3_poller_set_callback
+	.set	iso15693_3_poller_set_callback, folded_lib_nfc_protocols_iso14443_3b_iso14443_3b_poller_c_iso14443_3b_poller_set_callback
 	.section	.text.iso15693_3_poller_free,"ax",%progbits
 	.align	1
 	.syntax unified

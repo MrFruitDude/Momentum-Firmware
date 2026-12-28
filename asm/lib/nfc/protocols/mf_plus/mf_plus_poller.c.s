@@ -17,20 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"mf_plus_poller.c"
 	.text
-	.section	.text.mf_plus_poller_get_data,"ax",%progbits
-	.align	1
-	.global	mf_plus_poller_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	mf_plus_poller_get_data, %function
-mf_plus_poller_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #4]
-	bx	lr
-	.size	mf_plus_poller_get_data, .-mf_plus_poller_get_data
 	.section	.text.mf_plus_poller_set_callback,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -400,3 +386,6 @@ mf_plus_poller_read_handler:
 	.word	mf_plus_poller_handler_parse_iso4
 	.word	mf_plus_poller_handler_read_failed
 	.word	mf_plus_poller_handler_read_success
+@ The same code is also used as:
+	.global	folded_lib_nfc_protocols_mf_plus_mf_plus_poller_c_mf_plus_poller_set_callback
+	.thumb_set	folded_lib_nfc_protocols_mf_plus_mf_plus_poller_c_mf_plus_poller_set_callback, mf_plus_poller_set_callback

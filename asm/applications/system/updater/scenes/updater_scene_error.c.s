@@ -150,3 +150,6 @@ updater_scene_error_on_exit:
 .L13:
 	pop	{r4, pc}
 	.size	updater_scene_error_on_exit, .-updater_scene_error_on_exit
+@ The same code is also used as:
+	.global	updater_scene_loadcfg_on_exit
+	.thumb_set	updater_scene_loadcfg_on_exit, updater_scene_error_on_exit

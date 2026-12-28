@@ -1983,3 +1983,10 @@ pdol_term_info:
 	.byte	0
 	.ascii	"\000\000"
 	.space	253
+@ The same code is also used as:
+	.global	mf_desfire_process_error
+	.thumb_set	mf_desfire_process_error, emv_process_error
+	.global	ntag4xx_process_error
+	.thumb_set	ntag4xx_process_error, emv_process_error
+	.global	type_4_tag_process_error
+	.thumb_set	type_4_tag_process_error, emv_process_error

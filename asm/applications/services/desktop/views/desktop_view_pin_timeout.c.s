@@ -116,20 +116,6 @@ desktop_view_pin_timeout_timer_callback:
 	pop	{r4, lr}
 	bx	r3	@ indirect register sibling call
 	.size	desktop_view_pin_timeout_timer_callback, .-desktop_view_pin_timeout_timer_callback
-	.section	.text.desktop_view_pin_timeout_set_callback,"ax",%progbits
-	.align	1
-	.global	desktop_view_pin_timeout_set_callback
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	desktop_view_pin_timeout_set_callback, %function
-desktop_view_pin_timeout_set_callback:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	strd	r1, r2, [r0, #8]
-	bx	lr
-	.size	desktop_view_pin_timeout_set_callback, .-desktop_view_pin_timeout_set_callback
 	.section	.text.desktop_view_pin_timeout_free,"ax",%progbits
 	.align	1
 	.global	desktop_view_pin_timeout_free
@@ -216,17 +202,3 @@ desktop_view_pin_timeout_start:
 	pop	{r3, r4, r5, lr}
 	b	furi_timer_start
 	.size	desktop_view_pin_timeout_start, .-desktop_view_pin_timeout_start
-	.section	.text.desktop_view_pin_timeout_get_view,"ax",%progbits
-	.align	1
-	.global	desktop_view_pin_timeout_get_view
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	desktop_view_pin_timeout_get_view, %function
-desktop_view_pin_timeout_get_view:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	bx	lr
-	.size	desktop_view_pin_timeout_get_view, .-desktop_view_pin_timeout_get_view

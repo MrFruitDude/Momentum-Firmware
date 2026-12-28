@@ -450,27 +450,6 @@ mf_plus_version_parse:
 	.section	.rodata.mf_plus_version_load.str1.1,"aMS",%progbits,1
 .LC28:
 	.ascii	"PICC Version\000"
-	.section	.text.mf_plus_version_load,"ax",%progbits
-	.align	1
-	.global	mf_plus_version_load
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	mf_plus_version_load, %function
-mf_plus_version_load:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	mov	r2, r0
-	movs	r3, #28
-	mov	r0, r1
-	ldr	r1, .L61
-	b	flipper_format_read_hex
-.L62:
-	.align	2
-.L61:
-	.word	.LC28
-	.size	mf_plus_version_load, .-mf_plus_version_load
 	.section	.rodata.mf_plus_security_level_load.str1.1,"aMS",%progbits,1
 .LC29:
 	.ascii	"Security Level\000"
@@ -679,27 +658,6 @@ mf_plus_size_load:
 	.word	.LC4
 	.word	.LC5
 	.size	mf_plus_size_load, .-mf_plus_size_load
-	.section	.text.mf_plus_version_save,"ax",%progbits
-	.align	1
-	.global	mf_plus_version_save
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	mf_plus_version_save, %function
-mf_plus_version_save:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	mov	r2, r0
-	movs	r3, #28
-	mov	r0, r1
-	ldr	r1, .L90
-	b	flipper_format_write_hex
-.L91:
-	.align	2
-.L90:
-	.word	.LC28
-	.size	mf_plus_version_save, .-mf_plus_version_save
 	.section	.rodata.mf_plus_security_level_save.str1.1,"aMS",%progbits,1
 .LC37:
 	.ascii	"SL0\000"

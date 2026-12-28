@@ -17,20 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"ntag4xx.c"
 	.text
-	.section	.text.ntag4xx_verify,"ax",%progbits
-	.align	1
-	.global	ntag4xx_verify
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ntag4xx_verify, %function
-ntag4xx_verify:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	ntag4xx_verify, .-ntag4xx_verify
 	.section	.text.ntag4xx_alloc,"ax",%progbits
 	.align	1
 	.global	ntag4xx_alloc

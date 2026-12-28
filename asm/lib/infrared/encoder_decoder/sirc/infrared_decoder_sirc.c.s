@@ -17,19 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"infrared_decoder_sirc.c"
 	.text
-	.section	.text.infrared_decoder_sirc_check_ready,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_sirc_check_ready
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_sirc_check_ready, %function
-infrared_decoder_sirc_check_ready:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	infrared_common_decoder_check_ready
-	.size	infrared_decoder_sirc_check_ready, .-infrared_decoder_sirc_check_ready
 	.section	.text.infrared_decoder_sirc_interpret,"ax",%progbits
 	.align	1
 	.global	infrared_decoder_sirc_interpret
@@ -93,42 +80,3 @@ infrared_decoder_sirc_alloc:
 .L9:
 	.word	infrared_protocol_sirc
 	.size	infrared_decoder_sirc_alloc, .-infrared_decoder_sirc_alloc
-	.section	.text.infrared_decoder_sirc_decode,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_sirc_decode
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_sirc_decode, %function
-infrared_decoder_sirc_decode:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	infrared_common_decode
-	.size	infrared_decoder_sirc_decode, .-infrared_decoder_sirc_decode
-	.section	.text.infrared_decoder_sirc_free,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_sirc_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_sirc_free, %function
-infrared_decoder_sirc_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	infrared_common_decoder_free
-	.size	infrared_decoder_sirc_free, .-infrared_decoder_sirc_free
-	.section	.text.infrared_decoder_sirc_reset,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_sirc_reset
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_sirc_reset, %function
-infrared_decoder_sirc_reset:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	infrared_common_decoder_reset
-	.size	infrared_decoder_sirc_reset, .-infrared_decoder_sirc_reset

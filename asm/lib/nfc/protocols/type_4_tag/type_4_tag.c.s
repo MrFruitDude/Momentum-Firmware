@@ -17,20 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"type_4_tag.c"
 	.text
-	.section	.text.type_4_tag_verify,"ax",%progbits
-	.align	1
-	.global	type_4_tag_verify
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	type_4_tag_verify, %function
-type_4_tag_verify:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	type_4_tag_verify, .-type_4_tag_verify
 	.section	.rodata.type_4_tag_get_device_name.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"Type 4 Tag\000"

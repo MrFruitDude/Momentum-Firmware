@@ -2271,20 +2271,6 @@ mjs_ffi_call:
 .L377:
 	.word	-851968
 	.size	mjs_ffi_call, .-mjs_ffi_call
-	.section	.text.dlsym,"ax",%progbits
-	.align	1
-	.global	dlsym
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	dlsym, %function
-dlsym:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #0
-	bx	lr
-	.size	dlsym, .-dlsym
 	.section	.rodata.CSWTCH.62,"a"
 	.align	2
 	.type	CSWTCH.62, %object

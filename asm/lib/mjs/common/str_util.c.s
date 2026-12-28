@@ -661,3 +661,6 @@ mg_match_prefix:
 	@ sp needed
 	ldr	pc, [sp], #4
 	.size	mg_match_prefix, .-mg_match_prefix
+@ The same code is also used as:
+	.global	folded_lib_mjs_common_str_util_c_fourbit
+	.thumb_set	folded_lib_mjs_common_str_util_c_fourbit, fourbit

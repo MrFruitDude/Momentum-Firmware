@@ -177,19 +177,6 @@ subghz_protocol_encoder_honeywell_free:
 	pop	{r4, lr}
 	b	free
 	.size	subghz_protocol_encoder_honeywell_free, .-subghz_protocol_encoder_honeywell_free
-	.section	.text.subghz_protocol_decoder_honeywell_free,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_honeywell_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_honeywell_free, %function
-subghz_protocol_decoder_honeywell_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	subghz_protocol_decoder_honeywell_free, .-subghz_protocol_decoder_honeywell_free
 	.section	.text.subghz_protocol_decoder_honeywell_get_hash_data,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_honeywell_get_hash_data

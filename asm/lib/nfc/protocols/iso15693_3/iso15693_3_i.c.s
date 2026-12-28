@@ -202,50 +202,6 @@ iso15693_3_system_info_response_parse:
 	strbmi	r3, [r4, #3]
 	b	.L21
 	.size	iso15693_3_system_info_response_parse, .-iso15693_3_system_info_response_parse
-	.section	.text.iso15693_3_read_block_response_parse,"ax",%progbits
-	.align	1
-	.global	iso15693_3_read_block_response_parse
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	iso15693_3_read_block_response_parse, %function
-iso15693_3_read_block_response_parse:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, r5, r6, lr}
-	movs	r3, #0
-	mov	r6, r0
-	mov	r5, r1
-	add	r0, sp, #7
-	mov	r1, r2
-	mov	r4, r2
-	strb	r3, [sp, #7]
-	bl	iso15693_3_error_response_parse
-	cbnz	r0, .L39
-	mov	r0, r4
-	bl	bit_buffer_get_size_bytes
-	cmp	r0, #1
-	bls	.L40
-	subs	r3, r0, #1
-	cmp	r5, r3
-	beq	.L41
-.L40:
-	movs	r3, #12
-	strb	r3, [sp, #7]
-.L39:
-	ldrb	r0, [sp, #7]	@ zero_extendqisi2
-	add	sp, sp, #8
-	@ sp needed
-	pop	{r4, r5, r6, pc}
-.L41:
-	mov	r0, r4
-	bl	bit_buffer_get_data
-	mov	r2, r5
-	adds	r1, r0, #1
-	mov	r0, r6
-	bl	memcpy
-	b	.L39
-	.size	iso15693_3_read_block_response_parse, .-iso15693_3_read_block_response_parse
 	.section	.text.iso15693_3_write_block_response_parse,"ax",%progbits
 	.align	1
 	.global	iso15693_3_write_block_response_parse
@@ -450,3 +406,6 @@ iso15693_3_is_equal_uid:
 	movs	r0, #0
 	b	.L61
 	.size	iso15693_3_is_equal_uid, .-iso15693_3_is_equal_uid
+@ The same code is also used as:
+	.global	iso15693_3_read_block_response_parse
+	.thumb_set	iso15693_3_read_block_response_parse, iso15693_3_get_block_security_response_parse

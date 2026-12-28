@@ -203,3 +203,8 @@ CSWTCH.1:
 	.byte	-122
 	.byte	0
 	.byte	-123
+@ The same code is also used as:
+	.global	pulse_glue_free
+	.thumb_set	pulse_glue_free, cli_ansi_parser_free
+	.global	stream_cache_free
+	.thumb_set	stream_cache_free, cli_ansi_parser_free

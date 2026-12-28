@@ -17,47 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"protocol_pac_stanley.c"
 	.text
-	.section	.text.protocol_pac_stanley_get_data,"ax",%progbits
-	.align	1
-	.global	protocol_pac_stanley_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_pac_stanley_get_data, %function
-protocol_pac_stanley_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	adds	r0, r0, #25
-	bx	lr
-	.size	protocol_pac_stanley_get_data, .-protocol_pac_stanley_get_data
-	.section	.text.protocol_pac_stanley_alloc,"ax",%progbits
-	.align	1
-	.global	protocol_pac_stanley_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_pac_stanley_alloc, %function
-protocol_pac_stanley_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r0, #32
-	b	malloc
-	.size	protocol_pac_stanley_alloc, .-protocol_pac_stanley_alloc
-	.section	.text.protocol_pac_stanley_free,"ax",%progbits
-	.align	1
-	.global	protocol_pac_stanley_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_pac_stanley_free, %function
-protocol_pac_stanley_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	protocol_pac_stanley_free, .-protocol_pac_stanley_free
 	.section	.text.protocol_pac_stanley_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_pac_stanley_decoder_start

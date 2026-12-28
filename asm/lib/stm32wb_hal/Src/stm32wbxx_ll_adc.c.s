@@ -455,3 +455,10 @@ LL_ADC_INJ_StructInit:
 	strd	r3, r3, [r0, #8]
 	bx	lr
 	.size	LL_ADC_INJ_StructInit, .-LL_ADC_INJ_StructInit
+@ The same code is also used as:
+	.global	LL_LPTIM_StructInit
+	.thumb_set	LL_LPTIM_StructInit, LL_ADC_INJ_StructInit
+	.global	LL_TIM_HALLSENSOR_StructInit
+	.thumb_set	LL_TIM_HALLSENSOR_StructInit, LL_ADC_INJ_StructInit
+	.global	LL_USART_ClockStructInit
+	.thumb_set	LL_USART_ClockStructInit, LL_ADC_INJ_StructInit

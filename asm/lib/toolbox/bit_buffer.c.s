@@ -1064,3 +1064,6 @@ bit_buffer_append_bit:
 	str	r3, [r4, #12]
 	pop	{r3, r4, r5, r6, r7, pc}
 	.size	bit_buffer_append_bit, .-bit_buffer_append_bit
+@ The same code is also used as:
+	.global	folded_lib_toolbox_bit_buffer_c_bit_buffer_has_partial_byte_part_0
+	.thumb_set	folded_lib_toolbox_bit_buffer_c_bit_buffer_has_partial_byte_part_0, bit_buffer_has_partial_byte.part.0

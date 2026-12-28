@@ -725,17 +725,8 @@ desktop_view_pin_input_set_done_callback:
 	str	r1, [r0, #12]
 	bx	lr
 	.size	desktop_view_pin_input_set_done_callback, .-desktop_view_pin_input_set_done_callback
-	.section	.text.desktop_view_pin_input_get_view,"ax",%progbits
-	.align	1
-	.global	desktop_view_pin_input_get_view
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	desktop_view_pin_input_get_view, %function
-desktop_view_pin_input_get_view:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	bx	lr
-	.size	desktop_view_pin_input_get_view, .-desktop_view_pin_input_get_view
+@ The same code is also used as:
+	.global	updater_main_set_storage_pubsub
+	.thumb_set	updater_main_set_storage_pubsub, desktop_view_pin_input_set_timeout_callback
+	.global	updater_main_set_view_dispatcher
+	.thumb_set	updater_main_set_view_dispatcher, desktop_view_pin_input_set_back_callback

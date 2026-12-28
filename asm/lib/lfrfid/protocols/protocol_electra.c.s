@@ -611,3 +611,54 @@ protocol_electra:
 	.word	protocol_electra_render_data
 	.word	protocol_electra_render_data
 	.word	protocol_electra_write_data
+@ The same code is also used as:
+	.global	protocol_em4100_get_data
+	.thumb_set	protocol_em4100_get_data, protocol_electra_get_data
+	.global	protocol_gallagher_get_data
+	.thumb_set	protocol_gallagher_get_data, protocol_electra_get_data
+	.global	protocol_insta_fob_get_data
+	.thumb_set	protocol_insta_fob_get_data, protocol_electra_get_data
+	.global	protocol_noralsy_get_data
+	.thumb_set	protocol_noralsy_get_data, protocol_electra_get_data
+	.global	protocol_securakey_get_data
+	.thumb_set	protocol_securakey_get_data, protocol_electra_get_data
+	.global	protocol_viking_get_data
+	.thumb_set	protocol_viking_get_data, protocol_electra_get_data
+	.global	protocol_gproxii_alloc
+	.thumb_set	protocol_gproxii_alloc, protocol_electra_alloc
+	.global	protocol_pac_stanley_alloc
+	.thumb_set	protocol_pac_stanley_alloc, protocol_electra_alloc
+	.global	protocol_em4100_free
+	.thumb_set	protocol_em4100_free, protocol_electra_free
+	.global	protocol_fdx_b_free
+	.thumb_set	protocol_fdx_b_free, protocol_electra_free
+	.global	protocol_gallagher_free
+	.thumb_set	protocol_gallagher_free, protocol_electra_free
+	.global	protocol_gproxii_free
+	.thumb_set	protocol_gproxii_free, protocol_electra_free
+	.global	protocol_idteck_free
+	.thumb_set	protocol_idteck_free, protocol_electra_free
+	.global	protocol_indala224_free
+	.thumb_set	protocol_indala224_free, protocol_electra_free
+	.global	protocol_indala26_free
+	.thumb_set	protocol_indala26_free, protocol_electra_free
+	.global	protocol_jablotron_free
+	.thumb_set	protocol_jablotron_free, protocol_electra_free
+	.global	protocol_keri_free
+	.thumb_set	protocol_keri_free, protocol_electra_free
+	.global	protocol_nexwatch_free
+	.thumb_set	protocol_nexwatch_free, protocol_electra_free
+	.global	protocol_noralsy_free
+	.thumb_set	protocol_noralsy_free, protocol_electra_free
+	.global	protocol_pac_stanley_free
+	.thumb_set	protocol_pac_stanley_free, protocol_electra_free
+	.global	protocol_securakey_free
+	.thumb_set	protocol_securakey_free, protocol_electra_free
+	.global	protocol_viking_free
+	.thumb_set	protocol_viking_free, protocol_electra_free
+	.global	fsk_demod_free
+	.thumb_set	fsk_demod_free, protocol_electra_free
+	.global	fsk_osc_free
+	.thumb_set	fsk_osc_free, protocol_electra_free
+	.global	varint_pair_free
+	.thumb_set	varint_pair_free, protocol_electra_free

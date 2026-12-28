@@ -31,20 +31,6 @@ mf_classic_listener_set_callback:
 	strd	r1, r2, [r0, #108]
 	bx	lr
 	.size	mf_classic_listener_set_callback, .-mf_classic_listener_set_callback
-	.section	.text.mf_classic_listener_get_data,"ax",%progbits
-	.align	1
-	.global	mf_classic_listener_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	mf_classic_listener_get_data, %function
-mf_classic_listener_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #8]
-	bx	lr
-	.size	mf_classic_listener_get_data, .-mf_classic_listener_get_data
 	.section	.text.mf_classic_listener_halt_handler,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -1013,30 +999,8 @@ mf_classic_listener_auth_key_b_handler:
 	movs	r0, #2
 	pop	{r4, pc}
 	.size	mf_classic_listener_auth_key_b_handler, .-mf_classic_listener_auth_key_b_handler
-	.section	.text.mf_classic_listener_value_restore_handler,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	mf_classic_listener_value_restore_handler, %function
-mf_classic_listener_value_restore_handler:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	mf_classic_listener_value_cmd_handler
-	.size	mf_classic_listener_value_restore_handler, .-mf_classic_listener_value_restore_handler
-	.section	.text.mf_classic_listener_value_inc_handler,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	mf_classic_listener_value_inc_handler, %function
-mf_classic_listener_value_inc_handler:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	mf_classic_listener_value_cmd_handler
-	.size	mf_classic_listener_value_inc_handler, .-mf_classic_listener_value_inc_handler
+	.set	mf_classic_listener_value_restore_handler, mf_classic_listener_value_dec_handler
+	.set	mf_classic_listener_value_inc_handler, mf_classic_listener_value_dec_handler
 	.section	.text.mf_classic_listener_auth_key_a_handler,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -1182,3 +1146,6 @@ mf_classic_listener_auth_key_a_handlers:
 	.size	mf_classic_listener_halt_handlers, 4
 mf_classic_listener_halt_handlers:
 	.word	mf_classic_listener_halt_handler
+@ The same code is also used as:
+	.global	folded_lib_nfc_protocols_mf_classic_mf_classic_listener_c_mf_classic_listener_value_dec_handler
+	.thumb_set	folded_lib_nfc_protocols_mf_classic_mf_classic_listener_c_mf_classic_listener_value_dec_handler, mf_classic_listener_value_dec_handler

@@ -1355,19 +1355,6 @@ xPortResetHeapMinimumEverFreeHeapSize:
 	.word	xFreeBytesRemaining
 	.word	xMinimumEverFreeBytesRemaining
 	.size	xPortResetHeapMinimumEverFreeHeapSize, .-xPortResetHeapMinimumEverFreeHeapSize
-	.section	.text.vPortInitialiseBlocks,"ax",%progbits
-	.align	1
-	.global	vPortInitialiseBlocks
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	vPortInitialiseBlocks, %function
-vPortInitialiseBlocks:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	vPortInitialiseBlocks, .-vPortInitialiseBlocks
 	.section	.text.pvPortCalloc,"ax",%progbits
 	.align	1
 	.global	pvPortCalloc

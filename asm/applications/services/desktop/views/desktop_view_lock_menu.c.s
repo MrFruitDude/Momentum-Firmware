@@ -722,20 +722,6 @@ desktop_lock_menu_input_callback:
 	.word	sequence_display_backlight_on
 	.word	0
 	.size	desktop_lock_menu_input_callback, .-desktop_lock_menu_input_callback
-	.section	.text.desktop_lock_menu_set_callback,"ax",%progbits
-	.align	1
-	.global	desktop_lock_menu_set_callback
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	desktop_lock_menu_set_callback, %function
-desktop_lock_menu_set_callback:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	strd	r1, r2, [r0, #4]
-	bx	lr
-	.size	desktop_lock_menu_set_callback, .-desktop_lock_menu_set_callback
 	.section	.text.desktop_lock_menu_set_pin_state,"ax",%progbits
 	.align	1
 	.global	desktop_lock_menu_set_pin_state
@@ -800,20 +786,6 @@ desktop_lock_menu_set_idx:
 	pop	{r3, r4, r5, lr}
 	b	view_commit_model
 	.size	desktop_lock_menu_set_idx, .-desktop_lock_menu_set_idx
-	.section	.text.desktop_lock_menu_get_view,"ax",%progbits
-	.align	1
-	.global	desktop_lock_menu_get_view
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	desktop_lock_menu_get_view, %function
-desktop_lock_menu_get_view:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	bx	lr
-	.size	desktop_lock_menu_get_view, .-desktop_lock_menu_get_view
 	.section	.rodata.desktop_lock_menu_alloc.str1.1,"aMS",%progbits,1
 .LC3:
 	.ascii	"bt\000"

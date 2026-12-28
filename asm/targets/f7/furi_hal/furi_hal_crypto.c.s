@@ -1435,3 +1435,6 @@ furi_hal_crypto_mode_init_done:
 	.size	furi_hal_crypto_mutex, 4
 furi_hal_crypto_mutex:
 	.space	4
+@ The same code is also used as:
+	.global	folded_targets_f7_furi_hal_furi_hal_crypto_c_furi_hal_crypto_load_key_bswap_part_0
+	.thumb_set	folded_targets_f7_furi_hal_furi_hal_crypto_c_furi_hal_crypto_load_key_bswap_part_0, furi_hal_crypto_load_key_bswap.part.0

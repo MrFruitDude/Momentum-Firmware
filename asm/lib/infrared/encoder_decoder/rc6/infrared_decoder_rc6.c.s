@@ -17,48 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"infrared_decoder_rc6.c"
 	.text
-	.section	.text.reverse,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	reverse, %function
-reverse:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	movs	r2, #0
-	push	{r4, lr}
-	mov	r1, r0
-	movs	r4, #1
-	mov	r0, r2
-.L3:
-	asr	r3, r1, r2
-	ands	r3, r3, #1
-	ittt	ne
-	rsbne	r3, r2, #7
-	lslne	r3, r4, r3
-	sxtbne	r3, r3
-	adds	r2, r2, #1
-	orrs	r3, r3, r0
-	cmp	r2, #8
-	uxtb	r0, r3
-	bne	.L3
-	pop	{r4, pc}
-	.size	reverse, .-reverse
-	.section	.text.infrared_decoder_rc6_check_ready,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_rc6_check_ready
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_rc6_check_ready, %function
-infrared_decoder_rc6_check_ready:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	b	infrared_common_decoder_check_ready
-	.size	infrared_decoder_rc6_check_ready, .-infrared_decoder_rc6_check_ready
+	.set	reverse, folded_lib_infrared_encoder_decoder_rc5_infrared_decoder_rc5_c_reverse
 	.section	.text.infrared_decoder_rc6_interpret,"ax",%progbits
 	.align	1
 	.global	infrared_decoder_rc6_interpret
@@ -233,49 +192,3 @@ infrared_decoder_rc6_alloc:
 .L34:
 	.word	infrared_protocol_rc6
 	.size	infrared_decoder_rc6_alloc, .-infrared_decoder_rc6_alloc
-	.section	.text.infrared_decoder_rc6_decode,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_rc6_decode
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_rc6_decode, %function
-infrared_decoder_rc6_decode:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	b	infrared_common_decode
-	.size	infrared_decoder_rc6_decode, .-infrared_decoder_rc6_decode
-	.section	.text.infrared_decoder_rc6_free,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_rc6_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_rc6_free, %function
-infrared_decoder_rc6_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0]
-	bl	infrared_common_decoder_free
-	mov	r0, r4
-	pop	{r4, lr}
-	b	free
-	.size	infrared_decoder_rc6_free, .-infrared_decoder_rc6_free
-	.section	.text.infrared_decoder_rc6_reset,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_rc6_reset
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_rc6_reset, %function
-infrared_decoder_rc6_reset:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	b	infrared_common_decoder_reset
-	.size	infrared_decoder_rc6_reset, .-infrared_decoder_rc6_reset

@@ -157,19 +157,6 @@ furi_hal_random_fill_buf:
 	@ sp needed
 	pop	{r4, r5, r6, pc}
 	.size	furi_hal_random_fill_buf, .-furi_hal_random_fill_buf
-	.section	.text.srand,"ax",%progbits
-	.align	1
-	.global	srand
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	srand, %function
-srand:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	srand, .-srand
 	.section	.text.rand,"ax",%progbits
 	.align	1
 	.global	rand

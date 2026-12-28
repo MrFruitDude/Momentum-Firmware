@@ -61,20 +61,6 @@ icon_get_height:
 	ldrh	r0, [r0, #2]
 	pop	{r3, pc}
 	.size	icon_get_height, .-icon_get_height
-	.section	.text.icon_get_frame_count,"ax",%progbits
-	.align	1
-	.global	icon_get_frame_count
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	icon_get_frame_count, %function
-icon_get_frame_count:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldrb	r0, [r0, #4]	@ zero_extendqisi2
-	bx	lr
-	.size	icon_get_frame_count, .-icon_get_frame_count
 	.section	.text.icon_get_frame_data,"ax",%progbits
 	.align	1
 	.global	icon_get_frame_data

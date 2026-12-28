@@ -17,19 +17,7 @@
 	.eabi_attribute 18, 4
 	.file	"string_stream.c"
 	.text
-	.section	.text.string_stream_tell,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	string_stream_tell, %function
-string_stream_tell:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0, #8]
-	bx	lr
-	.size	string_stream_tell, .-string_stream_tell
+	.set	string_stream_tell, buffer_get_data
 	.section	.text.string_stream_size,"ax",%progbits
 	.align	1
 	.syntax unified

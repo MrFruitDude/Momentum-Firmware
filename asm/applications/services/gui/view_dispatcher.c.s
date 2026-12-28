@@ -424,19 +424,6 @@ view_dispatcher_free:
 	mov	r3, r7
 	b	.L44
 	.size	view_dispatcher_free, .-view_dispatcher_free
-	.section	.text.view_dispatcher_enable_queue,"ax",%progbits
-	.align	1
-	.global	view_dispatcher_enable_queue
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	view_dispatcher_enable_queue, %function
-view_dispatcher_enable_queue:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	view_dispatcher_enable_queue, .-view_dispatcher_enable_queue
 	.section	.text.view_dispatcher_set_navigation_event_callback,"ax",%progbits
 	.align	1
 	.global	view_dispatcher_set_navigation_event_callback
@@ -1460,3 +1447,6 @@ view_dispatcher_view_port_orientation_table:
 	.byte	1
 	.byte	2
 	.byte	3
+@ The same code is also used as:
+	.global	folded_applications_services_gui_view_dispatcher_c_ViewDict_array_list_pair_resize
+	.thumb_set	folded_applications_services_gui_view_dispatcher_c_ViewDict_array_list_pair_resize, ViewDict_array_list_pair_resize

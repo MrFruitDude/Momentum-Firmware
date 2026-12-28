@@ -17,22 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"ntag4xx_i.c"
 	.text
-	.section	.text.ntag4xx_process_error,"ax",%progbits
-	.align	1
-	.global	ntag4xx_process_error
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	ntag4xx_process_error, %function
-ntag4xx_process_error:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	cmp	r0, #4
-	it	cs
-	movcs	r0, #2
-	bx	lr
-	.size	ntag4xx_process_error, .-ntag4xx_process_error
 	.section	.text.ntag4xx_process_status_code,"ax",%progbits
 	.align	1
 	.global	ntag4xx_process_status_code

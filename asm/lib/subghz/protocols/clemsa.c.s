@@ -17,83 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"clemsa.c"
 	.text
-	.section	.text.subghz_protocol_encoder_clemsa_stop,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_clemsa_stop
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_clemsa_stop, %function
-subghz_protocol_encoder_clemsa_stop:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r3, #0
-	strb	r3, [r0, #4]
-	bx	lr
-	.size	subghz_protocol_encoder_clemsa_stop, .-subghz_protocol_encoder_clemsa_stop
-	.section	.text.subghz_protocol_encoder_clemsa_yield,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_clemsa_yield
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_clemsa_yield, %function
-subghz_protocol_encoder_clemsa_yield:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	ldr	r1, [r0, #8]
-	push	{r4, lr}
-	cbz	r1, .L3
-	ldrb	r3, [r0, #4]	@ zero_extendqisi2
-	cbnz	r3, .L4
-.L3:
-	movs	r3, #0
-	strb	r3, [r0, #4]
-	mov	r0, r3
-	bfi	r0, r3, #30, #2
-.L5:
-	pop	{r4, pc}
-.L4:
-	ldr	r2, [r0, #12]
-	ldr	r3, [r0, #20]
-	ldr	r4, [r0, #16]
-	ldr	r3, [r3, r2, lsl #2]
-	adds	r2, r2, #1
-	cmp	r2, r4
-	str	r2, [r0, #12]
-	bne	.L6
-	ldr	r2, .L11
-	ldrb	r2, [r2, #16]	@ zero_extendqisi2
-	cbnz	r2, .L7
-	subs	r1, r1, #1
-	str	r1, [r0, #8]
-.L7:
-	movs	r2, #0
-	str	r2, [r0, #12]
-.L6:
-	mov	r0, r3
-	b	.L5
-.L12:
-	.align	2
-.L11:
-	.word	subghz_block_generic_global
-	.size	subghz_protocol_encoder_clemsa_yield, .-subghz_protocol_encoder_clemsa_yield
-	.section	.text.subghz_protocol_decoder_clemsa_reset,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_clemsa_reset
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_clemsa_reset, %function
-subghz_protocol_decoder_clemsa_reset:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r3, #0
-	str	r3, [r0, #16]
-	bx	lr
-	.size	subghz_protocol_decoder_clemsa_reset, .-subghz_protocol_decoder_clemsa_reset
 	.section	.rodata.subghz_protocol_encoder_clemsa_alloc.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"Clemsa\000"
@@ -156,52 +79,6 @@ subghz_protocol_decoder_clemsa_alloc:
 	.word	subghz_protocol_clemsa
 	.word	.LC0
 	.size	subghz_protocol_decoder_clemsa_alloc, .-subghz_protocol_decoder_clemsa_alloc
-	.section	.text.subghz_protocol_encoder_clemsa_free,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_clemsa_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_clemsa_free, %function
-subghz_protocol_encoder_clemsa_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0, #20]
-	bl	free
-	mov	r0, r4
-	pop	{r4, lr}
-	b	free
-	.size	subghz_protocol_encoder_clemsa_free, .-subghz_protocol_encoder_clemsa_free
-	.section	.text.subghz_protocol_decoder_clemsa_free,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_clemsa_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_clemsa_free, %function
-subghz_protocol_decoder_clemsa_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	subghz_protocol_decoder_clemsa_free, .-subghz_protocol_decoder_clemsa_free
-	.section	.text.subghz_protocol_decoder_clemsa_deserialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_clemsa_deserialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_clemsa_deserialize, %function
-subghz_protocol_decoder_clemsa_deserialize:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r2, #18
-	adds	r0, r0, #40
-	b	subghz_block_generic_deserialize_check_count_bit
-	.size	subghz_protocol_decoder_clemsa_deserialize, .-subghz_protocol_decoder_clemsa_deserialize
 	.section	.text.subghz_protocol_decoder_clemsa_feed,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_clemsa_feed
@@ -348,37 +225,6 @@ subghz_protocol_decoder_clemsa_feed:
 	str	r3, [r4, #16]
 	b	.L43
 	.size	subghz_protocol_decoder_clemsa_feed, .-subghz_protocol_decoder_clemsa_feed
-	.section	.text.subghz_protocol_decoder_clemsa_get_hash_data,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_clemsa_get_hash_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_clemsa_get_hash_data, %function
-subghz_protocol_decoder_clemsa_get_hash_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldrb	r1, [r0, #32]	@ zero_extendqisi2
-	lsrs	r1, r1, #3
-	adds	r1, r1, #1
-	adds	r0, r0, #16
-	b	subghz_protocol_blocks_get_hash_data_long
-	.size	subghz_protocol_decoder_clemsa_get_hash_data, .-subghz_protocol_decoder_clemsa_get_hash_data
-	.section	.text.subghz_protocol_decoder_clemsa_serialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_clemsa_serialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_clemsa_serialize, %function
-subghz_protocol_decoder_clemsa_serialize:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	adds	r0, r0, #40
-	b	subghz_block_generic_serialize
-	.size	subghz_protocol_decoder_clemsa_serialize, .-subghz_protocol_decoder_clemsa_serialize
 	.section	.rodata.subghz_protocol_decoder_clemsa_get_string.str1.1,"aMS",%progbits,1
 .LC1:
 	.ascii	"%s %dbit\015\012Key:%05lX   Btn:%X\015\012  +:   %c"

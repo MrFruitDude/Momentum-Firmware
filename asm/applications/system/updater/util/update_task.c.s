@@ -611,19 +611,6 @@ update_task_is_running:
 	adcs	r0, r0, r3
 	pop	{r3, pc}
 	.size	update_task_is_running, .-update_task_is_running
-	.section	.text.update_task_get_state,"ax",%progbits
-	.align	1
-	.global	update_task_get_state
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	update_task_get_state, %function
-update_task_get_state:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	update_task_get_state, .-update_task_get_state
 	.section	.text.update_task_get_manifest,"ax",%progbits
 	.align	1
 	.global	update_task_get_manifest

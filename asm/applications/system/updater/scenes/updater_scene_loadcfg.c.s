@@ -186,24 +186,3 @@ updater_scene_loadcfg_on_event:
 	movs	r0, #0
 	b	.L13
 	.size	updater_scene_loadcfg_on_event, .-updater_scene_loadcfg_on_event
-	.section	.text.updater_scene_loadcfg_on_exit,"ax",%progbits
-	.align	1
-	.global	updater_scene_loadcfg_on_exit
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	updater_scene_loadcfg_on_exit, %function
-updater_scene_loadcfg_on_exit:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0, #36]
-	bl	widget_reset
-	ldr	r0, [r4, #24]
-	cbz	r0, .L18
-	pop	{r4, lr}
-	b	update_manifest_free
-.L18:
-	pop	{r4, pc}
-	.size	updater_scene_loadcfg_on_exit, .-updater_scene_loadcfg_on_exit

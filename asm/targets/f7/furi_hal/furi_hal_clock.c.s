@@ -687,3 +687,10 @@ furi_hal_clock_mco_disable:
 	bmi	.L105
 	bx	lr
 	.size	furi_hal_clock_mco_disable, .-furi_hal_clock_mco_disable
+@ The same code is also used as:
+	.global	DebugMon_Handler
+	.thumb_set	DebugMon_Handler, furi_hal_clock_deinit_early
+	.global	srand
+	.thumb_set	srand, furi_hal_clock_deinit_early
+	.global	furi_hal_rtc_deinit_early
+	.thumb_set	furi_hal_rtc_deinit_early, furi_hal_clock_deinit_early

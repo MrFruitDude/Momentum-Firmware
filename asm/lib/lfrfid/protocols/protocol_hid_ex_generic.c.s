@@ -59,26 +59,6 @@ protocol_hid_ex_generic_alloc:
 	mov	r0, r4
 	pop	{r4, pc}
 	.size	protocol_hid_ex_generic_alloc, .-protocol_hid_ex_generic_alloc
-	.section	.text.protocol_hid_ex_generic_free,"ax",%progbits
-	.align	1
-	.global	protocol_hid_ex_generic_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_hid_ex_generic_free, %function
-protocol_hid_ex_generic_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0]
-	bl	fsk_demod_free
-	ldr	r0, [r4, #4]
-	bl	fsk_osc_free
-	mov	r0, r4
-	pop	{r4, lr}
-	b	free
-	.size	protocol_hid_ex_generic_free, .-protocol_hid_ex_generic_free
 	.section	.text.protocol_hid_ex_generic_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_hid_ex_generic_decoder_start

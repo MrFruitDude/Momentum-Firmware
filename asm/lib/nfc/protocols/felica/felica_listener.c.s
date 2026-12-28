@@ -520,3 +520,10 @@ nfc_listener_felica:
 	.word	felica_listener_set_callback
 	.word	felica_listener_run
 	.word	felica_listener_get_data
+@ The same code is also used as:
+	.global	iso14443_3a_listener_get_data
+	.thumb_set	iso14443_3a_listener_get_data, felica_listener_get_data
+	.global	iso15693_3_listener_get_data
+	.thumb_set	iso15693_3_listener_get_data, felica_listener_get_data
+	.global	mf_plus_poller_get_data
+	.thumb_set	mf_plus_poller_get_data, felica_listener_get_data

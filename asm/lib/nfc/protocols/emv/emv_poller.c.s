@@ -473,3 +473,22 @@ emv_poller_read_handler:
 	.word	emv_poller_handler_read_extra_data
 	.word	emv_poller_handler_read_fail
 	.word	emv_poller_handler_read_success
+@ The same code is also used as:
+	.global	iso14443_3b_poller_get_data
+	.thumb_set	iso14443_3b_poller_get_data, emv_poller_get_data
+	.global	iso14443_4a_poller_get_data
+	.thumb_set	iso14443_4a_poller_get_data, emv_poller_get_data
+	.global	iso14443_4b_poller_get_data
+	.thumb_set	iso14443_4b_poller_get_data, emv_poller_get_data
+	.global	iso15693_3_poller_get_data
+	.thumb_set	iso15693_3_poller_get_data, emv_poller_get_data
+	.global	mf_classic_listener_get_data
+	.thumb_set	mf_classic_listener_get_data, emv_poller_get_data
+	.global	mf_desfire_poller_get_data
+	.thumb_set	mf_desfire_poller_get_data, emv_poller_get_data
+	.global	mf_ultralight_listener_get_data
+	.thumb_set	mf_ultralight_listener_get_data, emv_poller_get_data
+	.global	slix_poller_get_data
+	.thumb_set	slix_poller_get_data, emv_poller_get_data
+	.global	st25tb_poller_get_data
+	.thumb_set	st25tb_poller_get_data, emv_poller_get_data

@@ -45,19 +45,6 @@ protocol_indala26_alloc:
 	movs	r0, #61
 	b	malloc
 	.size	protocol_indala26_alloc, .-protocol_indala26_alloc
-	.section	.text.protocol_indala26_free,"ax",%progbits
-	.align	1
-	.global	protocol_indala26_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_indala26_free, %function
-protocol_indala26_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	protocol_indala26_free, .-protocol_indala26_free
 	.section	.text.protocol_indala26_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_indala26_decoder_start
@@ -779,3 +766,14 @@ protocol_indala26:
 	.word	protocol_indala26_render_data
 	.word	protocol_indala26_render_brief_data
 	.word	protocol_indala26_write_data
+@ The same code is also used as:
+	.global	protocol_keri_get_data
+	.thumb_set	protocol_keri_get_data, protocol_indala26_get_data
+	.global	protocol_keri_alloc
+	.thumb_set	protocol_keri_alloc, protocol_indala26_alloc
+	.global	protocol_nexwatch_alloc
+	.thumb_set	protocol_nexwatch_alloc, protocol_indala26_alloc
+	.global	protocol_keri_decoder_start
+	.thumb_set	protocol_keri_decoder_start, protocol_indala26_decoder_start
+	.global	protocol_keri_encoder_yield
+	.thumb_set	protocol_keri_encoder_yield, protocol_indala26_encoder_yield

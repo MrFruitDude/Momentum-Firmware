@@ -17,22 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"type_4_tag_i.c"
 	.text
-	.section	.text.type_4_tag_process_error,"ax",%progbits
-	.align	1
-	.global	type_4_tag_process_error
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	type_4_tag_process_error, %function
-type_4_tag_process_error:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	cmp	r0, #4
-	it	cs
-	movcs	r0, #2
-	bx	lr
-	.size	type_4_tag_process_error, .-type_4_tag_process_error
 	.section	.text.type_4_tag_cc_dump,"ax",%progbits
 	.align	1
 	.global	type_4_tag_cc_dump

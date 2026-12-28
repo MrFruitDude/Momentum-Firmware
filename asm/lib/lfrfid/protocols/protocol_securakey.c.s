@@ -17,19 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"protocol_securakey.c"
 	.text
-	.section	.text.protocol_securakey_get_data,"ax",%progbits
-	.align	1
-	.global	protocol_securakey_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_securakey_get_data, %function
-protocol_securakey_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	protocol_securakey_get_data, .-protocol_securakey_get_data
 	.section	.text.protocol_securakey_alloc,"ax",%progbits
 	.align	1
 	.global	protocol_securakey_alloc
@@ -44,19 +31,6 @@ protocol_securakey_alloc:
 	movs	r0, #30
 	b	malloc
 	.size	protocol_securakey_alloc, .-protocol_securakey_alloc
-	.section	.text.protocol_securakey_free,"ax",%progbits
-	.align	1
-	.global	protocol_securakey_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_securakey_free, %function
-protocol_securakey_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	protocol_securakey_free, .-protocol_securakey_free
 	.section	.text.protocol_securakey_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_securakey_decoder_start

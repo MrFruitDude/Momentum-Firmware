@@ -17,19 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"protocol_noralsy.c"
 	.text
-	.section	.text.protocol_noralsy_get_data,"ax",%progbits
-	.align	1
-	.global	protocol_noralsy_get_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_noralsy_get_data, %function
-protocol_noralsy_get_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	protocol_noralsy_get_data, .-protocol_noralsy_get_data
 	.section	.text.protocol_noralsy_alloc,"ax",%progbits
 	.align	1
 	.global	protocol_noralsy_alloc
@@ -44,19 +31,6 @@ protocol_noralsy_alloc:
 	movs	r0, #27
 	b	malloc
 	.size	protocol_noralsy_alloc, .-protocol_noralsy_alloc
-	.section	.text.protocol_noralsy_free,"ax",%progbits
-	.align	1
-	.global	protocol_noralsy_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_noralsy_free, %function
-protocol_noralsy_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	free
-	.size	protocol_noralsy_free, .-protocol_noralsy_free
 	.section	.text.protocol_noralsy_decoder_start,"ax",%progbits
 	.align	1
 	.global	protocol_noralsy_decoder_start
@@ -188,19 +162,6 @@ protocol_noralsy_render_data_internal:
 	.word	.LC1
 	.word	.LC2
 	.size	protocol_noralsy_render_data_internal, .-protocol_noralsy_render_data_internal
-	.section	.text.protocol_noralsy_render_data,"ax",%progbits
-	.align	1
-	.global	protocol_noralsy_render_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_noralsy_render_data, %function
-protocol_noralsy_render_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	b	protocol_noralsy_render_data_internal
-	.size	protocol_noralsy_render_data, .-protocol_noralsy_render_data
 	.section	.text.protocol_noralsy_render_brief_data,"ax",%progbits
 	.align	1
 	.global	protocol_noralsy_render_brief_data
@@ -398,3 +359,6 @@ protocol_noralsy:
 	.word	protocol_noralsy_render_data
 	.word	protocol_noralsy_render_brief_data
 	.word	protocol_noralsy_write_data
+@ The same code is also used as:
+	.global	protocol_noralsy_render_data
+	.thumb_set	protocol_noralsy_render_data, protocol_noralsy_render_brief_data

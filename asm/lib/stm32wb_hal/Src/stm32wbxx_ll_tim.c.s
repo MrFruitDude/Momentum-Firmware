@@ -664,22 +664,6 @@ LL_TIM_ENCODER_Init:
 	movs	r0, #0
 	pop	{r4, r5, pc}
 	.size	LL_TIM_ENCODER_Init, .-LL_TIM_ENCODER_Init
-	.section	.text.LL_TIM_HALLSENSOR_StructInit,"ax",%progbits
-	.align	1
-	.global	LL_TIM_HALLSENSOR_StructInit
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	LL_TIM_HALLSENSOR_StructInit, %function
-LL_TIM_HALLSENSOR_StructInit:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r3, #0
-	strd	r3, r3, [r0]
-	strd	r3, r3, [r0, #8]
-	bx	lr
-	.size	LL_TIM_HALLSENSOR_StructInit, .-LL_TIM_HALLSENSOR_StructInit
 	.section	.text.LL_TIM_HALLSENSOR_Init,"ax",%progbits
 	.align	1
 	.global	LL_TIM_HALLSENSOR_Init
