@@ -406,6 +406,19 @@ static const FlipperInternalApplication* loader_find_application_by_name(const c
     return NULL;
 }
 
+// Shortcuts and custom menus may still have the path of an app that is now part of the firmware
+static const FlipperInternalApplication* loader_find_application_by_old_path(const char* path) {
+    const FlipperInternalApplication* app = NULL;
+    FuriString* appid = furi_string_alloc_set_str(path);
+    if(furi_string_start_with_str(appid, EXT_PATH("apps/")) &&
+       furi_string_end_with_str(appid, ".fap")) {
+        path_extract_filename_no_ext(path, appid);
+        app = loader_find_application_by_name(furi_string_get_cstr(appid));
+    }
+    furi_string_free(appid);
+    return app;
+}
+
 static void loader_start_app_thread(Loader* loader, FlipperApplicationFlag flags) {
     // setup heap trace
     FuriHalRtcHeapTrackMode mode = furi_hal_rtc_get_heap_track_mode();
@@ -758,6 +771,15 @@ static LoaderMessageLoaderStatusResult loader_do_start_by_name(
                 break;
             }
             furi_record_close(RECORD_STORAGE);
+        }
+
+        {
+            const FlipperInternalApplication* app = loader_find_application_by_old_path(name);
+            if(app) {
+                loader_start_internal_app(loader, app, args);
+                status.value = loader_make_success_status(error_message);
+                break;
+            }
         }
 
         status.value = loader_make_status_error(

@@ -1,7 +1,8 @@
 App(
     appid="subghz",
     name="Sub-GHz",
-    apptype=FlipperAppType.MENUEXTERNAL,
+    # In flash: as an external app its code took 52 KB of RAM, more than any other
+    apptype=FlipperAppType.APP,
     targets=["f7"],
     entry_point="subghz_app",
     icon="A_Sub1ghz_14",

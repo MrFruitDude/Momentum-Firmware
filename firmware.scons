@@ -224,10 +224,17 @@ if advanced_faps := list(
 
 sources = [apps_c]
 # Gather sources only from app folders in current configuration
+# Each app's list is used as a whole, so that its exclusions ("!file.c") work like in external apps.
+# Apps in the same folder may share files
 sources.extend(
-    itertools.chain.from_iterable(
-        fwenv.GatherSources([source_type, "!lib"], appdir.relpath)
-        for appdir, source_type in fwenv["APPBUILD"].get_builtin_app_folders()
+    dict.fromkeys(
+        itertools.chain.from_iterable(
+            fwenv.GatherSources([*app.sources, "!lib"], app._appdir.relpath)
+            for app in sorted(
+                fwenv["APPBUILD"].get_builtin_apps(),
+                key=lambda app: (app._appdir.path, app.appid),
+            )
+        )
     )
 )
 
@@ -267,7 +274,20 @@ fwhex = fwenv["FW_HEX"] = fwenv.HEXBuilder("${FIRMWARE_BUILD_CFG}")
 fwbin = fwenv["FW_BIN"] = fwenv.BINBuilder("${FIRMWARE_BUILD_CFG}")
 AddPostAction(
     fwbin,
-    Action([["@${PYTHON3}", "${BIN_SIZE_SCRIPT}", "bin", "${TARGET}"]]),
+    Action(
+        [
+            [
+                "@${PYTHON3}",
+                "${BIN_SIZE_SCRIPT}",
+                "bin",
+                "${TARGET}",
+                "--radio",
+                "${ROOT_DIR.abspath}/${COPRO_STACK_BIN_DIR}/${COPRO_STACK_BIN}",
+                # asm/ is made from the C build, which is bigger
+                "" if fwenv["USE_ASM_SOURCES"] else "--warn-only",
+            ]
+        ]
+    ),
 )
 
 fwdfu = fwenv["FW_DFU"] = fwenv.DFUBuilder("${FIRMWARE_BUILD_CFG}")
