@@ -22,9 +22,6 @@ class Main(App):
         self.parser_binsize.add_argument(
             "--radio", help="Radio stack, it is at the end of the same flash"
         )
-        self.parser_binsize.add_argument(
-            "--warn-only", action="store_true", help="Accept a binary that is too big"
-        )
         self.parser_binsize.set_defaults(func=self.process_bin)
 
     def process_elf(self):
@@ -65,7 +62,7 @@ class Main(App):
             print(f"{limit - binsize} bytes free before the radio stack")
             return 0
         print(fg.red(f"Too big for the device by {binsize - limit} bytes"))
-        return 0 if self.args.warn_only else 1
+        return 1
 
 
 if __name__ == "__main__":

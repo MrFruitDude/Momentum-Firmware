@@ -17,7 +17,7 @@ def _asm_available(root):
         if changed := changed_inputs(root):
             raise UserError(
                 f"{ASM_ROOT}/ is outdated, {len(changed)} of its sources changed"
-                f" (first: {changed[0]}). Build with ASM=0, or make it again as"
+                f" (first: {changed[0]}). Make it again as"
                 f" described in {ASM_ROOT}/ReadMe.md."
             )
         _available = True

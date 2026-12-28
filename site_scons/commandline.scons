@@ -83,7 +83,7 @@ vars.AddVariables(
     ),
     BoolVariable(
         "ASM",
-        help="Build the main firmware from the assembly sources in asm/",
+        help="Build the main firmware from the assembly in asm/, 0 only to make asm/ again",
         default=True,
     ),
     EnumVariable(

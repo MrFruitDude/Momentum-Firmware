@@ -1,6 +1,6 @@
 # The firmware in assembly
 
-The main firmware is built from the assembly files in this folder. The C and C++ sources stay in the repo: they are what most of these files are made from, and other builds still use them.
+The main firmware is built from the assembly files in this folder. This is the only way to get a firmware for the device. The C and C++ sources stay in the repo: they are what most of these files are made from, and apps, the updater and debug builds use them.
 
 | Folder | What it is |
 | --- | --- |
@@ -12,7 +12,7 @@ The main firmware is built from the assembly files in this folder. The C and C++
 
 `./fbt` works as before. It uses the assembly for the normal release build (`COMPACT=1 DEBUG=0`, target 7).
 
-- `./fbt ASM=0` builds everything from C.
+- `ASM=0` compiles the C code, only to make these files again. It stops before making anything that can be flashed.
 - Debug builds, the updater and apps on the SD card are always built from C.
 - With another app set, such as `unit_tests`, apps are built from C and the rest from assembly.
 
@@ -21,7 +21,7 @@ The main firmware is built from the assembly files in this folder. The C and C++
 The build stops if a C file, a header or a build setting changed after the assembly was made. Build once from C, then make the files again:
 
 ```sh
-./fbt firmware_dfu firmware_cdb ASM=0
+./fbt firmware_elf firmware_cdb ASM=0
 PYTHONPATH=scripts toolchain/current/bin/python3 scripts/asm_firmware.py generate
 ```
 
@@ -31,7 +31,7 @@ With `--no-hand --no-fold` the hand-written functions are left out and nothing i
 
 ## Size
 
-The radio stack uses the end of the flash. The build prints how much is left before it and stops when the firmware is too big. The C build (`ASM=0`) is too big for the device, because nothing is shared there. It is only used to make these files.
+The radio stack uses the end of the flash. The build prints how much is left before it and stops when the firmware is too big. The C code alone would be too big, because nothing is shared there.
 
 ## Writing a function by hand
 
