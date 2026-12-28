@@ -23,19 +23,21 @@
 
 #define ELF_INVALID_ADDRESS 0xFFFFFFFF
 
-#define TRAMPOLINE_CODE_SIZE 6
-
-/**
-ldr r12, [pc, #2]
-bx r12
-*/
-const uint8_t trampoline_code_little_endian[TRAMPOLINE_CODE_SIZE] =
-    {0xdf, 0xf8, 0x02, 0xc0, 0x60, 0x47};
+// ldr.w pc, [pc, #0]
+#define TRAMPOLINE_CODE       0xF000F8DF
+#define TRAMPOLINES_PER_BLOCK 32
 
 typedef struct {
-    uint8_t code[TRAMPOLINE_CODE_SIZE];
+    uint32_t code;
     uint32_t addr;
-} FURI_PACKED JMPTrampoline;
+} JMPTrampoline;
+
+// Apps have hundreds of trampolines, one allocation for each would triple their size
+struct ELFTrampolineBlock {
+    ELFTrampolineBlock* next;
+    size_t count;
+    JMPTrampoline trampolines[TRAMPOLINES_PER_BLOCK];
+};
 
 /**************************************************************************************************/
 /********************************************* Caches *********************************************/
@@ -215,9 +217,16 @@ __attribute__((unused)) static const char* elf_reloc_type_to_str(int symt) {
 #undef STRCASE
 }
 
-static JMPTrampoline* elf_create_trampoline(Elf32_Addr addr) {
-    JMPTrampoline* trampoline = malloc(sizeof(JMPTrampoline));
-    memcpy(trampoline->code, trampoline_code_little_endian, TRAMPOLINE_CODE_SIZE);
+static JMPTrampoline* elf_create_trampoline(ELFFile* elf, Elf32_Addr addr) {
+    ELFTrampolineBlock* block = elf->trampoline_blocks;
+    if(!block || block->count == TRAMPOLINES_PER_BLOCK) {
+        block = malloc(sizeof(ELFTrampolineBlock));
+        block->next = elf->trampoline_blocks;
+        elf->trampoline_blocks = block;
+    }
+
+    JMPTrampoline* trampoline = &block->trampolines[block->count++];
+    trampoline->code = TRAMPOLINE_CODE;
     trampoline->addr = addr;
     return trampoline;
 }
@@ -267,7 +276,7 @@ static void elf_relocate_jmp_call(ELFFile* elf, Elf32_Addr relAddr, int type, El
 
             Elf32_Addr addr;
             if(!address_cache_get(elf->trampoline_cache, symAddr, &addr)) {
-                addr = (Elf32_Addr)elf_create_trampoline(symAddr);
+                addr = (Elf32_Addr)elf_create_trampoline(elf, symAddr);
                 address_cache_put(elf->trampoline_cache, symAddr, addr);
             }
 
@@ -816,7 +825,6 @@ ELFFile* elf_file_alloc(Storage* storage, const ElfApiInterface* api_interface) 
     elf->fd = storage_file_alloc(storage);
     elf->api_interface = api_interface;
     ELFSectionDict_init(elf->sections);
-    AddressCache_init(elf->trampoline_cache);
     elf->init_array_called = false;
     return elf;
 }
@@ -846,15 +854,10 @@ void elf_file_free(ELFFile* elf) {
     }
 
     // free trampoline data
-    {
-        AddressCache_it_t it;
-        for(AddressCache_it(it, elf->trampoline_cache); !AddressCache_end_p(it);
-            AddressCache_next(it)) {
-            const AddressCache_itref_t* itref = AddressCache_cref(it);
-            free((void*)itref->value);
-        }
-
-        AddressCache_clear(elf->trampoline_cache);
+    while(elf->trampoline_blocks) {
+        ELFTrampolineBlock* block = elf->trampoline_blocks;
+        elf->trampoline_blocks = block->next;
+        free(block);
     }
 
     if(elf->debug_link_info.debug_link) {
@@ -986,6 +989,7 @@ ELFFileLoadStatus elf_file_load_sections(ELFFile* elf) {
     ELFSectionDict_it_t it;
 
     AddressCache_init(elf->relocation_cache);
+    AddressCache_init(elf->trampoline_cache);
 
     for(ELFSectionDict_it(it, elf->sections); !ELFSectionDict_end_p(it); ELFSectionDict_next(it)) {
         ELFSectionDict_itref_t* itref = ELFSectionDict_ref(it);
@@ -1011,6 +1015,7 @@ ELFFileLoadStatus elf_file_load_sections(ELFFile* elf) {
     FURI_LOG_D(TAG, "Relocation cache size: %u", AddressCache_size(elf->relocation_cache));
     FURI_LOG_D(TAG, "Trampoline cache size: %u", AddressCache_size(elf->trampoline_cache));
     AddressCache_clear(elf->relocation_cache);
+    AddressCache_clear(elf->trampoline_cache);
 
     {
         size_t total_size = 0;
