@@ -100,6 +100,9 @@ typedef struct {
 
 static SubGhzDeviceCC1101Ext* subghz_device_cc1101_ext = NULL;
 
+// The module is ready a few ms after it gets power, without a module the answer never comes
+#define SUBGHZ_DEVICE_CC1101_EXT_READY_TIMEOUT_US (50 * 1000)
+
 static bool subghz_device_cc1101_ext_check_init(void) {
     furi_assert(subghz_device_cc1101_ext->state == SubGhzDeviceCC1101ExtStateInit);
     subghz_device_cc1101_ext->state = SubGhzDeviceCC1101ExtStateIdle;
@@ -108,7 +111,7 @@ static bool subghz_device_cc1101_ext_check_init(void) {
     CC1101Status cc1101_status = {0};
 
     furi_hal_spi_acquire(subghz_device_cc1101_ext->spi_bus_handle);
-    FuriHalCortexTimer timer = furi_hal_cortex_timer_get(100 * 1000);
+    FuriHalCortexTimer timer;
     do {
         // Reset
         furi_hal_gpio_init(
@@ -118,6 +121,14 @@ static bool subghz_device_cc1101_ext_check_init(void) {
             GpioModeInput,
             GpioPullUp,
             GpioSpeedLow);
+
+        timer = furi_hal_cortex_timer_get(SUBGHZ_DEVICE_CC1101_EXT_READY_TIMEOUT_US);
+        bool ready;
+        do {
+            ready = !furi_hal_gpio_read(subghz_device_cc1101_ext->spi_bus_handle->miso);
+        } while(!ready && !furi_hal_cortex_timer_is_expired(timer));
+        if(!ready) break;
+        timer = furi_hal_cortex_timer_get(100 * 1000);
 
         cc1101_status = cc1101_reset(subghz_device_cc1101_ext->spi_bus_handle);
         if(cc1101_status.CHIP_RDYn != 0) {
