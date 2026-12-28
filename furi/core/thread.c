@@ -813,7 +813,8 @@ size_t furi_thread_stdout_write(const char* data, size_t size) {
     if(size == 0 || data == NULL) {
         return __furi_thread_stdout_flush(thread);
     } else {
-        if(data[size - 1] == '\n') {
+        FuriString* buffer = thread->output.buffer;
+        if(data[size - 1] == '\n' && (size > 32 || !buffer || furi_string_empty(buffer))) {
             // if the last character is a newline, we can flush buffer and write data as is, wo buffers
             __furi_thread_stdout_flush(thread);
             __furi_thread_stdout_write(thread, data, size);
