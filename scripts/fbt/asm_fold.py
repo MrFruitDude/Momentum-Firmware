@@ -3,6 +3,13 @@
 import re
 from collections import defaultdict
 
+# Everything up to the next label or section
+CONSTANT_RE = re.compile(
+    r"^(\.LC\d+):\n((?:(?!\t\.(?:section|text|data|bss)\b)\t.*\n)*)", re.M
+)
+LITERAL_RE = re.compile(
+    r'\t\.(?:ascii\t".*"|(?:byte|short|word|space|align)\t-?\d+(?:,\s*-?\d+)*)'
+)
 WORD_RE = re.compile(r"[A-Za-z_.$][\w.$]*")
 SECTION_RE = re.compile(
     r"^\t(?:\.section\t(?P<name>[^\s,]+)[^\n]*|\.text|\.data|\.bss)$", re.M
@@ -65,13 +72,14 @@ class Folder:
 
     @staticmethod
     def constants(text):
-        """Strings are the same when their text is, whatever their label is."""
-        return {
-            m[1]: m[2]
-            for m in re.finditer(
-                r"^(\.LC\d+):\n((?:\t\.(?:ascii|space|word|float)\t.*\n)+)", text, re.M
-            )
-        }
+        """Constants without a name are the same when their data is, whatever their label is."""
+        found = {}
+        for m in CONSTANT_RE.finditer(text):
+            lines = m[2].splitlines()
+            # Only plain data: an address may be of something else in every file
+            if lines and all(LITERAL_RE.fullmatch(line) for line in lines):
+                found[m[1]] = m[2]
+        return found
 
     def template(self, file, name):
         """The code with everything that depends on names taken out."""
