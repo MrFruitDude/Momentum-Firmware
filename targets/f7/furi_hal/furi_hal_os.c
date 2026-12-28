@@ -22,6 +22,8 @@
 
 #define FURI_HAL_IDLE_TIMER_TICK_PER_EPOCH (FURI_HAL_OS_IDLE_CNT_TO_TICKS(FURI_HAL_IDLE_TIMER_MAX))
 #define FURI_HAL_OS_MAX_SLEEP              (FURI_HAL_IDLE_TIMER_TICK_PER_EPOCH - 1)
+// Shorter breaks are not worth stopping the tick, only the CPU waits for the next interrupt
+#define FURI_HAL_OS_MIN_SLEEP              4
 
 #define FURI_HAL_OS_NVIC_IS_PENDING() (NVIC->ISPR[0] || NVIC->ISPR[1])
 #define FURI_HAL_OS_EXTI_LINE_0_31    0
@@ -167,8 +169,13 @@ static inline uint32_t furi_hal_os_sleep(TickType_t expected_idle_ticks) {
 }
 
 void vPortSuppressTicksAndSleep(TickType_t expected_idle_ticks) {
-    if(!furi_hal_power_sleep_available()) {
-        __WFI();
+    if(expected_idle_ticks < FURI_HAL_OS_MIN_SLEEP || !furi_hal_power_sleep_available()) {
+        // An interrupt from here on still ends the wait, so a task it wakes up starts right away
+        __disable_irq();
+        if(eTaskConfirmSleepModeStatus() != eAbortSleep) {
+            __WFI();
+        }
+        __enable_irq();
         return;
     }
 

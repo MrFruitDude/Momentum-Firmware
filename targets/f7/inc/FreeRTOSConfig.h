@@ -56,7 +56,10 @@
    if lengths will always be less than the number of bytes in a size_t. */
 #define configMESSAGE_BUFFER_LENGTH_TYPE        size_t
 #define configNUM_THREAD_LOCAL_STORAGE_POINTERS 1
-#define configEXPECTED_IDLE_TIME_BEFORE_SLEEP   4
+/* Sleep even when the next task starts with the next tick (1), instead of asking for the time in a loop.
+ * FreeRTOS has an #if that refuses less than 2. The preprocessor counts with 64 bits and gets 2 here,
+ * the compiler counts with 32 bits and gets 1. */
+#define configEXPECTED_IDLE_TIME_BEFORE_SLEEP   ((0xFFFFFFFFU + 1U) ? 2 : 1)
 
 /* Co-routine definitions. */
 #define configUSE_CO_ROUTINES 0
