@@ -3,7 +3,7 @@
 #include <lfrfid/tools/fsk_demod.h>
 #include <lfrfid/tools/fsk_osc.h>
 #include <bit_lib/bit_lib.h>
-#include "lfrfid_protocols.h"
+#include "lfrfid_protocols_i.h"
 
 #define JITTER_TIME (20)
 #define MIN_TIME    (64 - JITTER_TIME)
@@ -167,12 +167,8 @@ void protocol_awid_render_data(ProtocolAwid* protocol, FuriString* result) {
     furi_string_printf(result, "Format: %hhu\n", format_length);
 
     if(format_length == 26) {
-        uint8_t facility;
-        bit_lib_copy_bits(&facility, 0, 8, decoded_data, 9);
-
-        uint16_t card_id;
-        bit_lib_copy_bits((uint8_t*)&card_id, 8, 8, decoded_data, 17);
-        bit_lib_copy_bits((uint8_t*)&card_id, 0, 8, decoded_data, 25);
+        uint8_t facility = bit_lib_get_bits(decoded_data, 9, 8);
+        uint16_t card_id = bit_lib_get_bits_16(decoded_data, 17, 16);
         furi_string_cat_printf(
             result,
             "FC: %hhu\n"
@@ -195,12 +191,8 @@ void protocol_awid_render_brief_data(ProtocolAwid* protocol, FuriString* result)
     furi_string_printf(result, "Format: %hhu", format_length);
 
     if(format_length == 26) {
-        uint8_t facility;
-        bit_lib_copy_bits(&facility, 0, 8, decoded_data, 9);
-
-        uint16_t card_id;
-        bit_lib_copy_bits((uint8_t*)&card_id, 8, 8, decoded_data, 17);
-        bit_lib_copy_bits((uint8_t*)&card_id, 0, 8, decoded_data, 25);
+        uint8_t facility = bit_lib_get_bits(decoded_data, 9, 8);
+        uint16_t card_id = bit_lib_get_bits_16(decoded_data, 17, 16);
         furi_string_cat_printf(
             result,
             "; FC: %hhu\n"
@@ -213,9 +205,6 @@ void protocol_awid_render_brief_data(ProtocolAwid* protocol, FuriString* result)
 }
 
 bool protocol_awid_write_data(ProtocolAwid* protocol, void* data) {
-    LFRFIDWriteRequest* request = (LFRFIDWriteRequest*)data;
-    bool result = false;
-
     // Fix incorrect length byte
     if(protocol->data[0] != 26 && protocol->data[0] != 50 && protocol->data[0] != 37 &&
        protocol->data[0] != 34 && protocol->data[0] != 36) {
@@ -229,16 +218,12 @@ bool protocol_awid_write_data(ProtocolAwid* protocol, void* data) {
 
     protocol_awid_encode(protocol->data, (uint8_t*)protocol->encoded_data);
 
-    if(request->write_type == LFRFIDWriteTypeT5577) {
-        request->t5577.block[0] = LFRFID_T5577_MODULATION_FSK2a | LFRFID_T5577_BITRATE_RF_50 |
-                                  (3 << LFRFID_T5577_MAXBLOCK_SHIFT);
-        request->t5577.block[1] = bit_lib_get_bits_32(protocol->encoded_data, 0, 32);
-        request->t5577.block[2] = bit_lib_get_bits_32(protocol->encoded_data, 32, 32);
-        request->t5577.block[3] = bit_lib_get_bits_32(protocol->encoded_data, 64, 32);
-        request->t5577.blocks_to_write = 4;
-        result = true;
-    }
-    return result;
+    return lfrfid_protocol_write(
+        data,
+        LFRFID_T5577_MODULATION_FSK2a | LFRFID_T5577_BITRATE_RF_50 |
+            (3 << LFRFID_T5577_MAXBLOCK_SHIFT),
+        0,
+        protocol->encoded_data);
 }
 
 const ProtocolBase protocol_awid = {

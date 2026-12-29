@@ -1,10 +1,10 @@
 #include "came_atomo.h"
 #include <lib/toolbox/manchester_decoder.h>
-#include <lib/toolbox/manchester_encoder.h>
 #include "../blocks/const.h"
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #include "../blocks/custom_btn_i.h"
@@ -43,6 +43,9 @@ typedef enum {
 } CameAtomoDecoderStep;
 
 static uint8_t came_atomo_counter_mode = 0;
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderCameAtomo);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderCameAtomo);
 
 const SubGhzProtocolDecoder subghz_protocol_came_atomo_decoder = {
     .alloc = subghz_protocol_decoder_came_atomo_alloc,
@@ -89,16 +92,9 @@ static uint8_t subghz_protocol_came_atomo_get_btn_code(void);
 
 void* subghz_protocol_encoder_came_atomo_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderCameAtomo* instance = malloc(sizeof(SubGhzProtocolEncoderCameAtomo));
-
-    instance->base.protocol = &subghz_protocol_came_atomo;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 1;
-    instance->encoder.size_upload = 900; //actual size 766+
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    //actual size 766+
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_came_atomo, sizeof(SubGhzProtocolEncoderCameAtomo), 900, 1);
 }
 
 void subghz_protocol_encoder_came_atomo_free(void* context) {
@@ -106,34 +102,6 @@ void subghz_protocol_encoder_came_atomo_free(void* context) {
     SubGhzProtocolEncoderCameAtomo* instance = context;
     free(instance->encoder.upload);
     free(instance);
-}
-
-static LevelDuration
-    subghz_protocol_encoder_came_atomo_add_duration_to_upload(ManchesterEncoderResult result) {
-    LevelDuration data = {.duration = 0, .level = 0};
-    switch(result) {
-    case ManchesterEncoderResultShortLow:
-        data.duration = subghz_protocol_came_atomo_const.te_short;
-        data.level = false;
-        break;
-    case ManchesterEncoderResultLongLow:
-        data.duration = subghz_protocol_came_atomo_const.te_long;
-        data.level = false;
-        break;
-    case ManchesterEncoderResultLongHigh:
-        data.duration = subghz_protocol_came_atomo_const.te_long;
-        data.level = true;
-        break;
-    case ManchesterEncoderResultShortHigh:
-        data.duration = subghz_protocol_came_atomo_const.te_short;
-        data.level = true;
-        break;
-
-    default:
-        FURI_LOG_E(TAG, "SubGhz: ManchesterEncoderResult is incorrect.");
-        break;
-    }
-    return level_duration_make(data.level, data.duration);
 }
 
 bool subghz_protocol_came_atomo_create_data(
@@ -184,11 +152,6 @@ static void subghz_protocol_encoder_came_atomo_get_upload(
     SubGhzProtocolEncoderCameAtomo* instance,
     uint8_t btn) {
     furi_assert(instance);
-    size_t index = 0;
-
-    ManchesterEncoderState enc_state;
-    manchester_encoder_reset(&enc_state);
-    ManchesterEncoderResult result;
 
     uint8_t pack[8] = {};
 
@@ -199,37 +162,12 @@ static void subghz_protocol_encoder_came_atomo_get_upload(
 
     if(came_atomo_counter_mode == 0 || bypass) {
         // Check for OFEX (overflow experimental) mode
-        if(furi_hal_subghz_get_rolling_counter_mult() != -0x7FFFFFFF || bypass) {
-            bypass = false;
-            // standart counter mode. PULL data from subghz_block_generic_global variables
-            if(!subghz_block_generic_global_counter_override_get(&instance->generic.cnt)) {
-                // if counter_override_get return FALSE then counter was not changed and we increase counter by standart mult value
-                if((instance->generic.cnt + furi_hal_subghz_get_rolling_counter_mult()) > 0xFFFF) {
-                    instance->generic.cnt = 0;
-                } else {
-                    instance->generic.cnt += furi_hal_subghz_get_rolling_counter_mult();
-                }
-            }
-        } else {
-            //OFFEX mode
-            if((instance->generic.cnt + 0x1) > 0xFFFF) {
-                instance->generic.cnt = 0;
-            } else if(instance->generic.cnt >= 0x1 && instance->generic.cnt != 0xFFFE) {
-                instance->generic.cnt = 0xFFFE;
-            } else {
-                instance->generic.cnt++;
-            }
-        }
+        subghz_block_counter_next(&instance->generic.cnt, 0, 0xFFFF, bypass);
+        bypass = false;
     } else if(came_atomo_counter_mode == 1) {
         // Mode 1
         // 0000 / 0001 / FFFE / FFFF
-        if((instance->generic.cnt + 0x1) > 0xFFFF) {
-            instance->generic.cnt = 0;
-        } else if(instance->generic.cnt >= 0x1 && instance->generic.cnt != 0xFFFE) {
-            instance->generic.cnt = 0xFFFE;
-        } else {
-            instance->generic.cnt++;
-        }
+        subghz_block_counter_jump(&instance->generic.cnt, 0, 0xFFFF);
     } else if(came_atomo_counter_mode == 2) {
         // Mode 2
         // 0x807B / 0x807C / 0x007B / 0x007C
@@ -271,9 +209,9 @@ static void subghz_protocol_encoder_came_atomo_get_upload(
         FURI_LOG_D(TAG, "Button sucessfully changed to 0x%X", btn);
 
     //Send header
-    instance->encoder.upload[index++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_came_atomo_const.te_long * 15);
-    instance->encoder.upload[index++] =
+    LevelDuration* upload = instance->encoder.upload;
+    *upload++ = level_duration_make(true, (uint32_t)subghz_protocol_came_atomo_const.te_long * 15);
+    *upload++ =
         level_duration_make(false, (uint32_t)subghz_protocol_came_atomo_const.te_long * 60);
 
     // Btn counter 0x0 - 0x7F
@@ -334,33 +272,20 @@ static void subghz_protocol_encoder_came_atomo_get_upload(
         instance->generic.data >>= 4;
         instance->generic.data &= 0xFFFFFFFFFFFFFFF;
 
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_came_atomo_const.te_long);
-        instance->encoder.upload[index++] =
+        *upload++ = level_duration_make(true, (uint32_t)subghz_protocol_came_atomo_const.te_long);
+        *upload++ =
             level_duration_make(false, (uint32_t)subghz_protocol_came_atomo_const.te_short);
 
-        for(uint8_t i = (instance->generic.data_count_bit - 2); i > 0; i--) {
-            if(!manchester_encoder_advance(
-                   &enc_state, !bit_read(instance->generic.data, i - 1), &result)) {
-                instance->encoder.upload[index++] =
-                    subghz_protocol_encoder_came_atomo_add_duration_to_upload(result);
-                manchester_encoder_advance(
-                    &enc_state, !bit_read(instance->generic.data, i - 1), &result);
-            }
-            instance->encoder.upload[index++] =
-                subghz_protocol_encoder_came_atomo_add_duration_to_upload(result);
-        }
-        instance->encoder.upload[index] =
-            subghz_protocol_encoder_came_atomo_add_duration_to_upload(
-                manchester_encoder_finish(&enc_state));
-        if(level_duration_get_level(instance->encoder.upload[index])) {
-            index++;
-        }
-        //Send pause
-        instance->encoder.upload[index++] =
-            level_duration_make(false, (uint32_t)subghz_protocol_came_atomo_const.te_delta * 272);
+        upload = subghz_block_upload_manchester(
+            upload,
+            SubGhzBlockManchesterInvert,
+            instance->generic.data,
+            instance->generic.data_count_bit - 2,
+            subghz_protocol_came_atomo_const.te_short);
+        upload =
+            subghz_block_upload_pause(upload, subghz_protocol_came_atomo_const.te_delta * 272);
     }
-    instance->encoder.size_upload = index;
+    instance->encoder.size_upload = upload - instance->encoder.upload;
     instance->generic.cnt_2++;
     pack[0] = (instance->generic.cnt_2);
     pack[1] = (instance->generic.cnt >> 8);
@@ -387,45 +312,18 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderCameAtomo* instance = context;
     SubGhzProtocolStatus res = SubGhzProtocolStatusError;
     do {
-        if(SubGhzProtocolStatusOk !=
-           subghz_block_generic_deserialize(&instance->generic, flipper_format)) {
-            FURI_LOG_E(TAG, "Deserialize error");
+        if(subghz_block_encoder_deserialize(instance, flipper_format, 0) !=
+           SubGhzProtocolStatusOk) {
             break;
         }
 
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
-
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-
-        uint32_t tmp_counter_mode;
-        if(flipper_format_read_uint32(flipper_format, "CounterMode", &tmp_counter_mode, 1)) {
-            came_atomo_counter_mode = (uint8_t)tmp_counter_mode;
-        } else {
-            came_atomo_counter_mode = 0;
-        }
+        // Read counter mode
+        if(!subghz_block_read_counter_mode(flipper_format, &came_atomo_counter_mode)) break;
 
         subghz_protocol_came_atomo_remote_controller(&instance->generic);
         subghz_protocol_encoder_came_atomo_get_upload(instance, instance->generic.btn);
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> i * 8) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to add Key");
-            break;
-        }
-
-        instance->encoder.is_running = true;
+        if(!subghz_block_encoder_save(instance, flipper_format)) break;
 
         res = SubGhzProtocolStatusOk;
     } while(false);
@@ -458,10 +356,8 @@ LevelDuration subghz_protocol_encoder_came_atomo_yield(void* context) {
 
 void* subghz_protocol_decoder_came_atomo_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderCameAtomo* instance = malloc(sizeof(SubGhzProtocolDecoderCameAtomo));
-    instance->base.protocol = &subghz_protocol_came_atomo;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_came_atomo, sizeof(SubGhzProtocolDecoderCameAtomo));
 }
 
 void subghz_protocol_decoder_came_atomo_free(void* context) {
@@ -870,16 +766,8 @@ SubGhzProtocolStatus
         return SubGhzProtocolStatusErrorValueBitCount;
     }
 
-    if(!flipper_format_rewind(flipper_format)) {
-        FURI_LOG_E(TAG, "Rewind error");
+    if(!subghz_block_read_counter_mode(flipper_format, &came_atomo_counter_mode)) {
         return SubGhzProtocolStatusError;
-    }
-
-    uint32_t tmp_counter_mode;
-    if(flipper_format_read_uint32(flipper_format, "CounterMode", &tmp_counter_mode, 1)) {
-        came_atomo_counter_mode = (uint8_t)tmp_counter_mode;
-    } else {
-        came_atomo_counter_mode = 0;
     }
 
     return status;

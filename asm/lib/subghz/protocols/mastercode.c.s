@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"mastercode.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_mastercode_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"Mastercode\000"
 	.section	.text.subghz_protocol_encoder_mastercode_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_mastercode_alloc
@@ -30,31 +27,35 @@
 subghz_protocol_encoder_mastercode_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	movs	r2, #72
+	ldr	r0, .L15
 	movs	r3, #3
-	str	r3, [r0, #8]
-	movs	r3, #72
-	mov	r4, r0
-	str	r3, [r0, #16]
-	mov	r0, #288
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	mov	r1, r2
+	b	subghz_block_encoder_alloc
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_mastercode
-	.word	.LC0
 	.size	subghz_protocol_encoder_mastercode_alloc, .-subghz_protocol_encoder_mastercode_alloc
+	.section	.text.subghz_protocol_encoder_mastercode_deserialize,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_encoder_mastercode_deserialize
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_encoder_mastercode_deserialize, %function
+subghz_protocol_encoder_mastercode_deserialize:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	ldr	r2, .L20
+	b	subghz_block_encoder_deserialize_pwm
+.L21:
+	.align	2
+.L20:
+	.word	subghz_protocol_mastercode_pwm
+	.size	subghz_protocol_encoder_mastercode_deserialize, .-subghz_protocol_encoder_mastercode_deserialize
 	.section	.text.subghz_protocol_decoder_mastercode_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_mastercode_alloc
@@ -65,20 +66,157 @@ subghz_protocol_encoder_mastercode_alloc:
 subghz_protocol_decoder_mastercode_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #88
-	bl	malloc
-	ldr	r2, .L18
-	str	r2, [r0]
-	ldr	r2, .L18+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L19:
+	@ link register save eliminated.
+	ldr	r0, .L23
+	movs	r1, #88
+	b	subghz_block_decoder_alloc
+.L24:
 	.align	2
-.L18:
+.L23:
 	.word	subghz_protocol_mastercode
-	.word	.LC0
 	.size	subghz_protocol_decoder_mastercode_alloc, .-subghz_protocol_decoder_mastercode_alloc
+	.section	.text.subghz_protocol_decoder_mastercode_feed,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_decoder_mastercode_feed
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_decoder_mastercode_feed, %function
+subghz_protocol_decoder_mastercode_feed:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	ldr	r3, [r0, #16]
+	cmp	r3, #1
+	push	{r4, lr}
+	mov	r4, r0
+	beq	.L26
+	cmp	r3, #2
+	beq	.L27
+	cbnz	r3, .L25
+	cbnz	r1, .L25
+	movw	r3, #16079
+	cmp	r2, r3
+	itete	ls
+	rsbls	r2, r2, #16064
+	subhi	r2, r2, #16064
+	addls	r2, r2, #16
+	subhi	r2, r2, #16
+	movw	r3, #2249
+	cmp	r2, r3
+	bhi	.L25
+.L49:
+	movs	r3, #1
+	str	r3, [r4, #16]
+	movs	r2, #0
+	movs	r3, #0
+	strd	r2, [r4, #24]
+	movs	r3, #0
+	strb	r3, [r4, #32]
+.L25:
+	pop	{r4, pc}
+.L26:
+	cbz	r1, .L31
+	str	r2, [r0, #20]
+	movs	r3, #2
+.L59:
+	str	r3, [r4, #16]
+	b	.L25
+.L31:
+	movs	r3, #0
+	b	.L59
+.L27:
+	cmp	r1, #0
+	bne	.L31
+	ldr	r3, [r0, #20]
+	cmp	r3, #1072
+	bcs	.L32
+	rsb	r1, r3, #1072
+	cmp	r1, #149
+	bls	.L33
+.L34:
+	rsb	r3, r3, #2144
+	adds	r3, r3, #1
+.L39:
+	cmp	r3, #1200
+	bcs	.L40
+	cmp	r2, #1072
+	bcs	.L41
+	rsb	r2, r2, #1072
+	cmp	r2, #149
+	bhi	.L31
+.L42:
+	movs	r1, #1
+	b	.L58
+.L32:
+	sub	r1, r3, #1072
+	cmp	r1, #149
+	bhi	.L35
+.L33:
+	cmp	r2, #2144
+	itete	ls
+	rsbls	r0, r2, #2144
+	mvnhi	ip, #2144
+	addls	r0, r0, #1
+	addhi	r0, r2, ip
+	cmp	r0, #1200
+	bcs	.L35
+	movs	r1, #0
+.L58:
+	add	r0, r4, #16
+	bl	subghz_protocol_blocks_add_bit
+	movs	r3, #1
+	b	.L59
+.L35:
+	cmp	r3, #2144
+	bls	.L34
+	mvn	r0, #2144
+	add	r3, r3, r0
+	b	.L39
+.L41:
+	sub	r0, r2, #1072
+	cmp	r0, #149
+	bls	.L42
+.L40:
+	movw	r0, #16079
+	cmp	r2, r0
+	itete	ls
+	rsbls	r2, r2, #16064
+	subhi	r2, r2, #16064
+	addls	r2, r2, #16
+	subhi	r2, r2, #16
+	movw	r0, #2249
+	cmp	r2, r0
+	bhi	.L31
+	cmp	r1, #149
+	bhi	.L45
+	movs	r1, #0
+.L57:
+	add	r0, r4, #16
+	bl	subghz_protocol_blocks_add_bit
+.L46:
+	ldrb	r3, [r4, #32]	@ zero_extendqisi2
+	cmp	r3, #36
+	bne	.L49
+	ldrd	r0, [r4, #24]
+	strh	r3, [r4, #68]	@ movhi
+	ldr	r3, [r4, #4]
+	strd	r0, [r4, #48]
+	cmp	r3, #0
+	beq	.L49
+	ldr	r1, [r4, #8]
+	mov	r0, r4
+	blx	r3
+	b	.L49
+.L45:
+	cmp	r3, #1200
+	bcs	.L47
+	movs	r1, #1
+	b	.L57
+.L47:
+	movs	r3, #0
+	str	r3, [r4, #16]
+	b	.L46
+	.size	subghz_protocol_decoder_mastercode_feed, .-subghz_protocol_decoder_mastercode_feed
 	.section	.text.subghz_protocol_decoder_mastercode_deserialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_mastercode_deserialize
@@ -94,153 +232,9 @@ subghz_protocol_decoder_mastercode_deserialize:
 	adds	r0, r0, #40
 	b	subghz_block_generic_deserialize_check_count_bit
 	.size	subghz_protocol_decoder_mastercode_deserialize, .-subghz_protocol_decoder_mastercode_deserialize
-	.section	.text.subghz_protocol_decoder_mastercode_feed,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_mastercode_feed
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_mastercode_feed, %function
-subghz_protocol_decoder_mastercode_feed:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	ldr	r3, [r0, #16]
-	cmp	r3, #1
-	push	{r4, lr}
-	mov	r4, r0
-	beq	.L24
-	cmp	r3, #2
-	beq	.L25
-	cbnz	r3, .L23
-	cbnz	r1, .L23
-	movw	r3, #16079
-	cmp	r2, r3
-	itete	ls
-	rsbls	r2, r2, #16064
-	subhi	r2, r2, #16064
-	addls	r2, r2, #16
-	subhi	r2, r2, #16
-	movw	r3, #2249
-	cmp	r2, r3
-	bhi	.L23
-.L47:
-	movs	r3, #1
-	str	r3, [r4, #16]
-	movs	r2, #0
-	movs	r3, #0
-	strd	r2, [r4, #24]
-	movs	r3, #0
-	strb	r3, [r4, #32]
-.L23:
-	pop	{r4, pc}
-.L24:
-	cbz	r1, .L29
-	str	r2, [r0, #20]
-	movs	r3, #2
-.L57:
-	str	r3, [r4, #16]
-	b	.L23
-.L29:
-	movs	r3, #0
-	b	.L57
-.L25:
-	cmp	r1, #0
-	bne	.L29
-	ldr	r3, [r0, #20]
-	cmp	r3, #1072
-	bcs	.L30
-	rsb	r1, r3, #1072
-	cmp	r1, #149
-	bls	.L31
-.L32:
-	rsb	r3, r3, #2144
-	adds	r3, r3, #1
-.L37:
-	cmp	r3, #1200
-	bcs	.L38
-	cmp	r2, #1072
-	bcs	.L39
-	rsb	r2, r2, #1072
-	cmp	r2, #149
-	bhi	.L29
-.L40:
-	movs	r1, #1
-	b	.L56
-.L30:
-	sub	r1, r3, #1072
-	cmp	r1, #149
-	bhi	.L33
-.L31:
-	cmp	r2, #2144
-	itete	ls
-	rsbls	r0, r2, #2144
-	mvnhi	ip, #2144
-	addls	r0, r0, #1
-	addhi	r0, r2, ip
-	cmp	r0, #1200
-	bcs	.L33
-	movs	r1, #0
-.L56:
-	add	r0, r4, #16
-	bl	subghz_protocol_blocks_add_bit
-	movs	r3, #1
-	b	.L57
-.L33:
-	cmp	r3, #2144
-	bls	.L32
-	mvn	r0, #2144
-	add	r3, r3, r0
-	b	.L37
-.L39:
-	sub	r0, r2, #1072
-	cmp	r0, #149
-	bls	.L40
-.L38:
-	movw	r0, #16079
-	cmp	r2, r0
-	itete	ls
-	rsbls	r2, r2, #16064
-	subhi	r2, r2, #16064
-	addls	r2, r2, #16
-	subhi	r2, r2, #16
-	movw	r0, #2249
-	cmp	r2, r0
-	bhi	.L29
-	cmp	r1, #149
-	bhi	.L43
-	movs	r1, #0
-.L55:
-	add	r0, r4, #16
-	bl	subghz_protocol_blocks_add_bit
-.L44:
-	ldrb	r3, [r4, #32]	@ zero_extendqisi2
-	cmp	r3, #36
-	bne	.L47
-	ldrd	r0, [r4, #24]
-	strh	r3, [r4, #68]	@ movhi
-	ldr	r3, [r4, #4]
-	strd	r0, [r4, #48]
-	cmp	r3, #0
-	beq	.L47
-	ldr	r1, [r4, #8]
-	mov	r0, r4
-	blx	r3
-	b	.L47
-.L43:
-	cmp	r3, #1200
-	bcs	.L45
-	movs	r1, #1
-	b	.L55
-.L45:
-	movs	r3, #0
-	str	r3, [r4, #16]
-	b	.L44
-	.size	subghz_protocol_decoder_mastercode_feed, .-subghz_protocol_decoder_mastercode_feed
 	.section	.rodata.subghz_protocol_decoder_mastercode_get_string.str1.1,"aMS",%progbits,1
-.LC1:
-	.ascii	"%s %dbit\015\012Key:%llX   Btn:%X\015\012  +:   %c%"
-	.ascii	"c%c%c%c%c%c%c\015\012  o:   %c%c%c%c%c%c%c%c\015\012"
-	.ascii	"  -:   %c%c%c%c%c%c%c%c\015\012\000"
+.LC0:
+	.ascii	"%s %dbit\015\012Key:%llX   Btn:%X\015\012\000"
 	.section	.text.subghz_protocol_decoder_mastercode_get_string,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_mastercode_get_string
@@ -249,269 +243,59 @@ subghz_protocol_decoder_mastercode_feed:
 	.thumb_func
 	.type	subghz_protocol_decoder_mastercode_get_string, %function
 subghz_protocol_decoder_mastercode_get_string:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	ldr	r3, [r0, #48]
-	ldr	r4, .L109
-	sub	sp, sp, #124
-	lsrs	r2, r3, #4
-	ldr	r3, [r0, #52]
-	str	r1, [sp, #116]
-	ldr	r1, [r0, #48]
-	orr	r2, r2, r3, lsl #28
-	uxth	r3, r2
-	ubfx	r1, r1, #2, #2
-	str	r3, [r0, #64]
-	and	r2, r2, #3
-	str	r1, [sp, #8]
-	strb	r1, [r0, #70]
-	ldr	r1, [sp, #8]
-	strb	r1, [r4, #11]
-	ubfx	lr, r3, #2, #2
-	cmp	r2, #3
-	mov	r5, #2
-	strh	r5, [r4, #14]	@ movhi
-	ubfx	ip, r3, #4, #2
-	ite	eq
-	moveq	r4, #42
-	movne	r4, #95
-	cmp	lr, #3
-	str	r4, [sp, #12]
-	ubfx	r7, r3, #6, #2
-	ite	eq
-	moveq	r4, #42
-	movne	r4, #95
-	cmp	ip, #3
-	str	r4, [sp, #16]
-	ubfx	r6, r3, #8, #2
-	ite	eq
-	moveq	r4, #42
-	movne	r4, #95
-	cmp	r7, #3
-	str	r4, [sp, #20]
-	ubfx	r5, r3, #10, #2
-	ite	eq
-	moveq	r4, #42
-	movne	r4, #95
-	cmp	r6, #3
-	str	r4, [sp, #24]
-	ite	eq
-	moveq	r4, #42
-	movne	r4, #95
-	cmp	r5, #3
-	str	r4, [sp, #28]
-	ite	eq
-	moveq	r4, #42
-	movne	r4, #95
-	str	r4, [sp, #32]
-	ubfx	r4, r3, #12, #2
-	cmp	r4, #3
-	lsr	r3, r3, #14
-	ite	eq
-	moveq	r1, #42
-	movne	r1, #95
-	cmp	r3, #3
-	str	r1, [sp, #36]
-	ite	eq
-	moveq	r1, #42
-	movne	r1, #95
-	cmp	r2, #2
-	str	r1, [sp, #40]
-	ite	eq
-	moveq	r1, #42
-	movne	r1, #95
-	cmp	lr, #2
-	str	r1, [sp, #44]
-	ite	eq
-	moveq	r1, #42
-	movne	r1, #95
-	cmp	ip, #2
-	str	r1, [sp, #48]
-	ite	eq
-	moveq	r1, #42
-	movne	r1, #95
-	cmp	r7, #2
-	str	r1, [sp, #52]
-	ite	eq
-	moveq	r1, #42
-	movne	r1, #95
-	cmp	r6, #2
-	ite	eq
-	moveq	r8, #42
-	movne	r8, #95
-	cmp	r5, #2
-	ite	eq
-	moveq	r9, #42
-	movne	r9, #95
-	cmp	r4, #2
-	ite	eq
-	moveq	r10, #42
-	movne	r10, #95
-	cmp	r3, #2
-	ite	eq
-	moveq	fp, #42
-	movne	fp, #95
-	cmp	r2, #0
-	ite	ne
-	movne	r2, #95
-	moveq	r2, #42
-	cmp	lr, #0
-	ite	ne
-	movne	lr, #95
-	moveq	lr, #42
-	cmp	ip, #0
-	ite	ne
-	movne	ip, #95
-	moveq	ip, #42
-	cmp	r7, #0
-	ite	ne
-	movne	r7, #95
-	moveq	r7, #42
-	cmp	r6, #0
-	ite	ne
-	movne	r6, #95
-	moveq	r6, #42
-	cmp	r5, #0
-	ite	ne
-	movne	r5, #95
-	moveq	r5, #42
-	cmp	r4, #0
-	ite	ne
-	movne	r4, #95
-	moveq	r4, #42
-	cmp	r3, #0
-	ite	ne
-	movne	r3, #95
-	moveq	r3, #42
-	strd	r2, lr, [sp, #76]
-	strd	r4, r3, [sp, #100]
-	strd	ip, r7, [sp, #84]
-	str	r1, [sp, #56]
-	strd	r6, r5, [sp, #92]
-	strd	r10, fp, [sp, #68]
-	strd	r8, r9, [sp, #60]
-	ldr	r3, [r0, #48]
-	str	r3, [sp]
-	ldr	r3, [r0, #52]
-	str	r3, [sp, #4]
-	ldrh	r3, [r0, #68]
-	ldr	r2, [r0, #40]
-	ldr	r1, .L109+4
-	ldr	r0, [sp, #116]
-	bl	furi_string_cat_printf
-	add	sp, sp, #124
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L110:
-	.align	2
-.L109:
-	.word	subghz_block_generic_global
-	.word	.LC1
-	.size	subghz_protocol_decoder_mastercode_get_string, .-subghz_protocol_decoder_mastercode_get_string
-	.section	.rodata.subghz_protocol_encoder_mastercode_deserialize.str1.1,"aMS",%progbits,1
-.LC2:
-	.ascii	"Repeat\000"
-.LC3:
-	.ascii	"Size upload exceeds allocated encoder buffer.\000"
-.LC4:
-	.ascii	"SubGhzProtocolMastercode\000"
-	.section	.text.subghz_protocol_encoder_mastercode_deserialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_mastercode_deserialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_mastercode_deserialize, %function
-subghz_protocol_encoder_mastercode_deserialize:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, r8, r9, lr}
-	movs	r2, #36
+	push	{r0, r1, r2, r3, r4, r5, r6, lr}
 	mov	r4, r0
-	adds	r0, r0, #24
-	mov	r6, r1
-	bl	subghz_block_generic_deserialize_check_count_bit
-	mov	r5, r0
-	cbnz	r0, .L111
-	ldr	r1, .L120
-	movs	r3, #1
-	add	r2, r4, #8
-	mov	r0, r6
-	bl	flipper_format_read_uint32
-	ldrh	r3, [r4, #52]
-	ldr	r1, [r4, #16]
-	cmp	r1, r3, lsl #1
-	lsl	r2, r3, #1
-	bcs	.L113
-	ldr	r2, .L120+4
-	ldr	r1, .L120+8
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r5, #11
-.L111:
+	ldrd	r3, r0, [r0, #48]
+	mov	r5, r1
+	ubfx	r2, r3, #4, #16
+	ldr	r1, .L66
+	str	r2, [r4, #64]
+	movs	r6, #2
+	ubfx	r2, r3, #2, #2
+	strb	r2, [r1, #11]
+	strb	r2, [r4, #70]
+	strh	r6, [r1, #14]	@ movhi
+	strd	r3, r0, [sp]
+	str	r2, [sp, #8]
+	ldrh	r3, [r4, #68]
+	ldr	r1, .L66+4
+	ldr	r2, [r4, #40]
 	mov	r0, r5
-	pop	{r3, r4, r5, r6, r7, r8, r9, pc}
-.L113:
-	ldrd	lr, r8, [r4, #32]
-	ldr	r6, [r4, #20]
-	str	r2, [r4, #16]
-	uxtb	r3, r3
-	mov	r1, r5
-.L114:
-	uxtb	r2, r3
-	cmp	r2, #1
-	add	ip, r6, r1
-	add	r7, r1, #4
-	bhi	.L116
-	tst	lr, #1
-	ittee	eq
-	moveq	r2, #1072
-	movweq	r3, #16081
-	movwne	r2, #2145
-	movwne	r3, #15008
-	orr	r3, r3, #1073741824
-	orr	r2, r2, #-2147483648
-	str	r2, [ip]
-	str	r3, [r6, r7]
-	movs	r3, #1
-	strb	r3, [r4, #4]
-	b	.L111
-.L116:
-	subs	r3, r3, #1
-	rsb	r9, r3, #32
-	sub	r0, r3, #32
-	lsr	r2, lr, r3
-	lsl	r9, r8, r9
-	lsr	r0, r8, r0
-	orr	r2, r2, r9
-	orrs	r2, r2, r0
-	lsls	r2, r2, #31
-	ittee	pl
-	movpl	r0, #1072
-	movwpl	r2, #2145
-	movwmi	r0, #2145
-	movmi	r2, #1072
-	orr	r0, r0, #-2147483648
-	orr	r2, r2, #1073741824
-	str	r0, [ip]
-	adds	r1, r1, #8
-	str	r2, [r6, r7]
-	b	.L114
-.L121:
+	bl	furi_string_cat_printf
+	movs	r3, #0
+	ldr	r0, [r4, #64]
+	mov	r1, r3
+.L64:
+	lsr	r2, r0, r3
+	adds	r3, r3, #2
+	and	r2, r2, #3
+	cmp	r3, #16
+	orr	r1, r2, r1, lsl #2
+	bne	.L64
+	movs	r2, #8
+	mov	r0, r5
+	add	sp, sp, #16
+	@ sp needed
+	pop	{r4, r5, r6, lr}
+	b	subghz_block_cat_dip3
+.L67:
 	.align	2
-.L120:
-	.word	.LC2
-	.word	.LC3
-	.word	.LC4
-	.size	subghz_protocol_encoder_mastercode_deserialize, .-subghz_protocol_encoder_mastercode_deserialize
+.L66:
+	.word	subghz_block_generic_global
+	.word	.LC0
+	.size	subghz_protocol_decoder_mastercode_get_string, .-subghz_protocol_decoder_mastercode_get_string
 	.global	subghz_protocol_mastercode
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC1:
+	.ascii	"Mastercode\000"
 	.section	.rodata.subghz_protocol_mastercode,"a"
 	.align	2
 	.type	subghz_protocol_mastercode, %object
 	.size	subghz_protocol_mastercode, 20
 subghz_protocol_mastercode:
-	.word	.LC0
+	.word	.LC1
 	.byte	1
 	.space	1
 	.short	938
@@ -545,3 +329,19 @@ subghz_protocol_mastercode_decoder:
 	.word	subghz_protocol_decoder_mastercode_deserialize
 	.word	subghz_protocol_decoder_mastercode_get_hash_data
 	.word	0
+	.section	.rodata.subghz_protocol_mastercode_pwm,"a"
+	.align	1
+	.type	subghz_protocol_mastercode_pwm, %object
+	.size	subghz_protocol_mastercode_pwm, 26
+subghz_protocol_mastercode_pwm:
+	.short	1072
+	.short	2145
+	.short	2145
+	.short	1072
+	.byte	1
+	.space	1
+	.byte	36
+	.space	3
+	.short	16081
+	.short	15008
+	.space	8

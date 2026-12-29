@@ -366,59 +366,39 @@ protocol_fdx_a_encoder_start:
 protocol_fdx_a_write_data:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
-	mov	r5, r0
-	mov	r4, r1
-	add	r6, r0, #29
+	push	{r4, r5, r6, r7, r8, lr}
+	mov	r4, r0
+	mov	r6, r1
+	add	r5, r0, #29
 	add	r7, r0, #34
 .L52:
-	ldrb	r0, [r6, #1]!	@ zero_extendqisi2
+	ldrb	r0, [r5, #1]!	@ zero_extendqisi2
 	movs	r1, #1
 	bl	bit_lib_test_parity_32
 	cbz	r0, .L51
-	ldrb	r3, [r6]	@ zero_extendqisi2
+	ldrb	r3, [r5]	@ zero_extendqisi2
 	eor	r3, r3, #128
-	strb	r3, [r6]
+	strb	r3, [r5]
 .L51:
-	cmp	r6, r7
+	cmp	r5, r7
 	bne	.L52
-	mov	r0, r5
-	add	r6, r5, #16
+	add	r5, r4, #16
+	mov	r0, r4
 	bl	protocol_fdx_a_encoder_start
-	add	r1, r5, #30
-	mov	r0, r6
+	add	r1, r4, #30
+	mov	r0, r5
 	bl	protocol_fdx_a_decode
-	mov	r0, r5
+	mov	r0, r4
 	bl	protocol_fdx_a_encoder_start
-	ldrb	r1, [r4]	@ zero_extendqisi2
-	cbnz	r1, .L54
-	ldr	r3, .L59
-	str	r3, [r4, #4]
-	movs	r2, #32
+	mov	r3, r5
 	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	mov	r1, r2
-	str	r0, [r4, #8]
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #12]
-	movs	r1, #64
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r3, #4
-	str	r0, [r4, #16]
-	str	r3, [r4, #36]
-	movs	r0, #1
-.L53:
-	pop	{r3, r4, r5, r6, r7, pc}
-.L54:
-	movs	r0, #0
-	b	.L53
-.L60:
+	ldr	r1, .L57
+	pop	{r4, r5, r6, r7, r8, lr}
+	movs	r2, #0
+	b	lfrfid_protocol_write
+.L58:
 	.align	2
-.L59:
+.L57:
 	.word	1077344
 	.size	protocol_fdx_a_write_data, .-protocol_fdx_a_write_data
 	.global	protocol_fdx_a

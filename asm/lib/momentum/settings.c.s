@@ -17,6 +17,28 @@
 	.eabi_attribute 18, 4
 	.file	"settings.c"
 	.text
+	.section	.text.momentum_settings_value,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	momentum_settings_value, %function
+momentum_settings_value:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	ldr	r3, .L2
+	add	r3, r3, r0, lsl #4
+	ldr	r0, .L2+4
+	ldrh	r3, [r3, #6]
+	add	r0, r0, r3
+	bx	lr
+.L3:
+	.align	2
+.L2:
+	.word	momentum_settings_entries
+	.word	momentum_settings
+	.size	momentum_settings_value, .-momentum_settings_value
 	.section	.rodata.momentum_settings_load.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"storage\000"
@@ -33,121 +55,127 @@ momentum_settings_load:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, r5, r6, r7, r8, lr}
-	ldr	r0, .L29
+	ldr	r0, .L32
 	bl	furi_record_open
 	bl	flipper_format_file_alloc
-	ldr	r1, .L29+4
+	ldr	r1, .L32+4
 	mov	r5, r0
 	bl	flipper_format_file_open_existing
-	cbz	r0, .L2
+	cbz	r0, .L5
 	bl	furi_string_alloc
-	ldr	r4, .L29+8
-	mov	r6, r0
-	movs	r7, #0
-.L10:
-	ldrb	r3, [r4]	@ zero_extendqisi2
+	ldr	r4, .L32+8
+	mov	r7, r0
+	movs	r6, #0
+.L13:
+	ldrb	r3, [r4, #4]	@ zero_extendqisi2
 	cmp	r3, #3
-	bhi	.L3
+	bhi	.L6
 	tbb	[pc, r3]
-.L5:
-	.byte	(.L8-.L5)/2
-	.byte	(.L7-.L5)/2
-	.byte	(.L6-.L5)/2
-	.byte	(.L4-.L5)/2
-	.p2align 1
 .L8:
-	ldr	r1, [r4, #4]
-	mov	r2, r6
+	.byte	(.L11-.L8)/2
+	.byte	(.L10-.L8)/2
+	.byte	(.L9-.L8)/2
+	.byte	(.L7-.L8)/2
+	.p2align 1
+.L11:
+	ldr	r1, [r4]
+	mov	r2, r7
 	mov	r0, r5
 	bl	flipper_format_read_string
 	cmp	r0, #0
-	beq	.L9
+	beq	.L12
 	mov	r0, r6
-	ldr	r8, [r4, #8]
+	bl	momentum_settings_value
+	mov	r8, r0
+	mov	r0, r7
 	bl	furi_string_get_cstr
-	ldr	r2, [r4, #12]
+	ldrb	r2, [r4, #5]	@ zero_extendqisi2
 	mov	r1, r0
 	mov	r0, r8
 	bl	strlcpy
-.L3:
-	adds	r7, r7, #1
-	cmp	r7, #40
-	add	r4, r4, #24
-	bne	.L10
-	mov	r0, r6
+.L6:
+	adds	r6, r6, #1
+	cmp	r6, #40
+	add	r4, r4, #16
+	bne	.L13
+	mov	r0, r7
 	bl	furi_string_free
-.L2:
+.L5:
 	mov	r0, r5
 	bl	flipper_format_free
-	ldr	r0, .L29
+	ldr	r0, .L32
 	bl	furi_record_close
-	ldr	r3, .L29+12
+	ldr	r3, .L32+12
 	ldrb	r0, [r3, #70]	@ zero_extendqisi2
 	add	sp, sp, #16
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, lr}
 	b	rgb_backlight_load_settings
-.L7:
+.L10:
 	movs	r3, #1
 	add	r2, sp, #8
-	ldr	r1, [r4, #4]
+	ldr	r1, [r4]
 	mov	r0, r5
 	bl	flipper_format_read_int32
-	ldr	r2, [r4, #12]
+	ldr	r2, [r4, #8]
 	ldr	r3, [sp, #8]
 	cmp	r3, r2
 	it	lt
 	movlt	r3, r2
-	ldr	r2, [r4, #16]
+	ldr	r2, [r4, #12]
 	cmp	r3, r2
 	ite	le
 	strle	r3, [sp, #8]
 	strgt	r2, [sp, #8]
-	cbz	r0, .L9
-	ldrb	r2, [r4, #20]	@ zero_extendqisi2
+	cbz	r0, .L12
+	mov	r0, r6
+	bl	momentum_settings_value
+	ldrb	r2, [r4, #5]	@ zero_extendqisi2
 	add	r1, sp, #8
-.L28:
-	ldr	r0, [r4, #8]
+.L31:
 	bl	memcpy
-	b	.L3
-.L6:
+	b	.L6
+.L9:
 	movs	r3, #1
 	add	r2, sp, #12
-	ldr	r1, [r4, #4]
+	ldr	r1, [r4]
 	mov	r0, r5
 	bl	flipper_format_read_uint32
-	ldr	r2, [r4, #12]
+	ldr	r2, [r4, #8]
 	ldr	r3, [sp, #12]
 	cmp	r3, r2
 	it	cc
 	movcc	r3, r2
-	ldr	r2, [r4, #16]
+	ldr	r2, [r4, #12]
 	cmp	r3, r2
 	ite	ls
 	strls	r3, [sp, #12]
 	strhi	r2, [sp, #12]
-	cbz	r0, .L9
-	ldrb	r2, [r4, #20]	@ zero_extendqisi2
+	cbz	r0, .L12
+	mov	r0, r6
+	bl	momentum_settings_value
 	add	r1, sp, #12
-	b	.L28
-.L4:
-	ldr	r1, [r4, #4]
+	ldrb	r2, [r4, #5]	@ zero_extendqisi2
+	b	.L31
+.L7:
+	ldr	r1, [r4]
 	movs	r3, #1
 	add	r2, sp, #7
 	mov	r0, r5
 	bl	flipper_format_read_bool
-	cbz	r0, .L9
-	ldr	r3, [r4, #8]
-	ldrb	r2, [sp, #7]	@ zero_extendqisi2
-	strb	r2, [r3]
-	b	.L3
-.L9:
+	cbz	r0, .L12
+	mov	r0, r6
+	bl	momentum_settings_value
+	ldrb	r3, [sp, #7]	@ zero_extendqisi2
+	strb	r3, [r0]
+	b	.L6
+.L12:
 	mov	r0, r5
 	bl	flipper_format_rewind
-	b	.L3
-.L30:
+	b	.L6
+.L33:
 	.align	2
-.L29:
+.L32:
 	.word	.LC0
 	.word	.LC1
 	.word	momentum_settings_entries
@@ -164,77 +192,87 @@ momentum_settings_save:
 	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r4, r5, r6, r7, lr}
-	ldr	r0, .L45
+	ldr	r0, .L48
 	bl	furi_record_open
 	bl	flipper_format_file_alloc
-	ldr	r1, .L45+4
-	mov	r5, r0
+	ldr	r1, .L48+4
+	mov	r6, r0
 	bl	flipper_format_file_open_always
-	cbz	r0, .L32
-	movs	r6, #0
-	ldr	r4, .L45+8
-	mov	r7, r6
-.L39:
-	ldrb	r3, [r4]	@ zero_extendqisi2
+	cbz	r0, .L35
+	movs	r5, #0
+	ldr	r4, .L48+8
+	mov	r7, r5
+.L42:
+	ldrb	r3, [r4, #4]	@ zero_extendqisi2
 	cmp	r3, #3
-	bhi	.L33
+	bhi	.L36
 	tbb	[pc, r3]
-.L35:
-	.byte	(.L38-.L35)/2
-	.byte	(.L37-.L35)/2
-	.byte	(.L36-.L35)/2
-	.byte	(.L34-.L35)/2
-	.p2align 1
 .L38:
-	ldrd	r1, r2, [r4, #4]
+	.byte	(.L41-.L38)/2
+	.byte	(.L40-.L38)/2
+	.byte	(.L39-.L38)/2
+	.byte	(.L37-.L38)/2
+	.p2align 1
+.L41:
 	mov	r0, r5
+	bl	momentum_settings_value
+	ldr	r1, [r4]
+	mov	r2, r0
+	mov	r0, r6
 	bl	flipper_format_write_string_cstr
-.L33:
-	adds	r6, r6, #1
-	cmp	r6, #40
-	add	r4, r4, #24
-	bne	.L39
-.L32:
-	mov	r0, r5
+.L36:
+	adds	r5, r5, #1
+	cmp	r5, #40
+	add	r4, r4, #16
+	bne	.L42
+.L35:
+	mov	r0, r6
 	bl	flipper_format_free
-	ldr	r0, .L45
+	ldr	r0, .L48
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, lr}
 	b	furi_record_close
-.L37:
-	ldrb	r2, [r4, #20]	@ zero_extendqisi2
-	ldr	r1, [r4, #8]
+.L40:
+	mov	r0, r5
 	str	r7, [sp]
+	bl	momentum_settings_value
+	ldrb	r2, [r4, #5]	@ zero_extendqisi2
+	mov	r1, r0
 	mov	r0, sp
 	bl	memcpy
-	ldr	r1, [r4, #4]
+	ldr	r1, [r4]
 	movs	r3, #1
 	mov	r2, sp
-	mov	r0, r5
+	mov	r0, r6
 	bl	flipper_format_write_int32
-	b	.L33
-.L36:
-	ldrb	r2, [r4, #20]	@ zero_extendqisi2
-	ldr	r1, [r4, #8]
+	b	.L36
+.L39:
+	mov	r0, r5
 	str	r7, [sp, #4]
+	bl	momentum_settings_value
+	ldrb	r2, [r4, #5]	@ zero_extendqisi2
+	mov	r1, r0
 	add	r0, sp, #4
 	bl	memcpy
-	ldr	r1, [r4, #4]
+	ldr	r1, [r4]
 	movs	r3, #1
 	add	r2, sp, #4
-	mov	r0, r5
+	mov	r0, r6
 	bl	flipper_format_write_uint32
-	b	.L33
-.L34:
-	ldrd	r1, r2, [r4, #4]
-	movs	r3, #1
+	b	.L36
+.L37:
 	mov	r0, r5
+	bl	momentum_settings_value
+	ldr	r1, [r4]
+	mov	r2, r0
+	movs	r3, #1
+	mov	r0, r6
 	bl	flipper_format_write_bool
-	b	.L33
-.L46:
+	b	.L36
+.L49:
 	.align	2
-.L45:
+.L48:
 	.word	.LC0
 	.word	.LC1
 	.word	momentum_settings_entries
@@ -323,251 +361,222 @@ momentum_settings_save:
 	.section	.rodata.momentum_settings_entries,"a"
 	.align	2
 	.type	momentum_settings_entries, %object
-	.size	momentum_settings_entries, 960
+	.size	momentum_settings_entries, 640
 momentum_settings_entries:
-	.byte	0
-	.space	3
 	.word	.LC2
-	.word	momentum_settings
-	.word	32
+	.byte	0
+	.byte	32
+	.short	0
 	.space	8
-	.byte	2
-	.space	3
 	.word	.LC3
-	.word	momentum_settings+32
+	.byte	2
+	.byte	4
+	.short	32
 	.word	25
 	.word	300
-	.byte	4
-	.space	3
-	.byte	1
-	.space	3
 	.word	.LC4
-	.word	momentum_settings+36
+	.byte	1
+	.byte	4
+	.short	36
 	.word	-1
 	.word	86400
-	.byte	4
-	.space	3
-	.byte	3
-	.space	3
 	.word	.LC5
-	.word	momentum_settings+40
-	.space	12
-	.byte	2
-	.space	3
+	.byte	3
+	.byte	1
+	.short	40
+	.space	8
 	.word	.LC6
-	.word	momentum_settings+41
+	.byte	2
+	.byte	1
+	.short	41
 	.word	0
 	.word	8
-	.byte	1
-	.space	3
-	.byte	3
-	.space	3
 	.word	.LC7
-	.word	momentum_settings+43
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	43
+	.space	8
 	.word	.LC8
-	.word	momentum_settings+44
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	44
+	.space	8
 	.word	.LC9
-	.word	momentum_settings+45
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	45
+	.space	8
 	.word	.LC10
-	.word	momentum_settings+42
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	42
+	.space	8
 	.word	.LC11
-	.word	momentum_settings+46
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	46
+	.space	8
 	.word	.LC12
-	.word	momentum_settings+47
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	47
+	.space	8
 	.word	.LC13
-	.word	momentum_settings+48
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	48
+	.space	8
 	.word	.LC14
-	.word	momentum_settings+49
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	49
+	.space	8
 	.word	.LC15
-	.word	momentum_settings+50
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	50
+	.space	8
 	.word	.LC16
-	.word	momentum_settings+51
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	51
+	.space	8
 	.word	.LC17
-	.word	momentum_settings+52
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	52
+	.space	8
 	.word	.LC18
-	.word	momentum_settings+53
-	.space	12
-	.byte	2
-	.space	3
+	.byte	3
+	.byte	1
+	.short	53
+	.space	8
 	.word	.LC19
-	.word	momentum_settings+54
+	.byte	2
+	.byte	1
+	.short	54
 	.word	0
 	.word	6
-	.byte	1
-	.space	3
-	.byte	3
-	.space	3
 	.word	.LC20
-	.word	momentum_settings+55
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	55
+	.space	8
 	.word	.LC21
-	.word	momentum_settings+56
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	56
+	.space	8
 	.word	.LC22
-	.word	momentum_settings+57
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	57
+	.space	8
 	.word	.LC23
-	.word	momentum_settings+58
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	58
+	.space	8
 	.word	.LC24
-	.word	momentum_settings+59
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	59
+	.space	8
 	.word	.LC25
-	.word	momentum_settings+60
-	.space	12
-	.byte	2
-	.space	3
+	.byte	3
+	.byte	1
+	.short	60
+	.space	8
 	.word	.LC26
-	.word	momentum_settings+61
+	.byte	2
+	.byte	1
+	.short	61
 	.word	0
 	.word	3
-	.byte	1
-	.space	3
-	.byte	2
-	.space	3
 	.word	.LC27
-	.word	momentum_settings+64
+	.byte	2
+	.byte	4
+	.short	64
 	.word	0
 	.word	60
-	.byte	4
-	.space	3
-	.byte	3
-	.space	3
 	.word	.LC28
-	.word	momentum_settings+68
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	68
+	.space	8
 	.word	.LC29
-	.word	momentum_settings+69
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	69
+	.space	8
 	.word	.LC30
-	.word	momentum_settings+70
-	.space	12
-	.byte	2
-	.space	3
+	.byte	3
+	.byte	1
+	.short	70
+	.space	8
 	.word	.LC31
-	.word	momentum_settings+72
+	.byte	2
+	.byte	4
+	.short	72
 	.word	0
 	.word	172800
-	.byte	4
-	.space	3
-	.byte	3
-	.space	3
 	.word	.LC32
-	.word	momentum_settings+76
-	.space	12
 	.byte	3
-	.space	3
+	.byte	1
+	.short	76
+	.space	8
 	.word	.LC33
-	.word	momentum_settings+77
-	.space	12
-	.byte	2
-	.space	3
-	.word	.LC34
-	.word	momentum_settings+78
-	.word	0
-	.word	1
-	.byte	1
-	.space	3
-	.byte	2
-	.space	3
-	.word	.LC35
-	.word	momentum_settings+79
-	.word	0
-	.word	1
-	.byte	1
-	.space	3
-	.byte	2
-	.space	3
-	.word	.LC36
-	.word	momentum_settings+80
-	.word	0
-	.word	1
-	.byte	1
-	.space	3
-	.byte	2
-	.space	3
-	.word	.LC37
-	.word	momentum_settings+81
-	.word	0
-	.word	1
-	.byte	1
-	.space	3
 	.byte	3
-	.space	3
-	.word	.LC38
-	.word	momentum_settings+82
-	.space	12
+	.byte	1
+	.short	77
+	.space	8
+	.word	.LC34
 	.byte	2
-	.space	3
+	.byte	1
+	.short	78
+	.word	0
+	.word	1
+	.word	.LC35
+	.byte	2
+	.byte	1
+	.short	79
+	.word	0
+	.word	1
+	.word	.LC36
+	.byte	2
+	.byte	1
+	.short	80
+	.word	0
+	.word	1
+	.word	.LC37
+	.byte	2
+	.byte	1
+	.short	81
+	.word	0
+	.word	1
+	.word	.LC38
+	.byte	3
+	.byte	1
+	.short	82
+	.space	8
 	.word	.LC39
-	.word	momentum_settings+83
+	.byte	2
+	.byte	1
+	.short	83
 	.word	0
 	.word	3
-	.byte	1
-	.space	3
-	.byte	2
-	.space	3
 	.word	.LC40
-	.word	momentum_settings+84
-	.word	0
-	.word	16777215
-	.byte	4
-	.space	3
 	.byte	2
-	.space	3
-	.word	.LC41
-	.word	momentum_settings+88
+	.byte	4
+	.short	84
 	.word	0
 	.word	16777215
+	.word	.LC41
+	.byte	2
 	.byte	4
-	.space	3
+	.short	88
+	.word	0
+	.word	16777215
 	.global	momentum_settings
 	.section	.data.momentum_settings,"aw"
 	.align	2

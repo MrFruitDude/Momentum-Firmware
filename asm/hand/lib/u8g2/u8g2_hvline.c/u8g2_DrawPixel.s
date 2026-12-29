@@ -1,9 +1,10 @@
 @ void u8g2_DrawPixel(u8g2_t*, uint16_t x, uint16_t y)
 @
-@ Changes the byte in the frame buffer right here. Other buffer layouts and
-@ rotated displays go through u8g2_DrawHVLine.
+@ Changes the byte in the frame buffer right here, without using the stack. Rotated displays
+@ go through u8g2_DrawHVLine. The firmware only ever sets up one display: 128 pixels wide, all
+@ of it in one buffer, 8 lines per byte. So the layout is fixed here.
 	.section	.text.u8g2_DrawPixel,"ax",%progbits
-	.align	2
+	.align	3
 	.global	u8g2_DrawPixel
 	.syntax unified
 	.thumb
@@ -22,47 +23,31 @@ u8g2_DrawPixel:
 	blo	9f
 	cmp	r1, ip
 	bhs	9f
-	ldrb	r3, [r0, #140]		@ is_page_clip_window_intersection
-	cbz	r3, 9f
-	push	{r4, r5, r6, lr}
 	ldr	r3, [r0, #48]		@ cb
-	ldr	r4, [r0, #44]		@ ll_hvline
-	ldr	r3, [r3, #8]		@ draw_l90
-	ldr	r5, =u8g2_draw_l90_r0
-	ldr	r6, =u8g2_ll_hvline_vertical_top_lsb
-	cmp	r3, r5
-	it	eq
-	cmpeq	r4, r6
+	movw	ip, #:lower16:u8g2_cb_r0
+	movt	ip, #:upper16:u8g2_cb_r0
+	cmp	r3, ip
 	bne	8f
-	ldrh	r3, [r0, #62]		@ pixel_curr_row
-	ldr	r5, [r0]		@ display_info
-	ldr	r4, [r0, #52]		@ tile_buf_ptr
-	subs	r2, r2, r3
-	ldrb	r5, [r5, #16]		@ tile_width
-	uxth	r2, r2
+	ldr	ip, [r0, #52]		@ tile_buf_ptr
 	bic	r3, r2, #7
-	mul	r3, r3, r5
-	add	r1, r1, r4
-	uxtah	r1, r1, r3
+	add	r1, r1, r3, lsl #4	@ 16 bytes for each line of pixels
 	and	r2, r2, #7
 	movs	r3, #1
 	lsls	r3, r3, r2		@ r3 = mask
 	ldrb	r0, [r0, #146]		@ draw_color
-	ldrb	r2, [r1]
+	ldrb	r2, [ip, r1]
 	cmp	r0, #1
 	it	ls
 	orrls	r2, r2, r3
 	it	ne
 	eorne	r2, r2, r3
-	strb	r2, [r1]
-	pop	{r4, r5, r6, pc}
-8:	sub	sp, sp, #8
+	strb	r2, [ip, r1]
+9:	bx	lr
+8:	push	{r0, r1, r2, lr}	@ makes room for the argument on the stack
 	movs	r3, #0
 	str	r3, [sp]
 	movs	r3, #1
 	bl	u8g2_DrawHVLine
-	add	sp, sp, #8
-	pop	{r4, r5, r6, pc}
-9:	bx	lr
-	.ltorg
+	add	sp, sp, #12
+	pop	{pc}
 	.size	u8g2_DrawPixel, .-u8g2_DrawPixel

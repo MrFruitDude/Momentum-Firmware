@@ -266,6 +266,15 @@ static bool flipper_format_stream_seek_to_next_line(Stream* stream) {
     return result;
 }
 
+// Not with printf, that needs a lot more stack
+static __attribute__((noinline)) void
+    flipper_format_stream_set_hex(FuriString* value, const uint8_t* data, size_t data_size) {
+    char hex[2 * sizeof(uint64_t) + 1];
+    uint8_to_hex_chars(data, (uint8_t*)hex, data_size * 2);
+    hex[data_size * 2] = '\0';
+    furi_string_set(value, hex);
+}
+
 bool flipper_format_stream_write_value_line(Stream* stream, FlipperStreamWriteData* write_data) {
     bool result = false;
 
@@ -285,11 +294,11 @@ bool flipper_format_stream_write_value_line(Stream* stream, FlipperStreamWriteDa
                 switch(write_data->type) {
                 case FlipperStreamValueStr: {
                     const char* data = write_data->data;
-                    furi_string_printf(value, "%s", data);
+                    furi_string_set(value, data);
                 }; break;
                 case FlipperStreamValueHex: {
                     const uint8_t* data = write_data->data;
-                    furi_string_printf(value, "%02X", data[i]);
+                    flipper_format_stream_set_hex(value, &data[i], sizeof(data[i]));
                 }; break;
 #ifndef FLIPPER_STREAM_LITE
                 case FlipperStreamValueFloat: {
@@ -307,12 +316,12 @@ bool flipper_format_stream_write_value_line(Stream* stream, FlipperStreamWriteDa
                 }; break;
                 case FlipperStreamValueHexUint64: {
                     const uint64_t* data = write_data->data;
-                    furi_string_printf(
-                        value, "%08lX%08lX", (uint32_t)(data[i] >> 32), (uint32_t)data[i]);
+                    uint64_t bytes = __builtin_bswap64(data[i]);
+                    flipper_format_stream_set_hex(value, (uint8_t*)&bytes, sizeof(bytes));
                 }; break;
                 case FlipperStreamValueBool: {
                     const bool* data = write_data->data;
-                    furi_string_printf(value, data[i] ? "true" : "false");
+                    furi_string_set(value, data[i] ? "true" : "false");
                 }; break;
                 default:
                     furi_crash("Unknown FF type");

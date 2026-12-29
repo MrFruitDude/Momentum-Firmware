@@ -48,24 +48,6 @@
 #define FURI_HAL_BUS_IS_ALL_CLEAR(reg, value) (READ_BIT((reg), (value)) == 0UL)
 #define FURI_HAL_BUS_IS_ALL_SET(reg, value)   (READ_BIT((reg), (value)) == (value))
 
-#define FURI_HAL_BUS_IS_CLOCK_ENABLED(bus, value, ...) \
-    (FURI_HAL_BUS_IS_ALL_SET(RCC->bus##ENR##__VA_ARGS__, (value)))
-#define FURI_HAL_BUS_IS_CLOCK_DISABLED(bus, value, ...) \
-    (FURI_HAL_BUS_IS_ALL_CLEAR(RCC->bus##ENR##__VA_ARGS__, (value)))
-
-#define FURI_HAL_BUS_IS_RESET_ASSERTED(bus, value, ...) \
-    (FURI_HAL_BUS_IS_ALL_SET(RCC->bus##RSTR##__VA_ARGS__, (value)))
-#define FURI_HAL_BUS_IS_RESET_DEASSERTED(bus, value, ...) \
-    (FURI_HAL_BUS_IS_ALL_CLEAR(RCC->bus##RSTR##__VA_ARGS__, (value)))
-
-#define FURI_HAL_BUS_IS_PERIPH_ENABLED(bus, value, ...)             \
-    (FURI_HAL_BUS_IS_RESET_DEASSERTED(bus, (value), __VA_ARGS__) && \
-     FURI_HAL_BUS_IS_CLOCK_ENABLED(bus, (value), __VA_ARGS__))
-
-#define FURI_HAL_BUS_IS_PERIPH_DISABLED(bus, value, ...)          \
-    (FURI_HAL_BUS_IS_CLOCK_DISABLED(bus, (value), __VA_ARGS__) && \
-     FURI_HAL_BUS_IS_RESET_ASSERTED(bus, (value), __VA_ARGS__))
-
 /* Control macro definitions */
 #define FURI_HAL_BUS_RESET_ASSERT(bus, value, grp)   LL_##bus##_GRP##grp##_ForceReset(value)
 #define FURI_HAL_BUS_RESET_DEASSERT(bus, value, grp) LL_##bus##_GRP##grp##_ReleaseReset(value)
@@ -80,10 +62,6 @@
 #define FURI_HAL_BUS_PERIPH_DISABLE(bus, value, grp) \
     FURI_HAL_BUS_RESET_ASSERT(bus, value, grp);      \
     FURI_HAL_BUS_CLOCK_DISABLE(bus, value, grp)
-
-#define FURI_HAL_BUS_PERIPH_RESET(bus, value, grp) \
-    FURI_HAL_BUS_RESET_ASSERT(bus, value, grp);    \
-    FURI_HAL_BUS_RESET_DEASSERT(bus, value, grp)
 
 static const uint32_t furi_hal_bus[] = {
     [FuriHalBusAHB1_GRP1] = FURI_HAL_BUS_IGNORE,
@@ -173,6 +151,56 @@ void furi_hal_bus_deinit_early(void) {
     FURI_CRITICAL_EXIT();
 }
 
+// Offset of the reset register in RCC. A table keeps the functions below free of copies for every bus.
+static const uint8_t furi_hal_bus_reset_offset[] = {
+    [FuriHalBusAHB1_GRP1... FuriHalBusAHB2_GRP1 - 1] = offsetof(RCC_TypeDef, AHB1RSTR),
+    [FuriHalBusAHB2_GRP1... FuriHalBusAHB3_GRP1 - 1] = offsetof(RCC_TypeDef, AHB2RSTR),
+    [FuriHalBusAHB3_GRP1... FuriHalBusAPB1_GRP1 - 1] = offsetof(RCC_TypeDef, AHB3RSTR),
+    [FuriHalBusAPB1_GRP1... FuriHalBusAPB1_GRP2 - 1] = offsetof(RCC_TypeDef, APB1RSTR1),
+    [FuriHalBusAPB1_GRP2... FuriHalBusAPB2_GRP1 - 1] = offsetof(RCC_TypeDef, APB1RSTR2),
+    [FuriHalBusAPB2_GRP1... FuriHalBusAPB3_GRP1 - 1] = offsetof(RCC_TypeDef, APB2RSTR),
+    [FuriHalBusAPB3_GRP1... FuriHalBusMAX - 1] = offsetof(RCC_TypeDef, APB3RSTR),
+};
+
+// The clock register of every bus except APB3 is at the same distance from its reset register
+#define FURI_HAL_BUS_CLOCK_OFFSET \
+    (offsetof(RCC_TypeDef, AHB1ENR) - offsetof(RCC_TypeDef, AHB1RSTR))
+#define FURI_HAL_BUS_CHECK_CLOCK_OFFSET(clock, reset) \
+    static_assert(                                    \
+        offsetof(RCC_TypeDef, clock) - offsetof(RCC_TypeDef, reset) == FURI_HAL_BUS_CLOCK_OFFSET)
+FURI_HAL_BUS_CHECK_CLOCK_OFFSET(AHB2ENR, AHB2RSTR);
+FURI_HAL_BUS_CHECK_CLOCK_OFFSET(AHB3ENR, AHB3RSTR);
+FURI_HAL_BUS_CHECK_CLOCK_OFFSET(APB1ENR1, APB1RSTR1);
+FURI_HAL_BUS_CHECK_CLOCK_OFFSET(APB1ENR2, APB1RSTR2);
+FURI_HAL_BUS_CHECK_CLOCK_OFFSET(APB2ENR, APB2RSTR);
+
+/** Reset register of the bus where the peripheral is */
+FURI_ALWAYS_INLINE static volatile uint32_t* furi_hal_bus_get_reset_reg(FuriHalBus bus) {
+    return (volatile uint32_t*)(RCC_BASE + furi_hal_bus_reset_offset[bus]);
+}
+
+/** Clock register that belongs to a reset register */
+FURI_ALWAYS_INLINE static volatile uint32_t* furi_hal_bus_get_clock_reg(volatile uint32_t* reset) {
+    return reset + FURI_HAL_BUS_CLOCK_OFFSET / sizeof(uint32_t);
+}
+
+/** APB3 has no clock register */
+FURI_ALWAYS_INLINE static bool furi_hal_bus_has_clock(FuriHalBus bus) {
+    return bus < FuriHalBusAPB3_GRP1;
+}
+
+/** The state of peripherals on AHB buses is not checked */
+FURI_ALWAYS_INLINE static bool furi_hal_bus_is_checked(FuriHalBus bus) {
+    return bus >= FuriHalBusAPB1_GRP1;
+}
+
+FURI_ALWAYS_INLINE static bool
+    furi_hal_bus_is_running(FuriHalBus bus, volatile uint32_t* reset, uint32_t value) {
+    return FURI_HAL_BUS_IS_ALL_CLEAR(*reset, value) &&
+           (!furi_hal_bus_has_clock(bus) ||
+            FURI_HAL_BUS_IS_ALL_SET(*furi_hal_bus_get_clock_reg(reset), value));
+}
+
 void furi_hal_bus_enable(FuriHalBus bus) {
     furi_check(bus < FuriHalBusMAX);
     const uint32_t value = furi_hal_bus[bus];
@@ -180,29 +208,22 @@ void furi_hal_bus_enable(FuriHalBus bus) {
         return;
     }
 
+    volatile uint32_t* reset = furi_hal_bus_get_reset_reg(bus);
+    volatile uint32_t* clock = furi_hal_bus_get_clock_reg(reset);
+
     FURI_CRITICAL_ENTER();
-    if(bus < FuriHalBusAHB2_GRP1) {
-        // furi_check(FURI_HAL_BUS_IS_PERIPH_DISABLED(AHB1, value));
-        FURI_HAL_BUS_PERIPH_ENABLE(AHB1, value, 1);
-    } else if(bus < FuriHalBusAHB3_GRP1) {
-        // furi_check(FURI_HAL_BUS_IS_PERIPH_DISABLED(AHB2, value));
-        FURI_HAL_BUS_PERIPH_ENABLE(AHB2, value, 1);
-    } else if(bus < FuriHalBusAPB1_GRP1) {
-        // furi_check(FURI_HAL_BUS_IS_PERIPH_DISABLED(AHB3, value));
-        FURI_HAL_BUS_PERIPH_ENABLE(AHB3, value, 1);
-    } else if(bus < FuriHalBusAPB1_GRP2) {
-        furi_check(FURI_HAL_BUS_IS_PERIPH_DISABLED(APB1, value, 1));
-        FURI_HAL_BUS_PERIPH_ENABLE(APB1, value, 1);
-    } else if(bus < FuriHalBusAPB2_GRP1) {
-        furi_check(FURI_HAL_BUS_IS_PERIPH_DISABLED(APB1, value, 2));
-        FURI_HAL_BUS_PERIPH_ENABLE(APB1, value, 2);
-    } else if(bus < FuriHalBusAPB3_GRP1) {
-        furi_check(FURI_HAL_BUS_IS_PERIPH_DISABLED(APB2, value));
-        FURI_HAL_BUS_PERIPH_ENABLE(APB2, value, 1);
+    if(furi_hal_bus_has_clock(bus)) {
+        if(furi_hal_bus_is_checked(bus)) {
+            furi_check(FURI_HAL_BUS_IS_ALL_CLEAR(*clock, value));
+            furi_check(FURI_HAL_BUS_IS_ALL_SET(*reset, value));
+        }
+        SET_BIT(*clock, value);
+        // Delay after an RCC peripheral clock enabling
+        (void)READ_REG(*clock);
     } else {
-        furi_check(FURI_HAL_BUS_IS_RESET_ASSERTED(APB3, value));
-        FURI_HAL_BUS_RESET_DEASSERT(APB3, FURI_HAL_BUS_APB3_GRP1, 1);
+        furi_check(FURI_HAL_BUS_IS_ALL_SET(*reset, value));
     }
+    CLEAR_BIT(*reset, value);
     FURI_CRITICAL_EXIT();
 }
 
@@ -213,29 +234,12 @@ void furi_hal_bus_reset(FuriHalBus bus) {
         return;
     }
 
+    volatile uint32_t* reset = furi_hal_bus_get_reset_reg(bus);
+
     FURI_CRITICAL_ENTER();
-    if(bus < FuriHalBusAHB2_GRP1) {
-        // furi_check(FURI_HAL_BUS_IS_PERIPH_ENABLED(AHB1, value));
-        FURI_HAL_BUS_PERIPH_RESET(AHB1, value, 1);
-    } else if(bus < FuriHalBusAHB3_GRP1) {
-        // furi_check(FURI_HAL_BUS_IS_PERIPH_ENABLED(AHB2, value));
-        FURI_HAL_BUS_PERIPH_RESET(AHB2, value, 1);
-    } else if(bus < FuriHalBusAPB1_GRP1) {
-        // furi_check(FURI_HAL_BUS_IS_PERIPH_ENABLED(AHB3, value));
-        FURI_HAL_BUS_PERIPH_RESET(AHB3, value, 1);
-    } else if(bus < FuriHalBusAPB1_GRP2) {
-        furi_check(FURI_HAL_BUS_IS_PERIPH_ENABLED(APB1, value, 1));
-        FURI_HAL_BUS_PERIPH_RESET(APB1, value, 1);
-    } else if(bus < FuriHalBusAPB2_GRP1) {
-        furi_check(FURI_HAL_BUS_IS_PERIPH_ENABLED(APB1, value, 2));
-        FURI_HAL_BUS_PERIPH_RESET(APB1, value, 2);
-    } else if(bus < FuriHalBusAPB3_GRP1) {
-        furi_check(FURI_HAL_BUS_IS_PERIPH_ENABLED(APB2, value));
-        FURI_HAL_BUS_PERIPH_RESET(APB2, value, 1);
-    } else {
-        furi_check(FURI_HAL_BUS_IS_RESET_DEASSERTED(APB3, value));
-        FURI_HAL_BUS_PERIPH_RESET(APB3, value, 1);
-    }
+    furi_check(!furi_hal_bus_is_checked(bus) || furi_hal_bus_is_running(bus, reset, value));
+    SET_BIT(*reset, value);
+    CLEAR_BIT(*reset, value);
     FURI_CRITICAL_EXIT();
 }
 
@@ -246,28 +250,13 @@ void furi_hal_bus_disable(FuriHalBus bus) {
         return;
     }
 
+    volatile uint32_t* reset = furi_hal_bus_get_reset_reg(bus);
+
     FURI_CRITICAL_ENTER();
-    if(bus < FuriHalBusAHB2_GRP1) {
-        // furi_check(FURI_HAL_BUS_IS_PERIPH_ENABLED(AHB1, value));
-        FURI_HAL_BUS_PERIPH_DISABLE(AHB1, value, 1);
-    } else if(bus < FuriHalBusAHB3_GRP1) {
-        // furi_check(FURI_HAL_BUS_IS_PERIPH_ENABLED(AHB2, value));
-        FURI_HAL_BUS_PERIPH_DISABLE(AHB2, value, 1);
-    } else if(bus < FuriHalBusAPB1_GRP1) {
-        // furi_check(FURI_HAL_BUS_IS_PERIPH_ENABLED(AHB3, value));
-        FURI_HAL_BUS_PERIPH_DISABLE(AHB3, value, 1);
-    } else if(bus < FuriHalBusAPB1_GRP2) {
-        furi_check(FURI_HAL_BUS_IS_PERIPH_ENABLED(APB1, value, 1));
-        FURI_HAL_BUS_PERIPH_DISABLE(APB1, value, 1);
-    } else if(bus < FuriHalBusAPB2_GRP1) {
-        furi_check(FURI_HAL_BUS_IS_PERIPH_ENABLED(APB1, value, 2));
-        FURI_HAL_BUS_PERIPH_DISABLE(APB1, value, 2);
-    } else if(bus < FuriHalBusAPB3_GRP1) {
-        furi_check(FURI_HAL_BUS_IS_PERIPH_ENABLED(APB2, value));
-        FURI_HAL_BUS_PERIPH_DISABLE(APB2, value, 1);
-    } else {
-        furi_check(FURI_HAL_BUS_IS_RESET_DEASSERTED(APB3, value));
-        FURI_HAL_BUS_RESET_ASSERT(APB3, FURI_HAL_BUS_APB3_GRP1, 1);
+    furi_check(!furi_hal_bus_is_checked(bus) || furi_hal_bus_is_running(bus, reset, value));
+    SET_BIT(*reset, value);
+    if(furi_hal_bus_has_clock(bus)) {
+        CLEAR_BIT(*furi_hal_bus_get_clock_reg(reset), value);
     }
     FURI_CRITICAL_EXIT();
 }
@@ -279,23 +268,8 @@ bool furi_hal_bus_is_enabled(FuriHalBus bus) {
         return true;
     }
 
-    bool ret = false;
     FURI_CRITICAL_ENTER();
-    if(bus < FuriHalBusAHB2_GRP1) {
-        ret = FURI_HAL_BUS_IS_PERIPH_ENABLED(AHB1, value);
-    } else if(bus < FuriHalBusAHB3_GRP1) {
-        ret = FURI_HAL_BUS_IS_PERIPH_ENABLED(AHB2, value);
-    } else if(bus < FuriHalBusAPB1_GRP1) {
-        ret = FURI_HAL_BUS_IS_PERIPH_ENABLED(AHB3, value);
-    } else if(bus < FuriHalBusAPB1_GRP2) {
-        ret = FURI_HAL_BUS_IS_PERIPH_ENABLED(APB1, value, 1);
-    } else if(bus < FuriHalBusAPB2_GRP1) {
-        ret = FURI_HAL_BUS_IS_PERIPH_ENABLED(APB1, value, 2);
-    } else if(bus < FuriHalBusAPB3_GRP1) {
-        ret = FURI_HAL_BUS_IS_PERIPH_ENABLED(APB2, value);
-    } else {
-        ret = FURI_HAL_BUS_IS_RESET_DEASSERTED(APB3, value);
-    }
+    const bool ret = furi_hal_bus_is_running(bus, furi_hal_bus_get_reset_reg(bus), value);
     FURI_CRITICAL_EXIT();
 
     return ret;

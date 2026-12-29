@@ -17,6 +17,84 @@
 	.eabi_attribute 18, 4
 	.file	"furi_hal_sd.c"
 	.text
+	.section	.text.sd_spi_read_byte_fast,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	sd_spi_read_byte_fast, %function
+sd_spi_read_byte_fast:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	ldr	r3, .L10
+	ldr	r3, [r3]
+	ldr	r3, [r3]
+	ldr	r3, [r3]
+.L2:
+	ldr	r2, [r3, #8]
+	lsls	r0, r2, #30
+	bpl	.L2
+	movs	r2, #255
+	strb	r2, [r3, #12]
+.L3:
+	ldr	r2, [r3, #8]
+	lsls	r1, r2, #31
+	bpl	.L3
+	ldrb	r0, [r3, #12]	@ zero_extendqisi2
+	uxtb	r0, r0
+.L4:
+	ldr	r2, [r3, #8]
+	lsls	r2, r2, #24
+	bmi	.L4
+	bx	lr
+.L11:
+	.align	2
+.L10:
+	.word	furi_hal_sd_spi_handle
+	.size	sd_spi_read_byte_fast, .-sd_spi_read_byte_fast
+	.section	.text.sd_spi_init_pins,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	sd_spi_init_pins, %function
+sd_spi_init_pins:
+	@ args = 0, pretend = 0, frame = 16
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, r6, r7, r8, lr}
+	ldr	r3, .L15
+	ldr	r3, [r3]
+	sub	sp, sp, #24
+	mov	r7, r2
+	ldr	r2, [r3, #8]
+	str	r2, [sp, #12]
+	ldr	r2, [r3, #12]
+	ldr	r3, [r3, #16]
+	str	r2, [sp, #16]
+	mov	r5, r0
+	mov	r6, r1
+	str	r3, [sp, #20]
+	movs	r4, #0
+	add	r8, sp, #12
+.L13:
+	str	r7, [sp]
+	ldr	r0, [r8, r4, lsl #2]
+	movs	r3, #3
+	mov	r2, r6
+	mov	r1, r5
+	adds	r4, r4, #1
+	bl	furi_hal_gpio_init_ex
+	cmp	r4, #3
+	bne	.L13
+	add	sp, sp, #24
+	@ sp needed
+	pop	{r4, r5, r6, r7, r8, pc}
+.L16:
+	.align	2
+.L15:
+	.word	furi_hal_sd_spi_handle
+	.size	sd_spi_init_pins, .-sd_spi_init_pins
 	.section	.text.sd_spi_deselect_card,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -29,18 +107,71 @@ sd_spi_deselect_card:
 	push	{r3, lr}
 	movs	r0, #10
 	bl	furi_delay_us
-	ldr	r3, .L2
+	ldr	r3, .L18
 	ldr	r3, [r3]
 	ldr	r3, [r3, #20]
 	ldr	r2, [r3]
 	ldrh	r3, [r3, #4]
 	str	r3, [r2, #24]
 	pop	{r3, pc}
-.L3:
+.L19:
 	.align	2
-.L2:
+.L18:
 	.word	furi_hal_sd_spi_handle
 	.size	sd_spi_deselect_card, .-sd_spi_deselect_card
+	.section	.text.sd_spi_deselect_card_and_purge,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	sd_spi_deselect_card_and_purge, %function
+sd_spi_deselect_card_and_purge:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r3, lr}
+	bl	sd_spi_deselect_card
+	pop	{r3, lr}
+	b	sd_spi_read_byte_fast
+	.size	sd_spi_deselect_card_and_purge, .-sd_spi_deselect_card_and_purge
+	.section	.text.sd_spi_wait_for_data,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	sd_spi_wait_for_data, %function
+sd_spi_wait_for_data:
+	@ args = 0, pretend = 0, frame = 8
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r2, r4, r5, lr}
+	ldr	r1, .L26
+	ldr	r5, .L26+4
+	mov	r4, r0
+	mov	r0, sp
+	bl	furi_hal_cortex_timer_get
+.L23:
+	bl	sd_spi_read_byte_fast
+	ldr	r2, [sp]
+	ldr	r3, [r5, #4]
+	subs	r3, r3, r2
+	ldr	r2, [sp, #4]
+	cmp	r3, r2
+	bcs	.L24
+	cmp	r0, r4
+	bne	.L23
+	movs	r0, #1
+.L22:
+	add	sp, sp, #12
+	@ sp needed
+	pop	{r4, r5, pc}
+.L24:
+	movs	r0, #0
+	b	.L22
+.L27:
+	.align	2
+.L26:
+	.word	1000000
+	.word	-536866816
+	.size	sd_spi_wait_for_data, .-sd_spi_wait_for_data
 	.section	.text.sd_spi_select_card,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -51,7 +182,7 @@ sd_spi_select_card:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L5
+	ldr	r3, .L29
 	ldr	r3, [r3]
 	ldr	r3, [r3, #20]
 	ldr	r2, [r3]
@@ -60,9 +191,9 @@ sd_spi_select_card:
 	str	r3, [r2, #24]
 	movs	r0, #10
 	b	furi_delay_us
-.L6:
+.L30:
 	.align	2
-.L5:
+.L29:
 	.word	furi_hal_sd_spi_handle
 	.size	sd_spi_select_card, .-sd_spi_select_card
 	.section	.text.sd_spi_write_byte.part.0,"ax",%progbits
@@ -78,12 +209,11 @@ sd_spi_write_byte.part.0:
 	push	{r3, lr}
 	mov	ip, #2
 	.syntax unified
-	sukima51:
+	sukima197:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
 	.size	sd_spi_write_byte.part.0, .-sd_spi_write_byte.part.0
-	.thumb_set sd_spi_read_bytes_dma.part.0,sd_spi_write_byte.part.0
 	.thumb_set sd_spi_read_byte.part.0,sd_spi_write_byte.part.0
 	.thumb_set sd_spi_write_bytes.part.0,sd_spi_write_byte.part.0
 	.section	.text.sd_spi_write_byte,"ax",%progbits
@@ -98,22 +228,22 @@ sd_spi_write_byte:
 	push	{r0, r1, r2, r3, r4, lr}
 	mov	r3, #1000
 	strb	r0, [sp, #15]
-	ldr	r0, .L10
+	ldr	r0, .L34
 	str	r3, [sp]
 	ldr	r0, [r0]
 	movs	r3, #1
 	movs	r2, #0
 	add	r1, sp, #15
 	bl	furi_hal_spi_bus_trx
-	cbnz	r0, .L8
+	cbnz	r0, .L32
 	bl	sd_spi_write_byte.part.0
-.L8:
+.L32:
 	add	sp, sp, #20
 	@ sp needed
 	ldr	pc, [sp], #4
-.L11:
+.L35:
 	.align	2
-.L10:
+.L34:
 	.word	furi_hal_sd_spi_handle
 	.size	sd_spi_write_byte, .-sd_spi_write_byte
 	.section	.text.sd_spi_write_bytes,"ax",%progbits
@@ -129,20 +259,20 @@ sd_spi_write_bytes:
 	mov	r3, r1
 	mov	r2, #1000
 	mov	r1, r0
-	ldr	r0, .L14
+	ldr	r0, .L38
 	str	r2, [sp]
 	ldr	r0, [r0]
 	movs	r2, #0
 	bl	furi_hal_spi_bus_trx
-	cbnz	r0, .L12
+	cbnz	r0, .L36
 	bl	sd_spi_write_bytes.part.0
-.L12:
+.L36:
 	add	sp, sp, #12
 	@ sp needed
 	ldr	pc, [sp], #4
-.L15:
+.L39:
 	.align	2
-.L14:
+.L38:
 	.word	furi_hal_sd_spi_handle
 	.size	sd_spi_write_bytes, .-sd_spi_write_bytes
 	.section	.text.sd_spi_read_byte,"ax",%progbits
@@ -156,23 +286,23 @@ sd_spi_read_byte:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
 	mov	r3, #1000
-	ldr	r0, .L18
+	ldr	r0, .L42
 	str	r3, [sp]
 	ldr	r0, [r0]
 	movs	r3, #1
 	add	r2, sp, #15
 	movs	r1, #0
 	bl	furi_hal_spi_bus_trx
-	cbnz	r0, .L17
+	cbnz	r0, .L41
 	bl	sd_spi_read_byte.part.0
-.L17:
+.L41:
 	ldrb	r0, [sp, #15]	@ zero_extendqisi2
 	add	sp, sp, #20
 	@ sp needed
 	ldr	pc, [sp], #4
-.L19:
+.L43:
 	.align	2
-.L18:
+.L42:
 	.word	furi_hal_sd_spi_handle
 	.size	sd_spi_read_byte, .-sd_spi_read_byte
 	.section	.text.sd_spi_wait_for_data_and_read,"ax",%progbits
@@ -186,14 +316,14 @@ sd_spi_wait_for_data_and_read:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
 	movs	r4, #8
-.L22:
+.L46:
 	bl	sd_spi_read_byte
 	cmp	r0, #255
-	bne	.L21
+	bne	.L45
 	subs	r4, r4, #1
 	ands	r4, r4, #255
-	bne	.L22
-.L21:
+	bne	.L46
+.L45:
 	pop	{r4, pc}
 	.size	sd_spi_wait_for_data_and_read, .-sd_spi_wait_for_data_and_read
 	.section	.text.sd_spi_send_cmd,"ax",%progbits
@@ -203,113 +333,111 @@ sd_spi_wait_for_data_and_read:
 	.thumb_func
 	.type	sd_spi_send_cmd, %function
 sd_spi_send_cmd:
-	@ args = 4, pretend = 0, frame = 8
+	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, r5, r6, r7, r8, lr}
-	orr	r1, r1, #64
-	strb	r1, [sp]
-	lsrs	r1, r2, #24
-	strb	r1, [sp, #1]
-	lsrs	r1, r2, #16
-	strb	r1, [sp, #2]
-	orr	r3, r3, #1
-	lsrs	r1, r2, #8
-	ldrb	r4, [sp, #32]	@ zero_extendqisi2
-	strb	r1, [sp, #3]
-	mov	r6, r0
-	strb	r2, [sp, #4]
-	strb	r3, [sp, #5]
+	push	{r0, r1, r2, r4, r5, lr}
+	orr	r0, r0, #64
+	rev	r1, r1
+	mov	r4, r3
+	strb	r2, [sp, #5]
+	strb	r0, [sp]
+	str	r1, [sp, #1]	@ unaligned
 	bl	sd_spi_select_card
 	movs	r1, #6
 	mov	r0, sp
 	bl	sd_spi_write_bytes
-	cmp	r4, #5
-	bhi	.L32
-	tbb	[pc, r4]
-.L27:
-	.byte	(.L30-.L27)/2
-	.byte	(.L29-.L27)/2
-	.byte	(.L28-.L27)/2
-	.byte	(.L26-.L27)/2
-	.byte	(.L32-.L27)/2
-	.byte	(.L26-.L27)/2
-	.p2align 1
-.L30:
 	bl	sd_spi_wait_for_data_and_read
-	movs	r3, #255
 	mov	r5, r0
-	mov	r7, r3
-	mov	r8, r3
-	mov	r4, r3
-.L25:
-	mov	r0, r6
-	strb	r5, [r6]
-	strb	r4, [r6, #1]
-	strb	r8, [r6, #2]
-	strb	r7, [r6, #3]
-	strb	r3, [r6, #4]
-	add	sp, sp, #8
+	cbz	r4, .L48
+	bl	sd_spi_read_byte
+	orr	r5, r5, r0, lsl #8
+.L50:
+	subs	r4, r4, #1
+	bne	.L51
+.L48:
+	mov	r0, r5
+	add	sp, sp, #12
 	@ sp needed
-	pop	{r4, r5, r6, r7, r8, pc}
-.L29:
-	bl	sd_spi_wait_for_data_and_read
-	mov	r5, r0
-	bl	sd_spi_deselect_card
-	mov	r0, #1000
-	bl	furi_delay_us
-	bl	sd_spi_deselect_card
-.L31:
+	pop	{r4, r5, pc}
+.L51:
 	bl	sd_spi_read_byte
-	cmp	r0, #255
-	mov	r4, r0
-	bne	.L31
-	mov	r3, r0
-	mov	r7, r0
-	mov	r8, r0
-	b	.L25
-.L28:
-	bl	sd_spi_wait_for_data_and_read
-	mov	r5, r0
-	bl	sd_spi_read_byte
-	movs	r3, #255
-	mov	r4, r0
-	mov	r7, r3
-	mov	r8, r3
-	b	.L25
-.L26:
-	bl	sd_spi_wait_for_data_and_read
-	mov	r5, r0
-	bl	sd_spi_read_byte
-	mov	r4, r0
-	bl	sd_spi_read_byte
-	mov	r8, r0
-	bl	sd_spi_read_byte
-	mov	r7, r0
-	bl	sd_spi_read_byte
-	mov	r3, r0
-	b	.L25
-.L32:
-	movs	r3, #255
-	mov	r7, r3
-	mov	r8, r3
-	mov	r4, r3
-	mov	r5, r3
-	b	.L25
+	b	.L50
 	.size	sd_spi_send_cmd, .-sd_spi_send_cmd
-	.section	.text.sd_spi_deselect_card_and_purge,"ax",%progbits
+	.section	.text.sd_spi_read_block,"ax",%progbits
 	.align	1
 	.syntax unified
 	.thumb
 	.thumb_func
-	.type	sd_spi_deselect_card_and_purge, %function
-sd_spi_deselect_card_and_purge:
+	.type	sd_spi_read_block, %function
+sd_spi_read_block:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	bl	sd_spi_deselect_card
-	pop	{r3, lr}
-	b	sd_spi_read_byte
-	.size	sd_spi_deselect_card_and_purge, .-sd_spi_deselect_card_and_purge
+	push	{r0, r1, r2, lr}
+	mov	r3, #2000
+	mov	r2, r0
+	ldr	r0, .L57
+	str	r3, [sp]
+	ldr	r0, [r0]
+	mov	r3, #512
+	movs	r1, #0
+	bl	furi_hal_spi_bus_trx_dma
+	cbnz	r0, .L56
+	mov	ip, #2
+	.syntax unified
+	sukima403:
+	.thumb
+	.syntax unified
+	bl	__furi_crash_implementation
+.L56:
+	bl	sd_spi_read_byte_fast
+	add	sp, sp, #12
+	@ sp needed
+	ldr	lr, [sp], #4
+	b	sd_spi_read_byte_fast
+.L58:
+	.align	2
+.L57:
+	.word	furi_hal_sd_spi_handle
+	.size	sd_spi_read_block, .-sd_spi_read_block
+	.section	.text.sd_spi_read_register,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	sd_spi_read_register, %function
+sd_spi_read_register:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	movs	r3, #0
+	push	{r4, r5, r6, lr}
+	movs	r2, #255
+	mov	r4, r1
+	mov	r1, r3
+	bl	sd_spi_send_cmd
+	cbz	r0, .L60
+.L62:
+	movs	r5, #0
+.L61:
+	bl	sd_spi_deselect_card_and_purge
+	mov	r0, r5
+	pop	{r4, r5, r6, pc}
+.L60:
+	movs	r0, #254
+	bl	sd_spi_wait_for_data
+	mov	r5, r0
+	cmp	r0, #0
+	beq	.L62
+	subs	r6, r4, #1
+	adds	r4, r4, #15
+.L63:
+	bl	sd_spi_read_byte
+	strb	r0, [r6, #1]!
+	cmp	r6, r4
+	bne	.L63
+	bl	sd_spi_read_byte_fast
+	bl	sd_spi_read_byte_fast
+	b	.L61
+	.size	sd_spi_read_register, .-sd_spi_read_register
 	.section	.text.sd_spi_get_card_state,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -317,107 +445,37 @@ sd_spi_deselect_card_and_purge:
 	.thumb_func
 	.type	sd_spi_get_card_state, %function
 sd_spi_get_card_state:
-	@ args = 0, pretend = 0, frame = 8
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, lr}
-	movs	r3, #2
-	add	r0, sp, #8
-	str	r3, [sp]
-	movs	r2, #0
-	movs	r3, #255
-	movs	r1, #13
+	push	{r4, lr}
+	movs	r3, #1
+	movs	r2, #255
+	movs	r1, #0
+	movs	r0, #13
 	bl	sd_spi_send_cmd
+	mov	r4, r0
 	bl	sd_spi_deselect_card_and_purge
-	ldrb	r0, [sp, #8]	@ zero_extendqisi2
-	ldrb	r3, [sp, #9]	@ zero_extendqisi2
-	orrs	r4, r0, r3
-	bne	.L37
+	cbnz	r4, .L70
 	bl	furi_get_tick
 	mov	r3, r0
 	mov	r0, r4
-.L36:
-	ldr	r2, .L38
+.L69:
+	ldr	r2, .L71
 	str	r3, [r2]
-	add	sp, sp, #16
-	@ sp needed
 	pop	{r4, pc}
-.L37:
+.L70:
 	movs	r3, #0
 	mov	r0, #-1
-	b	.L36
-.L39:
+	b	.L69
+.L72:
 	.align	2
-.L38:
+.L71:
 	.word	sd_last_ok
 	.size	sd_spi_get_card_state, .-sd_spi_get_card_state
-	.section	.text.sd_spi_wait_for_data.constprop.0,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	sd_spi_wait_for_data.constprop.0, %function
-sd_spi_wait_for_data.constprop.0:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, r5, r6, lr}
-	mov	r6, sp
-	mov	r4, r0
-	ldr	r1, .L45
-	mov	r0, r6
-	bl	furi_hal_cortex_timer_get
-.L42:
-	bl	sd_spi_read_byte
-	mov	r5, r0
-	ldm	r6, {r0, r1}
-	bl	furi_hal_cortex_timer_is_expired
-	cbnz	r0, .L43
-	cmp	r5, r4
-	bne	.L42
-.L40:
-	add	sp, sp, #8
-	@ sp needed
-	pop	{r4, r5, r6, pc}
-.L43:
-	mvn	r0, #1
-	b	.L40
-.L46:
-	.align	2
-.L45:
-	.word	1000000
-	.size	sd_spi_wait_for_data.constprop.0, .-sd_spi_wait_for_data.constprop.0
-	.section	.text.sd_spi_read_bytes_dma.constprop.0,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	sd_spi_read_bytes_dma.constprop.0, %function
-sd_spi_read_bytes_dma.constprop.0:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, lr}
-	mov	r3, #2000
-	mov	r2, r0
-	ldr	r0, .L49
-	str	r3, [sp]
-	ldr	r0, [r0]
-	mov	r3, #512
-	movs	r1, #0
-	bl	furi_hal_spi_bus_trx_dma
-	cbnz	r0, .L47
-	bl	sd_spi_read_bytes_dma.part.0
-.L47:
-	add	sp, sp, #12
-	@ sp needed
-	ldr	pc, [sp], #4
-.L50:
-	.align	2
-.L49:
-	.word	furi_hal_sd_spi_handle
-	.size	sd_spi_read_bytes_dma.constprop.0, .-sd_spi_read_bytes_dma.constprop.0
 	.section	.rodata.sd_device_access.str1.1,"aMS",%progbits,1
-.LC2:
+.LC1:
 	.ascii	"CMD18 failed\000"
-.LC3:
+.LC2:
 	.ascii	"SdSpi\000"
 	.section	.text.sd_device_access,"ax",%progbits
 	.align	1
@@ -429,68 +487,68 @@ sd_device_access:
 	@ args = 0, pretend = 0, frame = 24
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	ldr	r7, .L93
-	ldr	r9, .L93+28
+	ldr	r6, .L133
 	sub	sp, sp, #36
-	mov	r5, r0
-	mov	r0, r7
-	str	r3, [sp, #12]
+	mov	r7, r0
+	mov	r0, r6
+	mov	r5, r2
 	mov	r4, r1
-	mov	r6, r2
+	str	r3, [sp, #16]
 	bl	furi_hal_spi_acquire
-	ldr	r3, [sp, #12]
-	str	r7, [r9]
-	ldr	r7, .L93+4
+	ldr	r3, .L133+4
+	ldr	r2, [sp, #16]
+	str	r6, [r3]
+	ldr	r3, .L133+8
+	add	r10, r4, r5
+	ldrb	r3, [r3]	@ zero_extendqisi2
+	cmp	r2, #0
+	beq	.L74
 	cmp	r3, #0
-	beq	.L52
-	ldrb	r3, [r7]	@ zero_extendqisi2
-	cbnz	r3, .L53
-	lsls	r4, r4, #9
-.L53:
-	mov	r10, #0
-.L54:
-	cbnz	r6, .L63
-.L64:
-	add	r5, sp, #24
-	ldr	r1, .L93+8
-	mov	r0, r5
+	ite	eq
+	moveq	r9, #9
+	movne	r9, #0
+	mov	r6, r4
+	mov	r8, r7
+.L76:
+	cmp	r6, r10
+	bne	.L81
+.L82:
+	add	r8, sp, #24
+	ldr	r1, .L133+12
+	mov	r0, r8
 	bl	furi_hal_cortex_timer_get
-.L80:
+.L97:
 	bl	sd_spi_get_card_state
-	mov	r4, r0
-	ldm	r5, {r0, r1}
+	mov	r6, r0
+	ldm	r8, {r0, r1}
 	bl	furi_hal_cortex_timer_is_expired
 	cmp	r0, #0
-	beq	.L78
-	ldr	r3, [sp, #12]
-	cbz	r3, .L79
+	beq	.L103
+	ldr	r3, [sp, #16]
+	cmp	r3, #0
+	beq	.L104
 	bl	sector_cache_init
-.L79:
-	mvn	r4, #1
-	b	.L59
-.L63:
-	movs	r1, #24
-	str	r10, [sp]
-	movs	r3, #255
-	mov	r2, r4
-	add	r0, sp, r1
-	bl	sd_spi_send_cmd
-	ldrb	r8, [sp, #24]	@ zero_extendqisi2
-	cmp	r8, #0
-	beq	.L55
-.L91:
-	bl	sd_spi_deselect_card_and_purge
-	mov	r4, #-1
-.L59:
-	movs	r3, #0
-	ldr	r0, .L93
-	str	r3, [r9]
-	bl	furi_hal_spi_release
+	mvn	r6, #1
+.L105:
+	subs	r1, r5, #1
+	add	r1, r1, r4
 	mov	r0, r4
-	add	sp, sp, #36
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L55:
+	bl	sector_cache_invalidate_range
+	b	.L110
+.L81:
+	movs	r3, #0
+	movs	r2, #255
+	lsl	r1, r6, r9
+	movs	r0, #24
+	bl	sd_spi_send_cmd
+	mov	fp, r0
+	cbz	r0, .L77
+.L80:
+	bl	sd_spi_deselect_card_and_purge
+.L78:
+	mov	r6, #-1
+	b	.L105
+.L77:
 	movs	r0, #255
 	bl	sd_spi_write_byte
 	movs	r0, #255
@@ -498,121 +556,143 @@ sd_device_access:
 	movs	r0, #254
 	bl	sd_spi_write_byte
 	mov	r3, #2000
+	ldr	r0, .L133+4
 	str	r3, [sp]
-	ldr	r0, [r9]
+	ldr	r0, [r0]
 	mov	r3, #512
-	mov	r2, r8
-	mov	r1, r5
+	mov	r2, fp
+	mov	r1, r8
 	bl	furi_hal_spi_bus_trx_dma
-	cbnz	r0, .L57
+	cbnz	r0, .L79
 	mov	ip, #2
 	.syntax unified
-	sukima540:
+	sukima612:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L57:
+.L79:
+	bl	sd_spi_read_byte_fast
+	bl	sd_spi_read_byte_fast
 	bl	sd_spi_read_byte
+	mov	fp, r0
+	and	fp, fp, #31
 	bl	sd_spi_read_byte
-	bl	sd_spi_read_byte
-	mov	r8, r0
-	and	r8, r8, #31
-	bl	sd_spi_read_byte
-	cmp	r8, #5
-	bne	.L91
+	cmp	fp, #5
+	bne	.L80
 	bl	sd_spi_deselect_card
 	bl	sd_spi_select_card
 	movs	r0, #255
-	bl	sd_spi_wait_for_data.constprop.0
-	cmp	r0, #0
-	bne	.L91
+	bl	sd_spi_wait_for_data
+	mov	fp, r0
 	bl	sd_spi_deselect_card_and_purge
-	ldrb	r3, [r7]	@ zero_extendqisi2
-	cbz	r3, .L61
-	adds	r4, r4, #1
-.L62:
-	subs	r6, r6, #1
-	add	r5, r5, #512
-	b	.L54
-.L61:
-	add	r4, r4, #512
-	b	.L62
-.L52:
-	ldrb	r3, [r7]	@ zero_extendqisi2
-	cbnz	r3, .L65
-	lsls	r4, r4, #9
-.L65:
+	cmp	fp, #0
+	beq	.L78
+	add	r8, r8, #512
+	adds	r6, r6, #1
+	b	.L76
+.L74:
+	ldr	r1, .L133+16
+	ldr	r8, .L133+32
+	ldrb	r2, [r1]	@ zero_extendqisi2
+	cmp	r3, #0
+	sub	r0, r2, #8
+	ite	eq
+	moveq	r3, #9
+	movne	r3, #0
+	cmp	r0, #2
+	it	ls
+	addls	r2, r2, #1
+	str	r3, [sp, #20]
+	itt	ls
+	movls	r3, r2
+	strbls	r3, [r1]
+	movs	r3, #1
+	lsls	r3, r3, r2
+	ldr	r2, .L133+20
+	ldrb	r2, [r2]	@ zero_extendqisi2
+	lsrs	r3, r3, #9
+	strb	r3, [r8]
+	cbnz	r2, .L86
+	rsb	r2, r10, #0
+	and	r2, r2, #63
+	uxtb	r3, r3
+	cmp	r2, r3
+	it	cc
+	strbcc	r2, [r8]
+	ldrb	r6, [r8]	@ zero_extendqisi2
+	add	r6, r6, r5
 	cmp	r6, #1
-	bls	.L66
-	ldr	r3, .L93+12
-	ldrb	r8, [r3]	@ zero_extendqisi2
-	cmp	r8, #0
-	bne	.L66
-	movs	r3, #255
-	str	r8, [sp]
-	mov	r2, r4
-	movs	r1, #18
-	add	r0, sp, #16
+	bls	.L86
+	ldr	r1, [sp, #20]
+	movs	r3, #0
+	movs	r2, #255
+	lsl	r1, r4, r1
+	movs	r0, #18
 	bl	sd_spi_send_cmd
-	ldrb	r3, [sp, #16]	@ zero_extendqisi2
-	cbz	r3, .L82
-.L92:
+	cbz	r0, .L89
+.L132:
 	bl	sd_spi_deselect_card_and_purge
-.L68:
-	ldr	r2, .L93+16
-	ldr	r1, .L93+20
+.L90:
+	ldr	r2, .L133+24
+	ldr	r1, .L133+28
 	movs	r0, #3
 	bl	furi_log_print_format
-	ldr	r2, .L93+12
+	ldr	r2, .L133+20
 	movs	r3, #1
 	strb	r3, [r2]
-.L66:
-	mov	r8, #0
-.L71:
-	cmp	r6, #0
-	beq	.L64
-	movs	r3, #255
-	str	r8, [sp]
-	mov	r2, r4
-	movs	r1, #17
-	add	r0, sp, #24
+.L86:
+	movs	r3, #0
+	strb	r3, [r8]
+	mov	r6, r4
+	mov	r8, r7
+.L98:
+	cmp	r6, r10
+	beq	.L82
+	ldr	r1, [sp, #20]
+	movs	r3, #0
+	movs	r2, #255
+	lsl	r1, r6, r1
+	movs	r0, #17
 	bl	sd_spi_send_cmd
-	ldrb	r3, [sp, #24]	@ zero_extendqisi2
-	cmp	r3, #0
-	bne	.L91
-	movs	r0, #254
-	bl	sd_spi_wait_for_data.constprop.0
 	cmp	r0, #0
-	bne	.L91
-	mov	r0, r5
-	bl	sd_spi_read_bytes_dma.constprop.0
-	bl	sd_spi_read_byte
-	bl	sd_spi_read_byte
-	ldrb	r3, [r7]	@ zero_extendqisi2
-	cbz	r3, .L74
-	adds	r4, r4, #1
-.L75:
+	beq	.L99
+.L101:
 	bl	sd_spi_deselect_card_and_purge
-	subs	r6, r6, #1
-	add	r5, r5, #512
-	b	.L71
-.L82:
-	mov	r10, r6
-	mov	fp, r5
-.L67:
-	movs	r0, #254
-	bl	sd_spi_wait_for_data.constprop.0
-	cbnz	r0, .L69
-	mov	r0, fp
-	bl	sd_spi_read_bytes_dma.constprop.0
-	bl	sd_spi_read_byte
-	bl	sd_spi_read_byte
-	subs	r10, r10, #1
-	add	fp, fp, #512
-	bne	.L67
-	mov	r8, #1
-.L69:
-	ldr	r3, .L93+24
+	mov	r6, #-1
+.L100:
+	ldr	r3, .L133+32
+	ldrb	r0, [r3]	@ zero_extendqisi2
+	add	r0, r0, r5
+	add	r0, r0, r4
+	movs	r1, #0
+	b	.L109
+.L89:
+	ldrb	r3, [r8]	@ zero_extendqisi2
+	cmp	r6, r3
+	bhi	.L113
+	mov	r9, r7
+.L95:
+	mov	r0, r6
+	bl	sector_cache_claim
+	mov	fp, r9
+	mov	r9, r0
+.L91:
+	cmp	r9, #0
+	bne	.L92
+.L94:
+	ldrb	r9, [r8]	@ zero_extendqisi2
+	cmp	r9, r6
+	ite	cc
+	movcc	r3, #0
+	movcs	r3, #1
+	str	r3, [sp, #12]
+	movs	r3, #0
+	strb	r3, [r8]
+	ldr	r3, .L133+36
+	movs	r2, #1
+	strb	r2, [r3]
+.L93:
+	ldr	r3, .L133+40
 	ldr	r0, [r3]	@ unaligned
 	ldrh	r2, [r3, #4]	@ unaligned
 	str	r0, [sp, #24]
@@ -624,32 +704,145 @@ sd_device_access:
 	bl	sd_spi_write_bytes
 	bl	sd_spi_wait_for_data_and_read
 	movs	r0, #255
-	bl	sd_spi_wait_for_data.constprop.0
+	bl	sd_spi_wait_for_data
 	cmp	r0, #0
-	bne	.L92
+	beq	.L132
 	bl	sd_spi_deselect_card_and_purge
-	cmp	r8, #0
-	bne	.L64
-	b	.L68
-.L74:
-	add	r4, r4, #512
-	b	.L75
-.L78:
-	cmp	r4, #0
-	bne	.L80
-	b	.L59
-.L94:
+	ldr	r3, [sp, #12]
+	cmp	r3, #0
+	beq	.L90
+	b	.L82
+.L113:
+	mov	fp, r7
+	mov	r9, r7
+	b	.L91
+.L92:
+	movs	r0, #254
+	bl	sd_spi_wait_for_data
+	str	r0, [sp, #12]
+	mov	r3, r0
+	cmp	r0, #0
+	beq	.L94
+	mov	r0, r9
+	bl	sd_spi_read_block
+	subs	r6, r6, #1
+	add	r9, fp, #512
+	beq	.L93
+	ldrb	r2, [r8]	@ zero_extendqisi2
+	cmp	r6, r2
+	bls	.L95
+	mov	fp, r9
+	b	.L92
+.L99:
+	movs	r0, #254
+	bl	sd_spi_wait_for_data
+	cmp	r0, #0
+	beq	.L101
+	mov	r0, r8
+	bl	sd_spi_read_block
+	add	r8, r8, #512
+	bl	sd_spi_deselect_card_and_purge
+	adds	r6, r6, #1
+	b	.L98
+.L103:
+	cmp	r6, #0
+	bne	.L97
+	ldr	r3, [sp, #16]
+	cbnz	r3, .L107
+	cmp	r5, #1
+	ldr	r8, .L133+32
+	bne	.L108
+	mov	r1, r7
+	mov	r0, r4
+	bl	sector_cache_put
+	ldrb	r1, [r8]	@ zero_extendqisi2
+	adds	r0, r1, #1
+	add	r0, r0, r4
+.L109:
+	bl	sector_cache_publish
+.L110:
+	ldr	r2, .L133+4
+	ldr	r0, .L133
+	movs	r3, #0
+	str	r3, [r2]
+	bl	furi_hal_spi_release
+	mov	r0, r6
+	add	sp, sp, #36
+	@ sp needed
+	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
+.L104:
+	mvn	r6, #1
+	b	.L100
+.L108:
+	ldrb	r1, [r8]	@ zero_extendqisi2
+	adds	r3, r5, r1
+	adds	r0, r3, r4
+	b	.L109
+.L107:
+	mov	r2, r7
+	mov	r1, r5
+	mov	r0, r4
+	bl	sector_cache_update_range
+	b	.L110
+.L134:
 	.align	2
-.L93:
+.L133:
 	.word	furi_hal_spi_bus_handle_sd_fast
+	.word	furi_hal_sd_spi_handle
 	.word	sd_high_capacity
 	.word	1000000
+	.word	sd_run
 	.word	sd_single_block_only
+	.word	.LC1
 	.word	.LC2
-	.word	.LC3
+	.word	sd_ahead
+	.word	sd_ahead_failed
 	.word	.LANCHOR0
-	.word	furi_hal_sd_spi_handle
 	.size	sd_device_access, .-sd_device_access
+	.section	.text.sd_spi_leave_idle_state,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	sd_spi_leave_idle_state, %function
+sd_spi_leave_idle_state:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r3, r4, r5, r6, r7, lr}
+	mov	r6, r0
+	mov	r7, r1
+	movs	r5, #100
+.L138:
+	movs	r3, #0
+	movs	r2, #255
+	mov	r1, r3
+	movs	r0, #55
+	bl	sd_spi_send_cmd
+	mov	r4, r0
+	bl	sd_spi_deselect_card_and_purge
+	cbz	r7, .L136
+	cmp	r4, #1
+	bne	.L137
+.L136:
+	movs	r3, #0
+	movs	r2, #255
+	mov	r1, r6
+	movs	r0, #41
+	bl	sd_spi_send_cmd
+	subs	r5, r5, #1
+	mov	r4, r0
+	bl	sd_spi_deselect_card_and_purge
+	ands	r5, r5, #255
+	beq	.L137
+	cmp	r4, #1
+	beq	.L138
+.L135:
+	mov	r0, r4
+	pop	{r3, r4, r5, r6, r7, pc}
+.L137:
+	movs	r4, #1
+	b	.L135
+	.size	sd_spi_leave_idle_state, .-sd_spi_leave_idle_state
 	.section	.text.furi_hal_sd_presence_init,"ax",%progbits
 	.align	1
 	.global	furi_hal_sd_presence_init
@@ -662,13 +855,13 @@ furi_hal_sd_presence_init:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
 	movs	r3, #0
-	ldr	r0, .L96
+	ldr	r0, .L149
 	movs	r2, #1
 	mov	r1, r3
 	b	furi_hal_gpio_init
-.L97:
+.L150:
 	.align	2
-.L96:
+.L149:
 	.word	gpio_sdcard_cd
 	.size	furi_hal_sd_presence_init, .-furi_hal_sd_presence_init
 	.section	.text.furi_hal_sd_is_present,"ax",%progbits
@@ -682,7 +875,7 @@ furi_hal_sd_is_present:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L99
+	ldr	r3, .L152
 	ldr	r2, [r3]
 	ldrh	r3, [r3, #4]
 	ldr	r2, [r2, #16]
@@ -691,9 +884,9 @@ furi_hal_sd_is_present:
 	moveq	r0, #1
 	movne	r0, #0
 	bx	lr
-.L100:
+.L153:
 	.align	2
-.L99:
+.L152:
 	.word	gpio_sdcard_cd
 	.size	furi_hal_sd_is_present, .-furi_hal_sd_is_present
 	.section	.text.furi_hal_sd_max_mount_retry_count,"ax",%progbits
@@ -718,268 +911,170 @@ furi_hal_sd_max_mount_retry_count:
 	.thumb_func
 	.type	furi_hal_sd_init, %function
 furi_hal_sd_init:
-	@ args = 0, pretend = 0, frame = 24
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, lr}
-	ldr	r7, .L145
-	ldr	r3, .L145+4
-	ldr	r4, .L145+8
-	sub	sp, sp, #36
-	mov	r6, r0
-	movs	r5, #0
+	ldr	r3, .L181
+	push	{r4, r5, r6, r7, r8, lr}
+	ldr	r7, .L181+4
+	ldr	r6, .L181+8
+	movs	r4, #0
+	str	r4, [r3]
+	ldr	r3, .L181+12
+	mov	r5, r0
 	mov	r0, r7
-	str	r5, [r3]
+	strb	r4, [r3]
 	bl	furi_hal_spi_acquire
-	str	r7, [r4]
-	cmp	r6, #0
-	beq	.L103
-	ldr	r3, .L145+12
-	movs	r6, #16
-	strb	r5, [r3]
+	str	r7, [r6]
+	cmp	r5, #0
+	beq	.L156
+	ldr	r3, .L181+16
+	strb	r4, [r3]
+	ldr	r3, .L181+20
+	strb	r4, [r3]
 	bl	furi_hal_power_disable_external_3_3v
-	ldr	r0, [r4]
-	str	r6, [sp]
-	mov	r2, r5
-	ldr	r0, [r0, #8]
-	movs	r3, #3
-	movs	r1, #1
-	bl	furi_hal_gpio_init_ex
-	ldr	r0, [r4]
-	str	r6, [sp]
-	mov	r2, r5
-	ldr	r0, [r0, #12]
-	movs	r3, #3
-	movs	r1, #1
-	bl	furi_hal_gpio_init_ex
-	ldr	r0, [r4]
-	str	r6, [sp]
-	mov	r2, r5
-	ldr	r0, [r0, #16]
-	ldr	r5, .L145+16
-	movs	r3, #3
-	movs	r1, #1
-	bl	furi_hal_gpio_init_ex
+	mov	r1, r4
+	movs	r2, #16
+	movs	r0, #1
+	bl	sd_spi_init_pins
 	bl	sd_spi_select_card
-	ldr	r3, [r4]
+	ldr	r3, [r6]
+	ldr	r4, .L181+24
 	ldr	r2, [r3, #8]
 	ldr	r1, [r2]
 	ldrh	r2, [r2, #4]
-	lsls	r2, r2, r6
+	lsls	r2, r2, #16
 	str	r2, [r1, #24]
 	ldr	r2, [r3, #12]
 	ldr	r3, [r3, #16]
 	ldr	r1, [r2]
 	ldrh	r2, [r2, #4]
-	lsls	r2, r2, r6
+	lsls	r2, r2, #16
 	str	r2, [r1, #24]
 	ldr	r2, [r3]
 	ldrh	r3, [r3, #4]
-	lsls	r3, r3, r6
+	lsls	r3, r3, #16
 	movs	r1, #2
 	str	r3, [r2, #24]
-	mov	r0, r5
+	mov	r0, r4
 	bl	furi_hal_gpio_init_simple
-	ldrh	r3, [r5, #4]
-	ldr	r2, [r5]
-	lsls	r3, r3, r6
+	ldrh	r3, [r4, #4]
+	ldr	r2, [r4]
+	lsls	r3, r3, #16
 	str	r3, [r2, #24]
 	movs	r0, #250
 	bl	furi_delay_ms
-	movs	r5, #5
 	bl	sd_spi_deselect_card
-	ldr	r0, [r4]
-	str	r5, [sp]
-	movs	r3, #3
-	mov	r1, r3
-	ldr	r0, [r0, #8]
-	movs	r2, #1
-	bl	furi_hal_gpio_init_ex
-	ldr	r0, [r4]
-	str	r5, [sp]
-	movs	r3, #3
-	mov	r1, r3
-	ldr	r0, [r0, #12]
-	movs	r2, #1
-	bl	furi_hal_gpio_init_ex
-	ldr	r0, [r4]
-	str	r5, [sp]
-	movs	r3, #3
-	ldr	r0, [r0, #16]
-	movs	r2, #1
-	mov	r1, r3
-	bl	furi_hal_gpio_init_ex
+	movs	r0, #3
+	movs	r2, #5
+	movs	r1, #1
+	bl	sd_spi_init_pins
 	bl	furi_hal_sd_presence_init
 	bl	furi_hal_power_enable_external_3_3v
 	movs	r0, #100
 	bl	furi_delay_ms
-.L103:
+.L156:
 	bl	sd_spi_deselect_card
-	movs	r5, #80
-.L104:
+	movs	r4, #80
+.L157:
 	movs	r0, #255
-	subs	r5, r5, #1
+	subs	r4, r4, #1
 	bl	sd_spi_write_byte
-	ands	r5, r5, #255
-	bne	.L104
-	ldr	r7, .L145+20
-	movs	r6, #128
-.L106:
-	movs	r5, #100
-	mov	r9, #0
-.L108:
-	movs	r2, #0
-	movs	r3, #149
-	mov	r1, r2
-	add	r0, sp, #16
-	str	r9, [sp]
-	subs	r5, r5, #1
-	bl	sd_spi_send_cmd
-	ldrb	r8, [sp, #16]	@ zero_extendqisi2
-	bl	sd_spi_deselect_card_and_purge
-	ands	r5, r5, #255
-	bne	.L105
-.L113:
-	subs	r6, r6, #1
-	ands	r6, r6, #255
-	bne	.L106
-	mov	r5, #-1
-.L107:
+	ands	r4, r4, #255
+	bne	.L157
+	ldr	r7, .L181+28
+	movs	r5, #128
+.L159:
+	movs	r4, #100
+.L161:
 	movs	r3, #0
-	ldr	r0, .L145
-	str	r3, [r4]
-	bl	furi_hal_spi_release
+	movs	r2, #149
+	mov	r1, r3
+	mov	r0, r3
+	bl	sd_spi_send_cmd
+	subs	r4, r4, #1
+	mov	r8, r0
+	bl	sd_spi_deselect_card_and_purge
+	ands	r4, r4, #255
+	bne	.L158
+.L163:
+	subs	r5, r5, #1
+	ands	r5, r5, #255
+	bne	.L159
+	mov	r4, #-1
+.L160:
 	bl	sector_cache_init
-	mov	r0, r5
-	add	sp, sp, #36
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, pc}
-.L105:
-	cmp	r8, #1
-	bne	.L108
-	movs	r3, #5
-	str	r3, [sp]
-	mov	r2, #426
-	movs	r3, #135
-	movs	r1, #8
-	add	r0, sp, #16
-	bl	sd_spi_send_cmd
-	ldrb	r5, [sp, #16]	@ zero_extendqisi2
-	bl	sd_spi_deselect_card_and_purge
-	ands	r9, r5, #4
-	beq	.L109
-	movs	r5, #100
-	mov	r8, #0
-.L111:
-	movs	r3, #255
-	movs	r2, #0
-	movs	r1, #55
-	add	r0, sp, #8
-	str	r8, [sp]
-	bl	sd_spi_send_cmd
-	subs	r5, r5, #1
-	bl	sd_spi_deselect_card_and_purge
-	movs	r3, #255
-	movs	r2, #0
-	movs	r1, #41
-	add	r0, sp, #24
-	str	r8, [sp]
-	bl	sd_spi_send_cmd
-	bl	sd_spi_deselect_card_and_purge
-	ands	r5, r5, #255
-	beq	.L113
-	ldrb	r3, [sp, #24]	@ zero_extendqisi2
-	cmp	r3, #1
-	beq	.L111
 	movs	r3, #0
-	b	.L118
-.L109:
-	cmp	r5, #1
-	bne	.L113
-	movs	r5, #100
-.L115:
-	movs	r3, #255
-	movs	r2, #0
-	movs	r1, #55
-	add	r0, sp, #8
-	str	r9, [sp]
-	bl	sd_spi_send_cmd
-	subs	r5, r5, #1
-	bl	sd_spi_deselect_card_and_purge
-	movs	r3, #255
-	mov	r2, #1073741824
-	movs	r1, #41
-	add	r0, sp, #24
-	str	r9, [sp]
-	bl	sd_spi_send_cmd
-	ldrb	r8, [sp, #24]	@ zero_extendqisi2
-	bl	sd_spi_deselect_card_and_purge
-	ands	r5, r5, #255
-	beq	.L113
+	ldr	r0, .L181+4
+	str	r3, [r6]
+	bl	furi_hal_spi_release
+	mov	r0, r4
+	pop	{r4, r5, r6, r7, r8, pc}
+.L158:
 	cmp	r8, #1
-	beq	.L115
-	tst	r8, #4
-	beq	.L116
-	movs	r5, #100
-	mov	r8, #0
-.L117:
-	movs	r3, #255
-	movs	r2, #0
-	movs	r1, #55
-	add	r0, sp, #24
-	str	r8, [sp]
+	bne	.L161
+	movs	r3, #4
+	movs	r2, #135
+	mov	r1, #426
+	movs	r0, #8
 	bl	sd_spi_send_cmd
-	ldrb	r9, [sp, #24]	@ zero_extendqisi2
+	mov	r4, r0
 	bl	sd_spi_deselect_card_and_purge
-	cmp	r9, #1
-	bne	.L113
-	movs	r3, #255
-	movs	r2, #0
-	movs	r1, #41
-	add	r0, sp, #24
-	str	r8, [sp]
-	subs	r5, r5, #1
-	bl	sd_spi_send_cmd
-	ldrb	r9, [sp, #24]	@ zero_extendqisi2
-	bl	sd_spi_deselect_card_and_purge
-	ands	r5, r5, #255
-	beq	.L113
-	cmp	r9, #1
-	beq	.L117
-.L116:
-	movs	r3, #3
-	str	r3, [sp]
-	movs	r2, #0
-	movs	r3, #255
-	movs	r1, #58
-	add	r0, sp, #16
-	bl	sd_spi_send_cmd
-	ldrb	r5, [sp, #16]	@ zero_extendqisi2
-	bl	sd_spi_deselect_card_and_purge
-	cmp	r5, #0
-	bne	.L113
-	ldrb	r3, [sp, #17]	@ zero_extendqisi2
-	ubfx	r3, r3, #6, #1
-.L118:
-	strb	r3, [r7]
-	movs	r1, #16
+	ands	r8, r4, #4
+	beq	.L162
+	movs	r1, #0
+	mov	r0, r1
+	bl	sd_spi_leave_idle_state
+	cmp	r0, #1
+	beq	.L163
+	movs	r4, #0
+.L164:
 	movs	r3, #0
-	str	r3, [sp]
-	mov	r2, #512
-	movs	r3, #255
-	add	r0, sp, r1
+	movs	r2, #255
+	mov	r1, #512
+	movs	r0, #16
+	strb	r4, [r7]
 	bl	sd_spi_send_cmd
-	ldrb	r5, [sp, #16]	@ zero_extendqisi2
+	mov	r4, r0
 	bl	sd_spi_deselect_card_and_purge
-	cmp	r5, #0
-	beq	.L107
-	b	.L113
-.L146:
+	cmp	r4, #0
+	beq	.L160
+	b	.L163
+.L162:
+	uxtb	r4, r4
+	cmp	r4, #1
+	bne	.L163
+	mov	r1, r8
+	mov	r0, #1073741824
+	bl	sd_spi_leave_idle_state
+	lsls	r3, r0, #29
+	bpl	.L165
+	mov	r1, r4
+	mov	r0, r8
+	bl	sd_spi_leave_idle_state
+.L165:
+	cmp	r0, #1
+	beq	.L163
+	movs	r3, #4
+	movs	r2, #255
+	movs	r1, #0
+	movs	r0, #58
+	bl	sd_spi_send_cmd
+	mov	r4, r0
+	bl	sd_spi_deselect_card_and_purge
+	uxtb	r3, r4
+	cmp	r3, #0
+	bne	.L163
+	ubfx	r4, r4, #14, #1
+	b	.L164
+.L182:
 	.align	2
-.L145:
-	.word	furi_hal_spi_bus_handle_sd_slow
+.L181:
 	.word	sd_last_ok
+	.word	furi_hal_spi_bus_handle_sd_slow
 	.word	furi_hal_sd_spi_handle
+	.word	sd_run
 	.word	sd_single_block_only
+	.word	sd_ahead_failed
 	.word	gpio_sdcard_cd
 	.word	sd_high_capacity
 	.size	furi_hal_sd_init, .-furi_hal_sd_init
@@ -1000,26 +1095,26 @@ sd_access_with_retries:
 	bl	sd_device_access
 	mov	r9, #9
 	mov	r4, r0
-.L148:
-	cbnz	r4, .L150
-.L147:
+.L184:
+	cbnz	r4, .L186
+.L183:
 	mov	r0, r4
 	pop	{r3, r4, r5, r6, r7, r8, r9, pc}
-.L153:
+.L189:
 	and	r0, r9, #1
 	bl	furi_hal_sd_init
 	add	r9, r9, #-1
 	mov	r4, r0
-	cbz	r0, .L149
+	cbz	r0, .L185
 	uxtb	r9, r9
-.L150:
+.L186:
 	cmp	r9, #255
-	beq	.L147
+	beq	.L183
 	bl	furi_hal_sd_is_present
 	cmp	r0, #0
-	bne	.L153
-	b	.L147
-.L149:
+	bne	.L189
+	b	.L183
+.L185:
 	mov	r3, r8
 	mov	r2, r7
 	mov	r1, r6
@@ -1027,7 +1122,7 @@ sd_access_with_retries:
 	bl	sd_device_access
 	uxtb	r9, r9
 	mov	r4, r0
-	b	.L148
+	b	.L184
 	.size	sd_access_with_retries, .-sd_access_with_retries
 	.section	.text.furi_hal_sd_get_card_state,"ax",%progbits
 	.align	1
@@ -1040,12 +1135,12 @@ furi_hal_sd_get_card_state:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L167
+	ldr	r4, .L203
 	ldr	r3, [r4]
-	cbnz	r3, .L161
-.L163:
-	ldr	r5, .L167+4
-	ldr	r6, .L167+8
+	cbnz	r3, .L197
+.L199:
+	ldr	r5, .L203+4
+	ldr	r6, .L203+8
 	mov	r0, r5
 	bl	furi_hal_spi_acquire
 	str	r5, [r6]
@@ -1055,23 +1150,23 @@ furi_hal_sd_get_card_state:
 	mov	r0, r5
 	str	r3, [r6]
 	bl	furi_hal_spi_release
-.L160:
+.L196:
 	mov	r0, r4
 	pop	{r4, r5, r6, pc}
-.L161:
+.L197:
 	bl	furi_get_tick
 	ldr	r3, [r4]
 	subs	r0, r0, r3
 	cmp	r0, #99
-	bhi	.L163
+	bhi	.L199
 	bl	furi_hal_sd_is_present
 	cmp	r0, #0
-	beq	.L163
+	beq	.L199
 	movs	r4, #0
-	b	.L160
-.L168:
+	b	.L196
+.L204:
 	.align	2
-.L167:
+.L203:
 	.word	sd_last_ok
 	.word	furi_hal_spi_bus_handle_sd_fast
 	.word	furi_hal_sd_spi_handle
@@ -1087,45 +1182,73 @@ furi_hal_sd_read_blocks:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	mov	r5, r1
-	mov	r6, r2
-	mov	r4, r0
-	cbnz	r0, .L170
+	mov	r4, r2
+	mov	r6, r0
+	cbnz	r0, .L206
 	mov	ip, #2
 	.syntax unified
-	sukima1237:
+	sukima1344:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L170:
-	cmp	r2, #1
-	bne	.L171
-	mov	r0, r1
+.L206:
+	ldr	r0, .L223
+	ldr	r3, .L223+4
+	ldr	r5, [r0]
+	cmp	r5, r1
+	bne	.L207
+	cmp	r2, #4
+	bls	.L208
+	movs	r1, #0
+	add	r5, r5, r2
+	strb	r1, [r3]
+	str	r5, [r0]
+.L213:
+	mov	r1, r6
+	subs	r0, r5, r4
 	bl	sector_cache_get
-	mov	r3, r0
-	cbnz	r0, .L172
-	mov	r2, r6
-	mov	r1, r5
+	cbz	r0, .L212
+	subs	r4, r4, #1
+	add	r6, r6, #512
+	bne	.L213
 	mov	r0, r4
-	bl	sd_access_with_retries
-	cbnz	r0, .L169
-	mov	r1, r4
-	mov	r0, r5
-	bl	sector_cache_put
-	b	.L175
-.L172:
-	mov	r1, r0
-	mov	r2, #512
-	mov	r0, r4
-	bl	memcpy
-.L175:
-	movs	r0, #0
-.L169:
 	pop	{r4, r5, r6, pc}
-.L171:
-	pop	{r4, r5, r6, lr}
+.L208:
+	ldr	r2, .L223+8
+	ldrb	r2, [r2]	@ zero_extendqisi2
+	cbz	r2, .L207
+	ldr	r2, .L223+12
+	ldrb	r2, [r2]	@ zero_extendqisi2
+	cbz	r2, .L210
+.L207:
+	movs	r2, #0
+.L222:
+	strb	r2, [r3]
+.L211:
+	adds	r5, r1, r4
+	str	r5, [r0]
+	cmp	r4, #0
+	bne	.L213
+.L212:
+	mov	r2, r4
+	subs	r1, r5, r4
+	mov	r0, r6
 	movs	r3, #0
+	pop	{r4, r5, r6, lr}
 	b	sd_access_with_retries
+.L210:
+	ldrb	r2, [r3]	@ zero_extendqisi2
+	cmp	r2, #7
+	bhi	.L211
+	adds	r2, r2, #1
+	b	.L222
+.L224:
+	.align	2
+.L223:
+	.word	sd_next_sector
+	.word	sd_run
+	.word	sd_high_capacity
+	.word	sd_ahead_failed
 	.size	furi_hal_sd_read_blocks, .-furi_hal_sd_read_blocks
 	.section	.text.furi_hal_sd_write_blocks,"ax",%progbits
 	.align	1
@@ -1137,26 +1260,17 @@ furi_hal_sd_read_blocks:
 furi_hal_sd_write_blocks:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, lr}
-	mov	r4, r1
-	mov	r6, r2
-	mov	r5, r0
-	cbnz	r0, .L177
+	push	{r4, lr}
+	cbnz	r0, .L226
 	mov	ip, #2
 	.syntax unified
-	sukima1298:
+	sukima1445:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L177:
-	add	r1, r1, r2
-	mov	r0, r4
-	bl	sector_cache_invalidate_range
-	mov	r2, r6
-	mov	r1, r4
-	mov	r0, r5
+.L226:
+	pop	{r4, lr}
 	movs	r3, #1
-	pop	{r4, r5, r6, lr}
 	b	sd_access_with_retries
 	.size	furi_hal_sd_write_blocks, .-furi_hal_sd_write_blocks
 	.section	.text.furi_hal_sd_info,"ax",%progbits
@@ -1167,219 +1281,129 @@ furi_hal_sd_write_blocks:
 	.thumb_func
 	.type	furi_hal_sd_info, %function
 furi_hal_sd_info:
-	@ args = 0, pretend = 0, frame = 88
+	@ args = 0, pretend = 0, frame = 32
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	push	{r4, r5, r6, lr}
 	mov	r5, r0
-	sub	sp, sp, #100
-	cbnz	r0, .L179
+	sub	sp, sp, #32
+	cbnz	r0, .L228
 	mov	ip, #2
 	.syntax unified
-	sukima1327:
+	sukima1467:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L179:
-	ldr	r4, .L195
-	mov	r0, r4
-	bl	furi_hal_spi_acquire
-	ldr	r3, .L195+4
-	movs	r2, #0
-	str	r4, [r3]
-	movs	r1, #9
-	movs	r3, #255
-	str	r2, [sp]
-	add	r0, sp, #32
-	bl	sd_spi_send_cmd
-	ldrb	r3, [sp, #32]	@ zero_extendqisi2
-	cbz	r3, .L180
-.L182:
-	bl	sd_spi_deselect_card_and_purge
-	mov	r6, #-1
-.L181:
-	ldr	r3, .L195+4
-	ldr	r0, .L195
-	movs	r2, #0
-	str	r2, [r3]
-	bl	furi_hal_spi_release
+.L228:
+	ldr	r6, .L237
+	ldr	r4, .L237+4
 	mov	r0, r6
-	add	sp, sp, #100
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L180:
-	movs	r0, #254
-	bl	sd_spi_wait_for_data.constprop.0
-	mov	r4, r0
-	cmp	r0, #0
-	bne	.L182
-	add	r6, sp, #72
-.L183:
-	bl	sd_spi_read_byte
-	adds	r4, r4, #1
-	uxth	r4, r4
-	cmp	r4, #16
-	strb	r0, [r6], #1
-	bne	.L183
-	ldr	fp, .L195+12
-	bl	sd_spi_read_byte
-	bl	sd_spi_read_byte
-	ldrb	r0, [fp]	@ zero_extendqisi2
-	ldrb	r10, [sp, #77]	@ zero_extendqisi2
-	ldrb	r3, [sp, #78]	@ zero_extendqisi2
-	ldrb	r6, [sp, #79]	@ zero_extendqisi2
-	ldrb	r7, [sp, #80]	@ zero_extendqisi2
-	ldrb	r1, [sp, #81]	@ zero_extendqisi2
-	ldr	r2, [sp, #56]
-	cmp	r0, #0
-	bne	.L184
-	ldrb	ip, [sp, #82]	@ zero_extendqisi2
-	lsls	r0, r1, #1
-	and	r0, r0, #6
-	orr	r0, r0, ip, lsr #7
-	lsls	r3, r3, #10
-	lsr	ip, r7, #6
-	and	r3, r3, #3072
-	orr	r6, ip, r6, lsl #2
-	orrs	r6, r6, r3
-	lsls	r3, r7, #13
-	and	r3, r3, #458752
-	orr	r3, r3, r6, lsl #2
-	and	r7, r7, #7
-	lsrs	r6, r1, #5
-	orr	r3, r3, r7, lsl #19
-	lsls	r1, r1, #25
-	and	r1, r1, #939524096
-	orr	r3, r3, r6, lsl #24
-	orrs	r3, r3, r1
-	ldr	r1, .L195+8
-	ands	r1, r1, r2
-	orrs	r3, r3, r1
-	str	r3, [sp, #56]
-	ldrb	r3, [sp, #60]	@ zero_extendqisi2
-	bfi	r3, r0, #0, #3
-	strb	r3, [sp, #60]
-.L185:
-	bl	sd_spi_deselect_card_and_purge
-	movs	r2, #0
-	movs	r3, #255
-	str	r2, [sp]
-	movs	r1, #10
-	add	r0, sp, #24
-	bl	sd_spi_send_cmd
-	ldrb	r3, [sp, #24]	@ zero_extendqisi2
-	cmp	r3, #0
-	bne	.L182
-	movs	r0, #254
-	bl	sd_spi_wait_for_data.constprop.0
-	mov	r6, r0
-	cmp	r0, #0
-	bne	.L182
-	add	r7, sp, #32
-.L189:
-	bl	sd_spi_read_byte
-	subs	r4, r4, #1
-	uxth	r4, r4
-	strb	r0, [r7], #1
-	cmp	r4, #0
-	bne	.L189
-	bl	sd_spi_read_byte
-	bl	sd_spi_read_byte
-	ldr	r3, [sp, #35]	@ unaligned
-	str	r3, [sp, #75]	@ unaligned
-	ldrb	r3, [sp, #39]	@ zero_extendqisi2
-	ldrb	r0, [sp, #32]	@ zero_extendqisi2
-	ldrh	r1, [sp, #33]	@ unaligned
-	strb	r3, [sp, #79]
-	ldrb	r3, [sp, #45]	@ zero_extendqisi2
-	str	r0, [sp, #20]
-	str	r1, [sp, #16]
-	str	r3, [sp, #12]
-	ldrb	r8, [sp, #40]	@ zero_extendqisi2
-	ldr	r9, [sp, #41]	@ unaligned
-	ldrb	r7, [sp, #46]	@ zero_extendqisi2
-	bl	sd_spi_deselect_card_and_purge
-	ldrb	r3, [fp]	@ zero_extendqisi2
-	ldrd	r1, r0, [sp, #16]
-	cmp	r3, #0
-	beq	.L190
-	mov	r3, #512
-	str	r3, [r5, #16]
-	str	r3, [r5, #8]
-	ldr	r3, [sp, #56]
-	ubfx	r3, r3, #6, #22
-	adds	r3, r3, #1
-	lsls	r4, r4, #19
-	orr	r4, r4, r3, lsr #13
-	lsls	r3, r3, #19
-.L194:
-	lsr	ip, r3, #9
-	strd	r3, r4, [r5]
+	bl	furi_hal_spi_acquire
+	mov	r1, sp
+	movs	r0, #9
+	str	r6, [r4]
+	bl	sd_spi_read_register
+	cbnz	r0, .L229
+.L231:
+	mov	r5, #-1
+.L230:
 	movs	r3, #0
-	orr	r2, ip, r4, lsl #23
-	strb	r3, [r5, #23]
-	strb	r3, [r5, #29]
-	lsr	r3, r8, #4
-	str	r2, [r5, #12]
-	strb	r3, [r5, #30]
-	ldr	r2, [sp, #12]
-	strh	r1, [r5, #21]	@ unaligned
-	rev	r3, r9
-	str	r3, [r5, #32]
-	lsrs	r3, r7, #4
-	orr	r3, r3, r2, lsl #4
-	ldr	r1, [sp, #75]	@ unaligned
-	str	r1, [r5, #24]	@ unaligned
-	uxtb	r3, r3
-	ldrb	r1, [sp, #79]	@ zero_extendqisi2
-	strb	r0, [r5, #20]
-	and	r8, r8, #15
-	add	r3, r3, #2000
-	and	r7, r7, #15
-	strb	r1, [r5, #28]
-	strb	r8, [r5, #31]
-	strh	r3, [r5, #38]	@ movhi
-	strb	r7, [r5, #36]
-	b	.L181
-.L184:
-	ldrh	r0, [sp, #80]
-	lsls	r1, r6, #16
-	rev16	r0, r0
-	lsls	r3, r3, #2
-	and	r1, r1, #4128768
-	uxth	r0, r0
-	and	r3, r3, #60
-	orrs	r1, r1, r0
-	orr	r3, r3, r6, lsr #6
-	orr	r3, r3, r1, lsl #6
-	and	r2, r2, #-268435456
+	ldr	r0, .L237
+	str	r3, [r4]
+	bl	furi_hal_spi_release
+	mov	r0, r5
+	add	sp, sp, #32
+	@ sp needed
+	pop	{r4, r5, r6, pc}
+.L229:
+	add	r1, sp, #16
+	movs	r0, #10
+	bl	sd_spi_read_register
+	cmp	r0, #0
+	beq	.L231
+	ldr	r2, .L237+8
+	ldrb	r3, [sp, #7]	@ zero_extendqisi2
+	ldrb	r2, [r2]	@ zero_extendqisi2
+	ldrb	r6, [sp, #8]	@ zero_extendqisi2
+	mov	r0, #512
+	str	r0, [r5, #16]
+	cmp	r2, #0
+	beq	.L232
+	ldrh	r2, [sp, #8]
+	lsls	r3, r3, #16
+	rev16	r2, r2
+	and	r3, r3, #4128768
+	uxth	r2, r2
 	orrs	r3, r3, r2
-	str	r3, [sp, #56]
-	b	.L185
-.L190:
-	ldrb	r3, [sp, #60]	@ zero_extendqisi2
-	ldrh	ip, [sp, #56]
-	and	r3, r3, #7
-	mov	lr, #1
-	mov	r2, #512
-	and	r10, r10, #15
-	adds	r3, r3, #2
-	ubfx	ip, ip, #2, #12
-	lsl	r3, lr, r3
-	str	r2, [r5, #16]
-	lsl	r2, lr, r10
-	umull	r3, r10, r3, r2
-	add	r4, ip, #1
-	mla	r10, ip, r10, r10
-	umull	r3, r4, r3, r4
-	str	r2, [r5, #8]
-	add	r4, r4, r10
-	b	.L194
-.L196:
+	adds	r3, r3, #1
+	lsrs	r1, r3, #13
+	lsls	r3, r3, #19
+.L233:
+	strd	r3, r1, [r5]
+	lsrs	r3, r3, #9
+	orr	r3, r3, r1, lsl #23
+	str	r3, [r5, #12]
+	ldrb	r3, [sp, #16]	@ zero_extendqisi2
+	strb	r3, [r5, #20]
+	ldrh	r3, [sp, #17]	@ unaligned
+	strh	r3, [r5, #21]	@ unaligned
+	ldr	r3, [sp, #19]	@ unaligned
+	str	r3, [r5, #24]	@ unaligned
+	ldrb	r3, [sp, #23]	@ zero_extendqisi2
+	strb	r3, [r5, #28]
+	ldrb	r3, [sp, #24]	@ zero_extendqisi2
+	str	r0, [r5, #8]
+	lsrs	r2, r3, #4
+	and	r3, r3, #15
+	strb	r3, [r5, #31]
+	ldr	r3, [sp, #25]	@ unaligned
+	strb	r2, [r5, #30]
+	rev	r3, r3
+	str	r3, [r5, #32]
+	ldrb	r3, [sp, #29]	@ zero_extendqisi2
+	ldrb	r2, [sp, #30]	@ zero_extendqisi2
+	lsls	r3, r3, #4
+	uxtb	r3, r3
+	orr	r3, r3, r2, lsr #4
+	movs	r0, #0
+	add	r3, r3, #2000
+	and	r2, r2, #15
+	strb	r0, [r5, #23]
+	strb	r0, [r5, #29]
+	strh	r3, [r5, #38]	@ movhi
+	strb	r2, [r5, #36]
+	mov	r5, r0
+	b	.L230
+.L232:
+	ldrb	r2, [sp, #6]	@ zero_extendqisi2
+	ldrb	r1, [sp, #5]	@ zero_extendqisi2
+	lsrs	r6, r6, #6
+	lsls	r2, r2, #10
+	and	r2, r2, #3072
+	orr	r3, r6, r3, lsl #2
+	orrs	r3, r3, r2
+	ldrb	r2, [sp, #9]	@ zero_extendqisi2
+	ldrb	r6, [sp, #10]	@ zero_extendqisi2
+	lsls	r2, r2, #1
+	and	r1, r1, #15
+	movs	r0, #1
+	and	r2, r2, #6
+	orr	r2, r2, r6, lsr #7
+	lsls	r0, r0, r1
+	adds	r1, r1, #2
+	add	r2, r2, r1
+	adds	r3, r3, #1
+	sub	r1, r2, #32
+	rsb	r6, r2, #32
+	lsl	r1, r3, r1
+	lsr	r6, r3, r6
+	orrs	r1, r1, r6
+	lsls	r3, r3, r2
+	b	.L233
+.L238:
 	.align	2
-.L195:
+.L237:
 	.word	furi_hal_spi_bus_handle_sd_fast
 	.word	furi_hal_sd_spi_handle
-	.word	-1061109757
 	.word	sd_high_capacity
 	.size	furi_hal_sd_info, .-furi_hal_sd_info
 	.global	furi_hal_sd_spi_handle
@@ -1388,6 +1412,27 @@ furi_hal_sd_info:
 	.type	furi_hal_sd_spi_handle, %object
 	.size	furi_hal_sd_spi_handle, 4
 furi_hal_sd_spi_handle:
+	.space	4
+	.section	.bss.sd_ahead_failed,"aw",%nobits
+	.type	sd_ahead_failed, %object
+	.size	sd_ahead_failed, 1
+sd_ahead_failed:
+	.space	1
+	.section	.bss.sd_ahead,"aw",%nobits
+	.type	sd_ahead, %object
+	.size	sd_ahead, 1
+sd_ahead:
+	.space	1
+	.section	.bss.sd_run,"aw",%nobits
+	.type	sd_run, %object
+	.size	sd_run, 1
+sd_run:
+	.space	1
+	.section	.bss.sd_next_sector,"aw",%nobits
+	.align	2
+	.type	sd_next_sector, %object
+	.size	sd_next_sector, 4
+sd_next_sector:
 	.space	4
 	.section	.bss.sd_last_ok,"aw",%nobits
 	.align	2
@@ -1407,5 +1452,5 @@ sd_high_capacity:
 	.space	1
 	.section	.rodata
 	.set	.LANCHOR0,. + 0
-.LC1:
+.LC0:
 	.ascii	"L\000\000\000\000\377\377"

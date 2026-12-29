@@ -110,281 +110,27 @@ iso15693_3_copy:
 	pop	{r3, r4, r5, lr}
 	b	simple_array_copy
 	.size	iso15693_3_copy, .-iso15693_3_copy
-	.section	.rodata.iso15693_3_load.str1.1,"aMS",%progbits,1
-.LC2:
-	.ascii	"DSFID\000"
-.LC3:
-	.ascii	"AFI\000"
-.LC4:
-	.ascii	"IC Reference\000"
-.LC5:
-	.ascii	"Lock DSFID\000"
-.LC6:
-	.ascii	"Lock AFI\000"
-.LC7:
-	.ascii	"Block Count\000"
-.LC8:
-	.ascii	"Block Size\000"
-.LC9:
-	.ascii	"Data Content\000"
-.LC10:
-	.ascii	"Security Status\000"
-	.section	.text.iso15693_3_load,"ax",%progbits
-	.align	1
-	.global	iso15693_3_load
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	iso15693_3_load, %function
-iso15693_3_load:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r4, r5, r6, r7, lr}
-	mov	r5, r1
-	mov	r4, r0
-	cbnz	r0, .L15
-.L95:
-	mov	ip, #2
-	.syntax unified
-	sukima114:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L15:
-	cmp	r1, #0
-	beq	.L95
-	ldr	r1, .L96
-	mov	r0, r5
-	bl	flipper_format_key_exist
-	cbz	r0, .L17
-	ldr	r1, .L96
-	movs	r3, #1
-	add	r2, r4, #9
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L19
-	ldrb	r3, [r4, #8]	@ zero_extendqisi2
-	orr	r3, r3, #1
-	strb	r3, [r4, #8]
-.L17:
-	ldr	r1, .L96+4
-	mov	r0, r5
-	bl	flipper_format_key_exist
-	cbz	r0, .L20
-	ldr	r1, .L96+4
-	movs	r3, #1
-	add	r2, r4, #10
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L19
-	ldrb	r3, [r4, #8]	@ zero_extendqisi2
-	orr	r3, r3, #2
-	strb	r3, [r4, #8]
-.L20:
-	ldr	r1, .L96+8
-	mov	r0, r5
-	bl	flipper_format_key_exist
-	cbz	r0, .L22
-	ldr	r1, .L96+8
-	movs	r3, #1
-	add	r2, r4, #11
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	cbz	r0, .L19
-	ldrb	r3, [r4, #8]	@ zero_extendqisi2
-	orr	r3, r3, #8
-	strb	r3, [r4, #8]
-.L22:
-	ldr	r1, .L96+12
-	mov	r0, r5
-	bl	flipper_format_key_exist
-	cbnz	r0, .L23
-.L25:
-	movs	r6, #0
-.L24:
-	ldr	r1, .L96+16
-	mov	r0, r5
-	bl	flipper_format_key_exist
-	cbnz	r0, .L26
-.L37:
-	movs	r0, #1
-.L27:
-	add	sp, sp, #12
-	@ sp needed
-	pop	{r4, r5, r6, r7, pc}
-.L23:
-	ldr	r1, .L96+20
-	mov	r0, r5
-	bl	flipper_format_key_exist
-	cmp	r0, #0
-	beq	.L25
-	ldr	r1, .L96+12
-	movs	r3, #1
-	add	r2, r4, #16
-	mov	r0, r5
-	bl	flipper_format_read_bool
-	cbz	r0, .L19
-	ldr	r1, .L96+20
-	movs	r3, #1
-	add	r2, r4, #17
-	mov	r0, r5
-	bl	flipper_format_read_bool
-	mov	r6, r0
-	cmp	r0, #0
-	bne	.L24
-.L19:
-	movs	r0, #0
-	b	.L27
-.L26:
-	ldr	r1, .L96+24
-	mov	r0, r5
-	bl	flipper_format_key_exist
-	cmp	r0, #0
-	beq	.L37
-	ldrb	r3, [r4, #8]	@ zero_extendqisi2
-	ldr	r1, .L96+16
-	orr	r3, r3, #4
-	strb	r3, [r4, #8]
-	mov	r2, sp
-	movs	r3, #1
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	cmp	r0, #0
-	beq	.L19
-	ldr	r3, [sp]
-	strh	r3, [r4, #12]	@ movhi
-	ldr	r1, .L96+24
-	movs	r3, #1
-	add	r2, r4, #14
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L19
-	ldrh	r1, [r4, #12]
-	cmp	r1, #0
-	beq	.L37
-	ldrb	r3, [r4, #14]	@ zero_extendqisi2
-	cmp	r3, #0
-	beq	.L37
-	muls	r1, r3, r1
-	ldr	r0, [r4, #20]
-	bl	simple_array_init
-	ldrh	r1, [r4, #12]
-	ldr	r0, [r4, #24]
-	bl	simple_array_init
-	ldr	r0, [r4, #20]
-	bl	simple_array_get_data
-	mov	r7, r0
-	ldr	r0, [r4, #20]
-	bl	simple_array_get_count
-	ldr	r1, .L96+28
-	uxth	r3, r0
-	mov	r2, r7
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L19
-	ldr	r1, .L96+32
-	mov	r0, r5
-	bl	flipper_format_key_exist
-	cmp	r0, #0
-	beq	.L37
-	ldr	r1, .L96+32
-	add	r2, sp, #4
-	mov	r0, r5
-	cbz	r6, .L31
-	bl	flipper_format_get_value_count
-	cmp	r0, #0
-	beq	.L19
-	ldr	r0, [r4, #24]
-	bl	simple_array_get_count
-	ldr	r3, [sp, #4]
-	cmp	r0, r3
-	bne	.L19
-	ldr	r0, [r4, #24]
-	bl	simple_array_get_data
-	mov	r6, r0
-	ldr	r0, [r4, #24]
-	bl	simple_array_get_count
-	ldr	r1, .L96+32
-	uxth	r3, r0
-	mov	r2, r6
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L19
-	b	.L37
-.L31:
-	bl	flipper_format_get_value_count
-	cmp	r0, #0
-	beq	.L19
-	ldr	r0, [r4, #24]
-	bl	simple_array_get_count
-	ldr	r3, [sp, #4]
-	adds	r7, r0, #1
-	cmp	r7, r3
-	bne	.L19
-	mov	r0, r7
-	bl	malloc
-	ldr	r1, .L96+32
-	mov	r6, r0
-	mov	r2, r0
-	uxth	r3, r7
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	cbz	r0, .L36
-	ldrb	r3, [r6]	@ zero_extendqisi2
-	ldr	r0, [r4, #24]
-	and	r2, r3, #1
-	ubfx	r3, r3, #1, #1
-	strb	r2, [r4, #16]
-	strb	r3, [r4, #17]
-	bl	simple_array_get_data
-	ldr	r0, [r4, #24]
-	bl	simple_array_get_count
-	mov	r0, r6
-	bl	free
-	b	.L37
-.L36:
-	cmp	r6, #0
-	beq	.L19
-	mov	r0, r6
-	bl	free
-	b	.L19
-.L97:
-	.align	2
-.L96:
-	.word	.LC2
-	.word	.LC3
-	.word	.LC4
-	.word	.LC5
-	.word	.LC7
-	.word	.LC6
-	.word	.LC8
-	.word	.LC9
-	.word	.LC10
-	.size	iso15693_3_load, .-iso15693_3_load
 	.section	.rodata.iso15693_3_save.str1.1,"aMS",%progbits,1
-.LC11:
+.LC2:
 	.ascii	"ISO15693-3 specific data\000"
-.LC12:
-	.ascii	"Data Storage Format Identifier\000"
-.LC13:
-	.ascii	"Application Family Identifier\000"
-.LC14:
-	.ascii	"Lock Bits\000"
-.LC15:
-	.ascii	"IC Reference - Vendor specific meaning\000"
-.LC16:
+.LC3:
 	.ascii	"Number of memory blocks, valid range = 1..256\000"
-.LC17:
+.LC4:
+	.ascii	"Block Count\000"
+.LC5:
 	.ascii	"Size of a single memory block, valid range = 01...2"
 	.ascii	"0 (hex)\000"
-.LC18:
+.LC6:
+	.ascii	"Block Size\000"
+.LC7:
+	.ascii	"Data Content\000"
+.LC8:
 	.ascii	"Block Security Status: 01 = locked, 00 = not locked"
 	.ascii	"\000"
+.LC9:
+	.ascii	"Security Status\000"
+.LC10:
+	.ascii	"Lock Bits\000"
 	.section	.text.iso15693_3_save,"ax",%progbits
 	.align	1
 	.global	iso15693_3_save
@@ -395,182 +141,145 @@ iso15693_3_load:
 iso15693_3_save:
 	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r4, r5, r6, r7, lr}
-	mov	r4, r1
-	mov	r5, r0
-	cbnz	r0, .L99
-.L153:
+	push	{r0, r1, r4, r5, r6, r7, r8, lr}
+	mov	r5, r1
+	mov	r4, r0
+	cbnz	r0, .L15
+.L62:
 	mov	ip, #2
 	.syntax unified
-	sukima438:
+	sukima114:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L99:
+.L15:
 	cmp	r1, #0
-	beq	.L153
-	ldr	r1, .L154
-	mov	r0, r4
+	beq	.L62
+	ldr	r1, .L63
+	mov	r0, r5
 	bl	flipper_format_write_comment_cstr
 	cmp	r0, #0
-	beq	.L102
-	ldrb	r3, [r5, #8]	@ zero_extendqisi2
-	lsls	r0, r3, #31
-	bmi	.L103
-.L107:
-	ldrb	r3, [r5, #8]	@ zero_extendqisi2
-	lsls	r1, r3, #30
-	bpl	.L105
-	ldr	r1, .L154+4
-	mov	r0, r4
+	beq	.L18
+	ldr	r7, .L63+4
+	ldr	r8, .L63+44
+	movs	r6, #0
+.L20:
+	ldrb	r2, [r4, #8]	@ zero_extendqisi2
+	ldrb	r3, [r7, #4]	@ zero_extendqisi2
+	tst	r2, r3
+	bne	.L19
+.L23:
+	adds	r6, r6, #1
+	cmp	r6, #3
+	add	r7, r7, #8
+	bne	.L20
+	ldr	r1, .L63+8
+	mov	r0, r5
 	bl	flipper_format_write_comment_cstr
 	cmp	r0, #0
-	beq	.L102
-	ldr	r1, .L154+8
-	movs	r3, #1
-	add	r2, r5, #10
-	mov	r0, r4
-	bl	flipper_format_write_hex
-	cmp	r0, #0
-	beq	.L102
-.L105:
-	ldrb	r3, [r5, #8]	@ zero_extendqisi2
-	lsls	r2, r3, #28
-	bmi	.L108
-.L109:
-	ldr	r1, .L154+12
-	mov	r0, r4
-	bl	flipper_format_write_comment_cstr
-	cmp	r0, #0
-	beq	.L102
-	ldr	r1, .L154+16
-	movs	r3, #1
-	add	r2, r5, #16
-	mov	r0, r4
-	bl	flipper_format_write_bool
-	cmp	r0, #0
-	beq	.L102
-	ldr	r1, .L154+20
-	movs	r3, #1
-	add	r2, r5, #17
-	mov	r0, r4
-	bl	flipper_format_write_bool
+	beq	.L18
+	ldr	r1, .L63+12
+	mov	r3, r4
+	movs	r2, #2
+	mov	r0, r5
+	bl	flipper_format_write_fields
 	mov	r6, r0
 	cmp	r0, #0
-	beq	.L102
-	ldrb	r3, [r5, #8]	@ zero_extendqisi2
+	beq	.L18
+	ldrb	r3, [r4, #8]	@ zero_extendqisi2
 	lsls	r3, r3, #29
-	bpl	.L112
-	ldrh	r3, [r5, #12]
-	ldr	r1, .L154+24
+	bpl	.L32
+	ldrh	r3, [r4, #12]
+	ldr	r1, .L63+16
 	str	r3, [sp, #4]
-	mov	r0, r4
+	mov	r0, r5
 	bl	flipper_format_write_comment_cstr
 	cmp	r0, #0
-	beq	.L102
-	ldr	r1, .L154+28
+	beq	.L18
+	ldr	r1, .L63+20
 	movs	r3, #1
 	add	r2, sp, #4
-	mov	r0, r4
+	mov	r0, r5
 	bl	flipper_format_write_uint32
 	cmp	r0, #0
-	beq	.L102
-	ldr	r1, .L154+32
-	mov	r0, r4
+	beq	.L18
+	ldr	r1, .L63+24
+	mov	r0, r5
 	bl	flipper_format_write_comment_cstr
 	cmp	r0, #0
-	beq	.L102
-	ldr	r1, .L154+36
+	beq	.L18
+	ldr	r1, .L63+28
 	movs	r3, #1
-	add	r2, r5, #14
-	mov	r0, r4
+	add	r2, r4, #14
+	mov	r0, r5
 	bl	flipper_format_write_hex
 	cmp	r0, #0
-	beq	.L102
-	ldrh	r3, [r5, #12]
-	cbz	r3, .L112
-	ldrb	r3, [r5, #14]	@ zero_extendqisi2
-	cbz	r3, .L112
-	ldr	r0, [r5, #20]
+	beq	.L18
+	ldrh	r3, [r4, #12]
+	cbz	r3, .L32
+	ldrb	r3, [r4, #14]	@ zero_extendqisi2
+	cbz	r3, .L32
+	ldr	r0, [r4, #20]
 	bl	simple_array_cget_data
 	mov	r7, r0
-	ldr	r0, [r5, #20]
+	ldr	r0, [r4, #20]
 	bl	simple_array_get_count
-	ldr	r1, .L154+40
+	ldr	r1, .L63+32
 	uxth	r3, r0
 	mov	r2, r7
-	mov	r0, r4
+	mov	r0, r5
 	bl	flipper_format_write_hex
-	cbz	r0, .L102
-	ldr	r1, .L154+44
-	mov	r0, r4
+	cbz	r0, .L18
+	ldr	r1, .L63+36
+	mov	r0, r5
 	bl	flipper_format_write_comment_cstr
-	cbz	r0, .L102
-	ldr	r0, [r5, #24]
+	cbz	r0, .L18
+	ldr	r0, [r4, #24]
 	bl	simple_array_cget_data
 	mov	r7, r0
-	ldr	r0, [r5, #24]
+	ldr	r0, [r4, #24]
 	bl	simple_array_get_count
-	ldr	r1, .L154+48
+	ldr	r1, .L63+40
 	uxth	r3, r0
 	mov	r2, r7
-	mov	r0, r4
+	mov	r0, r5
 	bl	flipper_format_write_hex
-	cbz	r0, .L102
-.L112:
+	cbz	r0, .L18
+.L32:
 	mov	r0, r6
-	add	sp, sp, #12
+	add	sp, sp, #8
 	@ sp needed
-	pop	{r4, r5, r6, r7, pc}
-.L103:
-	ldr	r1, .L154+52
-	mov	r0, r4
+	pop	{r4, r5, r6, r7, r8, pc}
+.L19:
+	ldr	r1, [r7]
+	mov	r0, r5
 	bl	flipper_format_write_comment_cstr
-	cbz	r0, .L102
-	ldr	r1, .L154+56
-	movs	r3, #1
-	add	r2, r5, #9
-	mov	r0, r4
-	bl	flipper_format_write_hex
+	cbz	r0, .L18
+	mov	r3, r4
+	movs	r2, #1
+	add	r1, r8, r6, lsl #3
+	mov	r0, r5
+	bl	flipper_format_write_fields
 	cmp	r0, #0
-	bne	.L107
-.L102:
+	bne	.L23
+.L18:
 	movs	r6, #0
-	b	.L112
-.L108:
-	ldr	r1, .L154+60
-	mov	r0, r4
-	bl	flipper_format_write_comment_cstr
-	cmp	r0, #0
-	beq	.L102
-	ldr	r1, .L154+64
-	movs	r3, #1
-	add	r2, r5, #11
-	mov	r0, r4
-	bl	flipper_format_write_hex
-	cmp	r0, #0
-	bne	.L109
-	b	.L102
-.L155:
+	b	.L32
+.L64:
 	.align	2
-.L154:
-	.word	.LC11
-	.word	.LC13
+.L63:
+	.word	.LC2
+	.word	iso15693_3_info
+	.word	.LC10
+	.word	iso15693_3_lock_fields
 	.word	.LC3
-	.word	.LC14
+	.word	.LC4
 	.word	.LC5
 	.word	.LC6
-	.word	.LC16
 	.word	.LC7
-	.word	.LC17
 	.word	.LC8
 	.word	.LC9
-	.word	.LC18
-	.word	.LC10
-	.word	.LC12
-	.word	.LC2
-	.word	.LC15
-	.word	.LC4
+	.word	iso15693_3_info_fields
 	.size	iso15693_3_save, .-iso15693_3_save
 	.section	.text.iso15693_3_is_equal,"ax",%progbits
 	.align	1
@@ -585,47 +294,47 @@ iso15693_3_is_equal:
 	push	{r3, r4, r5, lr}
 	mov	r5, r1
 	mov	r4, r0
-	cbnz	r0, .L157
-.L165:
+	cbnz	r0, .L66
+.L74:
 	mov	ip, #2
 	.syntax unified
-	sukima695:
+	sukima315:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L157:
+.L66:
 	cmp	r1, #0
-	beq	.L165
+	beq	.L74
 	movs	r2, #8
 	bl	memcmp
-	cbz	r0, .L159
-.L161:
+	cbz	r0, .L68
+.L70:
 	movs	r0, #0
-.L160:
+.L69:
 	and	r0, r0, #1
 	pop	{r3, r4, r5, pc}
-.L159:
+.L68:
 	movs	r2, #2
 	add	r1, r5, #16
 	add	r0, r4, #16
 	bl	memcmp
 	cmp	r0, #0
-	bne	.L161
+	bne	.L70
 	movs	r2, #8
 	adds	r1, r5, r2
 	adds	r0, r4, r2
 	bl	memcmp
 	cmp	r0, #0
-	bne	.L161
+	bne	.L70
 	ldr	r1, [r5, #20]
 	ldr	r0, [r4, #20]
 	bl	simple_array_is_equal
 	cmp	r0, #0
-	beq	.L161
+	beq	.L70
 	ldr	r1, [r5, #24]
 	ldr	r0, [r4, #24]
 	bl	simple_array_is_equal
-	b	.L160
+	b	.L69
 	.size	iso15693_3_is_equal, .-iso15693_3_is_equal
 	.section	.text.iso15693_3_get_uid.part.0,"ax",%progbits
 	.align	1
@@ -640,7 +349,7 @@ iso15693_3_get_uid.part.0:
 	push	{r3, lr}
 	mov	ip, #2
 	.syntax unified
-	sukima761:
+	sukima381:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -660,13 +369,13 @@ iso15693_3_get_uid:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L168
+	cbnz	r0, .L77
 	bl	iso15693_3_get_uid.part.0
-.L168:
-	cbz	r1, .L169
+.L77:
+	cbz	r1, .L78
 	movs	r3, #8
 	str	r3, [r1]
-.L169:
+.L78:
 	pop	{r3, pc}
 	.size	iso15693_3_get_uid, .-iso15693_3_get_uid
 	.section	.text.iso15693_3_free,"ax",%progbits
@@ -681,9 +390,9 @@ iso15693_3_free:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
 	mov	r4, r0
-	cbnz	r0, .L174
+	cbnz	r0, .L83
 	bl	iso15693_3_free.part.0
-.L174:
+.L83:
 	ldr	r0, [r0, #20]
 	bl	simple_array_free
 	ldr	r0, [r4, #24]
@@ -704,9 +413,9 @@ iso15693_3_reset:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
 	mov	r4, r0
-	cbnz	r0, .L176
+	cbnz	r0, .L85
 	bl	iso15693_3_reset.part.0
-.L176:
+.L85:
 	movs	r3, #0
 	str	r3, [r0]	@ unaligned
 	str	r3, [r0, #4]	@ unaligned
@@ -731,22 +440,22 @@ iso15693_3_set_uid:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
 	mov	r3, r0
-	cbnz	r0, .L178
+	cbnz	r0, .L87
 	mov	ip, #2
 	.syntax unified
-	sukima850:
+	sukima470:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L178:
-	cbnz	r1, .L179
+.L87:
+	cbnz	r1, .L88
 	bl	iso15693_3_set_uid.part.0
-.L179:
+.L88:
 	cmp	r2, #8
 	ite	eq
 	moveq	r0, #1
 	movne	r0, #0
-	bne	.L180
+	bne	.L89
 	ldr	r2, [r1, #1]	@ unaligned
 	str	r2, [r3, #1]	@ unaligned
 	ldrh	r2, [r1, #5]	@ unaligned
@@ -755,11 +464,11 @@ iso15693_3_set_uid:
 	strb	r2, [r3, #7]
 	movs	r2, #224
 	strb	r2, [r3]
-.L180:
+.L89:
 	pop	{r3, pc}
 	.size	iso15693_3_set_uid, .-iso15693_3_set_uid
 	.section	.rodata.iso15693_3_verify.str1.1,"aMS",%progbits,1
-.LC19:
+.LC11:
 	.ascii	"ISO15693\000"
 	.section	.text.iso15693_3_verify,"ax",%progbits
 	.align	1
@@ -773,17 +482,230 @@ iso15693_3_verify:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
 	mov	r0, r1
-	cbnz	r1, .L182
+	cbnz	r1, .L91
 	bl	iso15693_3_verify.part.0
-.L182:
+.L91:
 	pop	{r3, lr}
-	ldr	r1, .L183
+	ldr	r1, .L92
 	b	furi_string_equal_str
-.L184:
+.L93:
 	.align	2
-.L183:
-	.word	.LC19
+.L92:
+	.word	.LC11
 	.size	iso15693_3_verify, .-iso15693_3_verify
+	.section	.rodata.iso15693_3_load.str1.1,"aMS",%progbits,1
+.LC12:
+	.ascii	"Lock AFI\000"
+.LC13:
+	.ascii	"Lock DSFID\000"
+	.section	.text.iso15693_3_load,"ax",%progbits
+	.align	1
+	.global	iso15693_3_load
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	iso15693_3_load, %function
+iso15693_3_load:
+	@ args = 0, pretend = 0, frame = 8
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, lr}
+	mov	r5, r1
+	mov	r4, r0
+	cbnz	r0, .L95
+.L165:
+	mov	ip, #2
+	.syntax unified
+	sukima542:
+	.thumb
+	.syntax unified
+	bl	__furi_crash_implementation
+.L95:
+	cmp	r1, #0
+	beq	.L165
+	ldr	r7, .L166
+	ldr	r9, .L166+32
+	movs	r6, #0
+.L99:
+	ldr	r8, [r7]
+	mov	r0, r5
+	mov	r1, r8
+	bl	flipper_format_key_exist
+	cbz	r0, .L97
+	mov	r3, r4
+	mov	r2, r7
+	mov	r1, r8
+	mov	r0, r5
+	bl	flipper_format_read_field
+	cbz	r0, .L101
+	ldrb	r3, [r4, #8]	@ zero_extendqisi2
+	ldrb	r2, [r9, r6, lsl #3]	@ zero_extendqisi2
+	orrs	r3, r3, r2
+	strb	r3, [r4, #8]
+.L97:
+	adds	r6, r6, #1
+	cmp	r6, #3
+	add	r7, r7, #8
+	bne	.L99
+	ldr	r1, .L166+4
+	mov	r0, r5
+	bl	flipper_format_key_exist
+	cbz	r0, .L103
+	ldr	r1, .L166+8
+	mov	r0, r5
+	bl	flipper_format_key_exist
+	cbz	r0, .L103
+	ldr	r1, .L166+12
+	mov	r3, r4
+	movs	r2, #2
+	mov	r0, r5
+	bl	flipper_format_read_fields
+	mov	r6, r0
+	cbnz	r0, .L102
+.L101:
+	movs	r0, #0
+	b	.L164
+.L103:
+	movs	r6, #0
+.L102:
+	ldr	r1, .L166+16
+	mov	r0, r5
+	bl	flipper_format_key_exist
+	cbnz	r0, .L104
+.L115:
+	movs	r0, #1
+.L164:
+	add	sp, sp, #12
+	@ sp needed
+	pop	{r4, r5, r6, r7, r8, r9, pc}
+.L104:
+	ldr	r1, .L166+20
+	mov	r0, r5
+	bl	flipper_format_key_exist
+	cmp	r0, #0
+	beq	.L115
+	ldrb	r3, [r4, #8]	@ zero_extendqisi2
+	ldr	r1, .L166+16
+	orr	r3, r3, #4
+	strb	r3, [r4, #8]
+	mov	r2, sp
+	movs	r3, #1
+	mov	r0, r5
+	bl	flipper_format_read_uint32
+	cmp	r0, #0
+	beq	.L101
+	ldr	r3, [sp]
+	strh	r3, [r4, #12]	@ movhi
+	ldr	r1, .L166+20
+	movs	r3, #1
+	add	r2, r4, #14
+	mov	r0, r5
+	bl	flipper_format_read_hex
+	cmp	r0, #0
+	beq	.L101
+	ldrh	r1, [r4, #12]
+	cmp	r1, #0
+	beq	.L115
+	ldrb	r3, [r4, #14]	@ zero_extendqisi2
+	cmp	r3, #0
+	beq	.L115
+	muls	r1, r3, r1
+	ldr	r0, [r4, #20]
+	bl	simple_array_init
+	ldrh	r1, [r4, #12]
+	ldr	r0, [r4, #24]
+	bl	simple_array_init
+	ldr	r0, [r4, #20]
+	bl	simple_array_get_data
+	mov	r7, r0
+	ldr	r0, [r4, #20]
+	bl	simple_array_get_count
+	ldr	r1, .L166+24
+	uxth	r3, r0
+	mov	r2, r7
+	mov	r0, r5
+	bl	flipper_format_read_hex
+	cmp	r0, #0
+	beq	.L101
+	ldr	r1, .L166+28
+	mov	r0, r5
+	bl	flipper_format_key_exist
+	cmp	r0, #0
+	beq	.L115
+	ldr	r1, .L166+28
+	add	r2, sp, #4
+	mov	r0, r5
+	cbz	r6, .L109
+	bl	flipper_format_get_value_count
+	cmp	r0, #0
+	beq	.L101
+	ldr	r0, [r4, #24]
+	bl	simple_array_get_count
+	ldr	r3, [sp, #4]
+	cmp	r0, r3
+	bne	.L101
+	ldr	r0, [r4, #24]
+	bl	simple_array_get_data
+	mov	r6, r0
+	ldr	r0, [r4, #24]
+	bl	simple_array_get_count
+	ldr	r1, .L166+28
+	uxth	r3, r0
+	mov	r2, r6
+	mov	r0, r5
+	bl	flipper_format_read_hex
+	cmp	r0, #0
+	beq	.L101
+	b	.L115
+.L109:
+	bl	flipper_format_get_value_count
+	cmp	r0, #0
+	beq	.L101
+	ldr	r0, [r4, #24]
+	bl	simple_array_get_count
+	ldr	r3, [sp, #4]
+	adds	r7, r0, #1
+	cmp	r7, r3
+	bne	.L101
+	mov	r0, r7
+	bl	malloc
+	ldr	r1, .L166+28
+	mov	r6, r0
+	mov	r2, r0
+	uxth	r3, r7
+	mov	r0, r5
+	bl	flipper_format_read_hex
+	cbz	r0, .L114
+	ldrb	r3, [r6]	@ zero_extendqisi2
+	ldr	r0, [r4, #24]
+	and	r2, r3, #1
+	ubfx	r3, r3, #1, #1
+	strb	r2, [r4, #16]
+	strb	r3, [r4, #17]
+	bl	simple_array_get_data
+	ldr	r0, [r4, #24]
+	bl	simple_array_get_count
+	mov	r0, r6
+	bl	free
+	b	.L115
+.L114:
+	cmp	r6, #0
+	beq	.L101
+	mov	r0, r6
+	bl	free
+	b	.L101
+.L167:
+	.align	2
+.L166:
+	.word	iso15693_3_info_fields
+	.word	.LC13
+	.word	.LC12
+	.word	iso15693_3_lock_fields
+	.word	.LC4
+	.word	.LC6
+	.word	.LC7
+	.word	.LC9
+	.word	iso15693_3_info+4
+	.size	iso15693_3_load, .-iso15693_3_load
 	.section	.text.iso15693_3_is_block_locked,"ax",%progbits
 	.align	1
 	.global	iso15693_3_is_block_locked
@@ -797,21 +719,21 @@ iso15693_3_is_block_locked:
 	push	{r3, r4, r5, lr}
 	mov	r5, r1
 	mov	r4, r0
-	cbnz	r0, .L186
-.L190:
+	cbnz	r0, .L169
+.L173:
 	mov	ip, #2
 	.syntax unified
-	sukima922:
+	sukima821:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L186:
+.L169:
 	ldrh	r3, [r0, #12]
 	cmp	r3, r1
-	bls	.L190
+	bls	.L173
 	ldr	r0, [r0, #24]
 	bl	simple_array_get_count
-	cbz	r0, .L188
+	cbz	r0, .L171
 	ldr	r0, [r4, #24]
 	mov	r1, r5
 	bl	simple_array_cget
@@ -819,7 +741,7 @@ iso15693_3_is_block_locked:
 	subs	r0, r0, #0
 	it	ne
 	movne	r0, #1
-.L188:
+.L171:
 	pop	{r3, r4, r5, pc}
 	.size	iso15693_3_is_block_locked, .-iso15693_3_is_block_locked
 	.section	.text.iso15693_3_get_manufacturer_id,"ax",%progbits
@@ -833,14 +755,14 @@ iso15693_3_get_manufacturer_id:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L192
+	cbnz	r0, .L175
 	mov	ip, #2
 	.syntax unified
-	sukima961:
+	sukima860:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L192:
+.L175:
 	ldrb	r0, [r0, #1]	@ zero_extendqisi2
 	pop	{r3, pc}
 	.size	iso15693_3_get_manufacturer_id, .-iso15693_3_get_manufacturer_id
@@ -855,14 +777,14 @@ iso15693_3_get_block_count:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L194
+	cbnz	r0, .L177
 	mov	ip, #2
 	.syntax unified
-	sukima983:
+	sukima882:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L194:
+.L177:
 	ldrh	r0, [r0, #12]
 	pop	{r3, pc}
 	.size	iso15693_3_get_block_count, .-iso15693_3_get_block_count
@@ -877,14 +799,14 @@ iso15693_3_get_block_size:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L196
+	cbnz	r0, .L179
 	mov	ip, #2
 	.syntax unified
-	sukima1005:
+	sukima904:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L196:
+.L179:
 	ldrb	r0, [r0, #14]	@ zero_extendqisi2
 	pop	{r3, pc}
 	.size	iso15693_3_get_block_size, .-iso15693_3_get_block_size
@@ -899,18 +821,18 @@ iso15693_3_get_block_data:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L198
-.L200:
+	cbnz	r0, .L181
+.L183:
 	mov	ip, #2
 	.syntax unified
-	sukima1028:
+	sukima927:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L198:
+.L181:
 	ldrh	r3, [r0, #12]
 	cmp	r3, r1
-	bls	.L200
+	bls	.L183
 	ldrb	r3, [r0, #14]	@ zero_extendqisi2
 	ldr	r0, [r0, #20]
 	muls	r1, r3, r1
@@ -919,14 +841,14 @@ iso15693_3_get_block_data:
 	.size	iso15693_3_get_block_data, .-iso15693_3_get_block_data
 	.global	nfc_device_iso15693_3
 	.section	.rodata.str1.1,"aMS",%progbits,1
-.LC20:
+.LC14:
 	.ascii	"ISO15693-3\000"
 	.section	.rodata.nfc_device_iso15693_3,"a"
 	.align	2
 	.type	nfc_device_iso15693_3, %object
 	.size	nfc_device_iso15693_3, 52
 nfc_device_iso15693_3:
-	.word	.LC20
+	.word	.LC14
 	.word	iso15693_3_alloc
 	.word	iso15693_3_free
 	.word	iso15693_3_reset
@@ -939,3 +861,61 @@ nfc_device_iso15693_3:
 	.word	iso15693_3_get_uid
 	.word	iso15693_3_set_uid
 	.word	iso15693_3_get_base_data
+	.section	.rodata.iso15693_3_lock_fields,"a"
+	.align	2
+	.type	iso15693_3_lock_fields, %object
+	.size	iso15693_3_lock_fields, 16
+iso15693_3_lock_fields:
+	.word	.LC13
+	.byte	7
+	.byte	1
+	.short	16
+	.word	.LC12
+	.byte	7
+	.byte	1
+	.short	17
+	.section	.rodata.str1.1
+.LC15:
+	.ascii	"Data Storage Format Identifier\000"
+.LC16:
+	.ascii	"Application Family Identifier\000"
+.LC17:
+	.ascii	"IC Reference - Vendor specific meaning\000"
+	.section	.rodata.iso15693_3_info,"a"
+	.align	2
+	.type	iso15693_3_info, %object
+	.size	iso15693_3_info, 24
+iso15693_3_info:
+	.word	.LC15
+	.byte	1
+	.space	3
+	.word	.LC16
+	.byte	2
+	.space	3
+	.word	.LC17
+	.byte	8
+	.space	3
+	.section	.rodata.str1.1
+.LC18:
+	.ascii	"DSFID\000"
+.LC19:
+	.ascii	"AFI\000"
+.LC20:
+	.ascii	"IC Reference\000"
+	.section	.rodata.iso15693_3_info_fields,"a"
+	.align	2
+	.type	iso15693_3_info_fields, %object
+	.size	iso15693_3_info_fields, 24
+iso15693_3_info_fields:
+	.word	.LC18
+	.byte	2
+	.byte	1
+	.short	9
+	.word	.LC19
+	.byte	2
+	.byte	1
+	.short	10
+	.word	.LC20
+	.byte	2
+	.byte	1
+	.short	11

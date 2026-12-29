@@ -387,34 +387,19 @@ protocol_idteck_render_data:
 protocol_idteck_write_data:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
+	push	{r4, r5, r6, lr}
 	mov	r4, r1
 	mov	r5, r0
 	bl	protocol_idteck_encoder_start
-	ldrb	r1, [r4]	@ zero_extendqisi2
-	cbnz	r1, .L49
-	ldr	r3, .L50
-	str	r3, [r4, #4]
-	movs	r2, #32
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #8]
-	mov	r1, r2
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r3, #3
-	str	r0, [r4, #12]
-	str	r3, [r4, #36]
-	movs	r0, #1
-.L48:
-	pop	{r3, r4, r5, pc}
+	mov	r3, r5
+	mov	r0, r4
+	ldr	r1, .L48
+	pop	{r4, r5, r6, lr}
+	movs	r2, #0
+	b	lfrfid_protocol_write
 .L49:
-	movs	r0, #0
-	b	.L48
-.L51:
 	.align	2
-.L50:
+.L48:
 	.word	528448
 	.size	protocol_idteck_write_data, .-protocol_idteck_write_data
 	.global	protocol_idteck

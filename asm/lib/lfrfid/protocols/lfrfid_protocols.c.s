@@ -17,6 +17,70 @@
 	.eabi_attribute 18, 4
 	.file	"lfrfid_protocols.c"
 	.text
+	.section	.text.lfrfid_protocol_write,"ax",%progbits
+	.align	1
+	.global	lfrfid_protocol_write
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	lfrfid_protocol_write, %function
+lfrfid_protocol_write:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, lr}
+	ldrb	r5, [r0]	@ zero_extendqisi2
+	ubfx	r4, r1, #5, #3
+	cbnz	r5, .L2
+	mov	r2, r0
+	add	r5, r3, r4, lsl #2
+	str	r1, [r2, #4]!
+.L3:
+	cmp	r3, r5
+	bne	.L4
+	adds	r4, r4, #1
+	str	r4, [r0, #36]
+.L5:
+	movs	r0, #1
+.L6:
+	pop	{r4, r5, pc}
+.L4:
+	ldr	r1, [r3], #4	@ unaligned
+	rev	r1, r1
+	str	r1, [r2, #4]!
+	b	.L3
+.L2:
+	cmp	r5, #1
+	bne	.L9
+	cbz	r2, .L10
+	mov	r1, r0
+	add	r5, r3, r4, lsl #2
+	str	r2, [r1, #20]!
+.L7:
+	cmp	r3, r5
+	bne	.L8
+	adds	r4, r4, #1
+	movs	r3, #1
+	lsls	r3, r3, r4
+	subs	r3, r3, #1
+	lsls	r3, r3, #4
+	strh	r3, [r0, #68]	@ movhi
+	b	.L5
+.L8:
+	ldr	r2, [r3], #4	@ unaligned
+	rev	r2, r2
+	.syntax unified
+	rbit r2, r2
+	.thumb
+	.syntax unified
+	str	r2, [r1, #4]!
+	b	.L7
+.L9:
+	movs	r0, #0
+	b	.L6
+.L10:
+	mov	r0, r2
+	b	.L6
+	.size	lfrfid_protocol_write, .-lfrfid_protocol_write
 	.global	lfrfid_protocols
 	.section	.rodata.lfrfid_protocols,"a"
 	.align	2

@@ -22,8 +22,22 @@
 
 #define FURI_HAL_IDLE_TIMER_TICK_PER_EPOCH (FURI_HAL_OS_IDLE_CNT_TO_TICKS(FURI_HAL_IDLE_TIMER_MAX))
 #define FURI_HAL_OS_MAX_SLEEP              (FURI_HAL_IDLE_TIMER_TICK_PER_EPOCH - 1)
-// Shorter breaks are not worth stopping the tick, only the CPU waits for the next interrupt
+// Shorter breaks are not worth stopping the tick, only the CPU waits for the next interrupt.
+// prvIdleTask.s has the same number and does the short wait itself.
 #define FURI_HAL_OS_MIN_SLEEP              4
+
+// The kernel functions in asm/hand/lib/FreeRTOS-Kernel use these numbers. If one of them changes, change it there too.
+_Static_assert(offsetof(StaticTask_t, uxDummy5) == 44, "uxPriority");
+_Static_assert(offsetof(StaticTask_t, pxDummy6) == 48, "pxStack");
+_Static_assert(offsetof(StaticTask_t, uxDummy12) == 96, "uxBasePriority, uxMutexesHeld");
+_Static_assert(offsetof(StaticTask_t, ulDummy16) == 108, "ulRunTimeCounter");
+_Static_assert(offsetof(StaticTask_t, iDummy22) == 128, "iTaskErrno");
+_Static_assert(offsetof(StaticQueue_t, uxDummy4) == 56, "uxMessagesWaiting, uxLength, uxItemSize");
+_Static_assert(offsetof(StaticQueue_t, ucDummy5) == 68, "cRxLock, cTxLock");
+_Static_assert(configMAX_SYSCALL_INTERRUPT_PRIORITY == 80, "masked interrupts");
+_Static_assert(
+    FURI_HAL_OS_MIN_SLEEP == 4 && configEXPECTED_IDLE_TIME_BEFORE_SLEEP <= 4,
+    "short wait");
 
 #define FURI_HAL_OS_NVIC_IS_PENDING() (NVIC->ISPR[0] || NVIC->ISPR[1])
 #define FURI_HAL_OS_EXTI_LINE_0_31    0

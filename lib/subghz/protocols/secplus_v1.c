@@ -3,6 +3,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 /*
@@ -59,6 +60,9 @@ typedef enum {
     SecPlus_v1DecoderStepDecoderData,
 } SecPlus_v1DecoderStep;
 
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderSecPlus_v1);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderSecPlus_v1);
+
 const SubGhzProtocolDecoder subghz_protocol_secplus_v1_decoder = {
     .alloc = subghz_protocol_decoder_secplus_v1_alloc,
     .free = subghz_protocol_decoder_secplus_v1_free,
@@ -95,16 +99,8 @@ const SubGhzProtocol subghz_protocol_secplus_v1 = {
 
 void* subghz_protocol_encoder_secplus_v1_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderSecPlus_v1* instance = malloc(sizeof(SubGhzProtocolEncoderSecPlus_v1));
-
-    instance->base.protocol = &subghz_protocol_secplus_v1;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 128;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_secplus_v1, sizeof(SubGhzProtocolEncoderSecPlus_v1), 128, 3);
 }
 
 void subghz_protocol_encoder_secplus_v1_free(void* context) {
@@ -224,27 +220,7 @@ static bool subghz_protocol_secplus_v1_encode(SubGhzProtocolEncoderSecPlus_v1* i
     // Experemental case - we dont know counter size exactly, so just will be think that it is in range of 0xE6000000 - 0xFFFFFFFF
 
     // Check for OFEX (overflow experimental) mode
-    if(furi_hal_subghz_get_rolling_counter_mult() != -0x7FFFFFFF) {
-        // standart counter mode. PULL data from subghz_block_generic_global variables
-        if(!subghz_block_generic_global_counter_override_get(&rolling)) {
-            // if counter_override_get return FALSE then counter was not changed and we increase counter by standart mult value
-            if((rolling + furi_hal_subghz_get_rolling_counter_mult()) > 0xFFFFFFFF) {
-                rolling = 0xE6000000;
-            } else {
-                rolling += furi_hal_subghz_get_rolling_counter_mult();
-            }
-        }
-        if(rolling < 0xE6000000) rolling = 0xE6000000;
-    } else {
-        // OFEX (overflow experimental) mode
-        if((rolling + 0x1) > 0xFFFFFFFF) {
-            rolling = 0xE6000000;
-        } else if(rolling >= 0xE6000000 && rolling != 0xFFFFFFFE) {
-            rolling = 0xFFFFFFFE;
-        } else {
-            rolling++;
-        }
-    }
+    subghz_block_counter_next(&rolling, 0xE6000000, 0xFFFFFFFF, false);
 
     //update data
     instance->generic.data &= 0xFFFFFFFF00000000;
@@ -301,8 +277,7 @@ SubGhzProtocolStatus
             break;
         }
         // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
+        subghz_block_encoder_read_repeat(instance, flipper_format);
 
         if(!subghz_protocol_secplus_v1_encode(instance)) {
             ret = SubGhzProtocolStatusErrorParserOthers;
@@ -314,12 +289,7 @@ SubGhzProtocolStatus
             break;
         }
 
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> (i * 8)) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to add Key");
+        if(!subghz_block_update_hex64(flipper_format, "Key", instance->generic.data)) {
             ret = SubGhzProtocolStatusErrorParserKey;
             break;
         }
@@ -355,11 +325,8 @@ LevelDuration subghz_protocol_encoder_secplus_v1_yield(void* context) {
 
 void* subghz_protocol_decoder_secplus_v1_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderSecPlus_v1* instance = malloc(sizeof(SubGhzProtocolDecoderSecPlus_v1));
-    instance->base.protocol = &subghz_protocol_secplus_v1;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_secplus_v1, sizeof(SubGhzProtocolDecoderSecPlus_v1));
 }
 
 void subghz_protocol_decoder_secplus_v1_free(void* context) {

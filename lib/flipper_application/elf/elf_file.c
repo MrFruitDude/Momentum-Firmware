@@ -2,6 +2,7 @@
 #include "elf_file_i.h"
 
 #include <storage/storage.h>
+#include <storage/storage_i.h>
 #include <elf.h>
 #include "elf_api_interface.h"
 #include "../api_hashtable/api_hashtable.h"
@@ -38,6 +39,13 @@ struct ELFTrampolineBlock {
     size_t count;
     JMPTrampoline trampolines[TRAMPOLINES_PER_BLOCK];
 };
+
+// What a relocation points to, the same for all places that use one symbol
+typedef struct {
+    int type;
+    Elf32_Addr address;
+    Elf32_Addr trampoline; // 0 until one of the places needs it
+} ELFRelocationTarget;
 
 /**************************************************************************************************/
 /********************************************* Caches *********************************************/
@@ -95,24 +103,23 @@ static ELFSection* elf_file_get_or_put_section(ELFFile* elf, const char* name) {
 static bool elf_read_string_from_offset(ELFFile* elf, off_t offset, FuriString* name) {
     bool result = false;
 
-    do {
-        if(!storage_file_seek(elf->fd, offset, true)) break;
+    char buffer[ELF_NAME_BUFFER_LEN + 1];
+    buffer[ELF_NAME_BUFFER_LEN] = 0;
 
-        char buffer[ELF_NAME_BUFFER_LEN + 1];
-        buffer[ELF_NAME_BUFFER_LEN] = 0;
+    size_t read = storage_file_read_at(elf->fd, offset, buffer, ELF_NAME_BUFFER_LEN);
+    // The position is behind the end of the file or could not be read
+    if(read == 0) return false;
 
-        while(true) {
-            size_t read = storage_file_read(elf->fd, buffer, ELF_NAME_BUFFER_LEN);
-            furi_string_cat(name, buffer);
-            if(strlen(buffer) < ELF_NAME_BUFFER_LEN) {
-                result = true;
-                break;
-            }
-
-            if(storage_file_get_error(elf->fd) != FSE_OK || read == 0) break;
+    while(true) {
+        furi_string_cat(name, buffer);
+        if(strlen(buffer) < ELF_NAME_BUFFER_LEN) {
+            result = true;
+            break;
         }
 
-    } while(false);
+        if(storage_file_get_error(elf->fd) != FSE_OK || read == 0) break;
+        read = storage_file_read(elf->fd, buffer, ELF_NAME_BUFFER_LEN);
+    }
 
     return result;
 }
@@ -127,8 +134,8 @@ static bool elf_read_symbol_name(ELFFile* elf, off_t offset, FuriString* name) {
 
 static bool elf_read_section_header(ELFFile* elf, size_t section_idx, Elf32_Shdr* section_header) {
     off_t offset = SECTION_OFFSET(elf, section_idx);
-    return storage_file_seek(elf->fd, offset, true) &&
-           storage_file_read(elf->fd, section_header, sizeof(Elf32_Shdr)) == sizeof(Elf32_Shdr);
+    return storage_file_read_at(elf->fd, offset, section_header, sizeof(Elf32_Shdr)) ==
+           sizeof(Elf32_Shdr);
 }
 
 static bool elf_read_section(
@@ -158,8 +165,7 @@ static bool elf_read_symbol(ELFFile* elf, int n, Elf32_Sym* sym, FuriString* nam
     bool success = false;
     off_t old = storage_file_tell(elf->fd);
     off_t pos = elf->symbol_table + n * sizeof(Elf32_Sym);
-    if(storage_file_seek(elf->fd, pos, true) &&
-       storage_file_read(elf->fd, sym, sizeof(Elf32_Sym)) == sizeof(Elf32_Sym)) {
+    if(storage_file_read_at(elf->fd, pos, sym, sizeof(Elf32_Sym)) == sizeof(Elf32_Sym)) {
         if(sym->st_name)
             success = elf_read_symbol_name(elf, sym->st_name, name);
         else {
@@ -231,7 +237,19 @@ static JMPTrampoline* elf_create_trampoline(ELFFile* elf, Elf32_Addr addr) {
     return trampoline;
 }
 
-static void elf_relocate_jmp_call(ELFFile* elf, Elf32_Addr relAddr, int type, Elf32_Addr symAddr) {
+// Called from the hand-written elf_relocate_symbol, so it has to keep its name and arguments
+__attribute__((noipa)) static Elf32_Addr elf_get_trampoline(ELFFile* elf, Elf32_Addr symAddr) {
+    Elf32_Addr addr;
+    if(!address_cache_get(elf->trampoline_cache, symAddr, &addr)) {
+        addr = (Elf32_Addr)elf_create_trampoline(elf, symAddr);
+        address_cache_put(elf->trampoline_cache, symAddr, addr);
+    }
+    return addr;
+}
+
+static void elf_relocate_jmp_call(ELFFile* elf, Elf32_Addr relAddr, ELFRelocationTarget* target) {
+    const int type = target->type;
+    const Elf32_Addr symAddr = target->address;
     int offset, hi, lo, s, j1, j2, i1, i2, imm10, imm11;
     int to_thumb, is_call, blx_bit = 1 << 12;
 
@@ -274,14 +292,10 @@ static void elf_relocate_jmp_call(ELFFile* elf, Elf32_Addr relAddr, int type, El
                 relAddr,
                 elf_reloc_type_to_str(type));
 
-            Elf32_Addr addr;
-            if(!address_cache_get(elf->trampoline_cache, symAddr, &addr)) {
-                addr = (Elf32_Addr)elf_create_trampoline(elf, symAddr);
-                address_cache_put(elf->trampoline_cache, symAddr, addr);
-            }
+            if(!target->trampoline) target->trampoline = elf_get_trampoline(elf, symAddr);
 
             offset = offset_copy;
-            offset += (int)addr - relAddr;
+            offset += (int)target->trampoline - relAddr;
             if(!to_thumb && is_call) {
                 blx_bit = 0; /* bl -> blx */
                 offset = (offset + 3) & -4; /* Compute offset from aligned PC */
@@ -336,7 +350,11 @@ static void elf_relocate_mov(Elf32_Addr relAddr, int type, Elf32_Addr symAddr) {
                               | (addr & 0x00FF); /* imm8 */
 }
 
-static bool elf_relocate_symbol(ELFFile* elf, Elf32_Addr relAddr, int type, Elf32_Addr symAddr) {
+// Main firmware: asm/hand/lib/flipper_application/elf/elf_file.c/elf_relocate_symbol.s
+static bool elf_relocate_symbol(ELFFile* elf, Elf32_Addr relAddr, ELFRelocationTarget* target) {
+    const int type = target->type;
+    const Elf32_Addr symAddr = target->address;
+
     switch(type) {
     case R_ARM_TARGET1:
     case R_ARM_ABS32:
@@ -350,7 +368,7 @@ static bool elf_relocate_symbol(ELFFile* elf, Elf32_Addr relAddr, int type, Elf3
     case R_ARM_THM_PC22:
     case R_ARM_CALL:
     case R_ARM_THM_JUMP24:
-        elf_relocate_jmp_call(elf, relAddr, type, symAddr);
+        elf_relocate_jmp_call(elf, relAddr, target);
         FURI_LOG_D(
             TAG, "  R_ARM_THM_CALL/JMP relocated is 0x%08X", (unsigned int)*((uint32_t*)relAddr));
         break;
@@ -426,7 +444,8 @@ static bool elf_relocate(ELFFile* elf, ELFSection* s) {
                     "  symAddr=%08X relAddr=%08X",
                     (unsigned int)symAddr,
                     (unsigned int)relAddr);
-                if(!elf_relocate_symbol(elf, relAddr, relType, symAddr)) {
+                ELFRelocationTarget target = {.type = relType, .address = symAddr};
+                if(!elf_relocate_symbol(elf, relAddr, &target)) {
                     relocate_result = false;
                 }
             } else {
@@ -508,9 +527,14 @@ static ELFLoadSectionResult
         return ELFLoadSectionResultSuccess;
     }
 
-    if((!storage_file_seek(elf->fd, section_header->sh_offset, true)) ||
-       (storage_file_read(elf->fd, section->data, section_header->sh_size) !=
-        section_header->sh_size)) {
+    size_t read = 0;
+    if(section->size <= UINT16_MAX) {
+        read =
+            storage_file_read_at(elf->fd, section_header->sh_offset, section->data, section->size);
+    } else if(storage_file_seek(elf->fd, section_header->sh_offset, true)) {
+        read = storage_file_read(elf->fd, section->data, section->size);
+    }
+    if(read != section->size) {
         FURI_LOG_E(TAG, "    seek/read fail");
         return ELFLoadSectionResultError;
     }
@@ -698,6 +722,18 @@ static bool elf_file_find_string_by_hash(ELFFile* elf, uint32_t hash, FuriString
     return result;
 }
 
+// A bl to the place itself, as the assembler leaves it for the linker: bl .
+#define THM_BL_UNLINKED (0xFFFEF7FFUL)
+
+// hi (the low half) = 11110 S imm10, lo = 11 J1 1 J2 imm11, with J = not(I ^ S)
+// and distance = S:I1:I2:imm10:imm11:0
+static inline uint32_t elf_encode_bl(int32_t distance) {
+    const uint32_t sign = (distance >> 24) & 1;
+    const uint32_t j = ~(distance ^ (distance << 7 >> 31));
+    return 0xD000F000UL | sign << 10 | ((distance >> 12) & 0x3FF) | ((j >> 23) & 1) << 29 |
+           ((j >> 22) & 1) << 27 | ((distance >> 1) & 0x7FF) << 16;
+}
+
 static bool elf_relocate_fast(ELFFile* elf, ELFSection* s) {
     UNUSED(elf);
     const uint8_t* start = s->fast_rel->data;
@@ -714,7 +750,11 @@ static bool elf_relocate_fast(ELFFile* elf, ELFSection* s) {
     start += 4;
     FURI_LOG_D(TAG, "Fast relocation records count: %ld", records_count);
 
-    for(uint32_t i = 0; i < records_count; i++) {
+    // Most records use the same section as the one before
+    int last_index = -1;
+    ELFSection* last_section = NULL;
+
+    for(uint32_t left = records_count; left; left--) {
         bool is_section = (*start & (0x1 << 7)) ? true : false;
         uint8_t type = *start & 0x7F;
         start += 1;
@@ -733,7 +773,7 @@ static bool elf_relocate_fast(ELFFile* elf, ELFSection* s) {
         FURI_LOG_D(
             TAG,
             "Fast relocation record %ld: is_section=%d, type=%d, hash_or_section_index=%lX, offsets_count=%ld",
-            i,
+            records_count - left,
             is_section,
             type,
             hash_or_section_index,
@@ -741,9 +781,12 @@ static bool elf_relocate_fast(ELFFile* elf, ELFSection* s) {
 
         Elf32_Addr address = 0;
         if(is_section) {
-            ELFSection* symSec = elf_section_of(elf, hash_or_section_index);
-            if(symSec) {
-                address = ((Elf32_Addr)symSec->data) + section_value;
+            if((int)hash_or_section_index != last_index) {
+                last_index = hash_or_section_index;
+                last_section = elf_section_of(elf, last_index);
+            }
+            if(last_section) {
+                address = ((Elf32_Addr)last_section->data) + section_value;
             }
         } else {
             address = elf_address_of_by_hash(elf, hash_or_section_index);
@@ -768,11 +811,29 @@ static bool elf_relocate_fast(ELFFile* elf, ELFSection* s) {
             no_errors = false;
             start += 3 * offsets_count;
         } else {
+            ELFRelocationTarget target = {.type = type, .address = address};
             for(uint32_t j = 0; j < offsets_count; j++) {
                 uint32_t offset = *((uint32_t*)start) & 0x00FFFFFF;
                 start += 3;
                 Elf32_Addr relAddr = ((Elf32_Addr)s->data) + offset;
-                elf_relocate_symbol(elf, relAddr, type, address);
+                uint32_t* const place = (uint32_t*)relAddr;
+
+                // Nearly all places are one of these two
+                if(type == R_ARM_ABS32) {
+                    *place += target.address;
+                } else if(
+                    type == R_ARM_THM_PC22 && *place == THM_BL_UNLINKED && (target.address & 1)) {
+                    int32_t distance = target.address - relAddr - 4;
+                    if(distance != (distance << 7) >> 7) {
+                        // Too far for a jump
+                        if(!target.trampoline)
+                            target.trampoline = elf_get_trampoline(elf, target.address);
+                        distance = target.trampoline - relAddr - 4;
+                    }
+                    *place = elf_encode_bl(distance);
+                } else {
+                    elf_relocate_symbol(elf, relAddr, &target);
+                }
             }
         }
     }

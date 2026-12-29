@@ -89,7 +89,23 @@ static void storage_file_close_callback(const void* message, void* context) {
     }
 }
 
-bool storage_file_open(
+static bool storage_dir_open_internal(File* file, const char* path);
+
+// Not a mode for files: open a directory
+#define STORAGE_OPEN_DIR ((FS_OpenMode)0x80)
+
+static inline bool storage_open_internal(
+    File* file,
+    const char* path,
+    FS_AccessMode access_mode,
+    FS_OpenMode open_mode) {
+    return (open_mode == STORAGE_OPEN_DIR) ?
+               storage_dir_open_internal(file, path) :
+               storage_file_open_internal(file, path, access_mode, open_mode);
+}
+
+// Waits while the file or directory is open elsewhere
+static bool storage_open_or_wait(
     File* file,
     const char* path,
     FS_AccessMode access_mode,
@@ -97,32 +113,45 @@ bool storage_file_open(
     furi_check(file);
 
     bool result;
-    FuriEventFlag* event = furi_event_flag_alloc();
-    FuriPubSubSubscription* subscription = furi_pubsub_subscribe(
-        storage_get_pubsub(file->storage), storage_file_close_callback, event);
+    FuriEventFlag* event = NULL;
+    FuriPubSubSubscription* subscription = NULL;
 
-    do {
-        result = storage_file_open_internal(file, path, access_mode, open_mode);
+    while(true) {
+        result = storage_open_internal(file, path, access_mode, open_mode);
+        if(result || file->error_id != FSE_ALREADY_OPEN) break;
 
-        if(!result && file->error_id == FSE_ALREADY_OPEN) {
+        if(event) {
             furi_event_flag_wait(
                 event, StorageEventFlagFileClose, FuriFlagWaitAny, FuriWaitForever);
         } else {
-            break;
+            // Listen, then try again at once, so that nothing closed in between is missed
+            event = furi_event_flag_alloc();
+            subscription = furi_pubsub_subscribe(
+                storage_get_pubsub(file->storage), storage_file_close_callback, event);
         }
-    } while(true);
+    }
 
-    furi_pubsub_unsubscribe(storage_get_pubsub(file->storage), subscription);
-    furi_event_flag_free(event);
+    if(event) {
+        furi_pubsub_unsubscribe(storage_get_pubsub(file->storage), subscription);
+        furi_event_flag_free(event);
+    }
 
     FURI_LOG_T(
         TAG,
-        "File %p - %p open (%s)",
+        (open_mode == STORAGE_OPEN_DIR) ? "Dir %p - %p open (%s)" : "File %p - %p open (%s)",
         (void*)((uint32_t)file - SRAM_BASE),
         (void*)(file->file_id - SRAM_BASE),
         path);
 
     return result;
+}
+
+bool storage_file_open(
+    File* file,
+    const char* path,
+    FS_AccessMode access_mode,
+    FS_OpenMode open_mode) {
+    return storage_open_or_wait(file, path, access_mode, open_mode);
 }
 
 bool storage_file_close(File* file) {
@@ -143,24 +172,35 @@ bool storage_file_close(File* file) {
     return S_RETURN_BOOL;
 }
 
-static uint16_t storage_file_read_underlying(File* file, void* buff, uint16_t bytes_to_read) {
+// Added to the size: go to the offset first
+#define STORAGE_READ_AT (1UL << 16)
+
+static uint16_t
+    storage_file_read_underlying(File* file, void* buff, uint32_t bytes_to_read, uint32_t offset) {
     if(bytes_to_read == 0) {
         return 0;
     }
 
     S_FILE_API_PROLOGUE;
-    S_API_PROLOGUE;
-
     SAData data = {
         .fread = {
             .file = file,
             .buff = buff,
             .bytes_to_read = bytes_to_read,
+            .offset = offset,
         }};
+    const StorageCommand command = (bytes_to_read & STORAGE_READ_AT) ? StorageCommandFileReadAt :
+                                                                       StorageCommandFileRead;
 
-    S_API_MESSAGE(StorageCommandFileRead);
+    S_API_PROLOGUE;
+
+    S_API_MESSAGE(command);
     S_API_EPILOGUE;
     return S_RETURN_UINT16;
+}
+
+uint16_t storage_file_read_at(File* file, uint32_t offset, void* buff, uint16_t size) {
+    return storage_file_read_underlying(file, buff, size | STORAGE_READ_AT, offset);
 }
 
 static uint16_t
@@ -190,7 +230,7 @@ size_t storage_file_read(File* file, void* buff, size_t to_read) {
     const size_t max_chunk = UINT16_MAX;
     do {
         const size_t chunk = MIN((to_read - total), max_chunk);
-        size_t read = storage_file_read_underlying(file, buff + total, chunk);
+        size_t read = storage_file_read_underlying(file, buff + total, chunk, 0);
         total += read;
 
         if(storage_file_get_error(file) != FSE_OK || read != chunk) {
@@ -354,35 +394,7 @@ static bool storage_dir_open_internal(File* file, const char* path) {
 }
 
 bool storage_dir_open(File* file, const char* path) {
-    furi_check(file);
-
-    bool result;
-    FuriEventFlag* event = furi_event_flag_alloc();
-    FuriPubSubSubscription* subscription = furi_pubsub_subscribe(
-        storage_get_pubsub(file->storage), storage_file_close_callback, event);
-
-    do {
-        result = storage_dir_open_internal(file, path);
-
-        if(!result && file->error_id == FSE_ALREADY_OPEN) {
-            furi_event_flag_wait(
-                event, StorageEventFlagFileClose, FuriFlagWaitAny, FuriWaitForever);
-        } else {
-            break;
-        }
-    } while(true);
-
-    furi_pubsub_unsubscribe(storage_get_pubsub(file->storage), subscription);
-    furi_event_flag_free(event);
-
-    FURI_LOG_T(
-        TAG,
-        "Dir %p - %p open (%s)",
-        (void*)((uint32_t)file - SRAM_BASE),
-        (void*)(file->file_id - SRAM_BASE),
-        path);
-
-    return result;
+    return storage_open_or_wait(file, path, 0, STORAGE_OPEN_DIR);
 }
 
 bool storage_dir_close(File* file) {

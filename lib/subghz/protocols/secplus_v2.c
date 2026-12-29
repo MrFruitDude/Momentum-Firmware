@@ -1,10 +1,10 @@
 #include "secplus_v2.h"
 #include <lib/toolbox/manchester_decoder.h>
-#include <lib/toolbox/manchester_encoder.h>
 #include "../blocks/const.h"
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #include "../blocks/custom_btn_i.h"
@@ -53,6 +53,9 @@ typedef enum {
     SecPlus_v2DecoderStepDecoderData,
 } SecPlus_v2DecoderStep;
 
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderSecPlus_v2);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderSecPlus_v2);
+
 const SubGhzProtocolDecoder subghz_protocol_secplus_v2_decoder = {
     .alloc = subghz_protocol_decoder_secplus_v2_alloc,
     .free = subghz_protocol_decoder_secplus_v2_free,
@@ -89,16 +92,8 @@ const SubGhzProtocol subghz_protocol_secplus_v2 = {
 
 void* subghz_protocol_encoder_secplus_v2_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderSecPlus_v2* instance = malloc(sizeof(SubGhzProtocolEncoderSecPlus_v2));
-
-    instance->base.protocol = &subghz_protocol_secplus_v2;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 256;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_secplus_v2, sizeof(SubGhzProtocolEncoderSecPlus_v2), 256, 3);
 }
 
 void subghz_protocol_encoder_secplus_v2_free(void* context) {
@@ -410,27 +405,7 @@ static void subghz_protocol_secplus_v2_encode(SubGhzProtocolEncoderSecPlus_v2* i
     // Experemental case - we dont know counter size exactly, so just will be think that it is in range of 0xE500000 - 0xFFFFFFF
 
     // Check for OFEX (overflow experimental) mode
-    if(furi_hal_subghz_get_rolling_counter_mult() != -0x7FFFFFFF) {
-        // standart counter mode. PULL data from subghz_block_generic_global variables
-        if(!subghz_block_generic_global_counter_override_get(&instance->generic.cnt)) {
-            // if counter_override_get return FALSE then counter was not changed and we increase counter by standart mult value
-            if((instance->generic.cnt + furi_hal_subghz_get_rolling_counter_mult()) > 0xFFFFFFF) {
-                instance->generic.cnt = 0xE500000;
-            } else {
-                instance->generic.cnt += furi_hal_subghz_get_rolling_counter_mult();
-            }
-        }
-        if(instance->generic.cnt < 0xE500000) instance->generic.cnt = 0xE500000;
-    } else {
-        // OFEX (overflow experimental) mode
-        if((instance->generic.cnt + 0x1) > 0xFFFFFFF) {
-            instance->generic.cnt = 0xE500000;
-        } else if(instance->generic.cnt >= 0xE500000 && instance->generic.cnt != 0xFFFFFFE) {
-            instance->generic.cnt = 0xFFFFFFE;
-        } else {
-            instance->generic.cnt++;
-        }
-    }
+    subghz_block_counter_next(&instance->generic.cnt, 0xE500000, 0xFFFFFFF, false);
 
     uint32_t rolling = subghz_protocol_blocks_reverse_key(instance->generic.cnt, 28);
 
@@ -468,34 +443,6 @@ static void subghz_protocol_secplus_v2_encode(SubGhzProtocolEncoderSecPlus_v2* i
                              subghz_protocol_secplus_v2_encode_half(roll_2, fixed_2[0]);
 }
 
-static LevelDuration
-    subghz_protocol_encoder_secplus_v2_add_duration_to_upload(ManchesterEncoderResult result) {
-    LevelDuration data = {.duration = 0, .level = 0};
-    switch(result) {
-    case ManchesterEncoderResultShortLow:
-        data.duration = subghz_protocol_secplus_v2_const.te_short;
-        data.level = false;
-        break;
-    case ManchesterEncoderResultLongLow:
-        data.duration = subghz_protocol_secplus_v2_const.te_long;
-        data.level = false;
-        break;
-    case ManchesterEncoderResultLongHigh:
-        data.duration = subghz_protocol_secplus_v2_const.te_long;
-        data.level = true;
-        break;
-    case ManchesterEncoderResultShortHigh:
-        data.duration = subghz_protocol_secplus_v2_const.te_short;
-        data.level = true;
-        break;
-
-    default:
-        furi_crash("SubGhz: ManchesterEncoderResult is incorrect.");
-        break;
-    }
-    return level_duration_make(data.level, data.duration);
-}
-
 /**
  * Generating an upload from data.
  * @param instance Pointer to a SubGhzProtocolEncoderSecPlus_v2 instance
@@ -503,54 +450,23 @@ static LevelDuration
 static void
     subghz_protocol_encoder_secplus_v2_get_upload(SubGhzProtocolEncoderSecPlus_v2* instance) {
     furi_assert(instance);
-    size_t index = 0;
-
-    ManchesterEncoderState enc_state;
-    manchester_encoder_reset(&enc_state);
-    ManchesterEncoderResult result;
-
-    //Send data packet 1
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(!manchester_encoder_advance(
-               &enc_state, bit_read(instance->secplus_packet_1, i - 1), &result)) {
-            instance->encoder.upload[index++] =
-                subghz_protocol_encoder_secplus_v2_add_duration_to_upload(result);
-            manchester_encoder_advance(
-                &enc_state, bit_read(instance->secplus_packet_1, i - 1), &result);
-        }
-        instance->encoder.upload[index++] =
-            subghz_protocol_encoder_secplus_v2_add_duration_to_upload(result);
-    }
-    instance->encoder.upload[index] = subghz_protocol_encoder_secplus_v2_add_duration_to_upload(
-        manchester_encoder_finish(&enc_state));
-    if(level_duration_get_level(instance->encoder.upload[index])) {
-        index++;
-    }
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_secplus_v2_const.te_long * 136);
-
-    //Send data packet 2
-    manchester_encoder_reset(&enc_state);
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(!manchester_encoder_advance(
-               &enc_state, bit_read(instance->generic.data, i - 1), &result)) {
-            instance->encoder.upload[index++] =
-                subghz_protocol_encoder_secplus_v2_add_duration_to_upload(result);
-            manchester_encoder_advance(
-                &enc_state, bit_read(instance->generic.data, i - 1), &result);
-        }
-        instance->encoder.upload[index++] =
-            subghz_protocol_encoder_secplus_v2_add_duration_to_upload(result);
-    }
-    instance->encoder.upload[index] = subghz_protocol_encoder_secplus_v2_add_duration_to_upload(
-        manchester_encoder_finish(&enc_state));
-    if(level_duration_get_level(instance->encoder.upload[index])) {
-        index++;
-    }
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_secplus_v2_const.te_long * 136);
-
-    instance->encoder.size_upload = index;
+    LevelDuration* upload = instance->encoder.upload;
+    // Both packets with a pause after each
+    upload = subghz_block_upload_manchester(
+        upload,
+        0,
+        instance->secplus_packet_1,
+        instance->generic.data_count_bit,
+        subghz_protocol_secplus_v2_const.te_short);
+    upload = subghz_block_upload_pause(upload, subghz_protocol_secplus_v2_const.te_long * 136);
+    upload = subghz_block_upload_manchester(
+        upload,
+        0,
+        instance->generic.data,
+        instance->generic.data_count_bit,
+        subghz_protocol_secplus_v2_const.te_short);
+    upload = subghz_block_upload_pause(upload, subghz_protocol_secplus_v2_const.te_long * 136);
+    instance->encoder.size_upload = upload - instance->encoder.upload;
 }
 
 SubGhzProtocolStatus
@@ -581,26 +497,17 @@ SubGhzProtocolStatus
             &instance->generic, instance->secplus_packet_1);
         subghz_protocol_secplus_v2_encode(instance);
         // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
+        subghz_block_encoder_read_repeat(instance, flipper_format);
         subghz_protocol_encoder_secplus_v2_get_upload(instance);
 
         //update data
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> (i * 8)) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to add Key");
+        if(!subghz_block_update_hex64(flipper_format, "Key", instance->generic.data)) {
             ret = SubGhzProtocolStatusErrorParserKey;
             break;
         }
 
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->secplus_packet_1 >> (i * 8)) & 0xFF;
-        }
-        if(!flipper_format_update_hex(
-               flipper_format, "Secplus_packet_1", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to add Secplus_packet_1");
+        if(!subghz_block_update_hex64(
+               flipper_format, "Secplus_packet_1", instance->secplus_packet_1)) {
             ret = SubGhzProtocolStatusErrorParserOthers;
             break;
         }
@@ -670,11 +577,8 @@ bool subghz_protocol_secplus_v2_create_data(
 
 void* subghz_protocol_decoder_secplus_v2_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderSecPlus_v2* instance = malloc(sizeof(SubGhzProtocolDecoderSecPlus_v2));
-    instance->base.protocol = &subghz_protocol_secplus_v2;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_secplus_v2, sizeof(SubGhzProtocolDecoderSecPlus_v2));
 }
 
 void subghz_protocol_decoder_secplus_v2_free(void* context) {

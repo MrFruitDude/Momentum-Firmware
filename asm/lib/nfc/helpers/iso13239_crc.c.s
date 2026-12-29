@@ -1,5 +1,5 @@
 @ Main firmware build of lib/nfc/helpers/iso13239_crc.c
-@ hand-written: -
+@ hand-written: iso13239_crc_calculate
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -20,60 +20,53 @@
 	.section	.rodata.iso13239_crc_calculate.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"Wrong ISO13239 CRC type\000"
+@ static uint16_t iso13239_crc_calculate(Iso13239CrcType type, const uint8_t* data, size_t data_size)
+@
+@ One byte at once and without a table. Let x be the CRC xor the next byte.
+@ Taking multiples of the polynomial P away until these 8 bits are 0 needs the
+@ multiple q = x / P modulo y^8, and the upper part of q * P is the new CRC.
+@ Both are a few shifts and exclusive ors.
+@
+@ r0	type: 0 is the default, 1 is Picopass
+@ r1	data
+@ r2	bytes left
+@ r3	CRC
+@ r12	x << 24, then q << 24
 	.section	.text.iso13239_crc_calculate,"ax",%progbits
-	.align	1
+	.align	2
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	iso13239_crc_calculate, %function
+
 iso13239_crc_calculate:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, lr}
-	mov	r4, r0
-	cbz	r0, .L9
 	cmp	r0, #1
-	bne	.L3
-	movw	r0, #57362
-.L2:
-	add	r2, r2, r1
-	movw	r6, #33800
-.L4:
-	cmp	r1, r2
-	bne	.L7
-	cmp	r4, #1
-	itt	ne
-	mvnne	r0, r0
-	uxthne	r0, r0
-	pop	{r4, r5, r6, pc}
-.L9:
-	movw	r0, #65535
-	b	.L2
-.L3:
-	ldr	ip, .L17
-	.syntax unified
-	sukima38:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L7:
-	ldrb	r3, [r1], #1	@ zero_extendqisi2
-	movs	r5, #8
-	eors	r0, r0, r3
-.L6:
-	and	r3, r0, #1
-	lsrs	r0, r0, #1
-	cbz	r3, .L5
-	eor	r3, r0, r6
-	uxth	r0, r3
-.L5:
-	subs	r5, r5, #1
-	bne	.L6
-	b	.L4
-.L18:
+	bhi	4f
+	ite	eq
+	movweq	r3, #0xe012
+	movwne	r3, #0xffff
+	cbz	r2, 2f
+	.align	3
+1:	ldrb	r12, [r1], #1
+	eor	r12, r12, r3
+	lsl	r12, r12, #24
+	eor	r12, r12, r12, lsl #4
+	lsrs	r3, r3, #8
+	eor	r3, r3, r12, lsr #16
+	eor	r3, r3, r12, lsr #21
+	eor	r3, r3, r12, lsr #28
+	subs	r2, r2, #1
+	bne	1b
+2:	cbnz	r0, 3f			@ the default type is inverted
+	mvns	r3, r3
+3:	uxth	r0, r3
+	bx	lr
+
+4:	adr	r12, 5f
+	bl	__furi_crash_implementation	@ does not return
 	.align	2
-.L17:
-	.word	.LC0
+5:	.asciz	"Wrong ISO13239 CRC type"
+	.align	1
 	.size	iso13239_crc_calculate, .-iso13239_crc_calculate
 	.section	.text.iso13239_crc_append,"ax",%progbits
 	.align	1

@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"nero_radio.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_nero_radio_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"Nero Radio\000"
 	.section	.text.subghz_protocol_encoder_nero_radio_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_nero_radio_alloc
@@ -30,55 +27,17 @@
 subghz_protocol_encoder_nero_radio_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L15
 	movs	r3, #3
-	str	r3, [r0, #8]
-	mov	r3, #256
-	mov	r4, r0
-	str	r3, [r0, #16]
-	mov	r0, #1024
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	mov	r2, #256
+	movs	r1, #72
+	b	subghz_block_encoder_alloc
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_nero_radio
-	.word	.LC0
 	.size	subghz_protocol_encoder_nero_radio_alloc, .-subghz_protocol_encoder_nero_radio_alloc
-	.section	.text.subghz_protocol_decoder_nero_radio_alloc,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_nero_radio_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_nero_radio_alloc, %function
-subghz_protocol_decoder_nero_radio_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #96
-	bl	malloc
-	ldr	r2, .L18
-	str	r2, [r0]
-	ldr	r2, .L18+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L19:
-	.align	2
-.L18:
-	.word	subghz_protocol_nero_radio
-	.word	.LC0
-	.size	subghz_protocol_decoder_nero_radio_alloc, .-subghz_protocol_decoder_nero_radio_alloc
 	.section	.text.subghz_protocol_decoder_nero_radio_deserialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_nero_radio_deserialize
@@ -95,14 +54,33 @@ subghz_protocol_decoder_nero_radio_deserialize:
 	adds	r0, r0, #40
 	bl	subghz_block_generic_deserialize_check_count_bit
 	cmn	r0, #11
-	bne	.L22
+	bne	.L19
 	ldrh	r3, [r4, #68]
 	cmp	r3, #57
 	it	eq
 	moveq	r0, #0
-.L22:
+.L19:
 	pop	{r4, pc}
 	.size	subghz_protocol_decoder_nero_radio_deserialize, .-subghz_protocol_decoder_nero_radio_deserialize
+	.section	.text.subghz_protocol_decoder_nero_radio_alloc,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_decoder_nero_radio_alloc
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_decoder_nero_radio_alloc, %function
+subghz_protocol_decoder_nero_radio_alloc:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	ldr	r0, .L23
+	movs	r1, #96
+	b	subghz_block_decoder_alloc
+.L24:
+	.align	2
+.L23:
+	.word	subghz_protocol_nero_radio
+	.size	subghz_protocol_decoder_nero_radio_alloc, .-subghz_protocol_decoder_nero_radio_alloc
 	.section	.text.subghz_protocol_decoder_nero_radio_feed,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_nero_radio_feed
@@ -300,7 +278,7 @@ subghz_protocol_decoder_nero_radio_feed:
 	b	.L82
 	.size	subghz_protocol_decoder_nero_radio_feed, .-subghz_protocol_decoder_nero_radio_feed
 	.section	.rodata.subghz_protocol_decoder_nero_radio_get_string.str1.1,"aMS",%progbits,1
-.LC1:
+.LC0:
 	.ascii	"%s %dbit\015\012Key:0x%lX%08lX\015\012Yek:0x%lX%08l"
 	.ascii	"X\015\012Sn: 0x%llX \015\012CRC?: 0x%02X\015\012Btn"
 	.ascii	": %X\015\012\000"
@@ -356,15 +334,8 @@ subghz_protocol_decoder_nero_radio_get_string:
 	.align	2
 .L90:
 	.word	subghz_block_generic_global
-	.word	.LC1
+	.word	.LC0
 	.size	subghz_protocol_decoder_nero_radio_get_string, .-subghz_protocol_decoder_nero_radio_get_string
-	.section	.rodata.subghz_protocol_encoder_nero_radio_deserialize.str1.1,"aMS",%progbits,1
-.LC2:
-	.ascii	"Repeat\000"
-.LC3:
-	.ascii	"Size upload exceeds allocated encoder buffer.\000"
-.LC4:
-	.ascii	"SubGhzProtocolNeroRadio\000"
 	.section	.text.subghz_protocol_encoder_nero_radio_deserialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_nero_radio_deserialize
@@ -375,7 +346,7 @@ subghz_protocol_decoder_nero_radio_get_string:
 subghz_protocol_encoder_nero_radio_deserialize:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
+	push	{r3, r4, r5, lr}
 	movs	r2, #56
 	mov	r4, r0
 	adds	r0, r0, #24
@@ -387,104 +358,66 @@ subghz_protocol_encoder_nero_radio_deserialize:
 	cmp	r3, #57
 	bne	.L92
 .L94:
-	ldr	r1, .L111
-	movs	r3, #1
-	add	r2, r4, #8
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	ldrh	r0, [r4, #52]
-	ldr	r1, [r4, #16]
-	add	r3, r0, #50
-	cmp	r1, r3, lsl #1
-	lsl	r2, r3, #1
-	bcs	.L96
-	movs	r0, #2
-	ldr	r2, .L111+4
-	ldr	r1, .L111+8
-	bl	furi_log_print_format
-	mvn	r0, #11
+	mov	r1, r5
+	mov	r0, r4
+	bl	subghz_block_encoder_read_repeat
+	ldr	r1, .L100
+	movs	r2, #1
+	mov	r0, r4
+	bl	subghz_block_encoder_start
+	cbnz	r0, .L92
+	ldrh	r3, [r4, #52]
+	cmp	r3, #57
+	bne	.L92
+	ldr	r3, [r4, #16]
+	ldr	r2, [r4, #20]
+	add	r3, r3, #1073741824
+	subs	r3, r3, #1
+	movw	r4, #1300
+	ldr	r1, [r2, r3, lsl #2]
+	bfi	r1, r4, #0, #30
+	str	r1, [r2, r3, lsl #2]
 	b	.L92
 .L93:
 	cmp	r0, #0
 	beq	.L94
 .L92:
-	pop	{r3, r4, r5, r6, r7, pc}
-.L96:
-	ldr	r3, [r4, #20]
-	ldr	r6, .L111+12
-	ldr	r1, .L111+16
-	str	r2, [r4, #16]
-	add	r5, r3, #392
-	mov	r2, r3
-.L97:
-	strd	r6, r1, [r2]
-	adds	r2, r2, #8
-	cmp	r2, r5
-	bne	.L97
-	ldr	r2, .L111+20
-	ldrd	ip, lr, [r4, #32]
-	strd	r2, r1, [r3, #392]
-	add	r1, r3, #400
-	uxtb	r3, r0
-.L98:
-	uxtb	r2, r3
-	cmp	r2, #1
-	add	r5, r1, #4
-	bhi	.L100
-	tst	ip, #1
-	movw	r3, #1300
-	movw	r6, #4600
-	ite	ne
-	movne	r2, #400
-	moveq	r2, #200
-	cmp	r0, #57
-	it	ne
-	movne	r3, r6
-	orr	r3, r3, #1073741824
-	orr	r2, r2, #-2147483648
-	str	r2, [r1]
-	str	r3, [r5]
-	movs	r3, #1
-	strb	r3, [r4, #4]
-	movs	r0, #0
-	b	.L92
-.L100:
-	subs	r3, r3, #1
-	rsb	r7, r3, #32
-	sub	r6, r3, #32
-	lsr	r2, ip, r3
-	lsl	r7, lr, r7
-	lsr	r6, lr, r6
-	orrs	r2, r2, r7
-	orrs	r2, r2, r6
-	lsls	r2, r2, #31
-	ittee	pl
-	movpl	r6, #200
-	movpl	r2, #400
-	movmi	r6, #400
-	movmi	r2, #200
-	orr	r6, r6, #-2147483648
-	orr	r2, r2, #1073741824
-	str	r6, [r1], #8
-	str	r2, [r5]
-	b	.L98
-.L112:
+	pop	{r3, r4, r5, pc}
+.L101:
 	.align	2
-.L111:
-	.word	.LC2
-	.word	.LC3
-	.word	.LC4
-	.word	-2147483448
-	.word	1073742024
-	.word	-2147482818
+.L100:
+	.word	subghz_protocol_nero_radio_pwm
 	.size	subghz_protocol_encoder_nero_radio_deserialize, .-subghz_protocol_encoder_nero_radio_deserialize
+	.section	.rodata.subghz_protocol_nero_radio_pwm,"a"
+	.align	1
+	.type	subghz_protocol_nero_radio_pwm, %object
+	.size	subghz_protocol_nero_radio_pwm, 26
+subghz_protocol_nero_radio_pwm:
+	.short	200
+	.short	400
+	.short	400
+	.short	200
+	.byte	1
+	.space	1
+	.space	1
+	.byte	2
+	.space	1
+	.byte	49
+	.short	4600
+	.short	4600
+	.short	830
+	.short	200
+	.space	4
 	.global	subghz_protocol_nero_radio
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC1:
+	.ascii	"Nero Radio\000"
 	.section	.rodata.subghz_protocol_nero_radio,"a"
 	.align	2
 	.type	subghz_protocol_nero_radio, %object
 	.size	subghz_protocol_nero_radio, 20
 subghz_protocol_nero_radio:
-	.word	.LC0
+	.word	.LC1
 	.byte	1
 	.space	1
 	.short	938

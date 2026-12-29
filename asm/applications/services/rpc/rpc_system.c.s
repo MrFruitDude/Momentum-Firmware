@@ -541,88 +541,52 @@ rpc_system_system_set_datetime_process:
 	.thumb_func
 	.type	rpc_system_system_alloc, %function
 rpc_system_system_alloc:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, lr}
-	sub	sp, sp, #20
-	mov	r4, r0
-	ldr	r3, .L51
-	str	r0, [sp, #12]
-	movs	r5, #0
-	add	r2, sp, #4
-	movs	r1, #5
-	str	r3, [sp, #8]
-	str	r5, [sp, #4]
-	bl	rpc_add_handler
-	ldr	r3, .L51+4
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #31
-	bl	rpc_add_handler
-	ldr	r3, .L51+8
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #32
-	bl	rpc_add_handler
-	ldr	r3, .L51+12
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #34
-	bl	rpc_add_handler
-	ldr	r3, .L51+16
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #35
-	bl	rpc_add_handler
-	ldr	r3, .L51+20
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #37
-	bl	rpc_add_handler
-	ldr	r3, .L51+24
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #38
-	bl	rpc_add_handler
-	ldr	r3, .L51+28
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #39
-	bl	rpc_add_handler
-	ldr	r3, .L51+32
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #44
-	bl	rpc_add_handler
-	ldr	r3, .L51+36
-	str	r3, [sp, #8]
-	mov	r0, r4
-	add	r2, sp, #4
-	movs	r1, #41
-	bl	rpc_add_handler
-	mov	r0, r5
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, pc}
+	push	{r3, lr}
+	mov	r1, r0
+	ldr	r2, .L51
+	movs	r3, #10
+	bl	rpc_add_handlers
+	movs	r0, #0
+	pop	{r3, pc}
 .L52:
 	.align	2
 .L51:
-	.word	rpc_system_system_ping_process
-	.word	rpc_system_system_reboot_process
-	.word	rpc_system_system_device_info_process
-	.word	rpc_system_system_factory_reset_process
-	.word	rpc_system_system_get_datetime_process
-	.word	rpc_system_system_set_datetime_process
-	.word	rpc_system_system_play_audiovisual_alert_process
-	.word	rpc_system_system_protobuf_version_process
-	.word	rpc_system_system_get_power_info_process
-	.word	rpc_system_system_update_request_process
+	.word	rpc_system_handlers
 	.size	rpc_system_system_alloc, .-rpc_system_system_alloc
+	.section	.rodata.rpc_system_handlers,"a"
+	.align	2
+	.type	rpc_system_handlers, %object
+	.size	rpc_system_handlers, 80
+rpc_system_handlers:
+	.word	rpc_system_system_ping_process
+	.short	5
+	.space	2
+	.word	rpc_system_system_reboot_process
+	.short	31
+	.space	2
+	.word	rpc_system_system_device_info_process
+	.short	32
+	.space	2
+	.word	rpc_system_system_factory_reset_process
+	.short	34
+	.space	2
+	.word	rpc_system_system_get_datetime_process
+	.short	35
+	.space	2
+	.word	rpc_system_system_set_datetime_process
+	.short	37
+	.space	2
+	.word	rpc_system_system_play_audiovisual_alert_process
+	.short	38
+	.space	2
+	.word	rpc_system_system_protobuf_version_process
+	.short	39
+	.space	2
+	.word	rpc_system_system_get_power_info_process
+	.short	44
+	.space	2
+	.word	rpc_system_system_update_request_process
+	.short	41
+	.space	2

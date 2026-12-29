@@ -1,4 +1,5 @@
-#include "lfrfid_protocols.h"
+#include "lfrfid_protocols_i.h"
+#include <core/common_defines.h>
 #include "protocol_em4100.h"
 #include "protocol_electra.h"
 #include "protocol_h10301.h"
@@ -52,3 +53,29 @@ const ProtocolBase* const lfrfid_protocols[] = {
     [LFRFIDProtocolNoralsy] = &protocol_noralsy,
     [LFRFIDProtocolInstaFob] = &protocol_insta_fob,
 };
+
+bool lfrfid_protocol_write(void* data, uint32_t t5577, uint32_t em4305, const void* encoded_data) {
+    LFRFIDWriteRequest* request = data;
+    const uint8_t* words = encoded_data; // Not always aligned
+    uint32_t count = (t5577 >> LFRFID_T5577_MAXBLOCK_SHIFT) & 7;
+
+    if(request->write_type == LFRFIDWriteTypeT5577) {
+        request->t5577.block[0] = t5577;
+        for(uint32_t i = 0; i < count; i++) {
+            request->t5577.block[i + 1] =
+                __builtin_bswap32(__UNALIGNED_UINT32_READ(&words[i * sizeof(uint32_t)]));
+        }
+        request->t5577.blocks_to_write = count + 1;
+        return true;
+    }
+
+    if(request->write_type != LFRFIDWriteTypeEM4305 || !em4305) return false;
+    // An EM4305 sends the lowest bit first
+    request->em4305.word[4] = em4305;
+    for(uint32_t i = 0; i < count; i++) {
+        request->em4305.word[i + 5] =
+            __RBIT(__builtin_bswap32(__UNALIGNED_UINT32_READ(&words[i * sizeof(uint32_t)])));
+    }
+    request->em4305.mask = ((1 << (count + 1)) - 1) << 4;
+    return true;
+}

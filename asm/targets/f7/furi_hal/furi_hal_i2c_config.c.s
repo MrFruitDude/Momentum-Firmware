@@ -102,6 +102,92 @@ furi_hal_i2c_bus_power_event:
 .L19:
 	.word	furi_hal_i2c_bus_power_mutex
 	.size	furi_hal_i2c_bus_power_event, .-furi_hal_i2c_bus_power_event
+	.section	.text.furi_hal_i2c_bus_handle_event,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	furi_hal_i2c_bus_handle_event, %function
+furi_hal_i2c_bus_handle_event:
+	@ args = 0, pretend = 0, frame = 32
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, r6, r7, r8, lr}
+	mov	r4, r0
+	sub	sp, sp, #40
+	mov	r6, r2
+	mov	r8, r3
+	mov	r5, r1
+	cmp	r1, #0
+	bne	.L22
+	movs	r7, #4
+	str	r7, [sp]
+	mov	r3, r1
+	mov	r2, r1
+	ldr	r0, [r6]
+	mov	r1, r7
+	bl	furi_hal_gpio_init_ex
+	str	r7, [sp]
+	mov	r3, r5
+	ldr	r0, [r6, #4]
+	mov	r2, r5
+	mov	r1, r7
+	bl	furi_hal_gpio_init_ex
+	add	r1, sp, #12
+	mov	r0, r4
+	strd	r5, r5, [sp, #20]
+	strd	r5, r5, [sp, #28]
+	str	r5, [sp, #12]
+	str	r5, [sp, #36]
+	str	r8, [sp, #16]
+	bl	LL_I2C_Init
+	ldr	r3, [r4, #4]
+	orr	r3, r3, #33554432
+	str	r3, [r4, #4]
+	ldr	r3, [r4, #12]
+	bic	r3, r3, #2040
+	bic	r3, r3, #6
+	str	r3, [r4, #12]
+	ldr	r3, [r4, #12]
+	bic	r3, r3, #32768
+	str	r3, [r4, #12]
+	ldr	r3, [r4]
+	bic	r3, r3, #524288
+	str	r3, [r4]
+	ldr	r3, [r4]
+	bic	r3, r3, #131072
+	str	r3, [r4]
+.L21:
+	add	sp, sp, #40
+	@ sp needed
+	pop	{r4, r5, r6, r7, r8, pc}
+.L22:
+	cmp	r1, #1
+	bne	.L21
+	ldr	r3, [r0]
+	bic	r3, r3, #1
+	str	r3, [r0]
+	ldr	r0, [r2]
+	ldr	r3, [r0]
+	ldrh	r2, [r0, #4]
+	str	r2, [r3, #24]
+	ldr	r3, [r6, #4]
+	ldr	r2, [r3]
+	ldrh	r3, [r3, #4]
+	str	r3, [r2, #24]
+	movs	r4, #16
+	movs	r3, #0
+	mov	r2, r3
+	str	r4, [sp]
+	movs	r1, #5
+	bl	furi_hal_gpio_init_ex
+	str	r4, [sp]
+	movs	r3, #0
+	ldr	r0, [r6, #4]
+	mov	r2, r3
+	movs	r1, #5
+	bl	furi_hal_gpio_init_ex
+	b	.L21
+	.size	furi_hal_i2c_bus_handle_event, .-furi_hal_i2c_bus_handle_event
 	.section	.text.furi_hal_i2c_bus_handle_power_event,"ax",%progbits
 	.align	1
 	.global	furi_hal_i2c_bus_handle_power_event
@@ -110,100 +196,29 @@ furi_hal_i2c_bus_power_event:
 	.thumb_func
 	.type	furi_hal_i2c_bus_handle_power_event, %function
 furi_hal_i2c_bus_handle_power_event:
-	@ args = 0, pretend = 0, frame = 32
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
 	mov	r5, r0
-	sub	sp, sp, #40
 	mov	r4, r1
-	cmp	r1, #0
-	bne	.L22
-	movs	r6, #4
-	mov	r3, r1
-	mov	r2, r1
-	ldr	r0, .L26
-	str	r6, [sp]
-	mov	r1, r6
-	bl	furi_hal_gpio_init_ex
-	mov	r3, r4
-	mov	r2, r4
-	mov	r1, r6
-	ldr	r0, .L26+4
-	str	r6, [sp]
-	bl	furi_hal_gpio_init_ex
-	strd	r4, r4, [sp, #20]
-	strd	r4, r4, [sp, #28]
-	str	r4, [sp, #12]
-	str	r4, [sp, #36]
 	bl	furi_hal_version_get_hw_version
-	ldr	r2, .L26+8
-	ldr	r3, .L26+12
+	ldr	r5, [r5]
+	ldr	r2, .L27
+	ldr	r3, .L27+4
+	mov	r1, r4
 	cmp	r0, #10
 	it	hi
 	movhi	r3, r2
-	str	r3, [sp, #16]
-	ldr	r3, [r5]
-	add	r1, sp, #12
-	ldr	r0, [r3]
-	bl	LL_I2C_Init
-	ldr	r3, [r5]
-	ldr	r3, [r3]
-	ldr	r2, [r3, #4]
-	orr	r2, r2, #33554432
-	str	r2, [r3, #4]
-	ldr	r2, [r3, #12]
-	bic	r2, r2, #2040
-	bic	r2, r2, #6
-	str	r2, [r3, #12]
-	ldr	r2, [r3, #12]
-	bic	r2, r2, #32768
-	str	r2, [r3, #12]
-	ldr	r2, [r3]
-	bic	r2, r2, #524288
-	str	r2, [r3]
-	ldr	r2, [r3]
-	bic	r2, r2, #131072
-	str	r2, [r3]
-.L21:
-	add	sp, sp, #40
-	@ sp needed
-	pop	{r4, r5, r6, pc}
-.L22:
-	cmp	r1, #1
-	bne	.L21
-	ldr	r3, [r0]
-	ldr	r0, .L26
-	ldr	r2, [r3]
-	ldr	r4, .L26+4
-	ldr	r3, [r2]
-	bic	r3, r3, #1
-	str	r3, [r2]
-	ldr	r3, [r0]
-	ldrh	r2, [r0, #4]
-	str	r2, [r3, #24]
-	ldr	r3, [r4]
-	ldrh	r2, [r4, #4]
-	str	r2, [r3, #24]
-	movs	r5, #16
-	movs	r3, #0
-	mov	r2, r3
-	str	r5, [sp]
-	movs	r1, #5
-	bl	furi_hal_gpio_init_ex
-	movs	r3, #0
-	str	r5, [sp]
-	mov	r2, r3
-	movs	r1, #5
-	mov	r0, r4
-	bl	furi_hal_gpio_init_ex
-	b	.L21
-.L27:
+	ldr	r0, [r5]
+	ldr	r2, .L27+8
+	pop	{r4, r5, r6, lr}
+	b	furi_hal_i2c_bus_handle_event
+.L28:
 	.align	2
-.L26:
-	.word	gpio_i2c_power_sda
-	.word	gpio_i2c_power_scl
+.L27:
 	.word	6300019
 	.word	275807676
+	.word	pins.1
 	.size	furi_hal_i2c_bus_handle_power_event, .-furi_hal_i2c_bus_handle_power_event
 	.section	.text.furi_hal_i2c_bus_handle_external_event,"ax",%progbits
 	.align	1
@@ -213,94 +228,19 @@ furi_hal_i2c_bus_handle_power_event:
 	.thumb_func
 	.type	furi_hal_i2c_bus_handle_external_event, %function
 furi_hal_i2c_bus_handle_external_event:
-	@ args = 0, pretend = 0, frame = 32
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, lr}
-	mov	r5, r0
-	sub	sp, sp, #40
-	mov	r4, r1
-	cmp	r1, #0
-	bne	.L29
-	movs	r6, #4
-	mov	r3, r1
-	mov	r2, r1
-	ldr	r0, .L31
-	str	r6, [sp]
-	mov	r1, r6
-	bl	furi_hal_gpio_init_ex
-	mov	r2, r4
-	ldr	r0, .L31+4
-	str	r6, [sp]
-	mov	r3, r4
-	mov	r1, r6
-	bl	furi_hal_gpio_init_ex
-	ldr	r3, .L31+8
-	str	r3, [sp, #16]
-	ldr	r3, [r5]
-	str	r4, [sp, #12]
-	ldr	r0, [r3]
-	str	r4, [sp, #36]
-	add	r1, sp, #12
-	strd	r4, r4, [sp, #20]
-	strd	r4, r4, [sp, #28]
-	bl	LL_I2C_Init
-	ldr	r3, [r5]
-	ldr	r3, [r3]
-	ldr	r2, [r3, #4]
-	orr	r2, r2, #33554432
-	str	r2, [r3, #4]
-	ldr	r2, [r3, #12]
-	bic	r2, r2, #2040
-	bic	r2, r2, #6
-	str	r2, [r3, #12]
-	ldr	r2, [r3, #12]
-	bic	r2, r2, #32768
-	str	r2, [r3, #12]
-	ldr	r2, [r3]
-	bic	r2, r2, #524288
-	str	r2, [r3]
-	ldr	r2, [r3]
-	bic	r2, r2, #131072
-	str	r2, [r3]
-.L28:
-	add	sp, sp, #40
-	@ sp needed
-	pop	{r4, r5, r6, pc}
-.L29:
-	cmp	r1, #1
-	bne	.L28
-	ldr	r3, [r0]
-	ldr	r0, .L31
-	ldr	r2, [r3]
-	ldr	r4, .L31+4
-	ldr	r3, [r2]
-	bic	r3, r3, #1
-	str	r3, [r2]
-	ldr	r3, [r0]
-	ldrh	r2, [r0, #4]
-	str	r2, [r3, #24]
-	ldr	r3, [r4]
-	ldrh	r2, [r4, #4]
-	str	r2, [r3, #24]
-	movs	r5, #16
-	movs	r3, #0
-	mov	r2, r3
-	str	r5, [sp]
-	movs	r1, #5
-	bl	furi_hal_gpio_init_ex
-	movs	r3, #0
-	str	r5, [sp]
-	mov	r2, r3
-	movs	r1, #5
-	mov	r0, r4
-	bl	furi_hal_gpio_init_ex
-	b	.L28
-.L32:
-	.align	2
+	@ link register save eliminated.
+	ldr	r0, [r0]
+	ldr	r3, .L30
+	ldr	r2, .L30+4
+	ldr	r0, [r0]
+	b	furi_hal_i2c_bus_handle_event
 .L31:
-	.word	gpio_ext_pc0
-	.word	gpio_ext_pc1
+	.align	2
+.L30:
 	.word	275807676
+	.word	pins.0
 	.size	furi_hal_i2c_bus_handle_external_event, .-furi_hal_i2c_bus_handle_external_event
 	.section	.text.furi_hal_i2c_bus_external_event,"ax",%progbits
 	.align	1
@@ -314,54 +254,54 @@ furi_hal_i2c_bus_external_event:
 	push	{r0, r1, r4, lr}
 	mov	r4, r0
 	cmp	r1, #5
-	bhi	.L33
+	bhi	.L32
 	tbb	[pc, r1]
-.L36:
-	.byte	(.L41-.L36)/2
-	.byte	(.L40-.L36)/2
-	.byte	(.L39-.L36)/2
-	.byte	(.L38-.L36)/2
-	.byte	(.L37-.L36)/2
-	.byte	(.L35-.L36)/2
+.L35:
+	.byte	(.L40-.L35)/2
+	.byte	(.L39-.L35)/2
+	.byte	(.L38-.L35)/2
+	.byte	(.L37-.L35)/2
+	.byte	(.L36-.L35)/2
+	.byte	(.L34-.L35)/2
 	.p2align 1
-.L41:
+.L40:
 	movs	r0, #0
 	bl	furi_mutex_alloc
-	ldr	r3, .L51
+	ldr	r3, .L50
 	str	r0, [r3]
 	movs	r3, #0
 	str	r3, [r4, #4]
-.L33:
+.L32:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, pc}
-.L40:
-	ldr	r3, .L51
+.L39:
+	ldr	r3, .L50
 	ldr	r0, [r3]
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, lr}
 	b	furi_mutex_free
-.L39:
-	ldr	r3, .L51
+.L38:
+	ldr	r3, .L50
 	mov	r1, #-1
 	ldr	r0, [r3]
 	bl	furi_mutex_acquire
-.L50:
+.L49:
 	cmp	r0, #0
-	beq	.L33
+	beq	.L32
 	mov	ip, #2
 	.syntax unified
-	sukima363:
+	sukima294:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L38:
-	ldr	r3, .L51
+.L37:
+	ldr	r3, .L50
 	ldr	r0, [r3]
 	bl	furi_mutex_release
-	b	.L50
-.L37:
+	b	.L49
+.L36:
 	mov	r4, sp
 	mov	r0, r4
 	bl	__furi_critical_enter
@@ -376,17 +316,31 @@ furi_hal_i2c_bus_external_event:
 	@ sp needed
 	pop	{r4, lr}
 	b	__furi_critical_exit
-.L35:
+.L34:
 	movs	r0, #28
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, lr}
 	b	furi_hal_bus_disable
-.L52:
-	.align	2
 .L51:
+	.align	2
+.L50:
 	.word	furi_hal_i2c_bus_external_mutex
 	.size	furi_hal_i2c_bus_external_event, .-furi_hal_i2c_bus_external_event
+	.section	.rodata.pins.0,"a"
+	.align	2
+	.type	pins.0, %object
+	.size	pins.0, 8
+pins.0:
+	.word	gpio_ext_pc0
+	.word	gpio_ext_pc1
+	.section	.rodata.pins.1,"a"
+	.align	2
+	.type	pins.1, %object
+	.size	pins.1, 8
+pins.1:
+	.word	gpio_i2c_power_sda
+	.word	gpio_i2c_power_scl
 	.global	furi_hal_i2c_handle_external
 	.section	.rodata.furi_hal_i2c_handle_external,"a"
 	.align	2

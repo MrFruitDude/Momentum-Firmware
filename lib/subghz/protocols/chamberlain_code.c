@@ -4,6 +4,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolChambCode"
@@ -19,24 +20,6 @@
 #define CHAMBERLAIN_7_CODE_MASK_CHECK 0x10000001101
 #define CHAMBERLAIN_8_CODE_MASK_CHECK 0x1000001001
 #define CHAMBERLAIN_9_CODE_MASK_CHECK 0x10000000001
-
-#define CHAMBERLAIN_7_CODE_DIP_PATTERN "%c%c%c%c%c%c%c"
-#define CHAMBERLAIN_7_CODE_DATA_TO_DIP(dip)                                                 \
-    (dip & 0x0040 ? '1' : '0'), (dip & 0x0020 ? '1' : '0'), (dip & 0x0010 ? '1' : '0'),     \
-        (dip & 0x0008 ? '1' : '0'), (dip & 0x0004 ? '1' : '0'), (dip & 0x0002 ? '1' : '0'), \
-        (dip & 0x0001 ? '1' : '0')
-
-#define CHAMBERLAIN_8_CODE_DIP_PATTERN "%c%c%c%c%cx%c%c"
-#define CHAMBERLAIN_8_CODE_DATA_TO_DIP(dip)                                                 \
-    (dip & 0x0080 ? '1' : '0'), (dip & 0x0040 ? '1' : '0'), (dip & 0x0020 ? '1' : '0'),     \
-        (dip & 0x0010 ? '1' : '0'), (dip & 0x0008 ? '1' : '0'), (dip & 0x0001 ? '1' : '0'), \
-        (dip & 0x0002 ? '1' : '0')
-
-#define CHAMBERLAIN_9_CODE_DIP_PATTERN "%c%c%c%c%c%c%c%c%c"
-#define CHAMBERLAIN_9_CODE_DATA_TO_DIP(dip)                                                 \
-    (dip & 0x0100 ? '1' : '0'), (dip & 0x0080 ? '1' : '0'), (dip & 0x0040 ? '1' : '0'),     \
-        (dip & 0x0020 ? '1' : '0'), (dip & 0x0010 ? '1' : '0'), (dip & 0x0008 ? '1' : '0'), \
-        (dip & 0x0001 ? '1' : '0'), (dip & 0x0002 ? '1' : '0'), (dip & 0x0004 ? '1' : '0')
 
 static const SubGhzBlockConst subghz_protocol_chamb_code_const = {
     .te_short = 1000,
@@ -65,6 +48,9 @@ typedef enum {
     Chamb_CodeDecoderStepSaveDuration,
     Chamb_CodeDecoderStepCheckDuration,
 } Chamb_CodeDecoderStep;
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderChamb_Code);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderChamb_Code);
 
 const SubGhzProtocolDecoder subghz_protocol_chamb_code_decoder = {
     .alloc = subghz_protocol_decoder_chamb_code_alloc,
@@ -102,16 +88,8 @@ const SubGhzProtocol subghz_protocol_chamb_code = {
 
 void* subghz_protocol_encoder_chamb_code_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderChamb_Code* instance = malloc(sizeof(SubGhzProtocolEncoderChamb_Code));
-
-    instance->base.protocol = &subghz_protocol_chamb_code;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 24;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_chamb_code, sizeof(SubGhzProtocolEncoderChamb_Code), 24, 3);
 }
 
 void subghz_protocol_encoder_chamb_code_free(void* context) {
@@ -226,8 +204,7 @@ SubGhzProtocolStatus
             break;
         }
         // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
+        subghz_block_encoder_read_repeat(instance, flipper_format);
 
         if(!subghz_protocol_encoder_chamb_code_get_upload(instance)) {
             ret = SubGhzProtocolStatusErrorEncoderGetUpload;
@@ -265,10 +242,8 @@ LevelDuration subghz_protocol_encoder_chamb_code_yield(void* context) {
 
 void* subghz_protocol_decoder_chamb_code_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderChamb_Code* instance = malloc(sizeof(SubGhzProtocolDecoderChamb_Code));
-    instance->base.protocol = &subghz_protocol_chamb_code;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_chamb_code, sizeof(SubGhzProtocolDecoderChamb_Code));
 }
 
 void subghz_protocol_decoder_chamb_code_free(void* context) {
@@ -483,22 +458,13 @@ void subghz_protocol_decoder_chamb_code_get_string(void* context, FuriString* ou
 
     switch(instance->generic.data_count_bit) {
     case 7:
-        furi_string_cat_printf(
-            output,
-            "DIP:" CHAMBERLAIN_7_CODE_DIP_PATTERN "\r\n",
-            CHAMBERLAIN_7_CODE_DATA_TO_DIP(code_found_lo));
+        subghz_block_cat_dip(output, code_found_lo, "DIP:gfedcba\r\n");
         break;
     case 8:
-        furi_string_cat_printf(
-            output,
-            "DIP:" CHAMBERLAIN_8_CODE_DIP_PATTERN "\r\n",
-            CHAMBERLAIN_8_CODE_DATA_TO_DIP(code_found_lo));
+        subghz_block_cat_dip(output, code_found_lo, "DIP:hgfedxab\r\n");
         break;
     case 9:
-        furi_string_cat_printf(
-            output,
-            "DIP:" CHAMBERLAIN_9_CODE_DIP_PATTERN "\r\n",
-            CHAMBERLAIN_9_CODE_DATA_TO_DIP(code_found_lo));
+        subghz_block_cat_dip(output, code_found_lo, "DIP:ihgfedabc\r\n");
         break;
 
     default:

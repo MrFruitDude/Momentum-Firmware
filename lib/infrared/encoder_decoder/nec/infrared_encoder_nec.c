@@ -76,15 +76,3 @@ InfraredStatus infrared_encoder_nec_encode_repeat(
 
     return done ? InfraredStatusDone : InfraredStatusOk;
 }
-
-void* infrared_encoder_nec_alloc(void) {
-    return infrared_common_encoder_alloc(&infrared_protocol_nec);
-}
-
-void infrared_encoder_nec_free(void* encoder_ptr) {
-    infrared_common_encoder_free(encoder_ptr);
-}
-
-InfraredStatus infrared_encoder_nec_encode(void* encoder_ptr, uint32_t* duration, bool* level) {
-    return infrared_common_encode(encoder_ptr, duration, level);
-}

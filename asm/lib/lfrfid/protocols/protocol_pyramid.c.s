@@ -266,58 +266,42 @@ protocol_pyramid_encoder_yield:
 	.thumb_func
 	.type	protocol_pyramid_render_data, %function
 protocol_pyramid_render_data:
-	@ args = 0, pretend = 0, frame = 8
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, lr}
+	push	{r4, r5, r6, lr}
 	ldrb	r6, [r0, #35]	@ zero_extendqisi2
 	mov	r5, r1
 	mov	r4, r0
-	ldr	r1, .L30
+	ldr	r1, .L28
 	mov	r2, r6
 	mov	r0, r5
 	bl	furi_string_printf
 	cmp	r6, #26
 	bne	.L27
-	movs	r6, #8
 	adds	r4, r4, #35
-	mov	r3, r4
+	movs	r2, #8
+	mov	r1, r2
+	mov	r0, r4
+	bl	bit_lib_get_bits
+	movs	r2, #16
+	mov	r6, r0
+	mov	r1, r2
+	mov	r0, r4
+	bl	bit_lib_get_bits_16
 	mov	r2, r6
-	add	r0, sp, #13
-	str	r6, [sp]
-	movs	r1, #0
-	bl	bit_lib_copy_bits
-	movs	r3, #16
-	str	r3, [sp]
-	mov	r2, r6
-	mov	r3, r4
-	mov	r1, r6
-	add	r0, sp, #14
-	bl	bit_lib_copy_bits
-	movs	r3, #24
-	str	r3, [sp]
-	mov	r2, r6
-	mov	r3, r4
-	add	r0, sp, #14
-	movs	r1, #0
-	bl	bit_lib_copy_bits
-	ldrh	r3, [sp, #14]
-	ldrb	r2, [sp, #13]	@ zero_extendqisi2
-	ldr	r1, .L30+4
+	mov	r3, r0
+	ldr	r1, .L28+4
 	mov	r0, r5
-	bl	furi_string_cat_printf
-	add	sp, sp, #16
-	@ sp needed
-	pop	{r4, r5, r6, pc}
-.L27:
-	ldr	r1, .L30+8
-	mov	r0, r5
-	add	sp, sp, #16
-	@ sp needed
 	pop	{r4, r5, r6, lr}
 	b	furi_string_cat_printf
-.L31:
+.L27:
+	mov	r0, r5
+	ldr	r1, .L28+8
+	pop	{r4, r5, r6, lr}
+	b	furi_string_cat_printf
+.L29:
 	.align	2
-.L30:
+.L28:
 	.word	.LC0
 	.word	.LC1
 	.word	.LC2
@@ -337,21 +321,21 @@ protocol_pyramid_get_parity:
 	mov	r6, r1
 	mov	r4, r2
 	movs	r5, #0
-.L33:
+.L31:
 	cmp	r4, #0
-	bgt	.L34
+	bgt	.L32
 	and	r0, r5, #1
 	subs	r0, r0, r6
 	it	ne
 	movne	r0, #1
 	pop	{r3, r4, r5, r6, r7, pc}
-.L34:
+.L32:
 	subs	r4, r4, #1
 	mov	r1, r4
 	mov	r0, r7
 	bl	bit_lib_get_bit
 	add	r5, r5, r0
-	b	.L33
+	b	.L31
 	.size	protocol_pyramid_get_parity, .-protocol_pyramid_get_parity
 	.section	.text.protocol_pyramid_add_wiegand_parity,"ax",%progbits
 	.align	1
@@ -455,7 +439,7 @@ protocol_pyramid_encode:
 	bl	bit_lib_add_parity
 	add	r5, sp, #24
 	mov	r6, r5
-.L37:
+.L35:
 	mov	r1, r4
 	movs	r2, #8
 	mov	r0, r7
@@ -463,7 +447,7 @@ protocol_pyramid_encode:
 	adds	r4, r4, #8
 	cmp	r4, #120
 	strb	r0, [r5], #1
-	bne	.L37
+	bne	.L35
 	movs	r2, #1
 	movs	r3, #0
 	strd	r2, r3, [sp, #4]
@@ -510,53 +494,28 @@ protocol_pyramid_write_data:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	mov	r6, r0
-	mov	r4, r1
-	add	r5, r6, #16
+	mov	r4, r0
+	mov	r5, r1
+	add	r6, r4, #16
 	bl	protocol_pyramid_encode
 	movs	r3, #8
 	mov	r1, r3
 	movs	r2, #120
-	mov	r0, r5
+	mov	r0, r6
 	bl	bit_lib_remove_bit_every_nth
-	mov	r0, r6
+	mov	r0, r4
 	bl	protocol_pyramid_decode
-	mov	r0, r6
+	mov	r0, r4
 	bl	protocol_pyramid_encoder_start
-	ldrb	r1, [r4]	@ zero_extendqisi2
-	cbnz	r1, .L42
-	ldr	r3, .L43
-	str	r3, [r4, #4]
-	movs	r2, #32
+	mov	r3, r6
 	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	mov	r1, r2
-	str	r0, [r4, #8]
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #12]
-	movs	r1, #64
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #16]
-	movs	r1, #96
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r3, #5
-	str	r0, [r4, #20]
-	str	r3, [r4, #36]
-	movs	r0, #1
-.L41:
-	pop	{r4, r5, r6, pc}
-.L42:
-	movs	r0, #0
-	b	.L41
-.L44:
+	ldr	r1, .L39
+	pop	{r4, r5, r6, lr}
+	movs	r2, #0
+	b	lfrfid_protocol_write
+.L40:
 	.align	2
-.L43:
+.L39:
 	.word	1077376
 	.size	protocol_pyramid_write_data, .-protocol_pyramid_write_data
 	.global	protocol_pyramid

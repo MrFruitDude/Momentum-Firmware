@@ -3,7 +3,7 @@
 #include "protocol_gproxii.h"
 #include <toolbox/manchester_decoder.h>
 #include <bit_lib/bit_lib.h>
-#include "lfrfid_protocols.h"
+#include "lfrfid_protocols_i.h"
 
 #define GPROXII_PREAMBLE_BIT_SIZE (6)
 #define GPROXII_ENCODED_BIT_SIZE  (90)
@@ -42,44 +42,10 @@ uint8_t* protocol_gproxii_get_data(ProtocolGProxII* protocol) {
     return protocol->data;
 }
 
-bool wiegand_check(uint64_t fc_and_card, bool even_parity, bool odd_parity, int card_len) {
-    uint8_t even_parity_sum = 0;
-    uint8_t odd_parity_sum = 1;
-    switch(card_len) {
-    case 26:
-        for(int8_t i = 12; i < 24; i++) {
-            if(((fc_and_card >> i) & 1) == 1) {
-                even_parity_sum++;
-            }
-        }
-        if(even_parity_sum % 2 != even_parity) return false;
-
-        for(int8_t i = 0; i < 12; i++) {
-            if(((fc_and_card >> i) & 1) == 1) {
-                odd_parity_sum++;
-            }
-        }
-        if(odd_parity_sum % 2 != odd_parity) return false;
-        break;
-    case 36:
-        for(int8_t i = 17; i < 34; i++) {
-            if(((fc_and_card >> i) & 1) == 1) {
-                even_parity_sum++;
-            }
-        }
-        if(even_parity_sum % 2 != even_parity) return false;
-
-        for(int8_t i = 0; i < 17; i++) {
-            if(((fc_and_card >> i) & 1) == 1) {
-                odd_parity_sum++;
-            }
-        }
-        if(odd_parity_sum % 2 != odd_parity) return false;
-        break;
-    default:
-        furi_crash();
-    }
-    return true;
+static bool
+    wiegand_check(uint64_t fc_and_card, bool even_parity, bool odd_parity, uint8_t half_len) {
+    return __builtin_parity((uint32_t)(fc_and_card >> half_len)) == even_parity &&
+           __builtin_parity((uint32_t)fc_and_card & ((1UL << half_len) - 1)) != odd_parity;
 }
 
 void protocol_gproxii_decoder_start(ProtocolGProxII* protocol) {
@@ -152,22 +118,15 @@ static bool protocol_gproxii_can_be_decoded(ProtocolGProxII* protocol) {
     // Check card length is either 26 or 36
     int card_len = bit_lib_get_bits(protocol->decoded_data, 8, 6);
 
-    // wiegand parity
-    if(card_len == 26) {
-        uint64_t fc_and_card = bit_lib_get_bits_64(protocol->decoded_data, 33, 24);
-        bool even_parity = bit_lib_get_bits(protocol->decoded_data, 32, 1);
-        bool odd_parity = bit_lib_get_bits(protocol->decoded_data, 57, 1);
-        if(!wiegand_check(fc_and_card, even_parity, odd_parity, card_len)) return false;
-    } else if(card_len == 36) {
-        uint64_t fc_and_card = bit_lib_get_bits_64(protocol->decoded_data, 33, 34);
-        uint8_t even_parity = bit_lib_get_bits(protocol->decoded_data, 32, 1);
-        uint8_t odd_parity = bit_lib_get_bits(protocol->decoded_data, 67, 1);
-        if(!wiegand_check(fc_and_card, even_parity, odd_parity, card_len)) return false;
-    } else {
-        return false; // If we don't get a 26 or 36 it's not a known card type
-    }
+    // If we don't get a 26 or 36 it's not a known card type
+    if(card_len != 26 && card_len != 36) return false;
 
-    return true;
+    // wiegand parity
+    uint8_t half_len = card_len / 2 - 1;
+    uint64_t fc_and_card = bit_lib_get_bits_64(protocol->decoded_data, 33, half_len * 2);
+    bool even_parity = bit_lib_get_bit(protocol->decoded_data, 32);
+    bool odd_parity = bit_lib_get_bit(protocol->decoded_data, 33 + half_len * 2);
+    return wiegand_check(fc_and_card, even_parity, odd_parity, half_len);
 }
 
 bool protocol_gproxii_decoder_feed(ProtocolGProxII* protocol, bool level, uint32_t duration) {
@@ -240,28 +199,13 @@ void protocol_gproxii_render_data(ProtocolGProxII* protocol, FuriString* result)
     int card_len = bit_lib_get_bits(protocol->decoded_data, 8, 6);
     int crc_code = bit_lib_get_bits(protocol->decoded_data, 14, 2);
 
-    if(card_len == 26) { // 26 Bit card
+    if(card_len == 26 || card_len == 36) {
         // Print FC, Card and Length
         furi_string_cat_printf(
             result,
             "FC: %u Card: %u LEN: %hhu\n",
-            bit_lib_get_bits(protocol->decoded_data, 33, 8),
-            bit_lib_get_bits_16(protocol->decoded_data, 41, 16),
-            card_len);
-        // XOR Key, CRC and Profile
-        furi_string_cat_printf(
-            result,
-            "XOR: %hhu CRC: %hhu P: %04hX",
-            xor_code,
-            crc_code,
-            bit_lib_get_bits_16(protocol->decoded_data, 16, 16));
-    } else if(card_len == 36) { // 36 Bit card
-        // Print FC, Card and Length
-        furi_string_cat_printf(
-            result,
-            "FC: %u Card: %u LEN: %hhu\n",
-            bit_lib_get_bits_16(protocol->decoded_data, 33, 14),
-            bit_lib_get_bits_16(protocol->decoded_data, 51, 16),
+            bit_lib_get_bits_16(protocol->decoded_data, 33, card_len == 26 ? 8 : 14),
+            bit_lib_get_bits_16(protocol->decoded_data, card_len == 26 ? 41 : 51, 16),
             card_len);
         // XOR Key, CRC and Profile
         furi_string_cat_printf(
@@ -276,33 +220,20 @@ void protocol_gproxii_render_data(ProtocolGProxII* protocol, FuriString* result)
 }
 
 bool protocol_gproxii_write_data(ProtocolGProxII* protocol, void* data) {
-    LFRFIDWriteRequest* request = (LFRFIDWriteRequest*)data;
-    bool result = false;
-
-    if(request->write_type == LFRFIDWriteTypeT5577) {
-        request->t5577.block[0] = LFRFID_T5577_MODULATION_BIPHASE | LFRFID_T5577_BITRATE_RF_64 |
-                                  (3 << LFRFID_T5577_MAXBLOCK_SHIFT);
-        request->t5577.block[1] = bit_lib_get_bits_32(protocol->data, 0, 32);
-        request->t5577.block[2] = bit_lib_get_bits_32(protocol->data, 32, 32);
-        request->t5577.block[3] = bit_lib_get_bits_32(protocol->data, 64, 32);
-        request->t5577.blocks_to_write = 4;
-        result = true;
-    } else if(request->write_type == LFRFIDWriteTypeEM4305) {
-        request->em4305.word[4] =
-            (EM4x05_MODULATION_BIPHASE | EM4x05_SET_BITRATE(64) | (7 << EM4x05_MAXBLOCK_SHIFT));
-        uint32_t encoded_data_reversed[3] = {0};
-        for(uint8_t i = 0; i < 96; i++) {
-            encoded_data_reversed[i / 32] = (encoded_data_reversed[i / 32] << 1) |
-                                            (bit_lib_get_bit(protocol->data, (95 - i)) & 1);
-            encoded_data_reversed[i / 32] ^= 1; // Invert to make DIPHASE/BIPHASE.
-        }
-        request->em4305.word[5] = encoded_data_reversed[2];
-        request->em4305.word[6] = encoded_data_reversed[1];
-        request->em4305.word[7] = encoded_data_reversed[0];
-        request->em4305.mask = 0xF0;
-        result = true;
+    LFRFIDWriteRequest* request = data;
+    if(!lfrfid_protocol_write(
+           request,
+           LFRFID_T5577_MODULATION_BIPHASE | LFRFID_T5577_BITRATE_RF_64 |
+               (3 << LFRFID_T5577_MAXBLOCK_SHIFT),
+           (EM4x05_MODULATION_BIPHASE | EM4x05_SET_BITRATE(64) | (7 << EM4x05_MAXBLOCK_SHIFT)),
+           protocol->data))
+        return false;
+    if(request->write_type == LFRFIDWriteTypeEM4305) {
+        // Invert to make DIPHASE/BIPHASE.
+        for(uint8_t i = 5; i < 8; i++)
+            request->em4305.word[i] = ~request->em4305.word[i];
     }
-    return result;
+    return true;
 }
 
 const ProtocolBase protocol_gproxii = {

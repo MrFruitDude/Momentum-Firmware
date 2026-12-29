@@ -476,3 +476,23 @@ SubGhzRxKeyState subghz_rx_key_state_get(SubGhz* subghz) {
     furi_assert(subghz);
     return subghz->rx_key_state;
 }
+
+VariableItem* subghz_setting_item_add(
+    SubGhz* subghz,
+    const char* label,
+    uint8_t values_count,
+    VariableItemChangeCallback change_callback,
+    uint8_t index,
+    const char* const* texts) {
+    VariableItem* item = variable_item_list_add(
+        subghz->variable_item_list, label, values_count, change_callback, subghz);
+    variable_item_set_current_value_index(item, index);
+    variable_item_set_current_value_text(item, texts[index]);
+    return item;
+}
+
+uint8_t subghz_setting_item_changed(VariableItem* item, const char* const* texts) {
+    uint8_t index = variable_item_get_current_value_index(item);
+    variable_item_set_current_value_text(item, texts[index]);
+    return index;
+}

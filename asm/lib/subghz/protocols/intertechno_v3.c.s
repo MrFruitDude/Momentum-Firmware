@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"intertechno_v3.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_intertechno_v3_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"Intertechno_V3\000"
 	.section	.text.subghz_protocol_encoder_intertechno_v3_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_intertechno_v3_alloc
@@ -30,30 +27,16 @@
 subghz_protocol_encoder_intertechno_v3_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L15
 	movs	r3, #3
-	str	r3, [r0, #8]
-	mov	r3, #256
-	mov	r4, r0
-	str	r3, [r0, #16]
-	mov	r0, #1024
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	mov	r2, #256
+	movs	r1, #72
+	b	subghz_block_encoder_alloc
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_intertechno_v3
-	.word	.LC0
 	.size	subghz_protocol_encoder_intertechno_v3_alloc, .-subghz_protocol_encoder_intertechno_v3_alloc
 	.section	.text.subghz_protocol_decoder_intertechno_v3_alloc,"ax",%progbits
 	.align	1
@@ -65,19 +48,14 @@ subghz_protocol_encoder_intertechno_v3_alloc:
 subghz_protocol_decoder_intertechno_v3_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #88
-	bl	malloc
-	ldr	r2, .L18
-	str	r2, [r0]
-	ldr	r2, .L18+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L19:
+	@ link register save eliminated.
+	ldr	r0, .L20
+	movs	r1, #88
+	b	subghz_block_decoder_alloc
+.L21:
 	.align	2
-.L18:
+.L20:
 	.word	subghz_protocol_intertechno_v3
-	.word	.LC0
 	.size	subghz_protocol_decoder_intertechno_v3_alloc, .-subghz_protocol_decoder_intertechno_v3_alloc
 	.section	.text.subghz_protocol_decoder_intertechno_v3_feed,"ax",%progbits
 	.align	1
@@ -301,19 +279,23 @@ subghz_protocol_decoder_intertechno_v3_feed:
 	b	.L36
 	.size	subghz_protocol_decoder_intertechno_v3_feed, .-subghz_protocol_decoder_intertechno_v3_feed
 	.section	.rodata.subghz_protocol_decoder_intertechno_v3_get_string.str1.1,"aMS",%progbits,1
-.LC1:
+.LC0:
 	.ascii	"On\000"
-.LC2:
+.LC1:
 	.ascii	"Off\000"
-.LC3:
+.LC2:
 	.ascii	"%.11s %db\015\012Key:0x%08llX\015\012Sn:%07lX\015\012"
 	.ascii	"\000"
-.LC4:
+.LC3:
 	.ascii	"Ch: All Btn:%s\015\012\000"
+.LC4:
+	.ascii	"Ch:\000"
 .LC5:
-	.ascii	"Ch:%c%c%c%c Btn:%s\015\012\000"
+	.ascii	"dcba\000"
 .LC6:
-	.ascii	"Ch:%c%c%c%c Dimm:%d%%\015\012\000"
+	.ascii	" Btn:%s\015\012\000"
+.LC7:
+	.ascii	" Dimm:%d%%\015\012\000"
 	.section	.text.subghz_protocol_decoder_intertechno_v3_get_string,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_intertechno_v3_get_string
@@ -327,150 +309,224 @@ subghz_protocol_decoder_intertechno_v3_get_string:
 	push	{r4, r5, r6, r7, lr}
 	ldrh	r3, [r0, #68]
 	cmp	r3, #32
-	mov	r6, r1
-	sub	sp, sp, #20
-	ldrd	r1, ip, [r0, #48]
 	mov	r4, r0
+	sub	sp, sp, #20
+	ldrd	r0, ip, [r0, #48]
+	mov	r5, r1
 	bne	.L89
-	lsls	r0, r1, #26
+	lsls	r6, r0, #26
 	it	pl
-	mvnpl	r2, r1
-	lsr	r5, r1, #6
+	mvnpl	r2, r0
+	lsr	r1, r0, #6
 	ite	pl
 	andpl	r2, r2, #15
 	movmi	r2, r3
-	ubfx	r0, r1, #4, #1
+	ubfx	r7, r0, #4, #1
 .L91:
-	ldr	r7, .L117
+	ldr	r6, .L105
+	str	r1, [r4, #64]
 	str	r2, [r4, #72]
-	strb	r0, [r4, #70]
-	strb	r0, [r7, #11]
-	str	r5, [r4, #64]
-	strd	r1, ip, [sp]
-	str	r5, [sp, #8]
+	strb	r7, [r4, #70]
+	strb	r7, [r6, #11]
+	strd	r0, ip, [sp]
+	str	r1, [sp, #8]
 	ldr	r2, [r4, #40]
-	ldr	r1, .L117+4
-	mov	r0, r6
+	ldr	r1, .L105+4
+	mov	r0, r5
 	bl	furi_string_cat_printf
 	ldrh	r3, [r4, #68]
 	cmp	r3, #32
 	bne	.L93
-	ldr	r1, [r4, #72]
-	ldrb	r4, [r4, #70]	@ zero_extendqisi2
-	lsrs	r3, r1, #5
+	ldr	r3, [r4, #72]
+	lsrs	r3, r3, #5
 	beq	.L94
-	ldr	r2, .L117+8
-	ldr	r3, .L117+12
-	ldr	r1, .L117+16
-	cmp	r4, #0
+	ldrb	r1, [r4, #70]	@ zero_extendqisi2
+	ldr	r2, .L105+8
+	ldr	r3, .L105+12
+	cmp	r1, #0
 	it	ne
 	movne	r2, r3
-	mov	r0, r6
+	ldr	r1, .L105+16
+.L104:
+	mov	r0, r5
 	bl	furi_string_cat_printf
-.L116:
 	movs	r3, #1
-.L115:
-	strh	r3, [r7, #14]	@ movhi
+.L103:
+	strh	r3, [r6, #14]	@ movhi
 .L88:
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
 .L89:
 	cmp	r3, #36
-	bne	.L105
-	lsls	r2, r1, #22
+	bne	.L99
+	lsls	r2, r0, #22
 	itt	pl
-	lsrpl	r2, r1, #4
+	lsrpl	r2, r0, #4
 	orrpl	r2, r2, ip, lsl #28
-	lsr	r5, r1, #10
-	orr	r5, r5, ip, lsl #22
+	lsr	r1, r0, #10
+	orr	r1, r1, ip, lsl #22
 	it	pl
 	mvnpl	r2, r2
-	bic	r5, r5, #-67108864
+	bic	r1, r1, #-67108864
 	ite	pl
 	andpl	r2, r2, #15
 	movmi	r2, #32
-	and	r0, r1, #15
+	and	r7, r0, #15
 	b	.L91
-.L105:
-	movs	r5, #0
-	mov	r2, r5
-	mov	r0, r5
+.L99:
+	movs	r1, #0
+	mov	r2, r1
+	mov	r7, r1
 	b	.L91
 .L94:
-	tst	r1, #8
-	ldr	ip, .L117+12
-	ldr	r0, .L117+8
-	ite	ne
-	movne	r2, #49
-	moveq	r2, #48
-	tst	r1, #4
-	ite	ne
-	movne	r3, #49
-	moveq	r3, #48
-	tst	r1, #2
-	and	r1, r1, #1
-	ite	ne
-	movne	r5, #49
-	moveq	r5, #48
-	adds	r1, r1, #48
-	cmp	r4, #0
+	ldr	r1, .L105+20
+	mov	r0, r5
+	bl	furi_string_cat_str
+	ldr	r2, .L105+24
+	ldr	r1, [r4, #72]
+	mov	r0, r5
+	bl	subghz_block_cat_dip
+	ldrb	r1, [r4, #70]	@ zero_extendqisi2
+	ldr	r2, .L105+8
+	ldr	r3, .L105+12
+	cmp	r1, #0
 	it	ne
-	movne	r0, ip
-	strd	r1, r0, [sp, #4]
-	str	r5, [sp]
-	ldr	r1, .L117+20
-	mov	r0, r6
-	bl	furi_string_cat_printf
-	b	.L116
+	movne	r2, r3
+	ldr	r1, .L105+28
+	b	.L104
 .L93:
 	cmp	r3, #36
 	bne	.L88
+	ldr	r1, .L105+20
+	mov	r0, r5
+	bl	furi_string_cat_str
+	ldr	r2, .L105+24
 	ldr	r1, [r4, #72]
-	ldrb	r4, [r4, #70]	@ zero_extendqisi2
-	vldr.32	s14, .L117+24
-	vmov	s15, r4	@ int
+	mov	r0, r5
+	bl	subghz_block_cat_dip
+	ldrb	r3, [r4, #70]	@ zero_extendqisi2
+	vldr.32	s14, .L105+32
+	ldr	r1, .L105+36
+	vmov	s15, r3	@ int
 	vcvt.f32.u32	s15, s15
-	tst	r1, #8
+	mov	r0, r5
 	vmul.f32	s15, s15, s14
-	ite	ne
-	movne	r2, #49
-	moveq	r2, #48
-	tst	r1, #4
-	ite	ne
-	movne	r3, #49
-	moveq	r3, #48
 	vcvt.s32.f32	s15, s15
-	tst	r1, #2
-	and	r1, r1, #1
-	ite	ne
-	movne	r0, #49
-	moveq	r0, #48
-	adds	r1, r1, #48
-	strd	r0, r1, [sp]
-	vstr.32	s15, [sp, #8]	@ int
-	ldr	r1, .L117+28
-	mov	r0, r6
+	vmov	r2, s15	@ int
 	bl	furi_string_cat_printf
 	movs	r3, #4
-	b	.L115
-.L118:
+	b	.L103
+.L106:
 	.align	2
-.L117:
+.L105:
 	.word	subghz_block_generic_global
-	.word	.LC3
 	.word	.LC2
 	.word	.LC1
+	.word	.LC0
+	.word	.LC3
 	.word	.LC4
 	.word	.LC5
-	.word	1087729828
 	.word	.LC6
+	.word	1087729828
+	.word	.LC7
 	.size	subghz_protocol_decoder_intertechno_v3_get_string, .-subghz_protocol_decoder_intertechno_v3_get_string
-	.section	.rodata.subghz_protocol_decoder_intertechno_v3_deserialize.str1.1,"aMS",%progbits,1
-.LC7:
-	.ascii	"Wrong number of bits in key\000"
+	.section	.rodata.subghz_protocol_encoder_intertechno_v3_deserialize.str1.1,"aMS",%progbits,1
 .LC8:
+	.ascii	"Wrong number of bits in key\000"
+.LC9:
 	.ascii	"SubGhzProtocolIntertechnoV3\000"
+	.section	.text.subghz_protocol_encoder_intertechno_v3_deserialize,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_encoder_intertechno_v3_deserialize
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_encoder_intertechno_v3_deserialize, %function
+subghz_protocol_encoder_intertechno_v3_deserialize:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, lr}
+	mov	r4, r0
+	adds	r0, r0, #24
+	mov	r6, r1
+	bl	subghz_block_generic_deserialize
+	mov	r5, r0
+	cbnz	r0, .L107
+	ldrh	r3, [r4, #52]
+	bic	r3, r3, #4
+	uxth	r3, r3
+	cmp	r3, #32
+	beq	.L109
+	ldr	r2, .L115
+	ldr	r1, .L115+4
+	movs	r0, #2
+	bl	furi_log_print_format
+	mvn	r5, #10
+.L107:
+	mov	r0, r5
+	add	sp, sp, #12
+	@ sp needed
+	pop	{r4, r5, r6, r7, r8, r9, pc}
+.L109:
+	mov	r1, r6
+	mov	r0, r4
+	movs	r7, #1
+	bl	subghz_block_encoder_read_repeat
+	str	r7, [sp]
+	movs	r3, #4
+	ldr	r2, .L115+8
+	ldr	r0, [r4, #20]
+	ldr	r9, .L115+12
+	mov	r1, r7
+	bl	subghz_block_upload_edges
+	ldrb	r3, [r4, #52]	@ zero_extendqisi2
+	mov	r8, #2
+.L110:
+	cbnz	r3, .L113
+	ldr	r3, [r4, #20]
+	subs	r0, r0, r3
+	asrs	r0, r0, #2
+	movs	r3, #1
+	str	r0, [r4, #16]
+	strb	r3, [r4, #4]
+	b	.L107
+.L113:
+	ldrh	r1, [r4, #52]
+	cmp	r1, #36
+	ldrd	r2, ip, [r4, #32]
+	add	r6, r3, #-1
+	bne	.L111
+	cmp	r3, #9
+	beq	.L114
+.L111:
+	rsb	r1, r6, #32
+	sub	r3, r6, #32
+	lsrs	r2, r2, r6
+	lsl	r1, ip, r1
+	orrs	r2, r2, r1
+	lsr	r3, ip, r3
+	orrs	r2, r2, r3
+	and	r2, r2, #1
+	adds	r2, r2, #1
+.L112:
+	movs	r3, #0
+	strd	r8, r7, [sp]
+	mov	r1, r9
+	bl	subghz_block_upload_bits
+	mov	r3, r6
+	b	.L110
+.L114:
+	movs	r2, #0
+	b	.L112
+.L116:
+	.align	2
+.L115:
+	.word	.LC8
+	.word	.LC9
+	.word	start.0
+	.word	subghz_protocol_intertechno_v3_bits
+	.size	subghz_protocol_encoder_intertechno_v3_deserialize, .-subghz_protocol_encoder_intertechno_v3_deserialize
 	.section	.text.subghz_protocol_decoder_intertechno_v3_deserialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_intertechno_v3_deserialize
@@ -485,143 +541,55 @@ subghz_protocol_decoder_intertechno_v3_deserialize:
 	mov	r4, r0
 	adds	r0, r0, #40
 	bl	subghz_block_generic_deserialize
-	cbnz	r0, .L119
+	cbnz	r0, .L117
 	ldrh	r3, [r4, #68]
 	bic	r3, r3, #4
 	uxth	r3, r3
 	cmp	r3, #32
-	beq	.L119
+	beq	.L117
 	movs	r0, #2
-	ldr	r2, .L124
-	ldr	r1, .L124+4
+	ldr	r2, .L122
+	ldr	r1, .L122+4
 	bl	furi_log_print_format
 	mvn	r0, #10
-.L119:
+.L117:
 	pop	{r4, pc}
-.L125:
+.L123:
 	.align	2
-.L124:
-	.word	.LC7
-	.word	.LC8
-	.size	subghz_protocol_decoder_intertechno_v3_deserialize, .-subghz_protocol_decoder_intertechno_v3_deserialize
-	.section	.rodata.subghz_protocol_encoder_intertechno_v3_deserialize.str1.1,"aMS",%progbits,1
-.LC9:
-	.ascii	"Repeat\000"
-	.section	.text.subghz_protocol_encoder_intertechno_v3_deserialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_intertechno_v3_deserialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_intertechno_v3_deserialize, %function
-subghz_protocol_encoder_intertechno_v3_deserialize:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	mov	r4, r0
-	adds	r0, r0, #24
-	mov	r5, r1
-	bl	subghz_block_generic_deserialize
-	mov	r6, r0
-	cbnz	r0, .L126
-	ldrh	r3, [r4, #52]
-	bic	r3, r3, #4
-	uxth	r3, r3
-	cmp	r3, #32
-	beq	.L128
-	ldr	r2, .L136
-	ldr	r1, .L136+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r6, #10
-.L126:
-	mov	r0, r6
-	add	sp, sp, #12
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L128:
-	movs	r3, #1
-	add	r2, r4, #8
-	ldr	r1, .L136+8
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	ldr	r3, [r4, #20]
-	ldr	r0, .L136+12
-	ldr	r2, .L136+16
-	ldrh	r8, [r4, #52]
-	str	r0, [r3, #8]
-	strd	r0, r2, [r3]
-	ldr	r2, .L136+20
-	str	r2, [r3, #12]
-	ldrb	r2, [r4, #52]	@ zero_extendqisi2
-	str	r2, [sp, #4]
-	adds	r3, r3, #16
-.L129:
-	cbnz	r2, .L132
-	ldr	r5, [sp, #4]
-	adds	r5, r5, #1
-	lsls	r5, r5, #2
-	movs	r3, #1
-	str	r5, [r4, #16]
-	strb	r3, [r4, #4]
-	b	.L126
-.L132:
-	cmp	r8, #36
-	add	fp, r3, #4
-	add	r10, r3, #8
-	add	r9, r3, #12
-	bne	.L130
-	cmp	r2, #9
-	beq	.L133
-.L130:
-	ldr	r5, [r4, #36]
-	ldr	r1, [r4, #32]
-	add	lr, r2, #-1
-	rsb	ip, r2, #33
-	sub	r7, r2, #33
-	lsr	r1, r1, lr
-	lsl	ip, r5, ip
-	orr	r1, r1, ip
-	lsr	r7, r5, r7
-	orrs	r1, r1, r7
-	lsls	r1, r1, #31
-	bmi	.L134
-	movw	r1, #275
-	movw	r7, #1375
-.L131:
-	orr	r1, r1, #1073741824
-	orr	r7, r7, #1073741824
-	str	r0, [r3], #16
-	subs	r2, r2, #1
-	str	r1, [fp]
-	str	r0, [r10]
-	str	r7, [r9]
-	b	.L129
-.L133:
-	movw	r1, #275
-.L135:
-	movw	r7, #275
-	b	.L131
-.L134:
-	movw	r1, #1375
-	b	.L135
-.L137:
-	.align	2
-.L136:
-	.word	.LC7
+.L122:
 	.word	.LC8
 	.word	.LC9
-	.word	-2147483373
-	.word	1073752274
-	.word	1073744574
-	.size	subghz_protocol_encoder_intertechno_v3_deserialize, .-subghz_protocol_encoder_intertechno_v3_deserialize
+	.size	subghz_protocol_decoder_intertechno_v3_deserialize, .-subghz_protocol_decoder_intertechno_v3_deserialize
+	.section	.rodata.start.0,"a"
+	.align	1
+	.type	start.0, %object
+	.size	start.0, 8
+start.0:
+	.short	275
+	.short	10450
+	.short	275
+	.short	2750
+	.section	.rodata.subghz_protocol_intertechno_v3_bits,"a"
+	.align	1
+	.type	subghz_protocol_intertechno_v3_bits, %object
+	.size	subghz_protocol_intertechno_v3_bits, 10
+subghz_protocol_intertechno_v3_bits:
+	.short	275
+	.short	275
+	.short	275
+	.short	1375
+	.byte	1
+	.space	1
 	.global	subghz_protocol_intertechno_v3
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC10:
+	.ascii	"Intertechno_V3\000"
 	.section	.rodata.subghz_protocol_intertechno_v3,"a"
 	.align	2
 	.type	subghz_protocol_intertechno_v3, %object
 	.size	subghz_protocol_intertechno_v3, 20
 subghz_protocol_intertechno_v3:
-	.word	.LC0
+	.word	.LC10
 	.byte	1
 	.space	1
 	.short	958

@@ -22,15 +22,6 @@ const CompressConfigHeatshrink compress_config_heatshrink_default = {
     .input_buffer_sz = COMPRESS_ICON_ENCODED_BUFF_SIZE,
 };
 
-/** Buffer size for input data */
-static bool compress_decode_internal(
-    heatshrink_decoder* decoder,
-    const uint8_t* data_in,
-    size_t data_in_size,
-    uint8_t* data_out,
-    size_t data_out_size,
-    size_t* data_res_size);
-
 typedef struct {
     uint8_t is_compressed;
     uint8_t reserved;
@@ -40,21 +31,58 @@ typedef struct {
 _Static_assert(sizeof(CompressHeader) == 4, "Incorrect CompressHeader size");
 
 struct CompressIcon {
-    heatshrink_decoder* decoder;
     uint8_t* buffer;
     size_t buffer_size;
 };
 
+/** Bytes that compress_icon_unpack() may write after the end of the output */
+#define COMPRESS_ICON_SPARE_SIZE (3u)
+
+// The whole icon is one piece in memory, so its output is also the window and nothing has to be
+// copied. Gives the same as the decoder from heatshrink, for the sizes defined above.
+// False if the output does not fit.
+// Main firmware: asm/hand/lib/toolbox/compress.c/compress_icon_unpack.s
+__attribute__((noipa)) static bool
+    compress_icon_unpack(const uint8_t* in, size_t in_size, uint8_t* out, size_t out_size) {
+    const uint8_t* const in_end = in + in_size;
+    const uint8_t* const out_start = out;
+    const uint8_t* const out_end = out + out_size;
+    uint32_t bits = 0; // newest byte lowest
+    uint32_t bits_left = 0;
+
+    while(true) {
+        while(bits_left < 13 && in != in_end) {
+            bits = (bits << 8) | *in++;
+            bits_left += 8;
+        }
+
+        if(bits_left >= 9 && ((bits >> (bits_left - 1)) & 1)) {
+            // 1 and a byte
+            if(out == out_end) return false;
+            bits_left -= 9;
+            *out++ = bits >> bits_left;
+        } else if(bits_left >= 13) {
+            // 0, distance - 1 with 8 bits, size - 1 with 4 bits
+            bits_left -= 13;
+            const uint32_t distance = ((bits >> (bits_left + 4)) & 0xFF) + 1;
+            uint32_t size = ((bits >> bits_left) & 0xF) + 1;
+            if(size > (size_t)(out_end - out)) return false;
+            for(; size; size--, out++) {
+                // Before the first byte, the window is empty
+                *out = (size_t)(out - out_start) < distance ? 0 : *(out - distance);
+            }
+        } else {
+            // The rest only fills up the last byte
+            return true;
+        }
+    }
+}
+
 CompressIcon* compress_icon_alloc(size_t decode_buf_size) {
     CompressIcon* instance = malloc(sizeof(CompressIcon));
-    instance->decoder = heatshrink_decoder_alloc(
-        COMPRESS_ICON_ENCODED_BUFF_SIZE,
-        COMPRESS_EXP_BUFF_SIZE_LOG,
-        COMPRESS_LOOKAHEAD_BUFF_SIZE_LOG);
-    heatshrink_decoder_reset(instance->decoder);
 
     instance->buffer_size = decode_buf_size + 4; /* To account for heatshrink's poller quirks */
-    instance->buffer = malloc(instance->buffer_size);
+    instance->buffer = malloc(instance->buffer_size + COMPRESS_ICON_SPARE_SIZE);
 
     return instance;
 }
@@ -62,7 +90,6 @@ CompressIcon* compress_icon_alloc(size_t decode_buf_size) {
 void compress_icon_free(CompressIcon* instance) {
     furi_check(instance);
     free(instance->buffer);
-    heatshrink_decoder_free(instance->decoder);
     free(instance);
 }
 
@@ -73,16 +100,12 @@ void compress_icon_decode(CompressIcon* instance, const uint8_t* icon_data, uint
 
     CompressHeader* header = (CompressHeader*)icon_data;
     if(header->is_compressed) {
-        size_t decoded_size = 0;
         /* If decompression fails - check that decode_buf_size is large enough */
-        furi_check(compress_decode_internal(
-            instance->decoder,
-            icon_data,
-            /* Decoder will check/process headers again - need to pass them */
-            sizeof(CompressHeader) + header->compressed_buff_size,
+        furi_check(compress_icon_unpack(
+            &icon_data[sizeof(CompressHeader)],
+            header->compressed_buff_size,
             instance->buffer,
-            instance->buffer_size,
-            &decoded_size));
+            instance->buffer_size));
         *output = instance->buffer;
     } else {
         *output = (uint8_t*)&icon_data[1];

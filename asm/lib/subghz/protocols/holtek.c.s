@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"holtek.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_holtek_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"Holtek\000"
 	.section	.text.subghz_protocol_encoder_holtek_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_holtek_alloc
@@ -30,31 +27,35 @@
 subghz_protocol_encoder_holtek_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L15
 	movs	r3, #3
-	str	r3, [r0, #8]
-	movs	r3, #128
-	mov	r4, r0
-	str	r3, [r0, #16]
-	mov	r0, #512
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	movs	r2, #128
+	movs	r1, #72
+	b	subghz_block_encoder_alloc
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_holtek
-	.word	.LC0
 	.size	subghz_protocol_encoder_holtek_alloc, .-subghz_protocol_encoder_holtek_alloc
+	.section	.text.subghz_protocol_encoder_holtek_deserialize,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_encoder_holtek_deserialize
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_encoder_holtek_deserialize, %function
+subghz_protocol_encoder_holtek_deserialize:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	ldr	r2, .L20
+	b	subghz_block_encoder_deserialize_pwm
+.L21:
+	.align	2
+.L20:
+	.word	subghz_protocol_holtek_pwm
+	.size	subghz_protocol_encoder_holtek_deserialize, .-subghz_protocol_encoder_holtek_deserialize
 	.section	.text.subghz_protocol_decoder_holtek_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_holtek_alloc
@@ -65,19 +66,14 @@ subghz_protocol_encoder_holtek_alloc:
 subghz_protocol_decoder_holtek_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #88
-	bl	malloc
-	ldr	r2, .L18
-	str	r2, [r0]
-	ldr	r2, .L18+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L19:
+	@ link register save eliminated.
+	ldr	r0, .L23
+	movs	r1, #88
+	b	subghz_block_decoder_alloc
+.L24:
 	.align	2
-.L18:
+.L23:
 	.word	subghz_protocol_holtek
-	.word	.LC0
 	.size	subghz_protocol_decoder_holtek_alloc, .-subghz_protocol_decoder_holtek_alloc
 	.section	.text.subghz_protocol_decoder_holtek_feed,"ax",%progbits
 	.align	1
@@ -93,16 +89,16 @@ subghz_protocol_decoder_holtek_feed:
 	push	{r4, lr}
 	mov	r4, r0
 	cmp	r3, #3
-	bhi	.L23
+	bhi	.L25
 	tbb	[pc, r3]
-.L26:
-	.byte	(.L29-.L26)/2
-	.byte	(.L28-.L26)/2
-	.byte	(.L27-.L26)/2
-	.byte	(.L25-.L26)/2
+.L28:
+	.byte	(.L31-.L28)/2
+	.byte	(.L30-.L28)/2
+	.byte	(.L29-.L28)/2
+	.byte	(.L27-.L28)/2
 	.p2align 1
-.L29:
-	cbnz	r1, .L23
+.L31:
+	cbnz	r1, .L25
 	movw	r3, #15479
 	cmp	r2, r3
 	itete	ls
@@ -111,19 +107,19 @@ subghz_protocol_decoder_holtek_feed:
 	addls	r2, r2, #56
 	subhi	r2, r2, #56
 	cmp	r2, #3600
-	bcs	.L23
-.L65:
+	bcs	.L25
+.L67:
 	movs	r3, #1
-	b	.L64
-.L28:
+	b	.L66
+.L30:
 	cmp	r1, #0
-	beq	.L32
+	beq	.L34
 	cmp	r2, #430
 	ite	cc
 	rsbcc	r2, r2, #430
 	subcs	r2, r2, #430
 	cmp	r2, #99
-	bhi	.L32
+	bhi	.L34
 	movs	r3, #2
 	str	r3, [r4, #16]
 	movs	r2, #0
@@ -131,101 +127,101 @@ subghz_protocol_decoder_holtek_feed:
 	strd	r2, [r4, #24]
 	movs	r3, #0
 	strb	r3, [r4, #32]
-.L23:
+.L25:
 	pop	{r4, pc}
-.L27:
-	cbnz	r1, .L32
+.L29:
+	cbnz	r1, .L34
 	movw	r3, #4399
 	cmp	r2, r3
-	bls	.L35
+	bls	.L37
 	ldrb	r3, [r4, #32]	@ zero_extendqisi2
 	cmp	r3, #40
-	bne	.L37
+	bne	.L39
 	ldrd	r1, r2, [r4, #24]
 	and	r0, r2, #240
 	cmp	r0, #80
-	bne	.L37
+	bne	.L39
 	strh	r3, [r4, #68]	@ movhi
 	ldr	r3, [r4, #4]
 	strd	r1, r2, [r4, #48]
-	cbz	r3, .L37
+	cbz	r3, .L39
 	ldr	r1, [r4, #8]
 	mov	r0, r4
 	blx	r3
-.L37:
+.L39:
 	movs	r3, #0
 	movs	r2, #0
 	strd	r2, [r4, #24]
 	movs	r3, #0
 	strb	r3, [r4, #32]
-	b	.L65
-.L35:
+	b	.L67
+.L37:
 	str	r2, [r4, #20]
 	movs	r3, #3
-	b	.L64
-.L25:
-	cbz	r1, .L32
+	b	.L66
+.L27:
+	cbz	r1, .L34
 	ldr	r3, [r4, #20]
 	cmp	r3, #430
-	bcs	.L39
+	bcs	.L41
 	rsb	r3, r3, #430
 	cmp	r3, #99
-	bls	.L40
-.L32:
+	bls	.L42
+.L34:
 	movs	r3, #0
-.L64:
+.L66:
 	str	r3, [r4, #16]
-	b	.L23
-.L39:
+	b	.L25
+.L41:
 	sub	r1, r3, #430
 	cmp	r1, #99
 	movw	r1, #869
-	bhi	.L41
+	bhi	.L43
 	cmp	r2, r1
-.L66:
-	bhi	.L42
+.L68:
+	bhi	.L44
 	rsb	r2, r2, #868
 	adds	r2, r2, #2
-.L60:
+.L62:
 	cmp	r2, #199
-	bhi	.L32
+	bhi	.L34
 	movs	r1, #0
-.L63:
+.L65:
 	add	r0, r4, #16
 	bl	subghz_protocol_blocks_add_bit
 	movs	r3, #2
-	b	.L64
-.L40:
-	movw	r3, #869
-	cmp	r2, r3
 	b	.L66
 .L42:
+	movw	r3, #869
+	cmp	r2, r3
+	b	.L68
+.L44:
 	subw	r2, r2, #870
-	b	.L60
-.L41:
+	b	.L62
+.L43:
 	cmp	r3, r1
 	itte	ls
 	rsbls	r3, r3, #868
 	addls	r3, r3, #2
 	subwhi	r3, r3, #870
 	cmp	r3, #199
-	bhi	.L32
+	bhi	.L34
 	cmp	r2, #430
 	ite	cc
 	rsbcc	r2, r2, #430
 	subcs	r2, r2, #430
 	cmp	r2, #99
-	bhi	.L32
+	bhi	.L34
 	movs	r1, #1
-	b	.L63
+	b	.L65
 	.size	subghz_protocol_decoder_holtek_feed, .-subghz_protocol_decoder_holtek_feed
 	.section	.rodata.subghz_protocol_decoder_holtek_get_string.str1.1,"aMS",%progbits,1
-.LC1:
+.LC0:
 	.ascii	"%s %dbit\015\012Key:0x%lX%08lX\015\012Sn:0x%05lX Bt"
 	.ascii	"n:%X \000"
-.LC2:
+.LC1:
 	.ascii	"ON\015\012\000"
-.LC3:
+.LC2:
 	.ascii	"OFF\015\012\000"
 	.section	.text.subghz_protocol_decoder_holtek_get_string,"ax",%progbits
 	.align	1
@@ -244,7 +240,7 @@ subghz_protocol_decoder_holtek_get_string:
 	cmp	r2, #80
 	mov	r5, r1
 	mov	r6, #0
-	bne	.L70
+	bne	.L73
 	lsrs	r0, r0, #16
 	orr	r0, r0, r3, lsl #16
 	movs	r2, #20
@@ -256,12 +252,12 @@ subghz_protocol_decoder_holtek_get_string:
 	and	r1, r2, #15
 	cmp	r1, #10
 	uxth	r3, r2
-	beq	.L71
+	beq	.L74
 	orr	r2, r1, #16
 	strb	r2, [r4, #70]
-.L72:
+.L75:
 	ldrb	r3, [r4, #70]	@ zero_extendqisi2
-	ldr	r2, .L80
+	ldr	r2, .L83
 	movs	r1, #4
 	strb	r3, [r2, #11]
 	lsrs	r3, r3, #4
@@ -274,159 +270,74 @@ subghz_protocol_decoder_holtek_get_string:
 	mov	r0, r5
 	ldrh	r3, [r4, #68]
 	ldr	r2, [r4, #40]
-	ldr	r1, .L80+4
+	ldr	r1, .L83+4
 	bl	furi_string_cat_printf
 	ldrb	r3, [r4, #70]	@ zero_extendqisi2
 	and	r3, r3, #15
 	cmp	r3, #14
-	bne	.L76
-	ldr	r1, .L80+8
-.L79:
+	bne	.L79
+	ldr	r1, .L83+8
+.L82:
 	mov	r0, r5
 	add	sp, sp, #16
 	@ sp needed
 	pop	{r4, r5, r6, lr}
 	b	furi_string_cat_printf
-.L71:
+.L74:
 	ubfx	r2, r3, #4, #4
 	cmp	r2, #10
-	beq	.L73
+	beq	.L76
 	orr	r3, r2, #32
-.L78:
+.L81:
 	strb	r3, [r4, #70]
-	b	.L72
-.L73:
+	b	.L75
+.L76:
 	ubfx	r2, r3, #8, #4
 	cmp	r2, #10
-	beq	.L74
+	beq	.L77
 	orr	r3, r2, #48
-	b	.L78
-.L74:
+	b	.L81
+.L77:
 	lsrs	r3, r3, #12
 	cmp	r3, #10
-	beq	.L75
+	beq	.L78
 	orr	r3, r3, #64
-	b	.L78
-.L75:
+	b	.L81
+.L78:
 	strb	r6, [r4, #70]
-	b	.L72
-.L70:
+	b	.L75
+.L73:
 	str	r6, [r4, #64]
 	strb	r6, [r4, #70]
 	str	r6, [r4, #72]
-	b	.L72
-.L76:
+	b	.L75
+.L79:
 	cmp	r3, #11
-	bne	.L69
-	ldr	r1, .L80+12
-	b	.L79
-.L69:
+	bne	.L72
+	ldr	r1, .L83+12
+	b	.L82
+.L72:
 	add	sp, sp, #16
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L81:
+.L84:
 	.align	2
-.L80:
+.L83:
 	.word	subghz_block_generic_global
+	.word	.LC0
 	.word	.LC1
 	.word	.LC2
-	.word	.LC3
 	.size	subghz_protocol_decoder_holtek_get_string, .-subghz_protocol_decoder_holtek_get_string
-	.section	.rodata.subghz_protocol_encoder_holtek_deserialize.str1.1,"aMS",%progbits,1
-.LC4:
-	.ascii	"Repeat\000"
-.LC5:
-	.ascii	"Size upload exceeds allocated encoder buffer.\000"
-.LC6:
-	.ascii	"SubGhzProtocolHoltek\000"
-	.section	.text.subghz_protocol_encoder_holtek_deserialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_holtek_deserialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_holtek_deserialize, %function
-subghz_protocol_encoder_holtek_deserialize:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
-	movs	r2, #40
-	mov	r4, r0
-	adds	r0, r0, #24
-	mov	r6, r1
-	bl	subghz_block_generic_deserialize_check_count_bit
-	mov	r5, r0
-	cbnz	r0, .L82
-	ldr	r1, .L90
-	movs	r3, #1
-	add	r2, r4, #8
-	mov	r0, r6
-	bl	flipper_format_read_uint32
-	ldrh	r3, [r4, #52]
-	ldr	r0, [r4, #16]
-	adds	r2, r3, #1
-	cmp	r0, r2, lsl #1
-	lsl	r1, r2, #1
-	bcs	.L84
-	ldr	r2, .L90+4
-	ldr	r1, .L90+8
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r5, #11
-.L82:
-	mov	r0, r5
-	pop	{r3, r4, r5, r6, r7, pc}
-.L84:
-	ldr	r2, [r4, #20]
-	str	r1, [r4, #16]
-	ldr	r0, .L90+12
-	ldr	r1, .L90+16
-	uxtb	r3, r3
-	strd	r0, r1, [r2]
-	adds	r2, r2, #8
-.L89:
-	subs	r3, r3, #1
-	bcs	.L87
-	movs	r3, #1
-	strb	r3, [r4, #4]
-	b	.L82
-.L87:
-	ldrd	r1, r7, [r4, #32]
-	rsb	r6, r3, #32
-	sub	r0, r3, #32
-	lsrs	r1, r1, r3
-	lsl	r6, r7, r6
-	lsr	r0, r7, r0
-	orrs	r1, r1, r6
-	orrs	r1, r1, r0
-	lsls	r1, r1, #31
-	add	ip, r2, #4
-	ittee	pl
-	movpl	r0, #430
-	movwpl	r1, #870
-	movwmi	r0, #870
-	movmi	r1, #430
-	orr	r0, r0, #1073741824
-	orr	r1, r1, #-2147483648
-	str	r0, [r2], #8
-	str	r1, [ip]
-	b	.L89
-.L91:
-	.align	2
-.L90:
-	.word	.LC4
-	.word	.LC5
-	.word	.LC6
-	.word	1073757304
-	.word	-2147483218
-	.size	subghz_protocol_encoder_holtek_deserialize, .-subghz_protocol_encoder_holtek_deserialize
 	.global	subghz_protocol_holtek
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC3:
+	.ascii	"Holtek\000"
 	.section	.rodata.subghz_protocol_holtek,"a"
 	.align	2
 	.type	subghz_protocol_holtek, %object
 	.size	subghz_protocol_holtek, 20
 subghz_protocol_holtek:
-	.word	.LC0
+	.word	.LC3
 	.byte	1
 	.space	1
 	.short	958
@@ -460,3 +371,19 @@ subghz_protocol_holtek_decoder:
 	.word	subghz_protocol_decoder_holtek_deserialize
 	.word	subghz_protocol_decoder_holtek_get_hash_data
 	.word	0
+	.section	.rodata.subghz_protocol_holtek_pwm,"a"
+	.align	1
+	.type	subghz_protocol_holtek_pwm, %object
+	.size	subghz_protocol_holtek_pwm, 26
+subghz_protocol_holtek_pwm:
+	.short	430
+	.short	870
+	.short	870
+	.short	430
+	.space	2
+	.byte	40
+	.byte	2
+	.space	6
+	.short	15480
+	.short	430
+	.space	4

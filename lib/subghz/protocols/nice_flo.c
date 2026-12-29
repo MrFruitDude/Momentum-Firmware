@@ -3,6 +3,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolNiceFlo"
@@ -34,6 +35,9 @@ typedef enum {
     NiceFloDecoderStepSaveDuration,
     NiceFloDecoderStepCheckDuration,
 } NiceFloDecoderStep;
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderNiceFlo);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderNiceFlo);
 
 const SubGhzProtocolDecoder subghz_protocol_nice_flo_decoder = {
     .alloc = subghz_protocol_decoder_nice_flo_alloc,
@@ -72,16 +76,9 @@ const SubGhzProtocol subghz_protocol_nice_flo = {
 
 void* subghz_protocol_encoder_nice_flo_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderNiceFlo* instance = malloc(sizeof(SubGhzProtocolEncoderNiceFlo));
-
-    instance->base.protocol = &subghz_protocol_nice_flo;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 52; //max 24bit*2 + 2 (start, stop)
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    //max 24bit*2 + 2 (start, stop)
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_nice_flo, sizeof(SubGhzProtocolEncoderNiceFlo), 52, 3);
 }
 
 void subghz_protocol_encoder_nice_flo_free(void* context) {
@@ -91,45 +88,16 @@ void subghz_protocol_encoder_nice_flo_free(void* context) {
     free(instance);
 }
 
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderNiceFlo instance
- * @return true On success
- */
-static bool subghz_protocol_encoder_nice_flo_get_upload(SubGhzProtocolEncoderNiceFlo* instance) {
-    furi_assert(instance);
-    size_t index = 0;
-    size_t size_upload = (instance->generic.data_count_bit * 2) + 2;
-    if(size_upload > instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
-        return false;
-    } else {
-        instance->encoder.size_upload = size_upload;
-    }
-    //Send header
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_nice_flo_const.te_short * 36);
-    //Send start bit
-    instance->encoder.upload[index++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_nice_flo_const.te_short);
-    //Send key data
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_nice_flo_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_nice_flo_const.te_short);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_nice_flo_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_nice_flo_const.te_long);
-        }
-    }
-    return true;
-}
+static const SubGhzBlockPwm subghz_protocol_nice_flo_pwm = {
+    .bits =
+        {
+            .pulse =
+                {{subghz_protocol_nice_flo_const.te_short, subghz_protocol_nice_flo_const.te_long},
+                 {subghz_protocol_nice_flo_const.te_long, subghz_protocol_nice_flo_const.te_short}},
+        },
+    .head = 2,
+    .edge = {subghz_protocol_nice_flo_const.te_short * 36, subghz_protocol_nice_flo_const.te_short},
+};
 
 SubGhzProtocolStatus
     subghz_protocol_encoder_nice_flo_deserialize(void* context, FlipperFormat* flipper_format) {
@@ -150,14 +118,9 @@ SubGhzProtocolStatus
             break;
         }
         // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
+        subghz_block_encoder_read_repeat(instance, flipper_format);
 
-        if(!subghz_protocol_encoder_nice_flo_get_upload(instance)) {
-            ret = SubGhzProtocolStatusErrorEncoderGetUpload;
-            break;
-        }
-        instance->encoder.is_running = true;
+        ret = subghz_block_encoder_start(instance, &subghz_protocol_nice_flo_pwm, 1);
     } while(false);
 
     return ret;
@@ -188,10 +151,8 @@ LevelDuration subghz_protocol_encoder_nice_flo_yield(void* context) {
 
 void* subghz_protocol_decoder_nice_flo_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderNiceFlo* instance = malloc(sizeof(SubGhzProtocolDecoderNiceFlo));
-    instance->base.protocol = &subghz_protocol_nice_flo;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_nice_flo, sizeof(SubGhzProtocolDecoderNiceFlo));
 }
 
 void subghz_protocol_decoder_nice_flo_free(void* context) {

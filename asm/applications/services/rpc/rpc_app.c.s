@@ -938,88 +938,25 @@ rpc_system_app_exchange_data:
 	.thumb_func
 	.type	rpc_system_app_alloc, %function
 rpc_system_app_alloc:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, lr}
-	mov	r4, r0
-	sub	sp, sp, #20
+	push	{r3, r4, r5, lr}
+	mov	r5, r0
 	movs	r0, #28
 	bl	malloc
-	movs	r3, #0
-	mov	r5, r0
-	str	r4, [r0]
-	str	r3, [sp, #4]
-	str	r0, [sp, #12]
-	ldr	r3, .L119
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #16
-	bl	rpc_add_handler
-	ldr	r3, .L119+4
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #17
-	bl	rpc_add_handler
-	ldr	r3, .L119+8
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #47
-	bl	rpc_add_handler
-	ldr	r3, .L119+12
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #48
-	bl	rpc_add_handler
-	ldr	r3, .L119+16
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #49
-	bl	rpc_add_handler
-	ldr	r3, .L119+20
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #50
-	bl	rpc_add_handler
-	ldr	r3, .L119+24
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #75
-	bl	rpc_add_handler
-	ldr	r3, .L119+28
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #63
-	bl	rpc_add_handler
-	ldr	r3, .L119+32
-	str	r3, [sp, #8]
-	mov	r0, r4
-	add	r2, sp, #4
-	movs	r1, #65
-	bl	rpc_add_handler
+	ldr	r2, .L119
+	str	r5, [r0]
+	mov	r4, r0
+	mov	r1, r0
+	movs	r3, #9
 	mov	r0, r5
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, pc}
+	bl	rpc_add_handlers
+	mov	r0, r4
+	pop	{r3, r4, r5, pc}
 .L120:
 	.align	2
 .L119:
-	.word	rpc_system_app_start_process
-	.word	rpc_system_app_lock_status_process
-	.word	rpc_system_app_exit_request
-	.word	rpc_system_app_load_file
-	.word	rpc_system_app_button_press
-	.word	rpc_system_app_button_release
-	.word	rpc_system_app_button_press_release
-	.word	rpc_system_app_get_error_process
-	.word	rpc_system_app_data_exchange_process
+	.word	rpc_app_handlers
 	.size	rpc_system_app_alloc, .-rpc_system_app_alloc
 	.section	.text.rpc_system_app_free,"ax",%progbits
 	.align	1
@@ -1059,3 +996,35 @@ rpc_system_app_free:
 	bl	furi_delay_tick
 	b	.L123
 	.size	rpc_system_app_free, .-rpc_system_app_free
+	.section	.rodata.rpc_app_handlers,"a"
+	.align	2
+	.type	rpc_app_handlers, %object
+	.size	rpc_app_handlers, 72
+rpc_app_handlers:
+	.word	rpc_system_app_start_process
+	.short	16
+	.space	2
+	.word	rpc_system_app_lock_status_process
+	.short	17
+	.space	2
+	.word	rpc_system_app_exit_request
+	.short	47
+	.space	2
+	.word	rpc_system_app_load_file
+	.short	48
+	.space	2
+	.word	rpc_system_app_button_press
+	.short	49
+	.space	2
+	.word	rpc_system_app_button_release
+	.short	50
+	.space	2
+	.word	rpc_system_app_button_press_release
+	.short	75
+	.space	2
+	.word	rpc_system_app_get_error_process
+	.short	63
+	.space	2
+	.word	rpc_system_app_data_exchange_process
+	.short	65
+	.space	2

@@ -4,6 +4,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 /*
@@ -48,6 +49,9 @@ typedef enum {
     MegaCodeDecoderStepCheckDuration,
 } MegaCodeDecoderStep;
 
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderMegaCode);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderMegaCode);
+
 const SubGhzProtocolDecoder subghz_protocol_megacode_decoder = {
     .alloc = subghz_protocol_decoder_megacode_alloc,
     .free = subghz_protocol_decoder_megacode_free,
@@ -84,16 +88,8 @@ const SubGhzProtocol subghz_protocol_megacode = {
 
 void* subghz_protocol_encoder_megacode_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderMegaCode* instance = malloc(sizeof(SubGhzProtocolEncoderMegaCode));
-
-    instance->base.protocol = &subghz_protocol_megacode;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 52;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_megacode, sizeof(SubGhzProtocolEncoderMegaCode), 52, 3);
 }
 
 void subghz_protocol_encoder_megacode_free(void* context) {
@@ -183,16 +179,11 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderMegaCode* instance = context;
     SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
     do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_megacode_const.min_count_bit_for_found);
+        ret = subghz_block_encoder_deserialize(
+            instance, flipper_format, subghz_protocol_megacode_const.min_count_bit_for_found);
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
 
         if(!subghz_protocol_encoder_megacode_get_upload(instance)) {
             ret = SubGhzProtocolStatusErrorEncoderGetUpload;
@@ -229,10 +220,8 @@ LevelDuration subghz_protocol_encoder_megacode_yield(void* context) {
 
 void* subghz_protocol_decoder_megacode_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderMegaCode* instance = malloc(sizeof(SubGhzProtocolDecoderMegaCode));
-    instance->base.protocol = &subghz_protocol_megacode;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_megacode, sizeof(SubGhzProtocolDecoderMegaCode));
 }
 
 void subghz_protocol_decoder_megacode_free(void* context) {

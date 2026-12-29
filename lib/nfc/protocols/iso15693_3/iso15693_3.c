@@ -2,6 +2,7 @@
 #include "iso15693_3_device_defs.h"
 
 #include <nfc/nfc_common.h>
+#include <flipper_format/flipper_format_fields.h>
 
 #define ISO15693_3_PROTOCOL_NAME        "ISO15693-3"
 #define ISO15693_3_PROTOCOL_NAME_LEGACY "ISO15693"
@@ -19,6 +20,32 @@
 #define ISO15693_3_LOCK_DSFID_KEY      "Lock DSFID"
 #define ISO15693_3_LOCK_AFI_KEY        "Lock AFI"
 #define ISO15693_3_SECURITY_STATUS_KEY "Security Status"
+
+// Values of the system info that a card can have, with their flags
+static const FlipperFormatField iso15693_3_info_fields[] = {
+    FLIPPER_FORMAT_FIELD(Iso15693_3Data, system_info.dsfid, ISO15693_3_DSFID_KEY, Hex, 1),
+    FLIPPER_FORMAT_FIELD(Iso15693_3Data, system_info.afi, ISO15693_3_AFI_KEY, Hex, 1),
+    FLIPPER_FORMAT_FIELD(Iso15693_3Data, system_info.ic_ref, ISO15693_3_IC_REF_KEY, Hex, 1),
+};
+
+static const struct {
+    const char* comment;
+    uint8_t flag;
+} iso15693_3_info[COUNT_OF(iso15693_3_info_fields)] = {
+    {"Data Storage Format Identifier", ISO15693_3_SYSINFO_FLAG_DSFID},
+    {"Application Family Identifier", ISO15693_3_SYSINFO_FLAG_AFI},
+    {"IC Reference - Vendor specific meaning", ISO15693_3_SYSINFO_FLAG_IC_REF},
+};
+
+static const FlipperFormatField iso15693_3_lock_fields[] = {
+    FLIPPER_FORMAT_FIELD(
+        Iso15693_3Data,
+        settings.lock_bits.dsfid,
+        ISO15693_3_LOCK_DSFID_KEY,
+        Bool,
+        1),
+    FLIPPER_FORMAT_FIELD(Iso15693_3Data, settings.lock_bits.afi, ISO15693_3_LOCK_AFI_KEY, Bool, 1),
+};
 
 const NfcDeviceBase nfc_device_iso15693_3 = {
     .protocol_name = ISO15693_3_PROTOCOL_NAME,
@@ -145,31 +172,21 @@ bool iso15693_3_load(Iso15693_3Data* data, FlipperFormat* ff, uint32_t version) 
     bool loaded = false;
 
     do {
-        if(flipper_format_key_exist(ff, ISO15693_3_DSFID_KEY)) {
-            if(!flipper_format_read_hex(ff, ISO15693_3_DSFID_KEY, &data->system_info.dsfid, 1))
-                break;
-            data->system_info.flags |= ISO15693_3_SYSINFO_FLAG_DSFID;
+        size_t i = 0;
+        for(; i < COUNT_OF(iso15693_3_info_fields); i++) {
+            const FlipperFormatField* field = &iso15693_3_info_fields[i];
+            if(!flipper_format_key_exist(ff, field->key)) continue;
+            if(!flipper_format_read_field(ff, field->key, field, data)) break;
+            data->system_info.flags |= iso15693_3_info[i].flag;
         }
-
-        if(flipper_format_key_exist(ff, ISO15693_3_AFI_KEY)) {
-            if(!flipper_format_read_hex(ff, ISO15693_3_AFI_KEY, &data->system_info.afi, 1)) break;
-            data->system_info.flags |= ISO15693_3_SYSINFO_FLAG_AFI;
-        }
-
-        if(flipper_format_key_exist(ff, ISO15693_3_IC_REF_KEY)) {
-            if(!flipper_format_read_hex(ff, ISO15693_3_IC_REF_KEY, &data->system_info.ic_ref, 1))
-                break;
-            data->system_info.flags |= ISO15693_3_SYSINFO_FLAG_IC_REF;
-        }
+        if(i < COUNT_OF(iso15693_3_info_fields)) break;
 
         const bool has_lock_bits = flipper_format_key_exist(ff, ISO15693_3_LOCK_DSFID_KEY) &&
                                    flipper_format_key_exist(ff, ISO15693_3_LOCK_AFI_KEY);
-        if(has_lock_bits) {
-            Iso15693_3LockBits* lock_bits = &data->settings.lock_bits;
-            if(!flipper_format_read_bool(ff, ISO15693_3_LOCK_DSFID_KEY, &lock_bits->dsfid, 1))
-                break;
-            if(!flipper_format_read_bool(ff, ISO15693_3_LOCK_AFI_KEY, &lock_bits->afi, 1)) break;
-        }
+        if(has_lock_bits &&
+           !flipper_format_read_fields(
+               ff, iso15693_3_lock_fields, COUNT_OF(iso15693_3_lock_fields), data))
+            break;
 
         if(flipper_format_key_exist(ff, ISO15693_3_BLOCK_COUNT_KEY) &&
            flipper_format_key_exist(ff, ISO15693_3_BLOCK_SIZE_KEY)) {
@@ -221,30 +238,17 @@ bool iso15693_3_save(const Iso15693_3Data* data, FlipperFormat* ff) {
         if(!flipper_format_write_comment_cstr(ff, ISO15693_3_PROTOCOL_NAME " specific data"))
             break;
 
-        if(data->system_info.flags & ISO15693_3_SYSINFO_FLAG_DSFID) {
-            if(!flipper_format_write_comment_cstr(ff, "Data Storage Format Identifier")) break;
-            if(!flipper_format_write_hex(ff, ISO15693_3_DSFID_KEY, &data->system_info.dsfid, 1))
-                break;
+        size_t i = 0;
+        for(; i < COUNT_OF(iso15693_3_info_fields); i++) {
+            if(!(data->system_info.flags & iso15693_3_info[i].flag)) continue;
+            if(!flipper_format_write_comment_cstr(ff, iso15693_3_info[i].comment)) break;
+            if(!flipper_format_write_fields(ff, &iso15693_3_info_fields[i], 1, data)) break;
         }
-
-        if(data->system_info.flags & ISO15693_3_SYSINFO_FLAG_AFI) {
-            if(!flipper_format_write_comment_cstr(ff, "Application Family Identifier")) break;
-            if(!flipper_format_write_hex(ff, ISO15693_3_AFI_KEY, &data->system_info.afi, 1)) break;
-        }
-
-        if(data->system_info.flags & ISO15693_3_SYSINFO_FLAG_IC_REF) {
-            if(!flipper_format_write_comment_cstr(ff, "IC Reference - Vendor specific meaning"))
-                break;
-            if(!flipper_format_write_hex(ff, ISO15693_3_IC_REF_KEY, &data->system_info.ic_ref, 1))
-                break;
-        }
+        if(i < COUNT_OF(iso15693_3_info_fields)) break;
 
         if(!flipper_format_write_comment_cstr(ff, "Lock Bits")) break;
-        if(!flipper_format_write_bool(
-               ff, ISO15693_3_LOCK_DSFID_KEY, &data->settings.lock_bits.dsfid, 1))
-            break;
-        if(!flipper_format_write_bool(
-               ff, ISO15693_3_LOCK_AFI_KEY, &data->settings.lock_bits.afi, 1))
+        if(!flipper_format_write_fields(
+               ff, iso15693_3_lock_fields, COUNT_OF(iso15693_3_lock_fields), data))
             break;
 
         if(data->system_info.flags & ISO15693_3_SYSINFO_FLAG_MEMORY) {

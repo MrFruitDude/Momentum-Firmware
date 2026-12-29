@@ -50,6 +50,8 @@ void u8g2_SetMaxClipWindow(u8g2_t* u8g2) {
     u8g2->cb->update_page_win(u8g2);
 }
 
+/* The firmware never calls this. The functions in asm/hand/ rely on it: they do not look at
+   is_page_clip_window_intersection, that is only 0 after a clip window outside of the display. */
 void u8g2_SetClipWindow(
     u8g2_t* u8g2,
     u8g2_uint_t clip_x0,

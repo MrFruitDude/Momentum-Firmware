@@ -154,3 +154,15 @@ uint16_t subghz_scene_receiver_remove_duplicates(
 
 extern const NotificationSequence subghz_sequence_rx;
 extern const NotificationSequence subghz_sequence_rx_locked;
+
+// Adds a setting that shows texts[index]
+VariableItem* subghz_setting_item_add(
+    SubGhz* subghz,
+    const char* label,
+    uint8_t values_count,
+    VariableItemChangeCallback change_callback,
+    uint8_t index,
+    const char* const* texts);
+
+// Shows the text for the chosen value and returns its index
+uint8_t subghz_setting_item_changed(VariableItem* item, const char* const* texts);

@@ -23,15 +23,3 @@ void infrared_encoder_rca_reset(void* encoder_ptr, const InfraredMessage* messag
 
     encoder->bits_to_encode = encoder->protocol->databit_len[0];
 }
-
-void* infrared_encoder_rca_alloc(void) {
-    return infrared_common_encoder_alloc(&infrared_protocol_rca);
-}
-
-void infrared_encoder_rca_free(void* encoder_ptr) {
-    infrared_common_encoder_free(encoder_ptr);
-}
-
-InfraredStatus infrared_encoder_rca_encode(void* encoder_ptr, uint32_t* duration, bool* level) {
-    return infrared_common_encode(encoder_ptr, duration, level);
-}

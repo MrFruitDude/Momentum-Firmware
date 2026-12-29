@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"honeywell_wdb.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_honeywell_wdb_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"Honeywell\000"
 	.section	.text.subghz_protocol_encoder_honeywell_wdb_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_honeywell_wdb_alloc
@@ -30,31 +27,35 @@
 subghz_protocol_encoder_honeywell_wdb_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L15
 	movs	r3, #3
-	str	r3, [r0, #8]
-	movs	r3, #128
-	mov	r4, r0
-	str	r3, [r0, #16]
-	mov	r0, #512
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	movs	r2, #128
+	movs	r1, #72
+	b	subghz_block_encoder_alloc
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_honeywell_wdb
-	.word	.LC0
 	.size	subghz_protocol_encoder_honeywell_wdb_alloc, .-subghz_protocol_encoder_honeywell_wdb_alloc
+	.section	.text.subghz_protocol_encoder_honeywell_wdb_deserialize,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_encoder_honeywell_wdb_deserialize
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_encoder_honeywell_wdb_deserialize, %function
+subghz_protocol_encoder_honeywell_wdb_deserialize:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	ldr	r2, .L20
+	b	subghz_block_encoder_deserialize_pwm
+.L21:
+	.align	2
+.L20:
+	.word	subghz_protocol_honeywell_wdb_pwm
+	.size	subghz_protocol_encoder_honeywell_wdb_deserialize, .-subghz_protocol_encoder_honeywell_wdb_deserialize
 	.section	.text.subghz_protocol_decoder_honeywell_wdb_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_honeywell_wdb_alloc
@@ -65,20 +66,129 @@ subghz_protocol_encoder_honeywell_wdb_alloc:
 subghz_protocol_decoder_honeywell_wdb_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #104
-	bl	malloc
-	ldr	r2, .L18
-	str	r2, [r0]
-	ldr	r2, .L18+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L19:
+	@ link register save eliminated.
+	ldr	r0, .L23
+	movs	r1, #104
+	b	subghz_block_decoder_alloc
+.L24:
 	.align	2
-.L18:
+.L23:
 	.word	subghz_protocol_honeywell_wdb
-	.word	.LC0
 	.size	subghz_protocol_decoder_honeywell_wdb_alloc, .-subghz_protocol_decoder_honeywell_wdb_alloc
+	.section	.text.subghz_protocol_decoder_honeywell_wdb_feed,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_decoder_honeywell_wdb_feed
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_decoder_honeywell_wdb_feed, %function
+subghz_protocol_decoder_honeywell_wdb_feed:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r3, r4, r5, lr}
+	ldr	r3, [r0, #16]
+	cmp	r3, #2
+	mov	r4, r0
+	beq	.L26
+	cmp	r3, #3
+	beq	.L27
+	cmp	r3, #0
+	bne	.L25
+	cmp	r1, #0
+	bne	.L25
+	cmp	r2, #480
+	ite	cc
+	rsbcc	r2, r2, #480
+	subcs	r2, r2, #480
+	cmp	r2, #59
+	bhi	.L25
+	movs	r3, #0
+	strb	r3, [r0, #32]
+	movs	r2, #0
+	movs	r3, #0
+	strd	r2, [r0, #24]
+.L59:
+	movs	r3, #2
+	b	.L57
+.L26:
+	cbz	r1, .L31
+	cmp	r2, #480
+	ite	cc
+	rsbcc	r3, r2, #480
+	subcs	r3, r2, #480
+	cmp	r3, #59
+	bhi	.L34
+	ldrb	r3, [r0, #32]	@ zero_extendqisi2
+	cmp	r3, #48
+	bne	.L31
+	ldrd	r5, r1, [r0, #24]
+	lsrs	r0, r5, #1
+	orr	r0, r0, r1, lsl #31
+	movs	r2, #47
+	lsrs	r1, r1, #1
+	bl	subghz_protocol_blocks_get_parity
+	and	r5, r5, #1
+	cmp	r5, r0
+	bne	.L31
+	ldrd	r2, [r4, #24]
+	strd	r2, [r4, #48]
+	ldrb	r3, [r4, #32]	@ zero_extendqisi2
+	strh	r3, [r4, #68]	@ movhi
+	ldr	r3, [r4, #4]
+	cbz	r3, .L31
+	ldr	r1, [r4, #8]
+	mov	r0, r4
+	blx	r3
+.L31:
+	movs	r3, #0
+.L57:
+	str	r3, [r4, #16]
+.L25:
+	pop	{r3, r4, r5, pc}
+.L34:
+	str	r2, [r0, #20]
+	movs	r3, #3
+	b	.L57
+.L27:
+	cmp	r1, #0
+	bne	.L31
+	ldr	r3, [r0, #20]
+	cmp	r3, #159
+	bhi	.L37
+	rsb	r3, r3, #160
+	cmp	r3, #59
+	bhi	.L31
+.L60:
+	cmp	r2, #320
+	ite	cc
+	rsbcc	r2, r2, #320
+	subcs	r2, r2, #320
+	cmp	r2, #59
+	bhi	.L31
+	movs	r1, #0
+.L58:
+	add	r0, r4, #16
+	bl	subghz_protocol_blocks_add_bit
+	b	.L59
+.L37:
+	sub	r1, r3, #160
+	cmp	r1, #59
+	bls	.L60
+	cmp	r3, #320
+	ite	cc
+	rsbcc	r3, r3, #320
+	subcs	r3, r3, #320
+	cmp	r3, #59
+	bhi	.L31
+	cmp	r2, #159
+	ite	ls
+	rsbls	r2, r2, #160
+	subhi	r2, r2, #160
+	cmp	r2, #59
+	bhi	.L31
+	movs	r1, #1
+	b	.L58
+	.size	subghz_protocol_decoder_honeywell_wdb_feed, .-subghz_protocol_decoder_honeywell_wdb_feed
 	.section	.text.subghz_protocol_decoder_honeywell_wdb_deserialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_honeywell_wdb_deserialize
@@ -94,134 +204,20 @@ subghz_protocol_decoder_honeywell_wdb_deserialize:
 	adds	r0, r0, #40
 	b	subghz_block_generic_deserialize_check_count_bit
 	.size	subghz_protocol_decoder_honeywell_wdb_deserialize, .-subghz_protocol_decoder_honeywell_wdb_deserialize
-	.section	.text.subghz_protocol_decoder_honeywell_wdb_feed,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_honeywell_wdb_feed
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_honeywell_wdb_feed, %function
-subghz_protocol_decoder_honeywell_wdb_feed:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
-	ldr	r3, [r0, #16]
-	cmp	r3, #2
-	mov	r4, r0
-	beq	.L24
-	cmp	r3, #3
-	beq	.L25
-	cmp	r3, #0
-	bne	.L23
-	cmp	r1, #0
-	bne	.L23
-	cmp	r2, #480
-	ite	cc
-	rsbcc	r2, r2, #480
-	subcs	r2, r2, #480
-	cmp	r2, #59
-	bhi	.L23
-	movs	r3, #0
-	strb	r3, [r0, #32]
-	movs	r2, #0
-	movs	r3, #0
-	strd	r2, [r0, #24]
-.L57:
-	movs	r3, #2
-	b	.L55
-.L24:
-	cbz	r1, .L29
-	cmp	r2, #480
-	ite	cc
-	rsbcc	r3, r2, #480
-	subcs	r3, r2, #480
-	cmp	r3, #59
-	bhi	.L32
-	ldrb	r3, [r0, #32]	@ zero_extendqisi2
-	cmp	r3, #48
-	bne	.L29
-	ldrd	r5, r1, [r0, #24]
-	lsrs	r0, r5, #1
-	orr	r0, r0, r1, lsl #31
-	movs	r2, #47
-	lsrs	r1, r1, #1
-	bl	subghz_protocol_blocks_get_parity
-	and	r5, r5, #1
-	cmp	r5, r0
-	bne	.L29
-	ldrd	r2, [r4, #24]
-	strd	r2, [r4, #48]
-	ldrb	r3, [r4, #32]	@ zero_extendqisi2
-	strh	r3, [r4, #68]	@ movhi
-	ldr	r3, [r4, #4]
-	cbz	r3, .L29
-	ldr	r1, [r4, #8]
-	mov	r0, r4
-	blx	r3
-.L29:
-	movs	r3, #0
-.L55:
-	str	r3, [r4, #16]
-.L23:
-	pop	{r3, r4, r5, pc}
-.L32:
-	str	r2, [r0, #20]
-	movs	r3, #3
-	b	.L55
-.L25:
-	cmp	r1, #0
-	bne	.L29
-	ldr	r3, [r0, #20]
-	cmp	r3, #159
-	bhi	.L35
-	rsb	r3, r3, #160
-	cmp	r3, #59
-	bhi	.L29
-.L58:
-	cmp	r2, #320
-	ite	cc
-	rsbcc	r2, r2, #320
-	subcs	r2, r2, #320
-	cmp	r2, #59
-	bhi	.L29
-	movs	r1, #0
-.L56:
-	add	r0, r4, #16
-	bl	subghz_protocol_blocks_add_bit
-	b	.L57
-.L35:
-	sub	r1, r3, #160
-	cmp	r1, #59
-	bls	.L58
-	cmp	r3, #320
-	ite	cc
-	rsbcc	r3, r3, #320
-	subcs	r3, r3, #320
-	cmp	r3, #59
-	bhi	.L29
-	cmp	r2, #159
-	ite	ls
-	rsbls	r2, r2, #160
-	subhi	r2, r2, #160
-	cmp	r2, #59
-	bhi	.L29
-	movs	r1, #1
-	b	.L56
-	.size	subghz_protocol_decoder_honeywell_wdb_feed, .-subghz_protocol_decoder_honeywell_wdb_feed
 	.section	.rodata.subghz_protocol_decoder_honeywell_wdb_get_string.str1.1,"aMS",%progbits,1
-.LC1:
+.LC0:
 	.ascii	"Doorbell\000"
-.LC2:
+.LC1:
 	.ascii	"PIR-Motion\000"
-.LC3:
+.LC2:
 	.ascii	"Unknown\000"
-.LC4:
+.LC3:
 	.ascii	"Normal\000"
-.LC5:
+.LC4:
 	.ascii	"High\000"
-.LC6:
+.LC5:
 	.ascii	"Full\000"
-.LC7:
+.LC6:
 	.ascii	"%s %dbit\015\012Key:0x%lX%08lX\015\012Sn:0x%05lX\015"
 	.ascii	"\012DT:%s  Al:%s\015\012SK:%01X R:%01X LBat:%01X\015"
 	.ascii	"\012\000"
@@ -245,24 +241,24 @@ subghz_protocol_decoder_honeywell_wdb_get_string:
 	ubfx	r4, r3, #20, #2
 	cmp	r4, #1
 	sub	sp, sp, #36
-	beq	.L64
-	ldr	r5, .L68
+	beq	.L67
+	ldr	r5, .L71
 	cmp	r4, #2
-	ldr	r4, .L68+4
+	ldr	r4, .L71+4
 	it	ne
 	movne	r4, r5
-.L62:
+.L65:
 	ubfx	r5, r3, #16, #2
 	cmp	r5, #3
 	str	r6, [r2, #64]
 	str	r4, [r2, #88]
-	beq	.L66
-	ldr	r7, .L68+8
+	beq	.L69
+	ldr	r7, .L71+8
 	cmp	r5, #0
-	ldr	r5, .L68+12
+	ldr	r5, .L71+12
 	it	eq
 	moveq	r5, r7
-.L63:
+.L66:
 	ubfx	ip, r3, #3, #1
 	ubfx	lr, r3, #1, #1
 	ubfx	r7, r3, #4, #1
@@ -274,129 +270,40 @@ subghz_protocol_decoder_honeywell_wdb_get_string:
 	strd	ip, lr, [sp, #24]
 	strd	r5, r7, [sp, #16]
 	strd	r6, r4, [sp, #8]
-	ldr	r1, .L68+16
+	ldr	r1, .L71+16
 	ldrh	r3, [r2, #68]
 	ldr	r2, [r2, #40]
 	bl	furi_string_cat_printf
 	add	sp, sp, #36
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L64:
-	ldr	r4, .L68+20
-	b	.L62
-.L66:
-	ldr	r5, .L68+24
-	b	.L63
+.L67:
+	ldr	r4, .L71+20
+	b	.L65
 .L69:
-	.align	2
-.L68:
-	.word	.LC3
-	.word	.LC1
-	.word	.LC4
-	.word	.LC5
-	.word	.LC7
-	.word	.LC2
-	.word	.LC6
-	.size	subghz_protocol_decoder_honeywell_wdb_get_string, .-subghz_protocol_decoder_honeywell_wdb_get_string
-	.section	.rodata.subghz_protocol_encoder_honeywell_wdb_deserialize.str1.1,"aMS",%progbits,1
-.LC8:
-	.ascii	"Repeat\000"
-.LC9:
-	.ascii	"Size upload exceeds allocated encoder buffer.\000"
-.LC10:
-	.ascii	"SubGhzProtocolHoneywellWdb\000"
-	.section	.text.subghz_protocol_encoder_honeywell_wdb_deserialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_honeywell_wdb_deserialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_honeywell_wdb_deserialize, %function
-subghz_protocol_encoder_honeywell_wdb_deserialize:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, lr}
-	movs	r2, #48
-	mov	r4, r0
-	adds	r0, r0, #24
-	mov	r6, r1
-	bl	subghz_block_generic_deserialize_check_count_bit
-	mov	r5, r0
-	cbnz	r0, .L70
-	ldr	r1, .L77
-	movs	r3, #1
-	add	r2, r4, #8
-	mov	r0, r6
-	bl	flipper_format_read_uint32
-	ldrh	r1, [r4, #52]
-	ldr	r0, [r4, #16]
-	adds	r3, r1, #1
-	cmp	r0, r3, lsl #1
-	lsl	r2, r3, #1
-	bcs	.L72
-	ldr	r2, .L77+4
-	ldr	r1, .L77+8
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r5, #11
-.L70:
-	mov	r0, r5
-	pop	{r4, r5, r6, r7, r8, pc}
+	ldr	r5, .L71+24
+	b	.L66
 .L72:
-	ldr	r6, [r4, #20]
-	ldr	r3, .L77+12
-	str	r2, [r4, #16]
-	mov	r0, r6
-	uxtb	r1, r1
-	str	r3, [r0], #4
-	subs	r2, r1, #1
-.L73:
-	adds	r3, r2, #1
-	bne	.L75
-	add	r6, r6, r1, lsl #3
-	ldr	r3, .L77+16
-	str	r3, [r6, #4]
-	movs	r3, #1
-	strb	r3, [r4, #4]
-	b	.L70
-.L75:
-	ldrd	r3, r8, [r4, #32]
-	rsb	lr, r2, #32
-	sub	r7, r2, #32
-	lsrs	r3, r3, r2
-	lsl	lr, r8, lr
-	lsr	r7, r8, r7
-	orr	r3, r3, lr
-	orrs	r3, r3, r7
-	lsls	r7, r3, #31
-	add	ip, r0, #4
-	ittee	pl
-	movpl	r7, #160
-	movpl	r3, #320
-	movmi	r7, #320
-	movmi	r3, #160
-	orr	r7, r7, #-2147483648
-	orr	r3, r3, #1073741824
-	str	r7, [r0], #8
-	subs	r2, r2, #1
-	str	r3, [ip]
-	b	.L73
-.L78:
 	.align	2
-.L77:
-	.word	.LC8
-	.word	.LC9
-	.word	.LC10
-	.word	1073742304
-	.word	-2147483168
-	.size	subghz_protocol_encoder_honeywell_wdb_deserialize, .-subghz_protocol_encoder_honeywell_wdb_deserialize
+.L71:
+	.word	.LC2
+	.word	.LC0
+	.word	.LC3
+	.word	.LC4
+	.word	.LC6
+	.word	.LC1
+	.word	.LC5
+	.size	subghz_protocol_decoder_honeywell_wdb_get_string, .-subghz_protocol_decoder_honeywell_wdb_get_string
 	.global	subghz_protocol_honeywell_wdb
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC7:
+	.ascii	"Honeywell\000"
 	.section	.rodata.subghz_protocol_honeywell_wdb,"a"
 	.align	2
 	.type	subghz_protocol_honeywell_wdb, %object
 	.size	subghz_protocol_honeywell_wdb, 20
 subghz_protocol_honeywell_wdb:
-	.word	.LC0
+	.word	.LC7
 	.byte	1
 	.space	1
 	.short	942
@@ -431,6 +338,24 @@ subghz_protocol_honeywell_wdb_decoder:
 	.word	subghz_protocol_decoder_honeywell_wdb_deserialize
 	.word	subghz_protocol_decoder_honeywell_wdb_get_hash_data
 	.word	0
+	.section	.rodata.subghz_protocol_honeywell_wdb_pwm,"a"
+	.align	1
+	.type	subghz_protocol_honeywell_wdb_pwm, %object
+	.size	subghz_protocol_honeywell_wdb_pwm, 26
+subghz_protocol_honeywell_wdb_pwm:
+	.short	160
+	.short	320
+	.short	320
+	.short	160
+	.byte	1
+	.space	1
+	.byte	48
+	.byte	1
+	.byte	1
+	.space	5
+	.short	480
+	.short	480
+	.space	4
 @ The same code is also used as:
 	.global	subghz_protocol_decoder_ido_deserialize
 	.thumb_set	subghz_protocol_decoder_ido_deserialize, subghz_protocol_decoder_honeywell_wdb_deserialize

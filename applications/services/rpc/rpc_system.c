@@ -302,46 +302,26 @@ static void rpc_system_system_update_request_process(const PB_Main* request, voi
 }
 #endif
 
+static const RpcHandlerItem rpc_system_handlers[] = {
+    {rpc_system_system_ping_process, PB_Main_system_ping_request_tag},
+    {rpc_system_system_reboot_process, PB_Main_system_reboot_request_tag},
+    {rpc_system_system_device_info_process, PB_Main_system_device_info_request_tag},
+    {rpc_system_system_factory_reset_process, PB_Main_system_factory_reset_request_tag},
+    {rpc_system_system_get_datetime_process, PB_Main_system_get_datetime_request_tag},
+    {rpc_system_system_set_datetime_process, PB_Main_system_set_datetime_request_tag},
+    {rpc_system_system_play_audiovisual_alert_process,
+     PB_Main_system_play_audiovisual_alert_request_tag},
+    {rpc_system_system_protobuf_version_process, PB_Main_system_protobuf_version_request_tag},
+    {rpc_system_system_get_power_info_process, PB_Main_system_power_info_request_tag},
+#ifdef APP_UPDATER
+    {rpc_system_system_update_request_process, PB_Main_system_update_request_tag},
+#endif
+};
+
 void* rpc_system_system_alloc(RpcSession* session) {
     furi_assert(session);
 
-    RpcHandler rpc_handler = {
-        .message_handler = NULL,
-        .decode_submessage = NULL,
-        .context = session,
-    };
-
-    rpc_handler.message_handler = rpc_system_system_ping_process;
-    rpc_add_handler(session, PB_Main_system_ping_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_system_reboot_process;
-    rpc_add_handler(session, PB_Main_system_reboot_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_system_device_info_process;
-    rpc_add_handler(session, PB_Main_system_device_info_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_system_factory_reset_process;
-    rpc_add_handler(session, PB_Main_system_factory_reset_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_system_get_datetime_process;
-    rpc_add_handler(session, PB_Main_system_get_datetime_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_system_set_datetime_process;
-    rpc_add_handler(session, PB_Main_system_set_datetime_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_system_play_audiovisual_alert_process;
-    rpc_add_handler(session, PB_Main_system_play_audiovisual_alert_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_system_protobuf_version_process;
-    rpc_add_handler(session, PB_Main_system_protobuf_version_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_system_get_power_info_process;
-    rpc_add_handler(session, PB_Main_system_power_info_request_tag, &rpc_handler);
-
-#ifdef APP_UPDATER
-    rpc_handler.message_handler = rpc_system_system_update_request_process;
-    rpc_add_handler(session, PB_Main_system_update_request_tag, &rpc_handler);
-#endif
+    rpc_add_handlers(session, session, rpc_system_handlers, COUNT_OF(rpc_system_handlers));
 
     return NULL;
 }

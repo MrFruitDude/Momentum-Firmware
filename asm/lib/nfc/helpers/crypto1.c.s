@@ -1,5 +1,5 @@
 @ Main firmware build of lib/nfc/helpers/crypto1.c
-@ hand-written: crypto1_bit crypto1_byte crypto1_lfsr_rollback_word crypto1_prng_successor crypto1_word
+@ hand-written: crypto1_bit crypto1_byte crypto1_init crypto1_is_weak_prng_nonce crypto1_lfsr_rollback_word crypto1_prng_successor crypto1_word
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -106,50 +106,55 @@ crypto1_reset:
 	strd	r3, r3, [r0]
 	bx	lr
 	.size	crypto1_reset, .-crypto1_reset
+@ void crypto1_init(Crypto1* crypto1, uint64_t key)
+@
+@ Turns the bits around in every byte of the key. Then the even bits are the odd
+@ half of the state and the odd bits are the even half.
+@
+@ r0	state: odd half, even half
+@ r2, r3	key
+@ r1	free
 	.section	.text.crypto1_init,"ax",%progbits
-	.align	1
+	.align	2
 	.global	crypto1_init
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	crypto1_init, %function
+
+	@ Moves the even bits of \x to its low half and the odd bits to its high half
+	.macro	c1_unshuffle x
+	eor	r1, \x, \x, lsr #1
+	and	r1, r1, #0x22222222
+	eor	\x, \x, r1
+	eor	\x, \x, r1, lsl #1
+	eor	r1, \x, \x, lsr #2
+	and	r1, r1, #0x0c0c0c0c
+	eor	\x, \x, r1
+	eor	\x, \x, r1, lsl #2
+	eor	r1, \x, \x, lsr #4
+	and	r1, r1, #0x00f000f0
+	eor	\x, \x, r1
+	eor	\x, \x, r1, lsl #4
+	eor	r1, \x, \x, lsr #8
+	and	r1, r1, #0x0000ff00
+	eor	\x, \x, r1
+	eor	\x, \x, r1, lsl #8
+	.endm
+
 crypto1_init:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, lr}
-	movs	r5, #0
-	mov	r7, r5
-	movs	r1, #47
-.L8:
-	uxtb	r6, r1
-	subs	r4, r6, #1
-	eor	r4, r4, #7
-	uxtb	r4, r4
-	rsb	lr, r4, #32
-	sub	ip, r4, #32
-	lsl	lr, r3, lr
-	lsr	r4, r2, r4
-	lsr	ip, r3, ip
-	orr	r4, r4, lr
-	eor	r1, r1, #7
-	orr	r4, r4, ip
-	and	r4, r4, #1
-	rsb	ip, r1, #32
-	orr	r7, r4, r7, lsl #1
-	lsl	ip, r3, ip
-	sub	r4, r1, #32
-	lsr	r1, r2, r1
-	lsr	r4, r3, r4
-	orr	r1, r1, ip
-	orrs	r1, r1, r4
-	and	r1, r1, #1
-	subs	r6, r6, #2
-	orr	r5, r1, r5, lsl #1
-	sxtb	r1, r6
-	adds	r4, r1, #1
-	bne	.L8
-	strd	r7, r5, [r0]
-	pop	{r4, r5, r6, r7, pc}
+	rbit	r2, r2
+	rbit	r3, r3
+	rev	r2, r2
+	rev	r3, r3
+	uxth	r3, r3			@ the key has 48 bits
+	c1_unshuffle	r2
+	c1_unshuffle	r3
+	pkhbt	r1, r2, r3, lsl #16
+	pkhtb	r2, r3, r2, asr #16
+	strd	r1, r2, [r0]
+	bx	lr
+	.purgem	c1_unshuffle
 	.size	crypto1_init, .-crypto1_init
 @ uint8_t crypto1_bit(Crypto1*, uint8_t in, int is_encrypted)
 @
@@ -409,7 +414,23 @@ crypto1_word:
 	.size	crypto1_word, .-crypto1_word
 @ uint32_t crypto1_prng_successor(uint32_t x, uint32_t n)
 @
-@ 8 steps at once: none of their new bits is needed inside of the same 8 steps.
+@ The upper half of the swapped number is a 16-bit generator with the rule
+@   s[k+16] = s[k] ^ s[k+2] ^ s[k+3] ^ s[k+5]
+@ and its bits then move on into the lower half. So after n steps, n >= 16, the
+@ number is s[n-16] to s[n+15], and nothing is left of the original lower half.
+@
+@ Up to 15 steps:	8 steps at once, none of their new bits is needed inside of them.
+@ From 16 steps:	all 32 bits follow the rule, and then also its square
+@ 		s[k+32] = s[k] ^ s[k+4] ^ s[k+6] ^ s[k+10]
+@ 		which gives 22 new bits at once.
+@ Many steps:	s[k+n] is the sum of the s[k+i] for which y^i is in y^n modulo
+@ 		y^16 + y^5 + y^3 + y^2 + 1. y^n takes one squaring per bit of n.
+@ 		The search for the distance of two nonces needs this: it tries
+@ 		all n up to 65534 one after the other.
+@
+@ r0	number, s[k] in bit 0
+@ r1	steps left
+@ r2, r3	free
 	.section	.text.crypto1_prng_successor,"ax",%progbits
 	.align	2
 	.global	crypto1_prng_successor
@@ -418,30 +439,109 @@ crypto1_word:
 	.thumb_func
 	.type	crypto1_prng_successor, %function
 
-crypto1_prng_successor:
-	rev	r0, r0
-	subs	r1, r1, #8
-	blo	2f
-1:	lsrs	r2, r0, #16
+	.macro	c1_step8
+	lsrs	r2, r0, #16
 	eor	r2, r2, r0, lsr #18
 	eor	r2, r2, r0, lsr #19
 	eor	r2, r2, r0, lsr #21
 	lsrs	r0, r0, #8
 	orr	r0, r0, r2, lsl #24
-	subs	r1, r1, #8
+	.endm
+
+	@ r2 = the 22 bits that follow r0
+	.macro	c1_next22
+	eor	r2, r0, r0, lsr #4
+	eor	r2, r2, r0, lsr #6
+	eor	r2, r2, r0, lsr #10
+	.endm
+
+	@ y^16 = y^5 + y^3 + y^2 + 1
+	.macro	c1_reduce
+	lsrs	r3, r2, #16
+	uxth	r2, r2
+	eor	r2, r2, r3
+	eor	r2, r2, r3, lsl #2
+	eor	r2, r2, r3, lsl #3
+	eor	r2, r2, r3, lsl #5
+	.endm
+
+crypto1_prng_successor:
+	rev	r0, r0
+	subs	r1, r1, #16
+	blo	4f
+	c1_step8
+	c1_step8
+	cmp	r1, #1024
+	bhs	6f
+	subs	r1, r1, #22
+	blo	2f
+	.align	3
+1:	c1_next22
+	lsrs	r0, r0, #22
+	orr	r0, r0, r2, lsl #10
+	subs	r1, r1, #22
 	bhs	1b
-2:	adds	r1, r1, #8		@ up to 7 steps left
-	beq	3f
+2:	adds	r1, r1, #22		@ 0 to 21 steps left
+	c1_next22
+3:	lsrs	r0, r0, r1		@ the last r1 steps, with their bits in r2
+	rsb	r1, r1, #32
+	lsls	r2, r2, r1		@ a shift by 32 gives 0
+	orrs	r0, r0, r2
+	rev	r0, r0
+	bx	lr
+
+4:	adds	r1, r1, #8		@ less than 16 steps
+	bcc	5f
+	c1_step8
+	subs	r1, r1, #8
+5:	adds	r1, r1, #8		@ 0 to 7 steps left
 	lsrs	r2, r0, #16
 	eor	r2, r2, r0, lsr #18
 	eor	r2, r2, r0, lsr #19
 	eor	r2, r2, r0, lsr #21
-	lsrs	r0, r0, r1
-	rsb	r1, r1, #32
-	lsls	r2, r2, r1
-	orrs	r0, r0, r2
-3:	rev	r0, r0
+	b	3b
+
+	@ The rule repeats after 65535 steps
+6:	uxth	r2, r1
+	add	r1, r2, r1, lsr #16
+	uxth	r2, r1
+	add	r1, r2, r1, lsr #16
+	lsrs	r3, r1, #12
+	movs	r2, #1
+	lsls	r2, r2, r3		@ y^(upper 4 of the 16 bits)
+	lsls	r1, r1, #20
+	orr	r1, r1, #0x80000	@ marks the end of the other 12 bits
+	.align	3
+7:	orr	r2, r2, r2, lsl #8	@ square: a 0 between all bits
+	and	r2, r2, #0x00ff00ff
+	orr	r2, r2, r2, lsl #4
+	and	r2, r2, #0x0f0f0f0f
+	orr	r2, r2, r2, lsl #2
+	and	r2, r2, #0x33333333
+	orr	r2, r2, r2, lsl #1
+	and	r2, r2, #0x55555555
+	lsls	r1, r1, #1
+	it	cs
+	lslcs	r2, r2, #1
+	c1_reduce
+	c1_reduce			@ the first one can leave 5 bits
+	cmp	r1, #0x80000000
+	bne	7b
+	movs	r3, #0
+	.align	3
+8:	lsrs	r2, r2, #1		@ y^n is never 0, the last bit ends the loop
+	it	cs
+	eorcs	r3, r3, r0
+	lsr	r0, r0, #1		@ must not change the flags
+	bne	8b
+	lsls	r0, r3, #16
+	c1_step8
+	c1_step8
+	rev	r0, r0
 	bx	lr
+	.purgem	c1_step8
+	.purgem	c1_next22
+	.purgem	c1_reduce
 	.size	crypto1_prng_successor, .-crypto1_prng_successor
 	.section	.text.crypto1_decrypt,"ax",%progbits
 	.align	1
@@ -845,42 +945,41 @@ crypto1_nonce_matches_encrypted_parity_bits:
 	adcs	r0, r0, r3
 	b	.L48
 	.size	crypto1_nonce_matches_encrypted_parity_bits, .-crypto1_nonce_matches_encrypted_parity_bits
+@ bool crypto1_is_weak_prng_nonce(uint32_t nonce)
+@
+@ The second half of a weak nonce follows from the first one after 16 steps of a
+@ 16-bit generator. 8 steps at once: none of their new bits is needed inside of
+@ the same 8 steps.
 	.section	.text.crypto1_is_weak_prng_nonce,"ax",%progbits
-	.align	1
+	.align	2
 	.global	crypto1_is_weak_prng_nonce
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	crypto1_is_weak_prng_nonce, %function
+
+	.macro	c1_step8
+	eor	r2, r1, r1, lsr #2
+	eor	r2, r2, r1, lsr #3
+	eor	r2, r2, r1, lsr #5
+	uxtb	r2, r2
+	lsrs	r1, r1, #8
+	orr	r1, r1, r2, lsl #8
+	.endm
+
 crypto1_is_weak_prng_nonce:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	cbz	r0, .L51
-	lsrs	r3, r0, #16
-	lsls	r3, r3, #8
-	orr	r3, r3, r0, lsr #24
-	uxth	r3, r3
-	movs	r1, #16
-.L52:
-	lsrs	r2, r3, #3
-	eor	r2, r2, r3, lsr #2
-	eors	r2, r2, r3
-	eor	r2, r2, r3, lsr #5
-	lsls	r2, r2, #15
-	uxth	r2, r2
-	orr	r3, r2, r3, lsr #1
-	subs	r2, r1, #1
-	ands	r1, r2, #255
-	bne	.L52
-	rev16	r3, r3
-	uxth	r0, r0
-	uxth	r3, r3
-	subs	r3, r3, r0
-	rsbs	r0, r3, #0
-	adcs	r0, r0, r3
-.L51:
-	bx	lr
+	cbz	r0, 1f
+	rev	r1, r0
+	uxth	r1, r1			@ first half, with its bytes swapped
+	c1_step8
+	c1_step8
+	rev16	r0, r0
+	eors	r0, r0, r1
+	lsls	r0, r0, #16		@ 0 when the halves match
+	clz	r0, r0
+	lsrs	r0, r0, #5
+1:	bx	lr
+	.purgem	c1_step8
 	.size	crypto1_is_weak_prng_nonce, .-crypto1_is_weak_prng_nonce
 	.section	.text.crypto1_decrypt_nt_enc,"ax",%progbits
 	.align	1

@@ -12,7 +12,8 @@ u8g2_font_decode_get_unsigned_bits:
 	ldrb	r4, [r0, #12]		@ decode_bit_pos
 	ldrb	r3, [r2]
 	lsrs	r3, r3, r4
-	adds	r4, r4, r1		@ r4 = bit position after this
+	add	r4, r4, r1
+	uxtb	r4, r4			@ r4 = bit position after this
 	cmp	r4, #8
 	bhs	2f
 1:	strb	r4, [r0, #12]

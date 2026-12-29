@@ -4,6 +4,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolHormannHsm"
@@ -39,6 +40,9 @@ typedef enum {
     HormannDecoderStepSaveDuration,
     HormannDecoderStepCheckDuration,
 } HormannDecoderStep;
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderHormann);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderHormann);
 
 const SubGhzProtocolDecoder subghz_protocol_hormann_decoder = {
     .alloc = subghz_protocol_decoder_hormann_alloc,
@@ -77,16 +81,9 @@ const SubGhzProtocol subghz_protocol_hormann = {
 
 void* subghz_protocol_encoder_hormann_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderHormann* instance = malloc(sizeof(SubGhzProtocolEncoderHormann));
-
-    instance->base.protocol = &subghz_protocol_hormann;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 1;
-    instance->encoder.size_upload = 1850; // 1801
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    //1801
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_hormann, sizeof(SubGhzProtocolEncoderHormann), 1850, 1);
 }
 
 void subghz_protocol_encoder_hormann_free(void* context) {
@@ -96,50 +93,33 @@ void subghz_protocol_encoder_hormann_free(void* context) {
     free(instance);
 }
 
+static const SubGhzBlockPwmBits subghz_protocol_hormann_bits = {
+    .pulse =
+        {{subghz_protocol_hormann_const.te_short, subghz_protocol_hormann_const.te_long},
+         {subghz_protocol_hormann_const.te_long, subghz_protocol_hormann_const.te_short}},
+    .level = true,
+};
+
 /**
  * Generating an upload from data.
  * @param instance Pointer to a SubGhzProtocolEncoderHormann instance
  * @return true On success
  */
-static bool subghz_protocol_encoder_hormann_get_upload(SubGhzProtocolEncoderHormann* instance) {
+static void subghz_protocol_encoder_hormann_get_upload(SubGhzProtocolEncoderHormann* instance) {
     furi_assert(instance);
-
-    size_t index = 0;
-    size_t size_upload = (instance->generic.data_count_bit * 2 + 2) * 20 + 1;
-    if(size_upload > instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
-        return false;
-    } else {
-        instance->encoder.size_upload = size_upload;
-    }
-
+    LevelDuration* upload = instance->encoder.upload;
     for(size_t repeat = 0; repeat < 20; repeat++) {
-        //Send start bit
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_hormann_const.te_short * 24);
-        instance->encoder.upload[index++] =
-            level_duration_make(false, (uint32_t)subghz_protocol_hormann_const.te_short);
-        //Send key data
-        for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-            if(bit_read(instance->generic.data, i - 1)) {
-                //send bit 1
-                instance->encoder.upload[index++] =
-                    level_duration_make(true, (uint32_t)subghz_protocol_hormann_const.te_long);
-                instance->encoder.upload[index++] =
-                    level_duration_make(false, (uint32_t)subghz_protocol_hormann_const.te_short);
-            } else {
-                //send bit 0
-                instance->encoder.upload[index++] =
-                    level_duration_make(true, (uint32_t)subghz_protocol_hormann_const.te_short);
-                instance->encoder.upload[index++] =
-                    level_duration_make(false, (uint32_t)subghz_protocol_hormann_const.te_long);
-            }
-        }
+        *upload++ = level_duration_make(true, subghz_protocol_hormann_const.te_short * 24);
+        *upload++ = level_duration_make(false, subghz_protocol_hormann_const.te_short);
+        upload = subghz_block_upload_bits(
+            upload,
+            &subghz_protocol_hormann_bits,
+            instance->generic.data,
+            instance->generic.data_count_bit,
+            1);
     }
-    instance->encoder.upload[index++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_hormann_const.te_short * 24);
-
-    return true;
+    *upload++ = level_duration_make(true, subghz_protocol_hormann_const.te_short * 24);
+    instance->encoder.size_upload = upload - instance->encoder.upload;
 }
 
 SubGhzProtocolStatus
@@ -148,22 +128,13 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderHormann* instance = context;
     SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
     do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_hormann_const.min_count_bit_for_found);
+        ret = subghz_block_encoder_deserialize(
+            instance, flipper_format, subghz_protocol_hormann_const.min_count_bit_for_found);
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
 
-        if(!subghz_protocol_encoder_hormann_get_upload(instance)) {
-            instance->encoder.front = 0; // reset position before start
-            ret = SubGhzProtocolStatusErrorEncoderGetUpload;
-            break;
-        }
+        subghz_protocol_encoder_hormann_get_upload(instance);
         instance->encoder.is_running = true;
     } while(false);
 
@@ -196,10 +167,8 @@ LevelDuration subghz_protocol_encoder_hormann_yield(void* context) {
 
 void* subghz_protocol_decoder_hormann_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderHormann* instance = malloc(sizeof(SubGhzProtocolDecoderHormann));
-    instance->base.protocol = &subghz_protocol_hormann;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_hormann, sizeof(SubGhzProtocolDecoderHormann));
 }
 
 void subghz_protocol_decoder_hormann_free(void* context) {

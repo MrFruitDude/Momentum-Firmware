@@ -256,18 +256,29 @@ protocol_fdx_b_get_country_code:
 	@ sp needed
 	ldr	pc, [sp], #4
 	.size	protocol_fdx_b_get_country_code, .-protocol_fdx_b_get_country_code
-	.section	.text.protocol_fdx_b_get_temp,"ax",%progbits
+	.section	.rodata.protocol_fdx_b_cat_temp.str1.1,"aMS",%progbits,1
+.LC0:
+	.ascii	"---\000"
+	.global	__aeabi_f2d
+.LC1:
+	.ascii	"%.2fC\000"
+.LC2:
+	.ascii	"%.2fF\000"
+	.section	.text.protocol_fdx_b_cat_temp,"ax",%progbits
 	.align	1
 	.syntax unified
 	.thumb
 	.thumb_func
-	.type	protocol_fdx_b_get_temp, %function
-protocol_fdx_b_get_temp:
+	.type	protocol_fdx_b_cat_temp, %function
+protocol_fdx_b_cat_temp:
 	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, r5, r6, lr}
+	push	{r4, r5, r6, lr}
+	vpush.64	{d8}
 	movs	r2, #24
-	mov	r6, r1
+	sub	sp, sp, #8
+	mov	r4, r1
+	adds	r0, r0, #26
 	movs	r1, #64
 	bl	bit_lib_get_bits_32
 	lsls	r0, r0, #8
@@ -276,60 +287,83 @@ protocol_fdx_b_get_temp:
 	movs	r1, #0
 	add	r0, sp, #4
 	bl	bit_lib_reverse_bits
-	ldr	r5, [sp, #4]
-	uxtb	r4, r5
+	ldr	r6, [sp, #4]
+	uxtb	r5, r6
 	movs	r1, #1
-	mov	r0, r4
+	mov	r0, r5
 	bl	bit_lib_test_parity_32
-	ubfx	r5, r5, #8, #1
-	cmp	r5, r0
-	bne	.L23
-	ldr	r3, [sp, #4]
-	tst	r3, #3584
-	bne	.L23
-	vmov	s15, r4	@ int
-	vldr.32	s13, .L24
-	vldr.32	s14, .L24+4
-	vcvt.f32.s32	s15, s15
-	movs	r0, #1
-	vfma.f32	s14, s15, s13
-	vstr.32	s14, [r6]
-.L21:
+	ubfx	r6, r6, #8, #1
+	cmp	r6, r0
+	beq	.L21
+.L22:
+	ldr	r1, .L25
+	mov	r0, r4
 	add	sp, sp, #8
 	@ sp needed
-	pop	{r4, r5, r6, pc}
-.L23:
-	movs	r0, #0
-	b	.L21
-.L25:
-	.align	2
+	vldm	sp!, {d8}
+	pop	{r4, r5, r6, lr}
+	b	furi_string_cat_str
+.L21:
+	ldr	r3, [sp, #4]
+	tst	r3, #3584
+	bne	.L22
+	vmov	s15, r5	@ int
+	vldr.32	s14, .L25+4
+	vldr.32	s16, .L25+8
+	vcvt.f32.s32	s15, s15
+	vfma.f32	s16, s15, s14
+	bl	furi_hal_rtc_get_locale_units
+	cbnz	r0, .L23
+	vldr.32	s15, .L25+12
+	vsub.f32	s16, s16, s15
+	vldr.32	s15, .L25+16
+	vdiv.f32	s15, s16, s15
+	vmov	r0, s15
+	bl	__aeabi_f2d
+	mov	r3, r1
+	ldr	r1, .L25+20
+	mov	r2, r0
 .L24:
+	mov	r0, r4
+	add	sp, sp, #8
+	@ sp needed
+	vldm	sp!, {d8}
+	pop	{r4, r5, r6, lr}
+	b	furi_string_cat_printf
+.L23:
+	vmov	r0, s16
+	bl	__aeabi_f2d
+	mov	r3, r1
+	mov	r2, r0
+	ldr	r1, .L25+24
+	b	.L24
+.L26:
+	.align	2
+.L25:
+	.word	.LC0
 	.word	1045220557
 	.word	1116995584
-	.size	protocol_fdx_b_get_temp, .-protocol_fdx_b_get_temp
+	.word	1107296256
+	.word	1072064102
+	.word	.LC1
+	.word	.LC2
+	.size	protocol_fdx_b_cat_temp, .-protocol_fdx_b_cat_temp
 	.section	.rodata.protocol_fdx_b_render_data.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"Unknown\000"
-.LC1:
-	.ascii	"Yes\000"
-.LC2:
-	.ascii	"No\000"
 .LC3:
-	.ascii	"Present\000"
+	.ascii	"Unknown\000"
 .LC4:
-	.ascii	"Absent\000"
+	.ascii	"Yes\000"
 .LC5:
-	.ascii	"storage\000"
+	.ascii	"No\000"
 .LC6:
+	.ascii	"Present\000"
+.LC7:
+	.ascii	"Absent\000"
+.LC8:
+	.ascii	"storage\000"
+.LC9:
 	.ascii	"ID: %03hu-%012llu\012Country Code: %hu\012Country: "
 	.ascii	"%s\012Temperature: \000"
-	.global	__aeabi_f2d
-.LC7:
-	.ascii	"%.2fC\000"
-.LC8:
-	.ascii	"%.2fF\000"
-.LC9:
-	.ascii	"---\000"
 .LC10:
 	.ascii	"\012Animal: %s\012Visual Start Digit: %hu\012Replac"
 	.ascii	"ement Number: %hu\012User Info: %hhX\012Data Block:"
@@ -342,11 +376,12 @@ protocol_fdx_b_get_temp:
 	.thumb_func
 	.type	protocol_fdx_b_render_data, %function
 protocol_fdx_b_render_data:
-	@ args = 0, pretend = 0, frame = 32
+	@ args = 0, pretend = 0, frame = 24
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	add	r4, r0, #26
-	sub	sp, sp, #60
+	sub	sp, sp, #52
+	mov	r7, r0
 	mov	r0, r4
 	mov	r5, r1
 	bl	protocol_fdx_b_get_national_code
@@ -354,7 +389,7 @@ protocol_fdx_b_render_data:
 	mov	r0, r4
 	bl	protocol_fdx_b_get_country_code
 	movs	r1, #48
-	mov	r7, r0
+	mov	r6, r0
 	mov	r0, r4
 	bl	bit_lib_get_bit
 	movs	r1, #49
@@ -398,59 +433,40 @@ protocol_fdx_b_render_data:
 	mov	r0, r4
 	bl	bit_lib_get_bit
 	mov	r8, r0
-	ldr	r0, .L39
+	ldr	r0, .L36
 	bl	furi_record_open
 	mov	fp, r0
 	bl	furi_string_alloc
-	mov	r1, r7
+	mov	r1, r6
 	mov	r2, r0
-	mov	r6, r0
+	mov	r4, r0
 	mov	r0, fp
 	bl	iso_3166_get_full_name
 	mov	fp, r0
-	ldr	r0, .L39
+	ldr	r0, .L36
 	bl	furi_record_close
 	cmp	fp, #0
-	beq	.L34
-	mov	r0, r6
+	beq	.L32
+	mov	r0, r4
 	bl	furi_string_get_cstr
-.L27:
+.L28:
 	ldr	r3, [sp, #40]
 	str	r3, [sp]
 	ldr	r3, [sp, #44]
-	ldr	r1, .L39+4
 	str	r3, [sp, #4]
-	strd	r7, r0, [sp, #8]
-	mov	r2, r7
+	strd	r6, r0, [sp, #8]
+	mov	r2, r6
+	ldr	r1, .L36+4
 	mov	r0, r5
 	bl	furi_string_printf
-	add	r1, sp, #52
-	mov	r0, r4
-	bl	protocol_fdx_b_get_temp
-	cmp	r0, #0
-	beq	.L28
-	bl	furi_hal_rtc_get_locale_units
-	vldr.32	s15, [sp, #52]
-	cmp	r0, #0
-	bne	.L29
-	vldr.32	s14, .L39+8
-	vsub.f32	s15, s15, s14
-	vldr.32	s14, .L39+12
-	vdiv.f32	s15, s15, s14
-	vmov	r0, s15
-	bl	__aeabi_f2d
-	mov	r3, r1
-	ldr	r1, .L39+16
-	mov	r2, r0
-.L38:
-	mov	r0, r5
-	bl	furi_string_cat_printf
-.L30:
-	ldr	r0, .L39+20
-	ldr	r3, .L39+24
-	ldr	r1, .L39+28
-	ldr	r2, .L39+32
-	ldr	r4, [sp, #28]
+	mov	r1, r5
+	mov	r0, r7
+	bl	protocol_fdx_b_cat_temp
+	ldr	r0, .L36+8
+	ldr	r3, .L36+12
+	ldr	r1, .L36+16
+	ldr	r2, .L36+20
+	ldr	r6, [sp, #28]
 	cmp	r10, #0
 	it	ne
 	movne	r3, r0
@@ -463,50 +479,33 @@ protocol_fdx_b_render_data:
 	movne	r0, r2
 	ldr	r3, [sp, #36]
 	str	r3, [sp]
-	strd	r0, r4, [sp, #12]
+	strd	r0, r6, [sp, #12]
 	cmp	r8, #0
 	it	eq
 	moveq	r2, r1
 	ldr	r3, [sp, #24]
-	ldr	r1, .L39+36
+	ldr	r1, .L36+24
 	mov	r0, r5
 	bl	furi_string_cat_printf
-	mov	r0, r6
-	add	sp, sp, #60
+	mov	r0, r4
+	add	sp, sp, #52
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	b	furi_string_free
-.L34:
-	ldr	r0, .L39+40
-	b	.L27
-.L29:
-	vmov	r0, s15
-	bl	__aeabi_f2d
-	mov	r3, r1
-	mov	r2, r0
-	ldr	r1, .L39+44
-	b	.L38
-.L28:
-	ldr	r1, .L39+48
-	mov	r0, r5
-	bl	furi_string_cat_str
-	b	.L30
-.L40:
+.L32:
+	ldr	r0, .L36+28
+	b	.L28
+.L37:
 	.align	2
-.L39:
-	.word	.LC5
-	.word	.LC6
-	.word	1107296256
-	.word	1072064102
-	.word	.LC7
-	.word	.LC3
-	.word	.LC4
-	.word	.LC2
-	.word	.LC1
-	.word	.LC10
-	.word	.LC0
+.L36:
 	.word	.LC8
 	.word	.LC9
+	.word	.LC6
+	.word	.LC7
+	.word	.LC5
+	.word	.LC4
+	.word	.LC10
+	.word	.LC3
 	.size	protocol_fdx_b_render_data, .-protocol_fdx_b_render_data
 	.section	.rodata.protocol_fdx_b_render_brief_data.str1.1,"aMS",%progbits,1
 .LC11:
@@ -519,93 +518,59 @@ protocol_fdx_b_render_data:
 	.thumb_func
 	.type	protocol_fdx_b_render_brief_data, %function
 protocol_fdx_b_render_brief_data:
-	@ args = 0, pretend = 0, frame = 8
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, lr}
-	add	r6, r0, #26
-	sub	sp, sp, #24
-	mov	r0, r6
-	mov	r4, r1
+	push	{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, lr}
+	add	r4, r0, #26
+	mov	r6, r0
+	mov	r0, r4
+	mov	r7, r1
 	bl	protocol_fdx_b_get_national_code
 	mov	r9, r0
-	mov	r0, r6
+	mov	r0, r4
 	mov	r8, r1
 	bl	protocol_fdx_b_get_country_code
-	mov	r7, r0
-	ldr	r0, .L48
+	mov	r5, r0
+	ldr	r0, .L41
 	bl	furi_record_open
 	mov	r10, r0
 	bl	furi_string_alloc
-	mov	r1, r7
+	mov	r1, r5
 	mov	r2, r0
-	mov	r5, r0
+	mov	r4, r0
 	mov	r0, r10
 	bl	iso_3166_get_two_letter
 	mov	r10, r0
-	ldr	r0, .L48
+	ldr	r0, .L41
 	bl	furi_record_close
 	cmp	r10, #0
-	beq	.L46
-	mov	r0, r5
+	beq	.L40
+	mov	r0, r4
 	bl	furi_string_get_cstr
-.L42:
-	strd	r7, r0, [sp, #8]
-	ldr	r1, .L48+4
+.L39:
+	strd	r5, r0, [sp, #8]
+	mov	r2, r5
 	strd	r9, r8, [sp]
-	mov	r2, r7
-	mov	r0, r4
+	ldr	r1, .L41+4
+	mov	r0, r7
 	bl	furi_string_printf
-	add	r1, sp, #20
 	mov	r0, r6
-	bl	protocol_fdx_b_get_temp
-	cbz	r0, .L43
-	bl	furi_hal_rtc_get_locale_units
-	vldr.32	s15, [sp, #20]
-	cbnz	r0, .L44
-	vldr.32	s14, .L48+8
-	vsub.f32	s15, s15, s14
-	vldr.32	s14, .L48+12
-	vdiv.f32	s15, s15, s14
-	vmov	r0, s15
-	bl	__aeabi_f2d
-	mov	r3, r1
-	ldr	r1, .L48+16
-	mov	r2, r0
-.L47:
+	mov	r1, r7
+	bl	protocol_fdx_b_cat_temp
 	mov	r0, r4
-	bl	furi_string_cat_printf
-.L45:
-	mov	r0, r5
-	add	sp, sp, #24
+	add	sp, sp, #16
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, lr}
 	b	furi_string_free
-.L46:
-	ldr	r0, .L48+20
-	b	.L42
-.L44:
-	vmov	r0, s15
-	bl	__aeabi_f2d
-	mov	r3, r1
-	mov	r2, r0
-	ldr	r1, .L48+24
-	b	.L47
-.L43:
-	ldr	r1, .L48+28
-	mov	r0, r4
-	bl	furi_string_cat_str
-	b	.L45
-.L49:
+.L40:
+	ldr	r0, .L41+8
+	b	.L39
+.L42:
 	.align	2
-.L48:
-	.word	.LC5
-	.word	.LC11
-	.word	1107296256
-	.word	1072064102
-	.word	.LC7
-	.word	.LC0
+.L41:
 	.word	.LC8
-	.word	.LC9
+	.word	.LC11
+	.word	.LC3
 	.size	protocol_fdx_b_render_brief_data, .-protocol_fdx_b_render_brief_data
 	.section	.text.protocol_fdx_b_decode,"ax",%progbits
 	.align	1
@@ -626,13 +591,13 @@ protocol_fdx_b_decode:
 	mov	r0, r6
 	bl	bit_lib_remove_bit_every_nth
 	movs	r5, #11
-.L51:
+.L44:
 	movs	r2, #0
 	movs	r1, #18
 	mov	r0, r6
 	bl	bit_lib_push_bit
 	subs	r5, r5, #1
-	bne	.L51
+	bne	.L44
 	adds	r4, r4, #26
 	mov	r3, r6
 	mov	r1, r5
@@ -666,36 +631,36 @@ protocol_fdx_b_decoder_feed:
 	cmp	r3, #120
 	sub	sp, sp, #36
 	mov	r4, r0
-	bhi	.L54
+	bhi	.L47
 	ldrb	r3, [r0]	@ zero_extendqisi2
-	cbnz	r3, .L55
+	cbnz	r3, .L48
 	movs	r3, #1
-.L66:
+.L59:
 	strb	r3, [r4]
-.L56:
+.L49:
 	mov	r8, #0
-	b	.L61
-.L55:
+	b	.L54
+.L48:
 	movs	r2, #0
 	movs	r1, #18
 	adds	r0, r0, #8
 	bl	bit_lib_push_bit
 	movs	r3, #0
 	strb	r3, [r4]
-.L57:
+.L50:
 	add	r7, r4, #8
 	movs	r2, #11
 	movs	r1, #0
 	mov	r0, r7
 	bl	bit_lib_get_bits_16
 	cmp	r0, #1024
-	bne	.L56
+	bne	.L49
 	movs	r2, #11
 	movs	r1, #128
 	mov	r0, r7
 	bl	bit_lib_get_bits_16
 	cmp	r0, #1024
-	bne	.L56
+	bne	.L49
 	movs	r3, #9
 	str	r3, [sp]
 	movs	r3, #3
@@ -705,9 +670,9 @@ protocol_fdx_b_decoder_feed:
 	bl	bit_lib_test_parity
 	mov	r8, r0
 	cmp	r0, #0
-	beq	.L56
+	beq	.L49
 	movs	r5, #0
-.L60:
+.L53:
 	add	r3, r5, r5, lsl #3
 	adds	r3, r3, #12
 	str	r3, [sp]
@@ -718,7 +683,7 @@ protocol_fdx_b_decoder_feed:
 	adds	r5, r5, #1
 	bl	bit_lib_copy_bits
 	cmp	r5, #8
-	bne	.L60
+	bne	.L53
 	movs	r6, #0
 	mov	r3, r6
 	movw	r2, #4129
@@ -745,28 +710,28 @@ protocol_fdx_b_decoder_feed:
 	bl	bit_lib_copy_bits
 	ldrh	r3, [sp, #22]
 	cmp	r3, r9
-	bne	.L56
+	bne	.L49
 	mov	r0, r4
 	bl	protocol_fdx_b_decode
-.L61:
+.L54:
 	mov	r0, r8
 	add	sp, sp, #36
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, pc}
-.L54:
+.L47:
 	subs	r2, r2, #196
 	cmp	r2, #120
-	bhi	.L58
+	bhi	.L51
 	ldrb	r3, [r0]	@ zero_extendqisi2
-	cbnz	r3, .L58
+	cbnz	r3, .L51
 	movs	r2, #1
 	movs	r1, #18
 	adds	r0, r0, #8
 	bl	bit_lib_push_bit
-	b	.L57
-.L58:
+	b	.L50
+.L51:
 	movs	r3, #0
-	b	.L66
+	b	.L59
 	.size	protocol_fdx_b_decoder_feed, .-protocol_fdx_b_decoder_feed
 	.section	.text.protocol_fdx_b_write_data,"ax",%progbits
 	.align	1
@@ -776,92 +741,27 @@ protocol_fdx_b_decoder_feed:
 	.thumb_func
 	.type	protocol_fdx_b_write_data, %function
 protocol_fdx_b_write_data:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, r7, r8, lr}
-	mov	r5, r0
-	mov	r4, r1
+	push	{r4, r5, r6, lr}
+	mov	r4, r0
+	mov	r5, r1
 	bl	protocol_fdx_b_encoder_start
-	mov	r0, r5
+	mov	r0, r4
 	bl	protocol_fdx_b_decode
-	mov	r0, r5
+	mov	r0, r4
 	bl	protocol_fdx_b_encoder_start
-	ldrb	r1, [r4]	@ zero_extendqisi2
-	cbnz	r1, .L68
-	ldr	r3, .L74
-	str	r3, [r4, #4]
-	adds	r5, r5, #8
-	movs	r2, #32
+	add	r3, r4, #8
 	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	mov	r1, r2
-	str	r0, [r4, #8]
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #12]
-	movs	r1, #64
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #16]
-	movs	r1, #96
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r3, #5
-	str	r0, [r4, #20]
-	str	r3, [r4, #36]
-.L69:
-	movs	r0, #1
-.L70:
-	add	sp, sp, #16
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, pc}
-.L68:
-	cmp	r1, #1
-	bne	.L72
-	ldr	r3, .L74+4
-	str	r3, [r4, #20]
-	movs	r2, #16
-	movs	r1, #0
-	mov	r0, sp
-	bl	memset
-	movs	r6, #0
-	adds	r5, r5, #8
-.L71:
-	ubfx	r7, r6, #5, #3
-	add	r3, sp, #16
-	add	r7, r3, r7, lsl #2
-	rsb	r1, r6, #127
-	ldr	r3, [r7, #-16]
-	mov	r0, r5
-	lsl	r8, r3, #1
-	bl	bit_lib_get_bit
-	adds	r6, r6, #1
-	orr	r0, r0, r8
-	cmp	r6, #128
-	str	r0, [r7, #-16]
-	bne	.L71
-	ldr	r3, [sp, #12]
-	str	r3, [r4, #24]
-	ldr	r3, [sp, #8]
-	str	r3, [r4, #28]
-	ldr	r3, [sp, #4]
-	str	r3, [r4, #32]
-	ldr	r3, [sp]
-	str	r3, [r4, #36]
-	mov	r3, #496
-	strh	r3, [r4, #68]	@ movhi
-	b	.L69
-.L72:
-	movs	r0, #0
-	b	.L70
-.L75:
+	ldr	r2, .L61
+	ldr	r1, .L61+4
+	pop	{r4, r5, r6, lr}
+	b	lfrfid_protocol_write
+.L62:
 	.align	2
-.L74:
-	.word	622720
+.L61:
 	.word	131215
+	.word	622720
 	.size	protocol_fdx_b_write_data, .-protocol_fdx_b_write_data
 	.global	protocol_fdx_b
 	.section	.rodata.str1.1,"aMS",%progbits,1

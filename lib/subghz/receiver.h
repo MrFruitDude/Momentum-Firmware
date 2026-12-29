@@ -70,6 +70,8 @@ void subghz_receiver_set_ignore_filter(
 
 /**
  * Search for a cattery by his name.
+ * To feed the decoder directly, search it again after every subghz_receiver_decode(): the receiver
+ * leaves out decoders that wait for a first pulse, and this call tells it to look at all of them.
  * @param instance Pointer to a SubGhzReceiver instance
  * @param decoder_name Receiver name
  * @return SubGhzProtocolDecoderBase* pointer to a SubGhzProtocolDecoderBase instance

@@ -92,16 +92,14 @@ static void rpc_system_property_get_process(const PB_Main* request, void* contex
     free(response);
 }
 
+static const RpcHandlerItem rpc_property_handlers[] = {
+    {rpc_system_property_get_process, PB_Main_property_get_request_tag},
+};
+
 void* rpc_system_property_alloc(RpcSession* session) {
     furi_assert(session);
 
-    RpcHandler rpc_handler = {
-        .message_handler = NULL,
-        .decode_submessage = NULL,
-        .context = session,
-    };
+    rpc_add_handlers(session, session, rpc_property_handlers, COUNT_OF(rpc_property_handlers));
 
-    rpc_handler.message_handler = rpc_system_property_get_process;
-    rpc_add_handler(session, PB_Main_property_get_request_tag, &rpc_handler);
     return NULL;
 }

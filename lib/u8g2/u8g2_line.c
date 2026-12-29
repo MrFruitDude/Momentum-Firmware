@@ -37,26 +37,14 @@
 
 void u8g2_DrawLine(u8g2_t* u8g2, u8g2_uint_t x1, u8g2_uint_t y1, u8g2_uint_t x2, u8g2_uint_t y2) {
     u8g2_uint_t tmp;
-    u8g2_uint_t x, y;
-    u8g2_uint_t dx, dy;
-    u8g2_int_t err;
-    u8g2_int_t ystep;
-
-    uint8_t swapxy = 0;
+    u8g2_uint_t dx = x1 > x2 ? x1 - x2 : x2 - x1;
+    u8g2_uint_t dy = y1 > y2 ? y1 - y2 : y2 - y1;
 
     /* no intersection check at the moment, should be added... */
 
-    if(x1 > x2)
-        dx = x1 - x2;
-    else
-        dx = x2 - x1;
-    if(y1 > y2)
-        dy = y1 - y2;
-    else
-        dy = y2 - y1;
-
-    if(dy > dx) {
-        swapxy = 1;
+    /* from here on x is the direction in which the line is longer */
+    const uint8_t swapxy = dy > dx;
+    if(swapxy) {
         tmp = dx;
         dx = dy;
         dy = tmp;
@@ -75,12 +63,6 @@ void u8g2_DrawLine(u8g2_t* u8g2, u8g2_uint_t x1, u8g2_uint_t y1, u8g2_uint_t x2,
         y1 = y2;
         y2 = tmp;
     }
-    err = dx >> 1;
-    if(y2 > y1)
-        ystep = 1;
-    else
-        ystep = -1;
-    y = y1;
 
 #ifndef U8G2_16BIT
     if(x2 == 255) x2--;
@@ -90,19 +72,18 @@ void u8g2_DrawLine(u8g2_t* u8g2, u8g2_uint_t x1, u8g2_uint_t y1, u8g2_uint_t x2,
 
     /* straight lines are drawn in one piece instead of pixel by pixel */
     if(dy == 0) {
-        u8g2_DrawHVLine(u8g2, swapxy ? y : x1, swapxy ? x1 : y, x2 - x1 + 1, swapxy);
+        u8g2_DrawHVLine(u8g2, swapxy ? y1 : x1, swapxy ? x1 : y1, x2 - x1 + 1, swapxy);
         return;
     }
 
-    for(x = x1; x <= x2; x++) {
-        if(swapxy == 0)
-            u8g2_DrawPixel(u8g2, x, y);
-        else
-            u8g2_DrawPixel(u8g2, y, x);
+    const u8g2_int_t ystep = y2 > y1 ? 1 : -1;
+    u8g2_int_t err = dx >> 1;
+    for(; x1 <= x2; x1++) {
+        u8g2_DrawPixel(u8g2, swapxy ? y1 : x1, swapxy ? x1 : y1);
         err -= (uint8_t)dy;
         if(err < 0) {
-            y += (u8g2_uint_t)ystep;
-            err += (u8g2_uint_t)dx;
+            y1 += ystep;
+            err += dx;
         }
     }
 }

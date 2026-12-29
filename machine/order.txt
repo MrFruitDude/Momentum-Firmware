@@ -1,0 +1,402 @@
+# Busiest functions, in the order that needs the fewest waits for the flash. Made from profiles, don't edit.
+# <section> [alignment]
+.text.storage_tick 16
+.text.shared0_894
+.text.pipe_send 32
+.text.furi_thread_stdout_flush 16
+.text.furi_string_get_cstr
+.text.furi_string_empty
+.text.furi_string_size
+.text.string_size 32
+.text.__furi_thread_stdout_flush
+.text.__wrap_fflush 8
+.text.furi_message_queue_get_count
+.text.furi_message_queue_event_loop_get_level
+.text.usbd_ep_write.isra.0 16
+.text.elf_relocate_symbol 32
+.text.elf_file_load_sections 32
+.text.elf_get_trampoline 16
+.text.shared0_1434 8
+.text.address_cache_get 16
+.text.malloc
+.text.AddressCache_set_at 8
+.text.LL_I2C_Init
+.text.furi_event_loop_process_expired_timers 16
+.text.subghz_receiver_alloc_init 32
+.text.xTaskGenericNotifyFromISR 16
+.text._out_buffer 8
+.text.__furi_critical_exit 32
+.text.__furi_critical_enter 8
+.text._out_chunk 32
+.text.storage_get_data
+.text.vQueueWaitForMessageRestricted
+.text.vTaskPlaceOnEventListRestricted
+.text.xQueueGenericSend 16
+.text.xTaskRemoveFromEventList 8
+.text.dir_walk_read 32
+.text.furi_hal_cortex_timer_is_expired 32
+.text.furi_record_get
+.text.view_get_model 8
+.text.furi_mutex_acquire 8
+.text.furi_log_puts 8
+.text.furi_log_tx
+.text.furi_hal_power_insomnia_enter 8
+.text.usbd_process_evt 32
+.text.xQueueTakeMutexRecursive 8
+.text.xTaskGetCurrentTaskHandle 8
+.text.LL_SPI_Init 8
+.text.furi_hal_spi_bus_d_handle_event_callback
+.text.mbedtls_internal_md5_process 32
+.text.__wrap_fgetc
+.text.sd_spi_get_card_state 16
+.text.xTaskPriorityInherit 8
+.text.memcmp 8
+.text.dir_find_from
+.text.gui_view_port_find_enabled
+.text.canvas_frame_set
+.text.xQueueSemaphoreTake 8
+.text.clust2sect 32
+.text.follow_path_near 16
+.text.ep_write 16
+.text.cli_vcp_internal_event_happened
+.text.furi_hal_spi_bus_handle_subghz_event_callback 32
+.text.furi_event_flag_free 32
+.text.free 8
+.text.vPortFree 8
+.text.furi_hal_i2c_trx
+.text.furi_hal_i2c_rx_ext
+.text.furi_hal_i2c_transaction
+.text.furi_hal_cortex_timer_get
+.text.furi_hal_i2c_tx_ext 32
+.text.sector_cache_open 32
+.text.sector_cache_put 32
+.text.sector_cache_set_last_used
+.text.strncasecmp 8
+.text.sd_spi_read_block 8
+.text.xTaskGetSchedulerState 32
+.text.furi_hal_spi_bus_end_txrx.constprop.0.isra.0
+.text.furi_hal_spi_bus_trx_dma
+.text.furi_hal_bt_is_alive 32
+.text.furi_hal_power_sleep
+.text.hex_char_to_uint8 32
+.text.flipper_format_stream_is_space 8
+.text.furi_string_push_back 16
+.text.memcpy 32
+.text.realloc 8
+.text.m_str1ng_fit2size
+.text.memset 8
+.text.strlcpy 4
+.text.pvPortMalloc 8
+.text.furi_log_print_format
+.text.xQueueReceive 8
+.text.furi_message_queue_get
+.text.u8g2_DrawPixel 8
+.text.view_port_is_enabled
+.text.view_port_draw
+.text.gui_redraw_status_bar.part.0 32
+.text.vTaskInternalSetTimeOutState 8
+.text.flipper_format_stream_read_value_line 16
+.text.flipper_format_stream_read_value
+.text.furi_thread_stdout_write 32
+.text.furi_thread_get_current
+.text.pvTaskGetThreadLocalStoragePointer 8
+.text.storage_ext_file_seek
+.text.f_lseek
+.text.furi_stream_buffer_event_loop_get_level 16
+.text.hex_char_to_hex_nibble 32
+.text.furi_hal_rtc_get_datetime 8
+.text.furi_hal_bus_enable 32
+.text.view_draw 8
+.text.canvas_draw_box 16
+.text.u8g2_DrawBox 8
+.text.u8g2_DrawRBox 8
+.text.power_draw_battery_callback 8
+.text.furi_kernel_is_irq_or_masked
+.text.menu_draw_callback 8
+.text.canvas_draw_dots 8
+.text.storage_srv 16
+.text.canvas_set_orientation
+.text.subghz_view_receiver_draw 8
+.text.u8g2_SetDrawColor 8
+.text.canvas_set_color
+.text.ELFSectionDict_it
+.text.draw_list_item
+.text.furi_hal_clock_suspend_tick
+.text.ble_glue_is_alive
+.text.vTaskStepTick
+.text.sd_spi_deselect_card_and_purge
+.text.vPortSuppressTicksAndSleep 16
+.text.prvIdleTask 8
+.text.cli_shell_line_input_normal
+.text.DMA2_Channel7_IRQHandler 8
+.text.strchr 32
+.text.prvResetNextTaskUnblockTime 16
+.text.u8g2_font_draw_columns 8
+.text.cli_vcp_signal_internal_event 8
+.text.sector_cache_get
+.text.storage_open_or_wait
+.text.sd_spi_deselect_card
+.text.sd_spi_select_card 8
+.text.sd_spi_write_bytes 16
+.text.move_window 8
+.text.dir_read
+.text.sum_sfn
+.text.ff_convert
+.text.vTaskPlaceOnUnorderedEventList 8
+.text.prvAddCurrentTaskToDelayedList 8
+.text.uxTaskResetEventItemValue
+.text.furi_thread_flags_wait
+.text.storage_file_read_underlying
+.text.storage_file_read 16
+.text.f_read
+.text.disk_status 8
+.text.furi_hal_mpu_set_stack_protection 16
+.text.furi_hal_mpu_protect_read_only
+.text.xTaskGetTickCount 8
+.text.sector_cache_find_oldest 8
+.text.furi_event_flag_wait 16
+.text.vEventGroupDelete
+.text.xQueueGenericSendFromISR 8
+.text.elements_bubble_str
+.text.u8g2_has_round_parts 8
+.text.property_value_out 16
+.text.string_cat_str
+.text.strlen 8
+.text._ntoa_long 16
+.text._ntoa_format
+.text._out_rev 8
+.text.dir_next 8
+.text.get_fileinfo
+.text.f_readdir
+.text.string_vprintf
+.text.furi_hal_i2c_acquire
+.text.USB_LP_IRQHandler 8
+.text.pipe_receiving_buffer_callback 8
+.text.compress_icon_decode 16
+.text.canvas_draw_icon
+.text.furi_hal_serial_tx 16
+.text.sd_spi_send_cmd 8
+.text.furi_hal_spi_bus_trx
+.text.sd_spi_read_byte
+.text.sd_spi_write_byte
+.text.sd_device_access
+.text.furi_delay_tick
+.text.vTaskDelay
+.text.input_srv
+.text.shared0_1646
+.text.furi_kernel_is_running
+.text.furi_hal_interrupt_set_isr
+.text.spi_dma_channel_deinit
+.text.furi_semaphore_acquire 8
+.text.furi_hal_interrupt_set_isr_ex 8
+.text.furi_event_loop_timer_enqueue_request 32
+.text.furi_event_loop_timer_start
+.text.cli_shell_data_available
+.text.cli_shell_process_parser_result
+.text.strint_to_uint64_internal
+.text.driver_read 32
+.text.furi_hal_sd_read_blocks
+.text.sd_access_with_retries
+.text.furi_hal_spi_bus_tx
+.text.furi_semaphore_release 8
+.text.xTaskCheckForTimeOut 8
+.text.canvas_draw_line 16
+.text.u8g2_DrawLine 32
+.text.sector_cache_update_range 16
+.text.dir_sdi 8
+.text.dir_register
+.text.sd_spi_wait_for_data
+.text.DMA2_Channel6_IRQHandler
+.text.furi_hal_mpu_enable 32
+.text.subghz_worker_thread_callback 8
+.text.vTaskPlaceOnEventList 8
+.text.furi_hal_gpio_init 8
+.text.furi_string_hash
+.text.furi_event_loop_process_tick 8
+.text.pma_write 32
+.text.furi_hal_spi_release
+.text.furi_hal_power_insomnia_exit
+.text.vTaskSuspendAll 8
+.text.eTaskConfirmSleepModeStatus 8
+.text.xEventGroupSetBits 32
+.text.furi_hal_bus_disable 16
+.text.furi_thread_flags_set 32
+.text.furi_event_loop_thread_flag_callback
+.text.u8g2_string_width 16
+.text.__wrap_putc
+.text.sd_spi_wait_for_data_and_read
+.text.furi_event_loop_item_notify 16
+.text.furi_event_loop_notify
+.text.furi_event_loop_timer_get_remaining_time_private
+.text.furi_event_loop_get_timer_wait_time 32
+.text.furi_event_loop_get_tick_wait_time
+.text.furi_semaphore_get_count 8
+.text.uxQueueMessagesWaiting
+.text.vPortExitCritical 8
+.text.vPortEnterCritical 8
+.text.xTaskGenericNotifyWait
+.text.pipe_state
+.text.vTaskSetTimeOutState
+.text.prvIsQueueEmpty
+.text.u8g2_font_get_glyph_data 32
+.text.u8g2_GetUTF8Width
+.text.u8g2_GetGlyphWidth
+.text.canvas_draw_str_aligned 8
+.text.furi_hal_spi_acquire 8
+.text.furi_hal_sd_is_present
+.text.furi_hal_clock_resume_tick 8
+.text.furi_hal_bus_reset 8
+.text.prvGetExpectedIdleTime
+.text.furi_hal_power_sleep_available
+.text.xTaskResumeAll 8
+.text.skip_used_clusters 32
+.text.get_fat_any 8
+.text.get_fat
+.text.disk_read 32
+.text.furi_event_flag_alloc
+.text.xEventGroupCreateStatic
+.text.vListInitialise
+.text.xQueueGenericReset
+.text.xTimerGenericCommand 32
+.text.prvTimerTask 8
+.text.vListInsert
+.text.prvUnlockQueue
+.text.prvInsertTimerInActiveList 16
+.text.prvSampleTimeNow 8
+.text.sync_window 8
+.text.hide_if_open_and_continue_handling 8
+.text.mbedtls_md5_update 32
+.text.furi_hal_spi_bus_d_event_callback 8
+.text.get_storage_by_file 32
+.text.furi_event_flag_set
+.text.storage_process_message_internal
+.text.furi_thread_stdin_read
+.text.cli_ansi_parser_feed 8
+.text.xTaskGenericNotify 16
+.text.xStreamBufferSpacesAvailable 8
+.text.prvWriteBytesToBuffer
+.text.__errno 32
+.text.vTaskSwitchContext 16
+.text.datetime_datetime_to_timestamp
+.text.furi_delay_us 16
+.text.furi_hal_cortex_delay_us
+.text.shared1_469 8
+.text.AddressCache_array_list_pair_clear 8
+.text._vsnprintf 8
+.text.vprintf_ 8
+.text.furi_hal_sd_get_card_state 16
+.text.storage_get_type_by_path 8
+.text.printf_ 16
+.text.flipper_format_stream_seek_to_key 16
+.text.furi_string_alloc
+.text.string_cat
+.text.furi_hal_i2c_release
+.text.view_unlock_model 8
+.text.prvCopyDataToQueue 8
+.text.furi_hal_rtc_is_flag_set 8
+.text.cdc_tx_ep_callback 8
+.text.furi_stream_buffer_send 16
+.text.xStreamBufferSend
+.text.prvWriteMessageToBuffer
+.text.xStreamBufferBytesAvailable
+.text.prvBytesInBuffer
+.text.furi_stream_buffer_receive
+.text.xStreamBufferReceive
+.text.prvReadMessageFromBuffer
+.text.prvReadBytesFromBuffer 32
+.text.m_str1ng_set_size 8
+.text.furi_string_reset
+.text.string_clear
+.text.furi_string_free
+.text.elements_scrollbar_horizontal
+.text.string_stream_write 8
+.text.furi_thread_flags_clear
+.text.gui_srv
+.text.ELFSectionDict_next 16
+.text.get_ldnumber 8
+.text.find_volume
+.text.u8g2_send_frame_flipper 8
+.text.xQueueGiveFromISR 16
+.text.xTaskGenericNotifyStateClear 8
+.text.furi_event_loop_link_notify 8
+.text.validate
+.text.storage_ext_parse_error
+.text.pipe_bytes_available 8
+.text.furi_stream_buffer_bytes_available
+.text.pipe_receive
+.text.cli_vcp_maybe_send_data
+.text.xEventGroupWaitBits 8
+.text.storage_dir_read 8
+.text.furi_message_queue_put 8
+.text.storage_ext_file_read
+.text.compress_icon_unpack 8
+.text.SysTick_Handler
+.text.m_core_cstr_hash 8
+.text.storage_get_storage_file_data
+.text.storage_get_file
+.text.storage_has_file 16
+.text.prvProcessExpiredTimer 16
+.text.uxListRemove 32
+.text.u8g2_draw_circle_section
+.text.furi_string_start_with_str
+.text.string_set_str
+.text.furi_hal_cdc_send
+.text.u8g2_DrawCircle
+.text.u8g2_DrawHLine
+.text.PendSV_Handler 16
+.text.spi_dma_channel_init 32
+.text.xQueueGiveMutexRecursive 16
+.text.furi_mutex_release 8
+.text.canvas_draw_u8g2_bitmap_int 32
+.text.canvas_draw_u8g2_bitmap 8
+.text.u8g2_ll_hvline_vertical_top_lsb
+.text._canvas_draw_icon_animation 8
+.text.u8g2_IsIntersection
+.text.elements_scrollable_text_line_centered 32
+.text.u8x8_utf8_next
+.text.canvas_draw_dot 16
+.text.elements_bold_rounded_frame 32
+.text.canvas_draw_rframe 8
+.text.u8g2_DrawRFrame 16
+.text.u8g2_DrawVLine 16
+.text.spi_dma_isr 8
+.text.furi_string_alloc_set
+.text.string_set 8
+.text.submenu_view_draw_callback 32
+.text.cc1101_spi_trx.isra.0 16
+.text.create_chain 32
+.text.furi_pubsub_publish 32
+.text.sector_cache_publish
+.text.furi_hal_i2c_bus_power_event
+.text.canvas_string_width 8
+.text.storage_ext_dir_read 8
+.text.__wrap_snprintf
+.text.usbd_poll 8
+.text.evt_poll 8
+.text.datetime_is_leap_year
+.text.vsnprintf_ 8
+.text.xTaskIncrementTick 32
+.text.sd_spi_read_byte_fast 8
+.text.furi_hal_os_tick 8
+.text.furi_hal_gpio_init_ex 8
+.text.furi_hal_i2c_bus_handle_power_event
+.text.furi_hal_i2c_bus_handle_event
+.text.furi_event_loop_run 16
+.text.notification_srv 16
+.text.archive_view_render
+.text.u8g2_DrawHVLine
+.text.vTaskRemoveFromUnorderedEventList
+.text.f_open_near
+.text.u8g2_read_font_info 8
+.text.u8g2_UpdateRefHeight 32
+.text.u8g2_font_get_word
+.text.u8g2_SetFont 8
+.text.canvas_set_font
+.text.canvas_reset
+.text.u8g2_ClearBuffer
+.text.canvas_draw_str
+.text.u8g2_DrawUTF8 16
+.text.u8g2_draw_string
+.text.dir_alloc 8
+.text.driver_status
+.text.u8g2_font_decode_glyph 32

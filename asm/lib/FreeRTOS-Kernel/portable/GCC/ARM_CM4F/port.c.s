@@ -1,5 +1,5 @@
 @ Main firmware build of lib/FreeRTOS-Kernel/portable/GCC/ARM_CM4F/port.c
-@ hand-written: -
+@ hand-written: PendSV_Handler vPortEnterCritical vPortExitCritical
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -136,117 +136,103 @@ vPortEndScheduler:
 	@ link register save eliminated.
 	bx	lr
 	.size	vPortEndScheduler, .-vPortEndScheduler
+@ void vPortEnterCritical(void)
+@
+@ uxCriticalNesting is static in C. It is made visible for the functions that have
+@ this code built in: xTaskResumeAll, __furi_critical_enter and __furi_critical_exit.
+@ They don't link without this file.
 	.section	.text.vPortEnterCritical,"ax",%progbits
-	.align	1
+	.align	3
 	.global	vPortEnterCritical
+	.global	uxCriticalNesting
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	vPortEnterCritical, %function
 vPortEnterCritical:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	.syntax unified
-		mov r3, #80												
-	msr basepri, r3											
-	isb														
-	dsb														
-
-	.thumb
-	.syntax unified
-	ldr	r2, .L9
+	mov	r3, #80			@ configMAX_SYSCALL_INTERRUPT_PRIORITY
+	msr	basepri, r3
+	isb
+	dsb
+	movw	r2, #:lower16:uxCriticalNesting
+	movt	r2, #:upper16:uxCriticalNesting
 	ldr	r3, [r2]
 	adds	r3, r3, #1
 	str	r3, [r2]
 	bx	lr
-.L10:
-	.align	2
-.L9:
-	.word	uxCriticalNesting
 	.size	vPortEnterCritical, .-vPortEnterCritical
+@ void vPortExitCritical(void)
+@
+@ prvUnmask is the end of it: it turns interrupts on again unless a critical section is
+@ still open. The queue functions mask interrupts without counting that in uxCriticalNesting,
+@ because nothing can look at the number while they are masked, and leave with prvUnmask.
+@ Both only change r2 and r3.
 	.section	.text.vPortExitCritical,"ax",%progbits
-	.align	1
+	.align	3
 	.global	vPortExitCritical
+	.global	prvUnmask
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	vPortExitCritical, %function
 vPortExitCritical:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r2, .L13
+	movw	r2, #:lower16:uxCriticalNesting
+	movt	r2, #:upper16:uxCriticalNesting
 	ldr	r3, [r2]
 	subs	r3, r3, #1
 	str	r3, [r2]
-	cbnz	r3, .L11
-	.syntax unified
-		msr basepri, r3	
-	.thumb
-	.syntax unified
-.L11:
-	bx	lr
-.L14:
-	.align	2
-.L13:
-	.word	uxCriticalNesting
+	bne	1f
+	msr	basepri, r3
+1:	bx	lr
+
+	.thumb_func
+prvUnmask:
+	movw	r2, #:lower16:uxCriticalNesting
+	movt	r2, #:upper16:uxCriticalNesting
+	ldr	r3, [r2]
+	cbnz	r3, 1f
+	msr	basepri, r3
+1:	bx	lr
 	.size	vPortExitCritical, .-vPortExitCritical
+@ void PendSV_Handler(void)
+@
+@ r4-r11 of the old task are saved before vTaskSwitchContext runs, and it keeps r4. So r4
+@ holds the address of pxCurrentTCB and nothing goes on the interrupt stack.
 	.section	.text.PendSV_Handler,"ax",%progbits
-	.align	1
+	.align	3
 	.global	PendSV_Handler
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	PendSV_Handler, %function
 PendSV_Handler:
-	@ Naked Function: prologue and epilogue provided by programmer.
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	.syntax unified
-		mrs r0, psp							
-	isb									
-										
-	ldr	r3, pxCurrentTCBConst			
-	ldr	r2, [r3]						
-										
-	tst r14, #0x10						
-	it eq								
-	vstmdbeq r0!, {s16-s31}				
-										
-	stmdb r0!, {r4-r11, r14}			
-	str r0, [r2]						
-										
-	stmdb sp!, {r0, r3}					
-	mov r0, #80 							
-	msr basepri, r0						
-	dsb									
-	isb									
-	bl vTaskSwitchContext				
-	mov r0, #0							
-	msr basepri, r0						
-	ldmia sp!, {r0, r3}					
-										
-	ldr r1, [r3]						
-	ldr r0, [r1]						
-										
-	ldmia r0!, {r4-r11, r14}			
-										
-	tst r14, #0x10						
-	it eq								
-	vldmiaeq r0!, {s16-s31}				
-										
-	msr psp, r0							
-	isb									
-										
-										
-	bx r14								
-										
-	.align 4							
-pxCurrentTCBConst: .word pxCurrentTCB	
-
-	.thumb
-	.syntax unified
+	mrs	r0, psp
+	isb
+	movw	r3, #:lower16:pxCurrentTCB
+	movt	r3, #:upper16:pxCurrentTCB
+	ldr	r2, [r3]
+	tst	lr, #0x10		@ the task uses the FPU
+	it	eq
+	vstmdbeq	r0!, {s16-s31}
+	stmdb	r0!, {r4-r11, lr}
+	str	r0, [r2]
+	mov	r4, r3
+	mov	r0, #80			@ configMAX_SYSCALL_INTERRUPT_PRIORITY
+	msr	basepri, r0
+	dsb
+	isb
+	bl	vTaskSwitchContext
+	movs	r0, #0
+	msr	basepri, r0
+	ldr	r1, [r4]
+	ldr	r0, [r1]
+	ldmia	r0!, {r4-r11, lr}
+	tst	lr, #0x10
+	it	eq
+	vldmiaeq	r0!, {s16-s31}
+	msr	psp, r0
+	isb
+	bx	lr
 	.size	PendSV_Handler, .-PendSV_Handler
 	.section	.text.xPortSysTickHandler,"ax",%progbits
 	.align	1

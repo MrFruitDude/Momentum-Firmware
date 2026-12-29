@@ -60,3 +60,5 @@ else:
         LINKER_SCRIPT_PATH=ENV["TARGET_CFG"].linker_script_flash,
         APP_LINKER_SCRIPT_PATH=ENV["TARGET_CFG"].linker_script_app,
     )
+    # Parts with the same alignment next to each other leave no gaps
+    ENV.Append(LINKFLAGS=["-Wl,--sort-section=alignment"])

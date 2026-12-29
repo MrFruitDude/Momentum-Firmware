@@ -4,26 +4,11 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 // protocol BERNER / ELKA / TEDSEN / TELETASTER
 #define TAG "SubGhzProtocolBett"
-
-#define DIP_P 0b11 //(+)
-#define DIP_O 0b10 //(0)
-#define DIP_N 0b00 //(-)
-
-#define DIP_PATTERN "%c%c%c%c%c%c%c%c%c"
-#define SHOW_DIP_P(dip, check_dip)                         \
-    ((((dip >> 0x8) >> 0x8) == check_dip) ? '*' : '_'),    \
-        ((((dip >> 0xE) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0xC) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0xA) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0x8) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0x6) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0x4) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0x2) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0x0) & 0x3) == check_dip) ? '*' : '_')
 
 static const SubGhzBlockConst subghz_protocol_bett_const = {
     .te_short = 340,
@@ -51,6 +36,27 @@ typedef enum {
     BETTDecoderStepSaveDuration,
     BETTDecoderStepCheckDuration,
 } BETTDecoderStep;
+
+static const SubGhzBlockPwm subghz_protocol_bett_pwm = {
+    .bits =
+        {
+            .pulse =
+                {
+                    {subghz_protocol_bett_const.te_short, subghz_protocol_bett_const.te_long},
+                    {subghz_protocol_bett_const.te_long, subghz_protocol_bett_const.te_short},
+                },
+            .level = true,
+        },
+    .count_bit = subghz_protocol_bett_const.min_count_bit_for_found,
+    .last =
+        {
+            subghz_protocol_bett_const.te_long + subghz_protocol_bett_const.te_long * 7,
+            subghz_protocol_bett_const.te_short + subghz_protocol_bett_const.te_long * 7,
+        },
+};
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderBETT);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderBETT);
 
 const SubGhzProtocolDecoder subghz_protocol_bett_decoder = {
     .alloc = subghz_protocol_decoder_bett_alloc,
@@ -88,16 +94,8 @@ const SubGhzProtocol subghz_protocol_bett = {
 
 void* subghz_protocol_encoder_bett_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderBETT* instance = malloc(sizeof(SubGhzProtocolEncoderBETT));
-
-    instance->base.protocol = &subghz_protocol_bett;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 52;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_bett, sizeof(SubGhzProtocolEncoderBETT), 52, 3);
 }
 
 void subghz_protocol_encoder_bett_free(void* context) {
@@ -107,81 +105,14 @@ void subghz_protocol_encoder_bett_free(void* context) {
     free(instance);
 }
 
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderBETT instance
- * @return true On success
- */
-static bool subghz_protocol_encoder_bett_get_upload(SubGhzProtocolEncoderBETT* instance) {
-    furi_assert(instance);
-    size_t index = 0;
-    size_t size_upload = (instance->generic.data_count_bit * 2);
-    if(size_upload > instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
-        return false;
-    } else {
-        instance->encoder.size_upload = size_upload;
-    }
-
-    for(uint8_t i = instance->generic.data_count_bit; i > 1; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_bett_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_bett_const.te_short);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_bett_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_bett_const.te_long);
-        }
-    }
-    if(bit_read(instance->generic.data, 0)) {
-        //send bit 1
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_bett_const.te_long);
-        instance->encoder.upload[index++] = level_duration_make(
-            false,
-            (uint32_t)subghz_protocol_bett_const.te_short +
-                subghz_protocol_bett_const.te_long * 7);
-    } else {
-        //send bit 0
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_bett_const.te_short);
-        instance->encoder.upload[index++] = level_duration_make(
-            false,
-            (uint32_t)subghz_protocol_bett_const.te_long + subghz_protocol_bett_const.te_long * 7);
-    }
-    return true;
-}
-
 SubGhzProtocolStatus
     subghz_protocol_encoder_bett_deserialize(void* context, FlipperFormat* flipper_format) {
     furi_assert(context);
-    SubGhzProtocolEncoderBETT* instance = context;
-    SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
-    do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_bett_const.min_count_bit_for_found);
-        if(ret != SubGhzProtocolStatusOk) {
-            FURI_LOG_E(TAG, "Deserialize error");
-            break;
-        }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
-
-        if(!subghz_protocol_encoder_bett_get_upload(instance)) {
-            ret = SubGhzProtocolStatusErrorEncoderGetUpload;
-            break;
-        }
-        instance->encoder.is_running = true;
-    } while(false);
-
+    SubGhzProtocolStatus ret =
+        subghz_block_encoder_deserialize_pwm(context, flipper_format, &subghz_protocol_bett_pwm);
+    if(ret != SubGhzProtocolStatusOk) {
+        FURI_LOG_E(TAG, "Deserialize error");
+    }
     return ret;
 }
 
@@ -210,10 +141,7 @@ LevelDuration subghz_protocol_encoder_bett_yield(void* context) {
 
 void* subghz_protocol_decoder_bett_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderBETT* instance = malloc(sizeof(SubGhzProtocolDecoderBETT));
-    instance->base.protocol = &subghz_protocol_bett;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(&subghz_protocol_bett, sizeof(SubGhzProtocolDecoderBETT));
 }
 
 void subghz_protocol_decoder_bett_free(void* context) {
@@ -322,14 +250,9 @@ void subghz_protocol_decoder_bett_get_string(void* context, FuriString* output) 
     furi_string_cat_printf(
         output,
         "%s %dbit\r\n"
-        "Key:%05lX\r\n"
-        "  +:   " DIP_PATTERN "\r\n"
-        "  o:   " DIP_PATTERN "\r\n"
-        "  -:   " DIP_PATTERN "\r\n",
+        "Key:%05lX\r\n",
         instance->generic.protocol_name,
         instance->generic.data_count_bit,
-        data,
-        SHOW_DIP_P(data, DIP_P),
-        SHOW_DIP_P(data, DIP_O),
-        SHOW_DIP_P(data, DIP_N));
+        data);
+    subghz_block_cat_dip3(output, data, 9);
 }

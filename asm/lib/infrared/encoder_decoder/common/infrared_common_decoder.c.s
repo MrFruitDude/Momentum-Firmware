@@ -359,14 +359,13 @@ infrared_common_decoder_reset:
 	strb	r3, [r4, #49]
 	pop	{r4, pc}
 	.size	infrared_common_decoder_reset, .-infrared_common_decoder_reset
-	.section	.text.infrared_common_decode,"ax",%progbits
+	.section	.text.infrared_common_decode_any,"ax",%progbits
 	.align	1
-	.global	infrared_common_decode
 	.syntax unified
 	.thumb
 	.thumb_func
-	.type	infrared_common_decode, %function
-infrared_common_decode:
+	.type	infrared_common_decode_any, %function
+infrared_common_decode_any:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, r6, r7, r8, r9, r10, fp, lr}
@@ -386,15 +385,15 @@ infrared_common_decode:
 	cmp	r3, #24
 	str	r6, [r4, r2, lsl #2]
 	strb	r3, [r4, #49]
-	bls	.L103
-.L131:
+	bls	.L101
+.L128:
 	mov	ip, #2
 	.syntax unified
 	sukima431:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L103:
+.L101:
 	movs	r6, #0
 .L74:
 	ldrb	r5, [r4, #48]	@ zero_extendqisi2
@@ -414,57 +413,45 @@ infrared_common_decode:
 	bl	consume_samples
 	strb	r0, [r4, #49]
 .L80:
-	ldr	r7, [r4]
-	ldrh	r8, [r7, #8]
+	ldr	r10, [r4]
+	ldrh	r8, [r10, #8]
 	cmp	r8, #0
 	beq	.L81
-	add	r5, r4, #8
+	add	r9, r4, #8
 .L82:
 	ldrb	r1, [r4, #49]	@ zero_extendqisi2
 	cmp	r1, #1
-	bhi	.L87
+	bhi	.L85
 .L72:
 	mov	r0, r6
 	pop	{r3, r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L87:
-	vldr.32	s13, [r4, #8]	@ int
-	vldr.32	s15, [r7, #20]	@ int
-	ldrh	r3, [r7, #10]
-	vcvt.f32.u32	s12, s13
-	vmov	s13, r8	@ int
-	vcvt.f32.u32	s14, s15
-	vcvt.f32.s32	s13, s13
-	vmov	s15, r3	@ int
-	vadd.f32	s11, s14, s13
-	vcmpe.f32	s12, s11
-	vmrs	APSR_nzcv, FPSCR
-	bmi	.L83
-.L130:
+.L85:
+	ldr	r3, [r4, #8]
+	ldr	r2, [r10, #20]
+	subs	r3, r3, #1
+	lsls	r7, r2, #1
+	add	r3, r3, r2
+	subs	r7, r7, #1
+	sub	r3, r3, r8
+	cmp	r7, r3
+	bhi	.L83
 	movs	r2, #2
-	mov	r0, r5
+	mov	r0, r9
 	bl	consume_samples
 	strb	r0, [r4, #49]
 	b	.L82
 .L83:
-	vsub.f32	s13, s13, s14
-	vcmpe.f32	s12, s13
-	vmrs	APSR_nzcv, FPSCR
-	ble	.L130
-	vldr.32	s13, [r4, #12]	@ int
-	vcvt.f32.s32	s15, s15
-	vcvt.f32.u32	s13, s13
-	vadd.f32	s12, s14, s15
-	vcmpe.f32	s13, s12
-	vmrs	APSR_nzcv, FPSCR
-	bpl	.L130
-	vsub.f32	s15, s15, s14
+	ldr	r3, [r4, #12]
+	subs	r5, r3, #1
+	ldrh	r3, [r10, #10]
+	add	r5, r5, r2
+	mov	r0, r9
 	movs	r2, #2
-	mov	r0, r5
+	subs	r5, r5, r3
 	bl	consume_samples
-	vcmpe.f32	s13, s15
-	vmrs	APSR_nzcv, FPSCR
+	cmp	r7, r5
 	strb	r0, [r4, #49]
-	ble	.L82
+	bls	.L82
 .L81:
 	movs	r3, #1
 	strb	r3, [r4, #48]
@@ -475,16 +462,16 @@ infrared_common_decode:
 .L75:
 	mov	r7, r4
 	ldr	r8, [r7], #8
-.L120:
+.L118:
 	ldrb	r3, [r4, #49]	@ zero_extendqisi2
-	cbz	r3, .L97
+	cbz	r3, .L95
 	cmp	r5, #1
-	beq	.L98
-.L97:
+	beq	.L96
+.L95:
 	cmp	r5, #3
 	bne	.L72
-	b	.L102
-.L98:
+	b	.L100
+.L96:
 	ldrb	r1, [r4, #51]	@ zero_extendqisi2
 	ldr	r0, [r8]
 	ldr	r2, [r4, #8]
@@ -493,23 +480,23 @@ infrared_common_decode:
 	and	r9, r1, #1
 	ldr	r3, [r4]
 	mov	r1, r9
-	cbz	r0, .L90
+	cbz	r0, .L88
 	cmp	r9, #0
-	bne	.L90
+	bne	.L88
 	cmp	r2, r0
 	ldrb	r5, [r3, #29]	@ zero_extendqisi2
-	bls	.L91
+	bls	.L89
 	add	r0, r3, #28
 	add	ip, r3, #32
-.L92:
+.L90:
 	ldrb	r5, [r0, #1]!	@ zero_extendqisi2
-	cbz	r5, .L90
+	cbz	r5, .L88
 	ldrh	lr, [r4, #52]
 	cmp	lr, r5
-	beq	.L102
+	beq	.L100
 	cmp	r0, ip
-	bne	.L92
-.L90:
+	bne	.L90
+.L88:
 	ldr	r3, [r3, #36]
 	mov	r0, r4
 	blx	r3
@@ -518,22 +505,22 @@ infrared_common_decode:
 	ldrb	r3, [fp, #29]	@ zero_extendqisi2
 	cmp	r3, r10
 	mov	r5, r0
-	bcc	.L131
-	cbz	r0, .L129
+	bcc	.L128
+	cbz	r0, .L127
 	ldrb	r1, [r4, #49]	@ zero_extendqisi2
 	movs	r2, #1
 	mov	r0, r7
 	bl	consume_samples
 	strb	r0, [r4, #49]
 	cmp	r9, #0
-	beq	.L120
+	beq	.L118
 	ldrb	r3, [fp, #29]	@ zero_extendqisi2
 	cmp	r3, r10
-	bne	.L120
+	bne	.L118
 	ldr	r3, [r8]
 	cmp	r3, #0
-	bne	.L120
-.L102:
+	bne	.L118
+.L100:
 	mov	r0, r4
 	bl	infrared_common_decoder_check_ready
 	mov	r6, r0
@@ -546,11 +533,11 @@ infrared_common_decode:
 	bne	.L72
 	strb	r0, [r4, #48]
 	b	.L72
-.L91:
+.L89:
 	ldrh	r0, [r4, #52]
 	cmp	r0, r5
-	bne	.L90
-.L129:
+	bne	.L88
+.L127:
 	mov	r0, r4
 	bl	infrared_common_decoder_reset_state
 	b	.L74
@@ -560,13 +547,73 @@ infrared_common_decode:
 	ldr	r3, [r3, #40]
 	blx	r3
 	cmp	r0, #0
-	beq	.L129
+	beq	.L127
 	cmp	r0, #3
 	bne	.L72
 	movs	r3, #1
 	strb	r3, [r4, #44]
 	add	r6, r4, #32
 	b	.L72
+	.size	infrared_common_decode_any, .-infrared_common_decode_any
+	.section	.text.infrared_common_decode,"ax",%progbits
+	.align	1
+	.global	infrared_common_decode
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	infrared_common_decode, %function
+infrared_common_decode:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	push	{r4, r5, r6, r7}
+	ldrb	r3, [r0, #51]	@ zero_extendqisi2
+	ldr	r6, [r0]
+	ldrb	r5, [r0, #49]	@ zero_extendqisi2
+	cmp	r3, r1
+	beq	.L130
+	ldrb	r3, [r0, #48]	@ zero_extendqisi2
+	cbnz	r3, .L130
+	ldrh	ip, [r6, #8]
+	cmp	ip, #0
+	beq	.L130
+	cbnz	r5, .L131
+	strb	r1, [r0, #51]
+	str	r2, [r0, #8]
+	strb	r1, [r0, #49]
+.L133:
+	movs	r0, #0
+	pop	{r4, r5, r6, r7}
+	bx	lr
+.L131:
+	cmp	r5, #1
+	bne	.L130
+	cbnz	r1, .L130
+	ldr	r3, [r0, #8]
+	strb	r1, [r0, #49]
+	ldr	r7, [r6, #20]
+	strb	r1, [r0, #51]
+	subs	r3, r3, #1
+	lsls	r4, r7, #1
+	add	r3, r3, r7
+	subs	r4, r4, #1
+	sub	r3, r3, ip
+	cmp	r4, r3
+	str	r2, [r0, #12]
+	bls	.L133
+	ldrh	r3, [r6, #10]
+	subs	r2, r2, #1
+	add	r2, r2, r7
+	subs	r2, r2, r3
+	cmp	r4, r2
+	bls	.L133
+	strb	r5, [r0, #48]
+	strh	r1, [r0, #52]	@ movhi
+	strb	r1, [r0, #50]
+	b	.L133
+.L130:
+	pop	{r4, r5, r6, r7}
+	b	infrared_common_decode_any
 	.size	infrared_common_decode, .-infrared_common_decode
 @ The same code is also used as:
 	.global	infrared_common_encoder_free

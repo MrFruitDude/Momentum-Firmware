@@ -38,10 +38,8 @@ subghz_protocol_decoder_nice_flor_s_magic_xor:
 	.size	subghz_protocol_decoder_nice_flor_s_magic_xor, .-subghz_protocol_decoder_nice_flor_s_magic_xor
 	.section	.rodata.subghz_protocol_encoder_nice_flor_s_alloc.str1.1,"aMS",%progbits,1
 .LC0:
-	.ascii	"Nice FloR-S\000"
-.LC1:
 	.ascii	"Loading rainbow table from %s\000"
-.LC2:
+.LC1:
 	.ascii	"SubGhzProtocolNiceFlorS\000"
 	.section	.text.subghz_protocol_encoder_nice_flor_s_alloc,"ax",%progbits
 	.align	1
@@ -54,33 +52,23 @@ subghz_protocol_encoder_nice_flor_s_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, lr}
+	mov	r2, #2400
+	movs	r3, #1
 	mov	r5, r0
-	movs	r0, #80
-	bl	malloc
-	ldr	r3, .L22
-	str	r3, [r0]
-	ldr	r3, .L22+4
-	str	r3, [r0, #24]
+	movs	r1, #80
+	ldr	r0, .L22
+	bl	subghz_block_encoder_alloc
 	mov	r4, r0
 	mov	r0, r5
 	bl	subghz_environment_get_nice_flor_s_rainbow_table_file_name
 	mov	r3, r0
 	str	r0, [r4, #72]
-	cbz	r0, .L18
-	ldr	r2, .L22+8
-	ldr	r1, .L22+12
+	cbz	r0, .L17
+	ldr	r2, .L22+4
+	ldr	r1, .L22+8
 	movs	r0, #5
 	bl	furi_log_print_format
-.L18:
-	movs	r3, #1
-	str	r3, [r4, #8]
-	mov	r3, #2400
-	str	r3, [r4, #16]
-	mov	r0, #9600
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
+.L17:
 	mov	r0, r4
 	pop	{r3, r4, r5, pc}
 .L23:
@@ -89,146 +77,7 @@ subghz_protocol_encoder_nice_flor_s_alloc:
 	.word	subghz_protocol_nice_flor_s
 	.word	.LC0
 	.word	.LC1
-	.word	.LC2
 	.size	subghz_protocol_encoder_nice_flor_s_alloc, .-subghz_protocol_encoder_nice_flor_s_alloc
-	.section	.text.subghz_protocol_decoder_nice_flor_s_alloc,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_nice_flor_s_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_nice_flor_s_alloc, %function
-subghz_protocol_decoder_nice_flor_s_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
-	mov	r5, r0
-	movs	r0, #96
-	bl	malloc
-	ldr	r3, .L29
-	str	r3, [r0]
-	ldr	r3, .L29+4
-	str	r3, [r0, #40]
-	mov	r4, r0
-	mov	r0, r5
-	bl	subghz_environment_get_nice_flor_s_rainbow_table_file_name
-	mov	r3, r0
-	str	r0, [r4, #88]
-	cbz	r0, .L24
-	ldr	r2, .L29+8
-	ldr	r1, .L29+12
-	movs	r0, #5
-	bl	furi_log_print_format
-.L24:
-	mov	r0, r4
-	pop	{r3, r4, r5, pc}
-.L30:
-	.align	2
-.L29:
-	.word	subghz_protocol_nice_flor_s
-	.word	.LC0
-	.word	.LC1
-	.word	.LC2
-	.size	subghz_protocol_decoder_nice_flor_s_alloc, .-subghz_protocol_decoder_nice_flor_s_alloc
-	.section	.rodata.subghz_protocol_decoder_nice_flor_s_deserialize.str1.1,"aMS",%progbits,1
-.LC3:
-	.ascii	"Wrong number of bits in key\000"
-.LC4:
-	.ascii	"Rewind error\000"
-.LC5:
-	.ascii	"Data\000"
-.LC6:
-	.ascii	"Missing Data\000"
-.LC7:
-	.ascii	"CounterMode\000"
-	.section	.text.subghz_protocol_decoder_nice_flor_s_deserialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_nice_flor_s_deserialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_nice_flor_s_deserialize, %function
-subghz_protocol_decoder_nice_flor_s_deserialize:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, r5, r6, lr}
-	mov	r6, r0
-	adds	r0, r0, #40
-	mov	r5, r1
-	bl	subghz_block_generic_deserialize
-	mov	r4, r0
-	cbnz	r0, .L33
-	ldrh	r3, [r6, #68]
-	cmp	r3, #52
-	beq	.L35
-	cmp	r3, #72
-	beq	.L36
-	ldr	r2, .L48
-	ldr	r1, .L48+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r4, #10
-.L33:
-	mov	r0, r4
-	add	sp, sp, #8
-	@ sp needed
-	pop	{r4, r5, r6, pc}
-.L36:
-	mov	r0, r5
-	bl	flipper_format_rewind
-	cbnz	r0, .L37
-	ldr	r2, .L48+8
-.L47:
-	ldr	r1, .L48+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r4, #9
-	b	.L33
-.L37:
-	ldr	r1, .L48+12
-	str	r4, [sp, #4]
-	movs	r3, #1
-	add	r2, sp, #4
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	cbnz	r0, .L39
-	ldr	r2, .L48+16
-	b	.L47
-.L39:
-	ldr	r3, [sp, #4]
-	strd	r3, r4, [r6, #56]
-.L35:
-	mov	r0, r5
-	bl	flipper_format_rewind
-	cbnz	r0, .L40
-	ldr	r2, .L48+8
-	ldr	r1, .L48+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	b	.L33
-.L40:
-	ldr	r1, .L48+20
-	movs	r3, #1
-	add	r2, sp, #4
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	cbz	r0, .L41
-	ldrb	r0, [sp, #4]	@ zero_extendqisi2
-.L41:
-	ldr	r3, .L48+24
-	strb	r0, [r3]
-	b	.L33
-.L49:
-	.align	2
-.L48:
-	.word	.LC3
-	.word	.LC2
-	.word	.LC4
-	.word	.LC5
-	.word	.LC6
-	.word	.LC7
-	.word	nice_flors_counter_mode
-	.size	subghz_protocol_decoder_nice_flor_s_deserialize, .-subghz_protocol_decoder_nice_flor_s_deserialize
 	.section	.text.subghz_protocol_nice_flor_s_remote_controller,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -243,7 +92,7 @@ subghz_protocol_nice_flor_s_remote_controller:
 	sub	sp, sp, #40
 	mov	r4, r1
 	cmp	r1, #0
-	beq	.L56
+	beq	.L32
 	ldrd	r6, r7, [r0, #8]
 	mov	r8, #0
 	movs	r2, #28
@@ -259,7 +108,7 @@ subghz_protocol_nice_flor_s_remote_controller:
 	bl	subghz_keystore_raw_get_data
 	mov	r3, r0
 	cmp	r0, #0
-	beq	.L57
+	beq	.L33
 	ubfx	r3, r7, #8, #8
 	mvns	r3, r3
 	strb	r3, [sp, #5]
@@ -276,7 +125,7 @@ subghz_protocol_nice_flor_s_remote_controller:
 	uxtb	r1, r1
 	strb	r6, [sp, #3]
 	movs	r4, #2
-.L54:
+.L30:
 	ldrb	r3, [sp]	@ zero_extendqisi2
 	strb	r1, [sp, #1]
 	add	r2, sp, #40
@@ -307,40 +156,40 @@ subghz_protocol_nice_flor_s_remote_controller:
 	eors	r1, r1, r3
 	cmp	r4, #1
 	strb	r1, [sp]
-	bne	.L53
+	bne	.L29
 	ldrd	r3, r2, [sp]
-.L52:
+.L28:
 	uxth	r4, r3
 	lsrs	r3, r3, #16
 	orr	r3, r3, r2, lsl #16
 	bic	r3, r3, #-268435456
 	ubfx	r2, r2, #16, #4
-.L51:
+.L27:
 	str	r4, [r5, #32]
 	str	r3, [r5, #24]
 	strb	r2, [r5, #30]
 	bl	subghz_custom_btn_get_original
-	cbnz	r0, .L55
+	cbnz	r0, .L31
 	ldrb	r0, [r5, #30]	@ zero_extendqisi2
 	bl	subghz_custom_btn_set_original
-.L55:
+.L31:
 	movs	r0, #4
 	add	sp, sp, #40
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, lr}
 	b	subghz_custom_btn_set_max
-.L53:
+.L29:
 	ldrb	r3, [sp, #1]	@ zero_extendqisi2
 	strb	r3, [sp]
 	movs	r4, #1
-	b	.L54
-.L57:
+	b	.L30
+.L33:
 	mov	r2, r0
-	b	.L52
-.L56:
+	b	.L28
+.L32:
 	mov	r3, r1
 	mov	r2, r1
-	b	.L51
+	b	.L27
 	.size	subghz_protocol_nice_flor_s_remote_controller, .-subghz_protocol_nice_flor_s_remote_controller
 	.section	.text.subghz_protocol_nice_one_get_data,"ax",%progbits
 	.align	1
@@ -375,13 +224,13 @@ subghz_protocol_nice_one_get_data:
 	strb	r1, [r4, #8]
 	movs	r6, #4
 	movs	r5, #255
-.L62:
+.L38:
 	mov	r1, r6
 	mov	r0, r4
 	bl	subghz_protocol_blocks_get_bit_array
-	cbz	r0, .L66
+	cbz	r0, .L42
 	eor	r3, r5, #1
-.L60:
+.L36:
 	lsls	r0, r3, #31
 	lsr	r5, r5, #1
 	it	mi
@@ -390,10 +239,10 @@ subghz_protocol_nice_one_get_data:
 	it	mi
 	uxtbmi	r5, r5
 	cmp	r6, #68
-	bne	.L62
+	bne	.L38
 	movs	r2, #0
 	mov	r3, r2
-.L64:
+.L40:
 	asr	r1, r5, r2
 	lsls	r3, r3, #1
 	lsls	r1, r1, #31
@@ -402,17 +251,52 @@ subghz_protocol_nice_one_get_data:
 	it	mi
 	orrmi	r3, r3, #1
 	cmp	r2, #8
-	bne	.L64
+	bne	.L40
 	ldrb	r2, [r4, #8]	@ zero_extendqisi2
 	orr	r2, r2, r3, lsr #4
 	lsls	r3, r3, #4
 	strb	r2, [r4, #8]
 	strb	r3, [r4, #9]
 	pop	{r4, r5, r6, pc}
-.L66:
+.L42:
 	mov	r3, r5
-	b	.L60
+	b	.L36
 	.size	subghz_protocol_nice_one_get_data, .-subghz_protocol_nice_one_get_data
+	.section	.text.subghz_protocol_decoder_nice_flor_s_alloc,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_decoder_nice_flor_s_alloc
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_decoder_nice_flor_s_alloc, %function
+subghz_protocol_decoder_nice_flor_s_alloc:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r3, r4, r5, lr}
+	movs	r1, #96
+	mov	r5, r0
+	ldr	r0, .L56
+	bl	subghz_block_decoder_alloc
+	mov	r4, r0
+	mov	r0, r5
+	bl	subghz_environment_get_nice_flor_s_rainbow_table_file_name
+	mov	r3, r0
+	str	r0, [r4, #88]
+	cbz	r0, .L51
+	ldr	r2, .L56+4
+	ldr	r1, .L56+8
+	movs	r0, #5
+	bl	furi_log_print_format
+.L51:
+	mov	r0, r4
+	pop	{r3, r4, r5, pc}
+.L57:
+	.align	2
+.L56:
+	.word	subghz_protocol_nice_flor_s
+	.word	.LC0
+	.word	.LC1
+	.size	subghz_protocol_decoder_nice_flor_s_alloc, .-subghz_protocol_decoder_nice_flor_s_alloc
 	.section	.text.subghz_protocol_decoder_nice_flor_s_feed,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_nice_flor_s_feed
@@ -427,18 +311,18 @@ subghz_protocol_decoder_nice_flor_s_feed:
 	push	{r4, r6, r7, lr}
 	mov	r4, r0
 	cmp	r3, #4
-	bhi	.L75
+	bhi	.L58
 	tbb	[pc, r3]
-.L78:
-	.byte	(.L82-.L78)/2
-	.byte	(.L81-.L78)/2
-	.byte	(.L80-.L78)/2
-	.byte	(.L79-.L78)/2
-	.byte	(.L77-.L78)/2
+.L61:
+	.byte	(.L65-.L61)/2
+	.byte	(.L64-.L61)/2
+	.byte	(.L63-.L61)/2
+	.byte	(.L62-.L61)/2
+	.byte	(.L60-.L61)/2
 	.p2align 1
-.L82:
+.L65:
 	cmp	r1, #0
-	bne	.L75
+	bne	.L58
 	movw	r3, #18999
 	cmp	r2, r3
 	itete	ls
@@ -448,13 +332,13 @@ subghz_protocol_decoder_nice_flor_s_feed:
 	subhi	r2, r2, #56
 	movw	r3, #11399
 	cmp	r2, r3
-	bhi	.L75
+	bhi	.L58
 	movs	r3, #1
-.L128:
+.L111:
 	str	r3, [r4, #16]
-	b	.L75
-.L81:
-	cbz	r1, .L87
+	b	.L58
+.L64:
+	cbz	r1, .L70
 	movw	r3, #1499
 	cmp	r2, r3
 	itte	ls
@@ -462,15 +346,15 @@ subghz_protocol_decoder_nice_flor_s_feed:
 	addls	r2, r2, #4
 	subwhi	r2, r2, #1500
 	cmp	r2, #900
-	bcs	.L87
+	bcs	.L70
 	movs	r3, #2
-	b	.L128
-.L87:
+	b	.L111
+.L70:
 	movs	r3, #0
-	b	.L128
-.L80:
+	b	.L111
+.L63:
 	cmp	r1, #0
-	bne	.L87
+	bne	.L70
 	movw	r3, #1499
 	cmp	r2, r3
 	itte	ls
@@ -478,7 +362,7 @@ subghz_protocol_decoder_nice_flor_s_feed:
 	addls	r2, r2, #4
 	subwhi	r2, r2, #1500
 	cmp	r2, #900
-	bcs	.L87
+	bcs	.L70
 	movs	r3, #3
 	str	r3, [r4, #16]
 	movs	r2, #0
@@ -486,11 +370,11 @@ subghz_protocol_decoder_nice_flor_s_feed:
 	strd	r2, [r4, #24]
 	movs	r3, #0
 	strb	r3, [r4, #32]
-.L75:
+.L58:
 	pop	{r4, r6, r7, pc}
-.L79:
+.L62:
 	cmp	r1, #0
-	beq	.L75
+	beq	.L58
 	movw	r3, #1499
 	cmp	r2, r3
 	itte	ls
@@ -498,15 +382,15 @@ subghz_protocol_decoder_nice_flor_s_feed:
 	addls	r3, r3, #4
 	subwhi	r3, r2, #1500
 	cmp	r3, #300
-	bcs	.L94
+	bcs	.L77
 	movs	r3, #0
 	str	r3, [r4, #16]
 	ldrb	r3, [r4, #32]	@ zero_extendqisi2
 	cmp	r3, #52
-	beq	.L95
+	beq	.L78
 	cmp	r3, #72
-	bne	.L75
-.L95:
+	bne	.L58
+.L78:
 	ldrd	r0, [r4, #56]
 	ldrd	r6, [r4, #24]
 	strh	r3, [r4, #68]	@ movhi
@@ -515,87 +399,91 @@ subghz_protocol_decoder_nice_flor_s_feed:
 	strd	r6, [r4, #56]
 	strd	r0, [r4, #24]
 	cmp	r3, #0
-	beq	.L75
+	beq	.L58
 	ldr	r1, [r4, #8]
 	mov	r0, r4
 	pop	{r4, r6, r7, lr}
 	bx	r3	@ indirect register sibling call
-.L94:
+.L77:
 	str	r2, [r4, #20]
 	movs	r3, #4
-	b	.L128
-.L77:
+	b	.L111
+.L60:
 	cmp	r1, #0
-	bne	.L112
+	bne	.L95
 	ldr	r3, [r4, #20]
 	cmp	r3, #500
-	bcs	.L97
+	bcs	.L80
 	rsb	r3, r3, #500
 	cmp	r3, #300
-	bcc	.L98
-.L96:
+	bcc	.L81
+.L79:
 	ldrb	r3, [r4, #32]	@ zero_extendqisi2
 	str	r1, [r4, #16]
 	cmp	r3, #52
-	bne	.L75
+	bne	.L58
 	ldrd	r2, [r4, #24]
 	strd	r2, [r4, #56]
 	movs	r2, #0
 	movs	r3, #0
 	strd	r2, [r4, #24]
-	b	.L75
-.L97:
+	b	.L58
+.L80:
 	sub	r0, r3, #500
 	cmp	r0, #300
-	bcs	.L99
+	bcs	.L82
 	cmp	r2, #1000
-	bcs	.L100
+	bcs	.L83
 	rsb	r1, r2, #1000
 	cmp	r1, #300
-	bcs	.L102
-.L101:
+	bcs	.L85
+.L84:
 	movs	r1, #0
-.L127:
+.L110:
 	add	r0, r4, #16
 	bl	subghz_protocol_blocks_add_bit
 	movs	r1, #3
-	b	.L96
-.L98:
+	b	.L79
+.L81:
 	cmp	r2, #1000
-	bcs	.L100
+	bcs	.L83
 	rsb	r2, r2, #1000
-.L126:
+.L109:
 	cmp	r2, #300
-	bcs	.L96
-	b	.L101
-.L100:
+	bcs	.L79
+	b	.L84
+.L83:
 	sub	r2, r2, #1000
-	b	.L126
-.L99:
+	b	.L109
+.L82:
 	cmp	r3, #1000
-	bcs	.L105
-.L102:
+	bcs	.L88
+.L85:
 	rsb	r3, r3, #1000
-.L106:
+.L89:
 	cmp	r3, #300
-	bcs	.L112
+	bcs	.L95
 	cmp	r2, #500
 	ite	cc
 	rsbcc	r2, r2, #500
 	subcs	r2, r2, #500
 	cmp	r2, #300
-	bcs	.L112
+	bcs	.L95
 	movs	r1, #1
-	b	.L127
-.L105:
+	b	.L110
+.L88:
 	sub	r3, r3, #1000
-	b	.L106
-.L112:
+	b	.L89
+.L95:
 	movs	r1, #0
-	b	.L96
+	b	.L79
 	.size	subghz_protocol_decoder_nice_flor_s_feed, .-subghz_protocol_decoder_nice_flor_s_feed
 	.section	.rodata.subghz_protocol_decoder_nice_flor_s_serialize.str1.1,"aMS",%progbits,1
-.LC8:
+.LC2:
+	.ascii	"Rewind error\000"
+.LC3:
+	.ascii	"Data\000"
+.LC4:
 	.ascii	"Unable to add Data\000"
 	.section	.text.subghz_protocol_decoder_nice_flor_s_serialize,"ax",%progbits
 	.align	1
@@ -615,46 +503,46 @@ subghz_protocol_decoder_nice_flor_s_serialize:
 	ldrh	r3, [r5, #68]
 	cmp	r3, #72
 	mov	r4, r0
-	bne	.L130
+	bne	.L113
 	mov	r0, r6
 	bl	flipper_format_rewind
-	cbnz	r0, .L132
-	ldr	r2, .L136
-.L135:
-	ldr	r1, .L136+4
+	cbnz	r0, .L115
+	ldr	r2, .L119
+.L118:
+	ldr	r1, .L119+4
 	movs	r0, #2
 	bl	furi_log_print_format
 	mvn	r4, #9
-.L130:
+.L113:
 	mov	r0, r4
 	pop	{r4, r5, r6, pc}
-.L132:
+.L115:
 	cmp	r4, #0
-	bne	.L130
-	ldr	r1, .L136+8
+	bne	.L113
+	ldr	r1, .L119+8
 	movs	r3, #1
 	add	r2, r5, #56
 	mov	r0, r6
 	bl	flipper_format_insert_or_update_uint32
 	cmp	r0, #0
-	bne	.L130
-	ldr	r2, .L136+12
-	b	.L135
-.L137:
+	bne	.L113
+	ldr	r2, .L119+12
+	b	.L118
+.L120:
 	.align	2
-.L136:
-	.word	.LC4
+.L119:
 	.word	.LC2
-	.word	.LC5
-	.word	.LC8
+	.word	.LC1
+	.word	.LC3
+	.word	.LC4
 	.size	subghz_protocol_decoder_nice_flor_s_serialize, .-subghz_protocol_decoder_nice_flor_s_serialize
 	.section	.rodata.subghz_protocol_decoder_nice_flor_s_get_string.str1.1,"aMS",%progbits,1
-.LC9:
+.LC5:
 	.ascii	"Nice One\000"
-.LC10:
+.LC6:
 	.ascii	"%s %dbit\015\012Key:%013llX%llX\015\012Sn:%05lX\015"
 	.ascii	"\012Cnt:%04lX Btn:%02X\015\012\000"
-.LC11:
+.LC7:
 	.ascii	"%s %dbit\015\012Key:0x%013llX\015\012Sn:%05lX\015\012"
 	.ascii	"Cnt:%04lX Btn:%02X\015\012\000"
 	.section	.text.subghz_protocol_decoder_nice_flor_s_get_string,"ax",%progbits
@@ -674,7 +562,7 @@ subghz_protocol_decoder_nice_flor_s_get_string:
 	mov	r5, r1
 	ldr	r1, [r0, #48]
 	bl	subghz_protocol_nice_flor_s_remote_controller
-	ldr	r3, .L141
+	ldr	r3, .L124
 	ldrb	r1, [r4, #70]	@ zero_extendqisi2
 	strb	r1, [r3, #11]
 	movs	r2, #1
@@ -689,37 +577,113 @@ subghz_protocol_decoder_nice_flor_s_get_string:
 	ldr	r0, [r4, #64]
 	cmp	r3, #72
 	ldrd	r6, [r4, #48]
-	bne	.L139
+	bne	.L122
 	strd	r2, r1, [sp, #20]
 	str	r0, [sp, #16]
 	ldrd	r0, [r4, #56]
-	ldr	r2, .L141+4
+	ldr	r2, .L124+4
 	strd	r0, [sp, #8]
 	strd	r6, [sp]
-	ldr	r1, .L141+8
+	ldr	r1, .L124+8
 	mov	r0, r5
 	bl	furi_string_cat_printf
-.L138:
+.L121:
 	add	sp, sp, #36
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L139:
+.L122:
 	strd	r2, r1, [sp, #12]
 	strd	r6, [sp]
 	str	r0, [sp, #8]
 	ldr	r2, [r4, #40]
-	ldr	r1, .L141+12
+	ldr	r1, .L124+12
 	mov	r0, r5
 	bl	furi_string_cat_printf
-	b	.L138
-.L142:
+	b	.L121
+.L125:
 	.align	2
-.L141:
+.L124:
 	.word	subghz_block_generic_global
-	.word	.LC9
-	.word	.LC10
-	.word	.LC11
+	.word	.LC5
+	.word	.LC6
+	.word	.LC7
 	.size	subghz_protocol_decoder_nice_flor_s_get_string, .-subghz_protocol_decoder_nice_flor_s_get_string
+	.section	.rodata.subghz_protocol_decoder_nice_flor_s_deserialize.str1.1,"aMS",%progbits,1
+.LC8:
+	.ascii	"Wrong number of bits in key\000"
+.LC9:
+	.ascii	"Missing Data\000"
+	.section	.text.subghz_protocol_decoder_nice_flor_s_deserialize,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_decoder_nice_flor_s_deserialize
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_decoder_nice_flor_s_deserialize, %function
+subghz_protocol_decoder_nice_flor_s_deserialize:
+	@ args = 0, pretend = 0, frame = 8
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r4, r5, r6, lr}
+	mov	r5, r0
+	adds	r0, r0, #40
+	mov	r6, r1
+	bl	subghz_block_generic_deserialize
+	mov	r4, r0
+	cbnz	r0, .L126
+	ldrh	r3, [r5, #68]
+	cmp	r3, #52
+	beq	.L128
+	cmp	r3, #72
+	beq	.L129
+	ldr	r2, .L137
+	ldr	r1, .L137+4
+	movs	r0, #2
+	bl	furi_log_print_format
+	mvn	r4, #10
+.L126:
+	mov	r0, r4
+	add	sp, sp, #8
+	@ sp needed
+	pop	{r4, r5, r6, pc}
+.L129:
+	mov	r0, r6
+	bl	flipper_format_rewind
+	cbnz	r0, .L130
+	ldr	r2, .L137+8
+.L136:
+	ldr	r1, .L137+4
+	movs	r0, #2
+	bl	furi_log_print_format
+	mvn	r4, #9
+	b	.L126
+.L130:
+	ldr	r1, .L137+12
+	str	r4, [sp, #4]
+	movs	r3, #1
+	add	r2, sp, #4
+	mov	r0, r6
+	bl	flipper_format_read_uint32
+	cbnz	r0, .L132
+	ldr	r2, .L137+16
+	b	.L136
+.L132:
+	ldr	r3, [sp, #4]
+	strd	r3, r4, [r5, #56]
+.L128:
+	ldr	r1, .L137+20
+	mov	r0, r6
+	bl	subghz_block_read_counter_mode
+	b	.L126
+.L138:
+	.align	2
+.L137:
+	.word	.LC8
+	.word	.LC1
+	.word	.LC2
+	.word	.LC3
+	.word	.LC9
+	.word	nice_flors_counter_mode
+	.size	subghz_protocol_decoder_nice_flor_s_deserialize, .-subghz_protocol_decoder_nice_flor_s_deserialize
 	.section	.text.subghz_protocol_nice_flor_s_encrypt,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_nice_flor_s_encrypt
@@ -735,7 +699,7 @@ subghz_protocol_nice_flor_s_encrypt:
 	strd	r0, [sp]
 	mov	r4, r2
 	cmp	r2, #0
-	beq	.L144
+	beq	.L140
 	movs	r5, #0
 	movs	r2, #28
 	mov	r1, r5
@@ -748,9 +712,9 @@ subghz_protocol_nice_flor_s_encrypt:
 	mov	r0, r4
 	bl	subghz_keystore_raw_get_data
 	cmp	r0, #0
-	beq	.L144
+	beq	.L140
 	movs	r4, #2
-.L147:
+.L143:
 	ldrb	r3, [sp]	@ zero_extendqisi2
 	and	r3, r3, #31
 	adds	r3, r3, #40
@@ -780,7 +744,7 @@ subghz_protocol_nice_flor_s_encrypt:
 	eor	r1, r1, r3
 	strb	r2, [sp, #5]
 	ldrb	r3, [sp, #1]	@ zero_extendqisi2
-	bne	.L145
+	bne	.L141
 	eor	r2, r2, #15
 	strb	r2, [sp, #5]
 	ldrb	r2, [sp, #4]	@ zero_extendqisi2
@@ -797,34 +761,26 @@ subghz_protocol_nice_flor_s_encrypt:
 	strb	r3, [sp, #3]
 	strb	r2, [sp, #1]
 	ldrd	r0, [sp]
-.L143:
+.L139:
 	add	sp, sp, #44
 	@ sp needed
 	pop	{r4, r5, pc}
-.L145:
+.L141:
 	strb	r3, [sp]
 	strb	r1, [sp, #1]
 	movs	r4, #1
-	b	.L147
-.L144:
+	b	.L143
+.L140:
 	movs	r0, #0
 	movs	r1, #0
-	b	.L143
+	b	.L139
 	.size	subghz_protocol_nice_flor_s_encrypt, .-subghz_protocol_nice_flor_s_encrypt
 	.section	.rodata.subghz_protocol_encoder_nice_flor_s_deserialize.str1.1,"aMS",%progbits,1
-.LC12:
-	.ascii	"Deserialize error\000"
-.LC13:
-	.ascii	"Repeat\000"
-.LC14:
+.LC10:
 	.ascii	"Button sucessfully changed to 0x%X\000"
-.LC15:
-	.ascii	"Size upload exceeds allocated encoder buffer.\000"
-.LC16:
+.LC11:
 	.ascii	"Key\000"
-.LC17:
-	.ascii	"Unable to update Key\000"
-.LC18:
+.LC12:
 	.ascii	"Unable to update Data\000"
 	.section	.text.subghz_protocol_encoder_nice_flor_s_deserialize,"ax",%progbits
 	.align	1
@@ -834,452 +790,308 @@ subghz_protocol_nice_flor_s_encrypt:
 	.thumb_func
 	.type	subghz_protocol_encoder_nice_flor_s_deserialize, %function
 subghz_protocol_encoder_nice_flor_s_deserialize:
-	@ args = 0, pretend = 0, frame = 40
+	@ args = 0, pretend = 0, frame = 24
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	add	r8, r0, #24
-	sub	sp, sp, #44
+	movs	r2, #0
+	sub	sp, sp, #36
 	mov	r4, r0
-	mov	r0, r8
-	mov	r5, r1
-	bl	subghz_block_generic_deserialize
-	str	r0, [sp, #4]
-	cbz	r0, .L155
-	ldr	r2, .L239
-.L237:
-	ldr	r1, .L239+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	mov	r3, #-1
-	str	r3, [sp, #4]
-.L154:
-	ldr	r0, [sp, #4]
-	add	sp, sp, #44
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L155:
-	ldr	r1, .L239+8
-	movs	r3, #1
-	add	r2, r4, #8
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	mov	r0, r5
-	bl	flipper_format_rewind
-	cbnz	r0, .L157
-.L238:
-	ldr	r2, .L239+12
-	b	.L237
-.L157:
-	ldr	r1, .L239+16
-	movs	r3, #1
-	add	r2, sp, #20
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	cbz	r0, .L201
-	ldrb	r3, [sp, #20]	@ zero_extendqisi2
-.L158:
-	ldr	r6, .L239+20
+	mov	r6, r1
+	bl	subghz_block_encoder_deserialize
+	mov	r7, r0
+	cmp	r0, #0
+	bne	.L152
+	ldr	r1, .L218
+	mov	r0, r6
+	bl	subghz_block_read_counter_mode
+	cmp	r0, #0
+	beq	.L152
 	ldr	r1, [r4, #72]
-	strb	r3, [r6]
-	mov	r0, r8
+	add	r0, r4, #24
 	bl	subghz_protocol_nice_flor_s_remote_controller
 	ldrb	r3, [r4, #54]	@ zero_extendqisi2
 	ldr	r8, [r4, #72]
-	strb	r3, [sp, #24]
+	strb	r3, [sp, #19]
 	bl	subghz_custom_btn_get_original
-	cbnz	r0, .L159
-	ldrb	r0, [sp, #24]	@ zero_extendqisi2
+	cbnz	r0, .L154
+	ldrb	r0, [sp, #19]	@ zero_extendqisi2
 	bl	subghz_custom_btn_set_original
-.L159:
+.L154:
 	bl	subghz_custom_btn_get
-	mov	r9, r0
+	mov	r5, r0
 	bl	subghz_custom_btn_get_original
-	cmp	r9, #0
-	beq	.L160
-	add	r3, r9, #-1
+	cbz	r5, .L155
+	subs	r3, r5, #1
 	cmp	r3, #3
-	bhi	.L160
-	tbb	[pc, r3]
-.L162:
-	.byte	(.L165-.L162)/2
-	.byte	(.L164-.L162)/2
-	.byte	(.L163-.L162)/2
-	.byte	(.L161-.L162)/2
+	bhi	.L155
+	tbh	[pc, r3, lsl #1]
+.L157:
+	.2byte	(.L160-.L157)/2
+	.2byte	(.L159-.L157)/2
+	.2byte	(.L158-.L157)/2
+	.2byte	(.L156-.L157)/2
 	.p2align 1
-.L201:
-	ldr	r3, [sp, #4]
-	b	.L158
-.L165:
-	cmp	r0, #4
-	bhi	.L166
-	cmp	r0, #1
-	bhi	.L205
-	beq	.L203
 .L160:
-	strb	r0, [sp, #24]
-	add	r0, sp, #24
+	cmp	r0, #4
+	bhi	.L161
+	cmp	r0, #1
+	bhi	.L185
+	beq	.L183
+.L155:
+	strb	r0, [sp, #19]
+	add	r0, sp, #19
 	bl	subghz_block_generic_global_button_override_get
-	ldr	r9, .L239+40
-	cbz	r0, .L172
+	ldr	r5, .L218+4
+	cbz	r0, .L167
 	movs	r3, #1
-	strb	r3, [r9]
-	ldr	r2, .L239+24
-	ldrb	r3, [sp, #24]	@ zero_extendqisi2
-	ldr	r1, .L239+4
+	strb	r3, [r5]
+	ldr	r2, .L218+8
+	ldrb	r3, [sp, #19]	@ zero_extendqisi2
+	ldr	r1, .L218+12
 	movs	r0, #5
 	bl	furi_log_print_format
-.L172:
+.L167:
+	ldr	r3, .L218+16
+	ldrb	r3, [r3, #8]	@ zero_extendqisi2
+	cbz	r3, .L168
+	movs	r3, #1
+	strb	r3, [r5]
+.L168:
+	ldr	r3, .L218
+	ldrb	r1, [r3]	@ zero_extendqisi2
+	ldrb	r3, [r5]	@ zero_extendqisi2
+	cbz	r1, .L169
+	cmp	r3, #0
+	beq	.L170
+.L169:
+	movw	r2, #65535
+	movs	r1, #0
+	add	r0, r4, #56
+	bl	subghz_block_counter_next
+	movs	r3, #0
+	strb	r3, [r5]
+.L171:
+	ldr	r1, [r4, #48]
+	ldr	r0, [r4, #56]
+	mov	r2, r8
+	orr	r0, r0, r1, lsl #16
+	lsrs	r1, r1, #16
+	bl	subghz_protocol_nice_flor_s_encrypt
+	ldr	r5, [r4, #20]
+	str	r1, [sp, #12]
+	mov	r9, r0
+	mov	r8, #0
+.L177:
+	ldrb	r2, [sp, #19]	@ zero_extendqisi2
+	ldr	r1, .L218+20
+	uxtb	r10, r8
+	eor	r3, r2, r10
+	eor	r3, r3, #15
+	orr	r3, r3, r2, lsl #4
+	ldr	r2, [sp, #12]
+	mov	r0, r5
+	uxtb	r3, r3
+	orr	r3, r2, r3, lsl #12
+	ldr	r2, .L218+24
+	strd	r9, r3, [r4, #32]
+	str	r2, [r0], #12
+	ldr	r2, .L218+28
+	str	r2, [r5, #4]
+	add	r2, r2, #-1073741824
+	str	r2, [r5, #8]
+	movs	r2, #52
+	movs	r5, #1
+	strd	r2, r5, [sp]
+	mov	r2, r9
+	bl	subghz_block_upload_bits
 	ldrh	r3, [r4, #52]
-	ldr	r1, [r4, #16]
-	add	r3, r3, #656
-	cmp	r1, r3, lsl #1
-	lsl	r2, r3, #1
-	bcs	.L173
-	ldr	r2, .L239+28
-	ldr	r1, .L239+4
+	cmp	r3, #72
+	mov	fp, #0
+	mov	r5, r0
+	bne	.L175
+	strd	fp, fp, [sp, #20]
+	strh	fp, [sp, #28]	@ movhi
+	ldrd	fp, lr, [r4, #32]
+	add	r1, sp, #20
+	movs	r3, #48
+.L176:
+	rsb	ip, r3, #32
+	sub	r0, r3, #32
+	lsr	r2, fp, r3
+	lsl	ip, lr, ip
+	orr	r2, r2, ip
+	lsr	r0, lr, r0
+	subs	r3, r3, #8
+	orrs	r2, r2, r0
+	cmn	r3, #8
+	strb	r2, [r1], #1
+	bne	.L176
+	mov	r2, r10
+	mov	r1, r10
+	add	r0, sp, #20
+	bl	subghz_protocol_nice_one_get_data
+	ldrb	r2, [sp, #28]	@ zero_extendqisi2
+	ldrb	r3, [sp, #27]	@ zero_extendqisi2
+	lsls	r2, r2, #8
+	orr	r2, r2, r3, lsl #16
+	ldrb	r3, [sp, #29]	@ zero_extendqisi2
+	orrs	r2, r2, r3
+	movs	r3, #0
+	str	r3, [r4, #44]
+	movs	r1, #1
+	movs	r3, #20
+	str	r2, [r4, #40]
+	mov	r0, r5
+	strd	r3, r1, [sp]
+	lsrs	r2, r2, #4
+	ldr	r1, .L218+20
+	movs	r3, #0
+	bl	subghz_block_upload_bits
+	mov	r5, r0
+.L175:
+	add	r8, r8, #1
+	ldr	r3, .L218+28
+	str	r3, [r5], #4
+	cmp	r8, #16
+	bne	.L177
+	ldr	r3, [r4, #20]
+	subs	r5, r5, r3
+	asrs	r5, r5, #2
+	str	r5, [r4, #16]
+	mov	r0, r6
+	bl	subghz_block_rewind
+	cbz	r0, .L152
+	ldrd	r2, [r4, #32]
+	ldr	r1, .L218+32
+	mov	r0, r6
+	bl	subghz_block_update_hex64
+	cbz	r0, .L152
+	ldrh	r3, [r4, #52]
+	cmp	r3, #72
+	bne	.L178
+	mov	r0, r6
+	bl	flipper_format_rewind
+	cmp	r0, #0
+	bne	.L179
+	ldr	r2, .L218+36
+	ldr	r1, .L218+12
 	movs	r0, #2
 	bl	furi_log_print_format
-.L174:
-	ldr	r3, .L239+32
-	ldrb	r3, [r3, #8]	@ zero_extendqisi2
-	cbz	r3, .L175
-	movs	r3, #1
-	strb	r3, [r9]
-.L175:
-	ldrb	r2, [r6]	@ zero_extendqisi2
-	cbz	r2, .L176
-	ldrb	r3, [r9]	@ zero_extendqisi2
-	cmp	r3, #0
-	beq	.L177
-.L176:
-	bl	furi_hal_subghz_get_rolling_counter_mult
-	ldr	r3, .L239+36
-	cmp	r0, r3
-	bne	.L178
-	ldrb	r3, [r9]	@ zero_extendqisi2
-	cmp	r3, #0
-	beq	.L179
-.L178:
-	movs	r3, #0
-	add	r0, r4, #56
-	strb	r3, [r9]
-	bl	subghz_block_generic_global_counter_override_get
-	cmp	r0, #0
-	bne	.L180
-	ldr	r6, [r4, #56]
-	bl	furi_hal_subghz_get_rolling_counter_mult
-	add	r0, r0, r6
-	cmp	r0, #65536
-	bcc	.L181
-.L182:
-	movs	r3, #0
-.L236:
-	str	r3, [r4, #56]
-	b	.L180
-.L166:
+.L152:
+	mov	r7, #-1
+.L150:
+	mov	r0, r7
+	add	sp, sp, #36
+	@ sp needed
+	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
+.L161:
 	cmp	r0, #8
 	it	eq
-	moveq	r0, r9
-	b	.L160
-.L164:
+	moveq	r0, r5
+	b	.L155
+.L159:
 	cmp	r0, #4
-	beq	.L205
-	bhi	.L167
+	beq	.L185
+	bhi	.L162
 	subs	r3, r0, #1
 	uxtb	r3, r3
 	cmp	r3, #2
 	it	ls
 	movls	r0, #4
-	b	.L160
-.L167:
+	b	.L155
+.L162:
 	cmp	r0, #8
 	it	eq
 	moveq	r0, #4
-	b	.L160
-.L163:
+	b	.L155
+.L158:
 	cmp	r0, #4
-	bhi	.L168
+	bhi	.L163
 	subs	r0, r0, #0
 	it	ne
 	movne	r0, #1
 	lsls	r0, r0, #3
-	b	.L160
-.L168:
+	b	.L155
+.L163:
 	cmp	r0, #8
 	it	eq
 	moveq	r0, #2
-	b	.L160
-.L161:
+	b	.L155
+.L156:
 	subs	r3, r0, #1
 	cmp	r3, #7
-	bhi	.L160
-	adr	r2, .L170
+	bhi	.L155
+	adr	r2, .L165
 	ldr	pc, [r2, r3, lsl #2]
 	.p2align 2
-.L170:
-	.word	.L208+1
-	.word	.L208+1
-	.word	.L203+1
-	.word	.L208+1
-	.word	.L160+1
-	.word	.L160+1
-	.word	.L160+1
-	.word	.L208+1
+.L165:
+	.word	.L188+1
+	.word	.L188+1
+	.word	.L183+1
+	.word	.L188+1
+	.word	.L155+1
+	.word	.L155+1
+	.word	.L155+1
+	.word	.L188+1
 	.p2align 1
-.L203:
-	movs	r0, #2
-	b	.L160
-.L205:
-	mov	r0, r9
-	b	.L160
-.L208:
-	movs	r0, #3
-	b	.L160
-.L173:
-	str	r2, [r4, #16]
-	b	.L174
-.L181:
-	bl	furi_hal_subghz_get_rolling_counter_mult
-	ldr	r3, [r4, #56]
-	add	r3, r3, r0
-	b	.L236
-.L179:
-	ldr	r3, [r4, #56]
-	adds	r2, r3, #1
-	cmp	r2, #65536
-	bcs	.L182
-	cbz	r3, .L183
-	movw	r1, #65534
-	cmp	r3, r1
-	beq	.L183
-.L185:
-	movw	r3, #65534
-	b	.L236
-.L240:
-	.align	2
-.L239:
-	.word	.LC12
-	.word	.LC2
-	.word	.LC13
-	.word	.LC4
-	.word	.LC7
-	.word	nice_flors_counter_mode
-	.word	.LC14
-	.word	.LC15
-	.word	subghz_block_generic_global
-	.word	-2147483647
-	.word	bypass
 .L183:
-	str	r2, [r4, #56]
-.L180:
-	ldr	r1, [r4, #48]
-	ldr	r0, [r4, #56]
-	ldr	fp, .L241+32
-	orr	r0, r0, r1, lsl #16
-	mov	r2, r8
-	lsrs	r1, r1, #16
-	bl	subghz_protocol_nice_flor_s_encrypt
-	strd	r0, r1, [sp, #8]
-	movs	r6, #0
-.L193:
-	ldrb	r1, [sp, #24]	@ zero_extendqisi2
-	ldrb	r2, [fp], #8	@ zero_extendqisi2
-	ldr	r0, .L241
-	ldr	r7, .L241+4
-	eor	r3, r1, r2
-	eor	r3, r3, #15
-	orr	r3, r3, r1, lsl #4
-	ldr	r1, [sp, #12]
-	uxtb	r3, r3
-	orr	r3, r1, r3, lsl #12
-	ldr	r1, [sp, #8]
-	strd	r1, r3, [r4, #32]
-	ldr	r1, [r4, #20]
-	str	r0, [r1, r6, lsl #2]
-	add	r0, r1, r6, lsl #2
-	lsl	r8, r6, #2
-	str	r7, [r0, #4]
-	add	r7, r7, #-1073741824
-	str	r7, [r0, #8]
-	add	r0, r8, #12
-	add	r1, r1, r0
-	movs	r0, #51
+	movs	r0, #2
+	b	.L155
+.L185:
+	mov	r0, r5
+	b	.L155
 .L188:
-	ldr	r7, [sp, #8]
-	rsb	r9, r0, #32
-	sub	lr, r0, #32
-	lsr	ip, r7, r0
-	lsl	r9, r3, r9
-	lsr	lr, r3, lr
-	orr	ip, ip, r9
-	orr	ip, ip, lr
-	tst	ip, #1
-	add	r10, r1, #4
-	ittee	eq
-	moveq	lr, #500
-	moveq	ip, #1000
-	movne	lr, #1000
-	movne	ip, #500
-	orr	lr, lr, #-2147483648
-	orr	ip, ip, #1073741824
-	subs	r0, r0, #1
-	str	lr, [r1], #8
-	str	ip, [r10]
-	bcs	.L188
-	ldrh	r0, [r4, #52]
-	cmp	r0, #72
-	add	r1, r6, #107
-	bne	.L189
-	movs	r1, #0
-	add	lr, sp, #28
-	strd	r1, r1, [sp, #28]
-	strh	r1, [sp, #36]	@ movhi
-	mov	r0, lr
-	movs	r1, #48
-.L190:
-	ldr	r7, [sp, #8]
-	rsb	r10, r1, #32
-	sub	r9, r1, #32
-	lsr	ip, r7, r1
-	lsl	r10, r3, r10
-	orr	ip, ip, r10
-	lsr	r9, r3, r9
-	subs	r1, r1, #8
-	orr	ip, ip, r9
-	cmn	r1, #8
-	strb	ip, [lr], #1
-	bne	.L190
-	mov	r1, r2
-	bl	subghz_protocol_nice_one_get_data
-	ldrb	r3, [sp, #35]	@ zero_extendqisi2
-	ldrb	r2, [sp, #36]	@ zero_extendqisi2
-	ldr	r9, [r4, #20]
-	lsls	r3, r3, #8
-	adds	r3, r3, r2
-	ldrb	r2, [sp, #37]	@ zero_extendqisi2
-	ite	cs
-	movcs	r1, #1
-	movcc	r1, #0
-	lsls	r3, r3, #8
-	adds	r3, r3, r2
-	lsl	r1, r1, #8
-	adc	r1, r1, #0
-	strd	r3, r1, [r4, #40]
-	add	r2, r8, #428
-	movs	r0, #23
-.L192:
-	rsb	r8, r0, #32
-	sub	lr, r0, #32
-	lsr	ip, r3, r0
-	lsl	r8, r1, r8
-	lsr	lr, r1, lr
-	orr	ip, ip, r8
-	orr	ip, ip, lr
-	tst	ip, #1
-	add	r7, r9, r2
-	add	r10, r2, #4
-	ittee	eq
-	moveq	lr, #500
-	moveq	ip, #1000
-	movne	lr, #1000
-	movne	ip, #500
-	subs	r0, r0, #1
-	orr	lr, lr, #-2147483648
-	orr	ip, ip, #1073741824
-	cmp	r0, #3
-	str	lr, [r7]
-	add	r2, r2, #8
-	str	ip, [r9, r10]
-	bne	.L192
-	add	r1, r6, #147
-.L189:
-	ldr	r3, [r4, #20]
-	ldr	r2, .L241+4
-	str	r2, [r3, r1, lsl #2]
-	ldr	r3, .L241+8
-	cmp	r3, fp
-	add	r6, r1, #1
-	bne	.L193
-	str	r6, [r4, #16]
-	mov	r0, r5
-	bl	flipper_format_rewind
-	cmp	r0, #0
-	beq	.L238
-	movs	r3, #0
-	strd	r3, r3, [sp, #28]
-	ldrd	lr, ip, [r4, #32]
-	add	r6, sp, #36
-.L195:
-	rsb	r0, r3, #32
-	sub	r1, r3, #32
-	lsr	r2, lr, r3
-	lsl	r0, ip, r0
-	orrs	r2, r2, r0
-	lsr	r1, ip, r1
-	adds	r3, r3, #8
-	orrs	r2, r2, r1
-	cmp	r3, #64
-	strb	r2, [r6, #-1]!
-	bne	.L195
-	ldr	r1, .L241+12
-	movs	r3, #8
-	add	r2, sp, #28
-	mov	r0, r5
-	bl	flipper_format_update_hex
-	cbnz	r0, .L196
-	ldr	r2, .L241+16
-	b	.L237
-.L177:
-	cmp	r2, #1
-	ldr	r3, [r4, #56]
-	bne	.L184
-	movw	r2, #65534
-	cmp	r3, r2
-	bne	.L185
-.L186:
+	movs	r0, #3
+	b	.L155
+.L170:
+	cmp	r1, #1
+	ldr	r2, [r4, #56]
+	bne	.L172
+	movw	r3, #65534
+	cmp	r2, r3
+	bne	.L217
+.L174:
 	movs	r3, #1
-	b	.L236
-.L184:
-	cmp	r3, #0
-	bne	.L182
-	b	.L186
-.L196:
-	ldrh	r3, [r4, #52]
-	cmp	r3, #72
-	bne	.L197
-	mov	r0, r5
-	bl	flipper_format_rewind
-	cmp	r0, #0
-	beq	.L238
+.L217:
+	str	r3, [r4, #56]
+	b	.L171
+.L172:
+	cmp	r2, #0
+	beq	.L174
+	b	.L217
+.L179:
 	ldr	r3, [r4, #40]
-	ldr	r1, .L241+20
+	ldr	r1, .L218+40
 	ubfx	r3, r3, #4, #20
-	str	r3, [sp, #24]
-	add	r2, sp, #24
+	str	r3, [sp, #20]
+	add	r2, sp, #20
 	movs	r3, #1
-	mov	r0, r5
+	mov	r0, r6
 	bl	flipper_format_update_uint32
-	cbnz	r0, .L197
-	ldr	r2, .L241+24
-	ldr	r1, .L241+28
+	cbnz	r0, .L178
+	ldr	r2, .L218+44
+	ldr	r1, .L218+12
 	movs	r0, #2
 	bl	furi_log_print_format
-.L197:
+.L178:
 	movs	r3, #1
 	strb	r3, [r4, #4]
-	b	.L154
-.L242:
+	b	.L150
+.L219:
 	.align	2
-.L241:
+.L218:
+	.word	nice_flors_counter_mode
+	.word	bypass
+	.word	.LC10
+	.word	.LC1
+	.word	subghz_block_generic_global
+	.word	subghz_protocol_nice_flor_s_bits
 	.word	1073760324
 	.word	-2147482148
-	.word	loops.0+128
-	.word	.LC16
-	.word	.LC17
-	.word	.LC5
-	.word	.LC18
+	.word	.LC11
 	.word	.LC2
-	.word	loops.0
+	.word	.LC3
+	.word	.LC12
 	.size	subghz_protocol_encoder_nice_flor_s_deserialize, .-subghz_protocol_encoder_nice_flor_s_deserialize
 	.section	.text.subghz_protocol_nice_flor_s_create_data,"ax",%progbits
 	.align	1
@@ -1318,13 +1130,13 @@ subghz_protocol_nice_flor_s_create_data:
 	cmp	r3, #72
 	strd	r7, r1, [r4, #32]
 	mov	r6, #0
-	bne	.L245
+	bne	.L222
 	strd	r6, r6, [sp, #4]
 	add	r3, sp, #4
 	strh	r6, [sp, #12]	@ movhi
 	movs	r2, #48
 	mov	r0, r3
-.L246:
+.L223:
 	rsb	lr, r2, #32
 	sub	ip, r2, #32
 	lsr	r6, r7, r2
@@ -1335,7 +1147,7 @@ subghz_protocol_nice_flor_s_create_data:
 	orr	r6, r6, ip
 	cmn	r2, #8
 	strb	r6, [r3], #1
-	bne	.L246
+	bne	.L223
 	movs	r2, #0
 	mov	r1, r2
 	bl	subghz_protocol_nice_one_get_data
@@ -1352,7 +1164,7 @@ subghz_protocol_nice_flor_s_create_data:
 	lsl	r2, r2, #8
 	adc	r2, r2, #0
 	strd	r3, r2, [r4, #40]
-.L245:
+.L222:
 	ldr	r2, [sp, #44]
 	mov	r1, r5
 	add	r0, r4, #24
@@ -1363,50 +1175,27 @@ subghz_protocol_nice_flor_s_create_data:
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
 	.size	subghz_protocol_nice_flor_s_create_data, .-subghz_protocol_nice_flor_s_create_data
-	.section	.rodata.loops.0,"a"
-	.align	3
-	.type	loops.0, %object
-	.size	loops.0, 128
-loops.0:
-	.word	0
-	.word	0
-	.word	1
-	.word	0
-	.word	2
-	.word	0
-	.word	3
-	.word	0
-	.word	4
-	.word	0
-	.word	5
-	.word	0
-	.word	6
-	.word	0
-	.word	7
-	.word	0
-	.word	8
-	.word	0
-	.word	9
-	.word	0
-	.word	10
-	.word	0
-	.word	11
-	.word	0
-	.word	12
-	.word	0
-	.word	13
-	.word	0
-	.word	14
-	.word	0
-	.word	15
-	.word	0
+	.section	.rodata.subghz_protocol_nice_flor_s_bits,"a"
+	.align	1
+	.type	subghz_protocol_nice_flor_s_bits, %object
+	.size	subghz_protocol_nice_flor_s_bits, 10
+subghz_protocol_nice_flor_s_bits:
+	.short	500
+	.short	1000
+	.short	1000
+	.short	500
+	.byte	1
+	.space	1
 	.global	subghz_protocol_nice_flor_s
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC13:
+	.ascii	"Nice FloR-S\000"
 	.section	.rodata.subghz_protocol_nice_flor_s,"a"
 	.align	2
 	.type	subghz_protocol_nice_flor_s, %object
 	.size	subghz_protocol_nice_flor_s, 20
 subghz_protocol_nice_flor_s:
-	.word	.LC0
+	.word	.LC13
 	.byte	2
 	.space	1
 	.short	954

@@ -341,75 +341,27 @@ protocol_jablotron_decoder_feed:
 	.thumb_func
 	.type	protocol_jablotron_write_data, %function
 protocol_jablotron_write_data:
-	@ args = 0, pretend = 0, frame = 8
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, r5, r6, r7, r8, lr}
-	mov	r6, r0
+	push	{r4, r5, r6, lr}
+	mov	r4, r0
 	mov	r5, r1
 	bl	protocol_jablotron_encoder_start
-	mov	r0, r6
-	bl	protocol_jablotron_decode
-	mov	r0, r6
-	bl	protocol_jablotron_encoder_start
-	ldrb	r1, [r5]	@ zero_extendqisi2
-	cbnz	r1, .L32
-	ldr	r3, .L38
-	str	r3, [r5, #4]
-	adds	r6, r6, #8
-	movs	r2, #32
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r5, #8]
-	mov	r1, r2
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r3, #3
-	str	r0, [r5, #12]
-	str	r3, [r5, #36]
-.L33:
-	movs	r0, #1
-.L34:
-	add	sp, sp, #8
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, pc}
-.L32:
-	cmp	r1, #1
-	mov	r4, #0
-	bne	.L36
-	strd	r4, r4, [sp]
-	ldr	r3, .L38+4
-	str	r3, [r5, #20]
-	adds	r6, r6, #8
-.L35:
-	ubfx	r7, r4, #5, #3
-	add	r3, sp, #8
-	add	r7, r3, r7, lsl #2
-	rsb	r1, r4, #63
-	ldr	r3, [r7, #-8]
-	mov	r0, r6
-	lsl	r8, r3, #1
-	bl	bit_lib_get_bit
-	adds	r4, r4, #1
-	orr	r0, r0, r8
-	cmp	r4, #64
-	str	r0, [r7, #-8]
-	bne	.L35
-	ldr	r3, [sp, #4]
-	str	r3, [r5, #24]
-	ldr	r3, [sp]
-	str	r3, [r5, #28]
-	movs	r3, #112
-	strh	r3, [r5, #68]	@ movhi
-	b	.L33
-.L36:
 	mov	r0, r4
-	b	.L34
-.L39:
+	bl	protocol_jablotron_decode
+	mov	r0, r4
+	bl	protocol_jablotron_encoder_start
+	add	r3, r4, #8
+	mov	r0, r5
+	ldr	r2, .L32
+	ldr	r1, .L32+4
+	pop	{r4, r5, r6, lr}
+	b	lfrfid_protocol_write
+.L33:
 	.align	2
-.L38:
-	.word	1409088
+.L32:
 	.word	98463
+	.word	1409088
 	.size	protocol_jablotron_write_data, .-protocol_jablotron_write_data
 	.global	protocol_jablotron
 	.section	.rodata.str1.1,"aMS",%progbits,1

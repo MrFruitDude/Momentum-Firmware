@@ -58,24 +58,6 @@ infrared_encoder_pioneer_reset:
 	.syntax unified
 	bl	__furi_crash_implementation
 	.size	infrared_encoder_pioneer_reset, .-infrared_encoder_pioneer_reset
-	.section	.text.infrared_encoder_pioneer_alloc,"ax",%progbits
-	.align	1
-	.global	infrared_encoder_pioneer_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_encoder_pioneer_alloc, %function
-infrared_encoder_pioneer_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, .L5
-	b	infrared_common_encoder_alloc
-.L6:
-	.align	2
-.L5:
-	.word	infrared_protocol_pioneer
-	.size	infrared_encoder_pioneer_alloc, .-infrared_encoder_pioneer_alloc
 	.section	.text.infrared_encoder_pioneer_encode_repeat,"ax",%progbits
 	.align	1
 	.global	infrared_encoder_pioneer_encode_repeat
@@ -113,7 +95,7 @@ infrared_encoder_pioneer_encode:
 	mov	r4, r0
 	bl	infrared_common_encode
 	cmp	r0, #1
-	bne	.L10
+	bne	.L6
 	ldrb	r3, [r4, #6]	@ zero_extendqisi2
 	ldrb	r2, [r4, #7]	@ zero_extendqisi2
 	cmp	r2, r3
@@ -121,7 +103,7 @@ infrared_encoder_pioneer_encode:
 	moveq	r3, #3
 	strbeq	r3, [r4, #4]
 	moveq	r0, #2
-.L10:
+.L6:
 	pop	{r4, pc}
 	.size	infrared_encoder_pioneer_encode, .-infrared_encoder_pioneer_encode
 @ The same code is also used as:

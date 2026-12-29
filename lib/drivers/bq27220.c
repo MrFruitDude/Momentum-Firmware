@@ -15,6 +15,9 @@
 /** Delay between we ask chip to load data to MAC and it become valid. Fails at ~500us. */
 #define BQ27220_SELECT_DELAY_US (1000u)
 
+/** Bytes in the MAC data area(0x40-0x5F). The chip loads that many with one address. */
+#define BQ27220_MAC_DATA_SIZE (32u)
+
 /** Delay between 2 control operations(like unseal or full access). Fails at ~2500us.*/
 #define BQ27220_MAGIC_DELAY_US (5000u)
 
@@ -82,7 +85,8 @@ static uint8_t bq27220_get_checksum(uint8_t* data, uint16_t len) {
     return 0xFF - ret;
 }
 
-static bool bq27220_parameter_check(
+// Not inline, its buffers would be on the stack during bq27220_block_check
+static __attribute__((noinline)) bool bq27220_parameter_check(
     const FuriHalI2cBusHandle* handle,
     uint16_t address,
     uint32_t value,
@@ -162,6 +166,82 @@ static bool bq27220_parameter_check(
     return ret;
 }
 
+/** Get value and size of a data memory record, size is 0 if the record is not a parameter */
+static size_t bq27220_get_parameter(const BQ27220DMData* data_memory, uint32_t* value) {
+    const uint32_t data = data_memory->value.u32;
+
+    // Only the lowest `size` bytes of the value are used
+    switch(data_memory->type) {
+    case BQ27220DMTypeU8:
+    case BQ27220DMTypeI8:
+        *value = data;
+        return 1;
+    case BQ27220DMTypeU16:
+    case BQ27220DMTypeI16:
+        *value = data;
+        return 2;
+    case BQ27220DMTypeU32:
+    case BQ27220DMTypeI32:
+    case BQ27220DMTypeF32:
+        *value = data;
+        return 4;
+    case BQ27220DMTypePtr8:
+        *value = *(uint8_t*)data;
+        return 1;
+    case BQ27220DMTypePtr16:
+        *value = *(uint16_t*)data;
+        return 2;
+    case BQ27220DMTypePtr32:
+        *value = *(uint32_t*)data;
+        return 4;
+    default:
+        return 0;
+    }
+}
+
+/** Compare records with one block of data memory, which starts at the first record
+ *
+ * Takes the same waits as the check of one parameter. Does not report problems: the caller checks
+ * the first record that is not confirmed on its own.
+ *
+ * @return     number of records, from the first one on, that are in the block and have the right value
+ */
+static __attribute__((noinline)) size_t
+    bq27220_block_check(const FuriHalI2cBusHandle* handle, const BQ27220DMData* data_memory) {
+    uint8_t block[BQ27220_MAC_DATA_SIZE];
+    const uint16_t block_address = data_memory->address;
+    size_t confirmed = 0;
+
+    if(!bq27220_write(handle, CommandSelectSubclass, (const uint8_t*)&block_address, 2)) {
+        return 0;
+    }
+    furi_delay_us(BQ27220_SELECT_DELAY_US);
+
+    if(!bq27220_read_reg(handle, CommandMACData, block, sizeof(block))) {
+        return 0;
+    }
+    furi_delay_us(BQ27220_SELECT_DELAY_US);
+
+    while(true) {
+        uint32_t value;
+        const size_t size = bq27220_get_parameter(data_memory, &value);
+        // Records with a lower address get a huge offset
+        const uint32_t offset = (uint32_t)data_memory->address - block_address;
+        if(size == 0 || offset > sizeof(block) - size) {
+            return confirmed;
+        }
+        // The highest byte comes first
+        for(size_t i = size; i > 0; i--) {
+            if(block[offset + i - 1] != (uint8_t)value) {
+                return confirmed;
+            }
+            value >>= 8;
+        }
+        confirmed++;
+        data_memory++;
+    }
+}
+
 static bool bq27220_data_memory_check(
     const FuriHalI2cBusHandle* handle,
     const BQ27220DMData* data_memory,
@@ -199,42 +279,32 @@ static bool bq27220_data_memory_check(
 
     // Process data memory records
     bool result = true;
+    // Reading in blocks saves 2 waits for almost every record
+    bool use_blocks = !update;
     while(data_memory->type != BQ27220DMTypeEnd) {
         if(data_memory->type == BQ27220DMTypeWait) {
             furi_delay_us(data_memory->value.u32);
-        } else if(data_memory->type == BQ27220DMTypeU8) {
-            result &= bq27220_parameter_check(
-                handle, data_memory->address, data_memory->value.u8, 1, update);
-        } else if(data_memory->type == BQ27220DMTypeU16) {
-            result &= bq27220_parameter_check(
-                handle, data_memory->address, data_memory->value.u16, 2, update);
-        } else if(data_memory->type == BQ27220DMTypeU32) {
-            result &= bq27220_parameter_check(
-                handle, data_memory->address, data_memory->value.u32, 4, update);
-        } else if(data_memory->type == BQ27220DMTypeI8) {
-            result &= bq27220_parameter_check(
-                handle, data_memory->address, data_memory->value.i8, 1, update);
-        } else if(data_memory->type == BQ27220DMTypeI16) {
-            result &= bq27220_parameter_check(
-                handle, data_memory->address, data_memory->value.i16, 2, update);
-        } else if(data_memory->type == BQ27220DMTypeI32) {
-            result &= bq27220_parameter_check(
-                handle, data_memory->address, data_memory->value.i32, 4, update);
-        } else if(data_memory->type == BQ27220DMTypeF32) {
-            result &= bq27220_parameter_check(
-                handle, data_memory->address, data_memory->value.u32, 4, update);
-        } else if(data_memory->type == BQ27220DMTypePtr8) {
-            result &= bq27220_parameter_check(
-                handle, data_memory->address, *(uint8_t*)data_memory->value.u32, 1, update);
-        } else if(data_memory->type == BQ27220DMTypePtr16) {
-            result &= bq27220_parameter_check(
-                handle, data_memory->address, *(uint16_t*)data_memory->value.u32, 2, update);
-        } else if(data_memory->type == BQ27220DMTypePtr32) {
-            result &= bq27220_parameter_check(
-                handle, data_memory->address, *(uint32_t*)data_memory->value.u32, 4, update);
-        } else {
+            data_memory++;
+            continue;
+        }
+
+        uint32_t value;
+        const size_t size = bq27220_get_parameter(data_memory, &value);
+        if(size == 0) {
             furi_crash("Invalid DM Type");
         }
+
+        if(use_blocks) {
+            const size_t confirmed = bq27220_block_check(handle, data_memory);
+            if(confirmed) {
+                data_memory += confirmed;
+                continue;
+            }
+            // Wrong value or failed read. Only the check of single parameters decides and reports.
+            use_blocks = false;
+        }
+
+        result &= bq27220_parameter_check(handle, data_memory->address, value, size, update);
         data_memory++;
     }
 

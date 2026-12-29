@@ -128,7 +128,7 @@ asset_packs_init:
 	mov	r1, r0
 	mov	r0, r8
 	bl	storage_common_stat
-	mov	r6, r0
+	mov	r7, r0
 	cmp	r0, #0
 	beq	.L7
 .L8:
@@ -374,7 +374,7 @@ asset_packs_init:
 	bl	malloc
 	cmp	r9, #24
 	sbcs	r3, fp, #0
-	mov	r7, r0
+	mov	r6, r0
 	bcc	.L27
 	mov	r1, r0
 	mov	r2, r9
@@ -384,32 +384,35 @@ asset_packs_init:
 	it	eq
 	cmpeq	r9, r0
 	bne	.L27
+	ldrb	r3, [r6, #1]	@ zero_extendqisi2
+	and	r3, r3, #127
+	strb	r3, [r6, #1]
 	ldr	r3, .L57+4
 	ldr	r3, [r3]
-	add	fp, r3, r6, lsl #2
+	add	fp, r3, r7, lsl #2
 	movs	r0, #4
-	str	r7, [fp, #4]
+	str	r6, [fp, #4]
 	bl	malloc
-	ldrb	r3, [r7, #10]	@ zero_extendqisi2
+	ldrb	r3, [r6, #10]	@ zero_extendqisi2
 	strb	r3, [r0]
 	subs	r3, r3, #2
 	strb	r3, [r0, #1]
-	ldrsb	r3, [r7, #15]
+	ldrsb	r3, [r6, #15]
 	bic	r3, r3, r3, asr #31
 	strb	r3, [r0, #2]
-	ldrsb	r3, [r7, #16]
+	ldrsb	r3, [r6, #16]
 	bic	r3, r3, r3, asr #31
 	strb	r3, [r0, #3]
 	str	r0, [fp, #24]
 .L26:
 	mov	r0, r4
-	adds	r6, r6, #1
+	adds	r7, r7, #1
 	bl	storage_file_close
-	cmp	r6, #5
+	cmp	r7, #5
 	bne	.L28
 	b	.L8
 .L27:
-	mov	r0, r7
+	mov	r0, r6
 	bl	free
 	b	.L26
 .L58:

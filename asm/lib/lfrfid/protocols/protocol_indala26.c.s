@@ -230,34 +230,19 @@ protocol_indala26_encoder_start:
 protocol_indala26_write_data:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
+	push	{r4, r5, r6, lr}
 	mov	r4, r1
 	mov	r5, r0
 	bl	protocol_indala26_encoder_start
-	ldrb	r1, [r4]	@ zero_extendqisi2
-	cbnz	r1, .L15
-	ldr	r3, .L16
-	str	r3, [r4, #4]
-	movs	r2, #32
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #8]
-	mov	r1, r2
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r3, #3
-	str	r0, [r4, #12]
-	str	r3, [r4, #36]
-	movs	r0, #1
-.L14:
-	pop	{r3, r4, r5, pc}
+	mov	r3, r5
+	mov	r0, r4
+	ldr	r1, .L14
+	pop	{r4, r5, r6, lr}
+	movs	r2, #0
+	b	lfrfid_protocol_write
 .L15:
-	movs	r0, #0
-	b	.L14
-.L17:
 	.align	2
-.L16:
+.L14:
 	.word	528448
 	.size	protocol_indala26_write_data, .-protocol_indala26_write_data
 	.section	.text.protocol_indala26_decoder_feed_internal,"ax",%progbits
@@ -274,55 +259,55 @@ protocol_indala26_decoder_feed_internal:
 	push	{r4, r5, r6, r7, r8, lr}
 	mov	r8, r0
 	mov	r4, r2
-	bcc	.L19
-.L25:
+	bcc	.L17
+.L23:
 	movs	r5, #0
-.L20:
+.L18:
 	mov	r0, r5
 	pop	{r4, r5, r6, r7, r8, pc}
-.L19:
+.L17:
 	movs	r7, #0
 	movs	r3, #255
 	udiv	r6, r1, r3
-.L21:
+.L19:
 	cmp	r7, r6
-	beq	.L25
+	beq	.L23
 	mov	r2, r8
 	movs	r1, #13
 	mov	r0, r4
 	bl	bit_lib_push_bit
 	ldr	r3, [r4]
 	cmp	r3, #160
-	beq	.L22
-.L23:
+	beq	.L20
+.L21:
 	adds	r7, r7, #1
-	b	.L21
-.L22:
+	b	.L19
+.L20:
 	movs	r1, #32
 	mov	r0, r4
 	bl	bit_lib_get_bit
 	cmp	r0, #0
-	beq	.L23
+	beq	.L21
 	ldr	r3, [r4, #8]
 	cmp	r3, #160
-	bne	.L23
+	bne	.L21
 	movs	r1, #96
 	mov	r0, r4
 	bl	bit_lib_get_bit
 	mov	r5, r0
 	cmp	r0, #0
-	beq	.L23
+	beq	.L21
 	movs	r1, #61
 	mov	r0, r4
 	bl	bit_lib_get_bit
 	cmp	r0, #0
-	bne	.L23
+	bne	.L21
 	movs	r1, #60
 	mov	r0, r4
 	bl	bit_lib_get_bit
 	cmp	r0, #0
-	beq	.L20
-	b	.L23
+	beq	.L18
+	b	.L21
 	.size	protocol_indala26_decoder_feed_internal, .-protocol_indala26_decoder_feed_internal
 	.section	.rodata.protocol_indala26_decoder_feed.str1.1,"aMS",%progbits,1
 .LC0:
@@ -350,89 +335,90 @@ protocol_indala26_decoder_feed:
 	mov	r5, r0
 	mov	r6, r1
 	mov	r4, r2
-	bls	.L33
+	bls	.L31
 	mov	r2, r0
 	mov	r1, r4
 	mov	r0, r6
 	bl	protocol_indala26_decoder_feed_internal
-	cbz	r0, .L34
+	cbz	r0, .L32
 	mov	r1, r5
 	add	r0, r5, #52
 	bl	protocol_indala26_decoder_save
-	ldr	r2, .L50
-.L49:
-	ldr	r1, .L50+4
+	ldr	r2, .L48
+.L47:
+	ldr	r1, .L48+4
 	movs	r0, #5
 	bl	furi_log_print_format
 	movs	r0, #1
-.L48:
+.L46:
 	pop	{r3, r4, r5, r6, r7, pc}
-.L34:
+.L32:
 	add	r7, r5, #13
 	mov	r2, r7
 	mov	r1, r4
 	eor	r0, r6, #1
 	bl	protocol_indala26_decoder_feed_internal
-	cbz	r0, .L36
+	cbz	r0, .L34
 	mov	r1, r7
 	add	r0, r5, #52
 	bl	protocol_indala26_decoder_save
-	ldr	r2, .L50+8
-	b	.L49
-.L33:
+	ldr	r2, .L48+8
+	b	.L47
+.L31:
 	cmp	r2, #63
-	bhi	.L38
-.L42:
-	movs	r0, #0
-	b	.L48
-.L38:
-	cbz	r1, .L39
-.L43:
-	adds	r4, r4, #120
+	bhi	.L36
 .L40:
+	movs	r0, #0
+	b	.L46
+.L36:
+	cbz	r1, .L37
+.L41:
+	adds	r4, r4, #120
+.L38:
 	add	r7, r5, #26
 	mov	r2, r7
 	mov	r1, r4
 	mov	r0, r6
 	bl	protocol_indala26_decoder_feed_internal
-	cbz	r0, .L41
+	cbz	r0, .L39
 	mov	r1, r7
 	add	r0, r5, #52
 	bl	protocol_indala26_decoder_save
-	ldr	r2, .L50+12
-	b	.L49
-.L39:
+	ldr	r2, .L48+12
+	b	.L47
+.L37:
 	cmp	r2, #120
-	bls	.L40
-.L44:
+	bls	.L38
+.L42:
 	subs	r4, r4, #120
-	b	.L40
-.L41:
+	b	.L38
+.L39:
 	add	r7, r5, #39
 	mov	r2, r7
 	mov	r1, r4
 	eor	r0, r6, #1
 	bl	protocol_indala26_decoder_feed_internal
 	cmp	r0, #0
-	beq	.L42
+	beq	.L40
 	mov	r1, r7
 	add	r0, r5, #52
 	bl	protocol_indala26_decoder_save
-	ldr	r2, .L50+16
-	b	.L49
-.L36:
+	ldr	r2, .L48+16
+	b	.L47
+.L34:
 	cmp	r6, #0
-	bne	.L43
-	b	.L44
-.L51:
+	bne	.L41
+	b	.L42
+.L49:
 	.align	2
-.L50:
+.L48:
 	.word	.LC0
 	.word	.LC1
 	.word	.LC2
 	.word	.LC3
 	.word	.LC4
 	.size	protocol_indala26_decoder_feed, .-protocol_indala26_decoder_feed
+	.global	__paritysi2
 	.section	.rodata.protocol_indala26_render_data_internal.str1.1,"aMS",%progbits,1
 .LC5:
 	.ascii	"FC: %u\012Card: %u\000"
@@ -446,271 +432,99 @@ protocol_indala26_decoder_feed:
 	.thumb_func
 	.type	protocol_indala26_render_data_internal, %function
 protocol_indala26_render_data_internal:
-	@ args = 0, pretend = 0, frame = 72
+	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	add	r4, r0, #52
-	sub	sp, sp, #84
-	mov	fp, r1
-	mov	r0, r4
-	movs	r1, #24
-	str	r2, [sp, #76]
+	movs	r4, #0
+	ldr	r8, .L59+8
+	sub	sp, sp, #20
+	mov	r7, r1
+	mov	r9, r2
+	mov	r5, r4
+	add	r6, r0, #52
+.L51:
+	ldrb	r1, [r8], #1	@ zero_extendqisi2
+	mov	r0, r6
 	bl	bit_lib_get_bit
-	movs	r1, #16
-	str	r0, [sp, #8]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #11
-	str	r0, [sp, #12]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #14
-	str	r0, [sp, #16]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #15
-	str	r0, [sp, #20]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #20
-	str	r0, [sp, #24]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #6
-	mov	r5, r0
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #25
-	str	r0, [sp, #28]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #9
-	str	r0, [sp, #32]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #12
-	str	r0, [sp, #36]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #10
-	str	r0, [sp, #40]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #7
-	str	r0, [sp, #44]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #19
-	str	r0, [sp, #48]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #3
-	str	r0, [sp, #52]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #2
-	str	r0, [sp, #56]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #18
-	str	r0, [sp, #60]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #13
-	str	r0, [sp, #64]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #0
-	str	r0, [sp, #72]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #4
-	mov	r10, r0
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #21
-	mov	r9, r0
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #23
-	mov	r8, r0
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #26
-	mov	r7, r0
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #17
-	mov	r6, r0
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	movs	r1, #8
-	str	r0, [sp, #68]
-	mov	r0, r4
-	bl	bit_lib_get_bit
-	ldrd	r2, r3, [sp, #8]
-	orr	r1, r3, r2, lsl #1
-	ldr	r3, [sp, #16]
-	sxtb	r1, r1
-	orr	r1, r3, r1, lsl #1
-	ldr	r3, [sp, #20]
-	sxtb	r1, r1
-	orr	r1, r3, r1, lsl #1
-	ldr	r3, [sp, #24]
-	sxtb	r1, r1
-	orr	r1, r3, r1, lsl #1
-	sxtb	r1, r1
-	ldr	r3, [sp, #28]
-	orr	r5, r5, r1, lsl #1
-	sxtb	r5, r5
-	orr	r5, r3, r5, lsl #1
-	ldr	r3, [sp, #32]
-	orr	r5, r3, r5, lsl #1
-	ldrd	r2, r3, [sp, #36]
-	orr	r1, r3, r2, lsl #1
-	ldr	r3, [sp, #44]
-	ldr	r2, [sp, #72]
-	sxth	r1, r1
-	orr	r1, r3, r1, lsl #1
-	ldr	r3, [sp, #48]
-	sxth	r1, r1
-	orr	r1, r3, r1, lsl #1
-	ldr	r3, [sp, #52]
-	sxth	r1, r1
-	orr	r1, r3, r1, lsl #1
-	ldr	r3, [sp, #56]
-	sxth	r1, r1
-	orr	r1, r3, r1, lsl #1
-	ldr	r3, [sp, #60]
-	sxth	r1, r1
-	orr	r1, r3, r1, lsl #1
-	ldr	r3, [sp, #64]
-	sxth	r1, r1
-	orr	r1, r3, r1, lsl #1
-	sxth	r1, r1
-	orr	r2, r2, r1, lsl #1
-	sxth	r2, r2
-	orr	r10, r10, r2, lsl #1
-	sxth	r10, r10
-	orr	r9, r9, r10, lsl #1
-	sxth	r9, r9
-	orr	r8, r8, r9, lsl #1
-	sxth	r8, r8
-	orr	r7, r7, r8, lsl #1
-	sxth	r7, r7
-	ldr	r3, [sp, #68]
-	orr	r6, r6, r7, lsl #1
-	sxth	r6, r6
-	orr	r2, r3, r6, lsl #1
-	orr	r8, r0, r2, lsl #1
+	adds	r4, r4, #1
+	lsls	r5, r5, #1
+	cmp	r4, #24
+	orr	r5, r5, r0
+	bne	.L51
 	movs	r1, #27
-	mov	r0, r4
+	mov	r0, r6
 	bl	bit_lib_get_bit
 	movs	r1, #28
-	mov	r7, r0
-	mov	r0, r4
+	mov	r10, r0
+	mov	r0, r6
 	bl	bit_lib_get_bit
-	orr	r0, r0, r7, lsl #1
 	movs	r1, #1
-	sxtb	r7, r0
-	mov	r0, r4
+	mov	r4, r0
+	mov	r0, r6
 	bl	bit_lib_get_bit
-	uxtb	r5, r5
-	uxth	r8, r8
-	orr	r6, r8, r5, lsl #16
 	movs	r1, #5
-	mov	r9, r0
-	mov	r0, r4
+	str	r0, [sp, #12]
+	mov	r0, r6
 	bl	bit_lib_get_bit
-	add	r1, r6, r6, lsr #2
-	ubfx	r2, r6, #14, #1
-	add	r2, r2, r1
-	ubfx	r1, r6, #12, #1
-	add	r2, r2, r1
-	ubfx	r1, r6, #9, #1
-	add	r2, r2, r1
-	ubfx	r1, r6, #8, #1
-	add	r2, r2, r1
-	ubfx	r1, r6, #6, #1
-	add	r2, r2, r1
-	add	r2, r2, r6, lsr #5
-	tst	r2, #1
-	ldr	r3, [sp, #76]
-	beq	.L53
-	cmp	r7, #1
-.L74:
-	ite	ne
-	movne	r7, #0
-	moveq	r7, #1
-	movs	r1, #12
-	movs	r2, #0
-.L56:
-	lsr	r4, r6, r1
-	lsls	r4, r4, #31
-	it	mi
-	addmi	r2, r2, #1
-	add	r1, r1, #1
-	it	mi
-	uxtbmi	r2, r2
-	cmp	r1, #24
-	bne	.L56
-	movs	r4, #0
-	movs	r1, #1
-.L58:
-	lsr	ip, r6, r4
-	tst	ip, #1
-	it	ne
-	addne	r1, r1, #1
-	add	r4, r4, #1
-	it	ne
-	uxtbne	r1, r1
-	cmp	r4, #12
-	bne	.L58
-	and	r1, r1, #1
-	cmp	r1, r0
-	beq	.L59
-	cbnz	r3, .L60
-	movs	r2, #45
-.L61:
-	cmp	r7, #0
+	mov	fp, r0
+	lsrs	r0, r5, #12
+	bl	__paritysi2
+	ldr	r3, [sp, #12]
+	cmp	r0, r3
+	ubfx	r6, r5, #16, #8
+	uxth	r8, r5
+	bne	.L52
+	ubfx	r0, r5, #0, #12
+	bl	__paritysi2
+	cmp	r0, fp
+	beq	.L52
+	cmp	r9, #0
+	bne	.L53
+	mov	r9, #43
+.L54:
+	movw	r0, #21349
+	ands	r0, r0, r5
+	bl	__paritysi2
+	orr	r4, r4, r10, lsl #1
+	cmp	r0, #0
 	ite	eq
-	moveq	r3, #45
-	movne	r3, #43
-	strd	r2, r3, [sp]
-	ldr	r1, .L75
+	moveq	r3, #2
+	movne	r3, #1
+	sxtb	r4, r4
+	cmp	r4, r3
+	ite	ne
+	movne	r4, #45
+	moveq	r4, #43
+	strd	r9, r4, [sp]
+	ldr	r1, .L59
 	mov	r3, r8
-	mov	r2, r5
-	mov	r0, fp
+	mov	r2, r6
+	mov	r0, r7
 	bl	furi_string_printf
-	add	sp, sp, #84
+	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
+.L52:
+	cmp	r9, #0
+	beq	.L56
 .L53:
-	cmp	r7, #2
-	b	.L74
-.L59:
-	cbz	r3, .L62
-.L60:
-	ldr	r1, .L75+4
+	ldr	r1, .L59+4
 	mov	r3, r8
-	mov	r2, r5
-	mov	r0, fp
-	add	sp, sp, #84
+	mov	r2, r6
+	mov	r0, r7
+	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	b	furi_string_printf
-.L62:
-	and	r2, r2, #1
-	cmp	r2, r9
-	ite	ne
-	movne	r2, #45
-	moveq	r2, #43
-	b	.L61
-.L76:
+.L56:
+	mov	r9, #45
+	b	.L54
+.L60:
 	.align	2
-.L75:
+.L59:
 	.word	.LC6
 	.word	.LC5
+	.word	protocol_indala26_card_bits
 	.size	protocol_indala26_render_data_internal, .-protocol_indala26_render_data_internal
 	.section	.text.protocol_indala26_render_data,"ax",%progbits
 	.align	1
@@ -766,6 +580,13 @@ protocol_indala26:
 	.word	protocol_indala26_render_data
 	.word	protocol_indala26_render_brief_data
 	.word	protocol_indala26_write_data
+	.global	protocol_indala26_card_bits
+	.section	.rodata.protocol_indala26_card_bits,"a"
+	.type	protocol_indala26_card_bits, %object
+	.size	protocol_indala26_card_bits, 24
+protocol_indala26_card_bits:
+	.ascii	"\030\020\013\016\017\024\006\031\011\014\012\007\023"
+	.ascii	"\003\002\022\015\000\004\025\027\032\021\010"
 @ The same code is also used as:
 	.global	protocol_keri_get_data
 	.thumb_set	protocol_keri_get_data, protocol_indala26_get_data

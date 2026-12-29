@@ -3,6 +3,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 #include "core/log.h"
 #include <stddef.h>
@@ -45,6 +46,10 @@ struct SubGhzProtocolEncoderBenincaARC {
 
     SubGhzKeystore* keystore;
 };
+
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderBenincaARC);
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderBenincaARC);
 
 const SubGhzProtocolDecoder subghz_protocol_beninca_arc_decoder = {
     .alloc = subghz_protocol_decoder_beninca_arc_alloc,
@@ -252,16 +257,9 @@ static void subghz_protocol_beninca_arc_encrypt(
 }
 
 void* subghz_protocol_encoder_beninca_arc_alloc(SubGhzEnvironment* environment) {
-    SubGhzProtocolEncoderBenincaARC* instance = malloc(sizeof(SubGhzProtocolEncoderBenincaARC));
-
-    instance->base.protocol = &subghz_protocol_beninca_arc;
-    instance->generic.protocol_name = instance->base.protocol->name;
+    SubGhzProtocolEncoderBenincaARC* instance = subghz_block_encoder_alloc(
+        &subghz_protocol_beninca_arc, sizeof(SubGhzProtocolEncoderBenincaARC), 800, 1);
     instance->keystore = subghz_environment_get_keystore(environment);
-
-    instance->encoder.repeat = 1;
-    instance->encoder.size_upload = 800;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
 
     return instance;
 }
@@ -279,52 +277,26 @@ void subghz_protocol_encoder_beninca_arc_stop(void* context) {
     instance->encoder.is_running = false;
 }
 
+static const SubGhzBlockPwmBits subghz_protocol_beninca_arc_bits = {
+    .pulse =
+        {{subghz_protocol_beninca_arc_const.te_long, subghz_protocol_beninca_arc_const.te_short},
+         {subghz_protocol_beninca_arc_const.te_short, subghz_protocol_beninca_arc_const.te_long}},
+    .level = true,
+};
+
 static void subghz_protocol_beninca_arc_encoder_get_upload(
     SubGhzProtocolEncoderBenincaARC* instance,
     size_t* index) {
     furi_assert(instance);
-    size_t index_local = *index;
-
-    // First part of data 64 bits
-    for(uint8_t i = 64; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            // Send bit 1
-            instance->encoder.upload[index_local++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_beninca_arc_const.te_short);
-            instance->encoder.upload[index_local++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_beninca_arc_const.te_long);
-        } else {
-            // Send bit 0
-            instance->encoder.upload[index_local++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_beninca_arc_const.te_long);
-            instance->encoder.upload[index_local++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_beninca_arc_const.te_short);
-        }
-    }
-    // Second part of data 64 bits - total 128bits data
-    for(uint8_t i = 64; i > 0; i--) {
-        if(bit_read(instance->generic.data_2, i - 1)) {
-            // Send bit 1
-            instance->encoder.upload[index_local++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_beninca_arc_const.te_short);
-            instance->encoder.upload[index_local++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_beninca_arc_const.te_long);
-        } else {
-            // Send bit 0
-            instance->encoder.upload[index_local++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_beninca_arc_const.te_long);
-            instance->encoder.upload[index_local++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_beninca_arc_const.te_short);
-        }
-    }
-    // Add stop bit
-    instance->encoder.upload[index_local++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_beninca_arc_const.te_short);
-    // Add gap between packets
-    instance->encoder.upload[index_local++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_beninca_arc_const.te_long * 15);
-
-    *index = index_local;
+    LevelDuration* upload = &instance->encoder.upload[*index];
+    upload = subghz_block_upload_bits(
+        upload, &subghz_protocol_beninca_arc_bits, instance->generic.data, 64, 1);
+    upload = subghz_block_upload_bits(
+        upload, &subghz_protocol_beninca_arc_bits, instance->generic.data_2, 64, 1);
+    // Stop bit and gap between packets
+    *upload++ = level_duration_make(true, subghz_protocol_beninca_arc_const.te_short);
+    *upload++ = level_duration_make(false, subghz_protocol_beninca_arc_const.te_long * 15);
+    *index = upload - instance->encoder.upload;
 }
 
 static void subghz_protocol_beninca_arc_encoder_prepare_packets(
@@ -333,18 +305,7 @@ static void subghz_protocol_beninca_arc_encoder_prepare_packets(
 
     // Counter increment
     // check OFEX mode
-    if(furi_hal_subghz_get_rolling_counter_mult() != -0x7FFFFFFF) {
-        // standart counter mode. PULL data from subghz_block_generic_global variables
-        if(!subghz_block_generic_global_counter_override_get(&instance->generic.cnt)) {
-            // if counter_override_get return FALSE then counter was not changed and we increase counter by standart mult value
-            if((instance->generic.cnt + furi_hal_subghz_get_rolling_counter_mult()) > 0xFFFFFFFF) {
-                instance->generic.cnt = 0;
-            } else {
-                instance->generic.cnt += furi_hal_subghz_get_rolling_counter_mult();
-            }
-        }
-    } else {
-        // TODO: OFEX mode
+    if(!subghz_block_counter_add(&instance->generic.cnt, 0, 0xFFFFFFFF, false)) {
         instance->generic.cnt += 1;
     }
     // Index for upload array
@@ -384,26 +345,8 @@ bool subghz_protocol_beninca_arc_create_data(
 
     subghz_protocol_beninca_arc_encrypt(&instance->generic, instance->keystore, 0x1);
 
-    SubGhzProtocolStatus res =
-        subghz_block_generic_serialize(&instance->generic, flipper_format, preset);
-
-    uint8_t key_data[sizeof(uint64_t)] = {0};
-    for(size_t i = 0; i < sizeof(uint64_t); i++) {
-        key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data_2 >> (i * 8)) & 0xFF;
-    }
-
-    if(!flipper_format_rewind(flipper_format)) {
-        FURI_LOG_E(TAG, "Rewind error");
-        res = SubGhzProtocolStatusErrorParserOthers;
-    }
-
-    if((res == SubGhzProtocolStatusOk) &&
-       !flipper_format_insert_or_update_hex(flipper_format, "Data", key_data, sizeof(uint64_t))) {
-        FURI_LOG_E(TAG, "Unable to add Data2");
-        res = SubGhzProtocolStatusErrorParserOthers;
-    }
-
-    return res == SubGhzProtocolStatusOk;
+    return subghz_block_generic_serialize_data_2(&instance->generic, flipper_format, preset) ==
+           SubGhzProtocolStatusOk;
 }
 
 SubGhzProtocolStatus
@@ -412,54 +355,21 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderBenincaARC* instance = context;
     SubGhzProtocolStatus res = SubGhzProtocolStatusError;
     do {
-        if(SubGhzProtocolStatusOk !=
-           subghz_block_generic_deserialize(&instance->generic, flipper_format)) {
-            FURI_LOG_E(TAG, "Deserialize error");
+        if(subghz_block_encoder_deserialize(instance, flipper_format, 0) !=
+           SubGhzProtocolStatusOk) {
             break;
         }
 
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
-
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        if(!flipper_format_read_hex(flipper_format, "Data", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Missing Data");
-            break;
-        }
-
-        for(uint8_t i = 0; i < sizeof(uint64_t); i++) {
-            instance->generic.data_2 = instance->generic.data_2 << 8 | key_data[i];
-        }
+        if(!subghz_block_read_data_2(&instance->generic, flipper_format)) break;
 
         // TODO: if minicounter having larger value use it instead of fixed values
         subghz_protocol_beninca_arc_decrypt(&instance->generic, instance->keystore);
 
         subghz_protocol_beninca_arc_encoder_prepare_packets(instance);
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> i * 8) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to update Key");
-            break;
-        }
-
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data_2 >> i * 8) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Data", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to update Data");
+        if(!subghz_block_rewind(flipper_format) ||
+           !subghz_block_update_hex64(flipper_format, "Key", instance->generic.data) ||
+           !subghz_block_update_hex64(flipper_format, "Data", instance->generic.data_2)) {
             break;
         }
 
@@ -491,9 +401,8 @@ LevelDuration subghz_protocol_encoder_beninca_arc_yield(void* context) {
 }
 
 void* subghz_protocol_decoder_beninca_arc_alloc(SubGhzEnvironment* environment) {
-    SubGhzProtocolDecoderBenincaARC* instance = malloc(sizeof(SubGhzProtocolDecoderBenincaARC));
-    instance->base.protocol = &subghz_protocol_beninca_arc;
-    instance->generic.protocol_name = instance->base.protocol->name;
+    SubGhzProtocolDecoderBenincaARC* instance = subghz_block_decoder_alloc(
+        &subghz_protocol_beninca_arc, sizeof(SubGhzProtocolDecoderBenincaARC));
     instance->keystore = subghz_environment_get_keystore(environment);
     instance->decoder.parser_step = BenincaARCDecoderStart;
     return instance;
@@ -599,25 +508,7 @@ SubGhzProtocolStatus subghz_protocol_decoder_beninca_arc_serialize(
     SubGhzRadioPreset* preset) {
     furi_assert(context);
     SubGhzProtocolDecoderBenincaARC* instance = context;
-    SubGhzProtocolStatus ret =
-        subghz_block_generic_serialize(&instance->generic, flipper_format, preset);
-
-    uint8_t key_data[sizeof(uint64_t)] = {0};
-    for(size_t i = 0; i < sizeof(uint64_t); i++) {
-        key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data_2 >> (i * 8)) & 0xFF;
-    }
-
-    if(!flipper_format_rewind(flipper_format)) {
-        FURI_LOG_E(TAG, "Rewind error");
-        ret = SubGhzProtocolStatusErrorParserOthers;
-    }
-
-    if((ret == SubGhzProtocolStatusOk) &&
-       !flipper_format_insert_or_update_hex(flipper_format, "Data", key_data, sizeof(uint64_t))) {
-        FURI_LOG_E(TAG, "Unable to add Data");
-        ret = SubGhzProtocolStatusErrorParserOthers;
-    }
-    return ret;
+    return subghz_block_generic_serialize_data_2(&instance->generic, flipper_format, preset);
 }
 
 SubGhzProtocolStatus
@@ -634,20 +525,9 @@ SubGhzProtocolStatus
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
+        if(!subghz_block_read_data_2(&instance->generic, flipper_format)) {
             ret = SubGhzProtocolStatusErrorParserOthers;
             break;
-        }
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        if(!flipper_format_read_hex(flipper_format, "Data", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Missing Data");
-            ret = SubGhzProtocolStatusErrorParserOthers;
-            break;
-        }
-
-        for(uint8_t i = 0; i < sizeof(uint64_t); i++) {
-            instance->generic.data_2 = instance->generic.data_2 << 8 | key_data[i];
         }
     } while(false);
     return ret;

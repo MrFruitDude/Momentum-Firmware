@@ -91,6 +91,16 @@ void canvas_set_orientation(Canvas* canvas, CanvasOrientation orientation);
  */
 CanvasOrientation canvas_get_orientation(const Canvas* canvas);
 
+/** Draw a dotted line: every second pixel, starting with the first one
+ *
+ * @param      canvas    Canvas instance
+ * @param      x         x coordinate
+ * @param      y         y coordinate
+ * @param      length    length in pixels, with the gaps
+ * @param      vertical  true to draw down, false to draw to the right
+ */
+void canvas_draw_dots(Canvas* canvas, int32_t x, int32_t y, size_t length, bool vertical);
+
 /** Draw a u8g2 bitmap
  *
  * @param      u8g2     u8g2 instance

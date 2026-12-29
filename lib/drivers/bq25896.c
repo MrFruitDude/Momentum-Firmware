@@ -91,15 +91,17 @@ void bq25896_poweroff(const FuriHalI2cBusHandle* handle) {
 }
 
 ChrgStat bq25896_get_charge_status(const FuriHalI2cBusHandle* handle) {
-    furi_hal_i2c_read_mem(
-        handle,
-        BQ25896_ADDRESS,
-        0x00,
-        (uint8_t*)&bq25896_regs,
-        sizeof(bq25896_regs),
-        BQ25896_I2C_TIMEOUT);
-    furi_hal_i2c_read_reg_8(
-        handle, BQ25896_ADDRESS, 0x0B, (uint8_t*)&bq25896_regs.r0B, BQ25896_I2C_TIMEOUT);
+    // The status is one of the registers, read it alone only if reading all of them fails
+    if(!furi_hal_i2c_read_mem(
+           handle,
+           BQ25896_ADDRESS,
+           0x00,
+           (uint8_t*)&bq25896_regs,
+           sizeof(bq25896_regs),
+           BQ25896_I2C_TIMEOUT)) {
+        furi_hal_i2c_read_reg_8(
+            handle, BQ25896_ADDRESS, 0x0B, (uint8_t*)&bq25896_regs.r0B, BQ25896_I2C_TIMEOUT);
+    }
     return bq25896_regs.r0B.CHRG_STAT;
 }
 

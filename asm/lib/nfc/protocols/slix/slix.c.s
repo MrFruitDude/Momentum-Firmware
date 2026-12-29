@@ -564,18 +564,6 @@ slix_type_has_features:
 	.ascii	"Default\000"
 .LC2:
 	.ascii	"AcceptAllPasswords\000"
-.LC3:
-	.ascii	"Signature\000"
-.LC4:
-	.ascii	"Privacy Mode\000"
-.LC5:
-	.ascii	"Protection Pointer\000"
-.LC6:
-	.ascii	"Protection Condition\000"
-.LC7:
-	.ascii	"Lock EAS\000"
-.LC8:
-	.ascii	"Lock PPL\000"
 	.section	.text.slix_load,"ax",%progbits
 	.align	1
 	.global	slix_load
@@ -584,13 +572,13 @@ slix_type_has_features:
 	.thumb_func
 	.type	slix_load, %function
 slix_load:
-	@ args = 0, pretend = 0, frame = 0
+	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	mov	r4, r1
 	mov	r5, r0
 	cbnz	r0, .L73
-.L128:
+.L107:
 	mov	ip, #2
 	.syntax unified
 	sukima605:
@@ -599,7 +587,7 @@ slix_load:
 	bl	__furi_crash_implementation
 .L73:
 	cmp	r1, #0
-	beq	.L128
+	beq	.L107
 	ldr	r0, [r0]
 	bl	iso15693_3_load
 	mov	r8, r0
@@ -608,116 +596,79 @@ slix_load:
 	mov	r0, r5
 	bl	slix_get_type
 	cmp	r0, #3
-	mov	r6, r0
+	mov	r7, r0
 	bhi	.L76
 	bl	furi_string_alloc
-	ldr	r1, .L129
+	ldr	r1, .L108
 	mov	r2, r0
-	mov	r7, r0
+	mov	r6, r0
 	mov	r0, r4
 	bl	flipper_format_read_string
 	mov	r9, r0
 	cbz	r0, .L78
-	ldr	r1, .L129+4
-	mov	r0, r7
+	ldr	r1, .L108+4
+	mov	r0, r6
 	bl	furi_string_cmp_str
 	mov	r3, r0
 	cbz	r0, .L79
-	ldr	r1, .L129+8
-	mov	r0, r7
+	ldr	r1, .L108+8
+	mov	r0, r6
 	bl	furi_string_cmp_str
-	cmp	r0, #0
-	bne	.L125
+	cbnz	r0, .L103
 	movs	r3, #1
 .L79:
 	strb	r3, [r5, #61]
-	b	.L127
+	b	.L106
 .L78:
 	mov	r0, r4
 	bl	flipper_format_rewind
-	cmp	r0, #0
-	beq	.L125
+	cbz	r0, .L103
 	strb	r9, [r5, #61]
-.L127:
-	mov	r0, r7
-	bl	furi_string_free
-	ldr	r7, .L129+12
-	add	r9, r5, #40
-	add	fp, r7, #60
-.L88:
-	ldr	r1, [r7, #4]
+.L106:
 	mov	r0, r6
+	bl	furi_string_free
+	ldr	r6, .L108+12
+	add	r9, r5, #40
+	add	fp, r6, #60
+.L88:
+	ldr	r1, [r6, #4]
+	mov	r0, r7
 	bl	slix_type_has_features
 	cbz	r0, .L85
-	ldr	r10, [r7]
+	ldr	r10, [r6]
 	mov	r0, r4
 	mov	r1, r10
 	bl	flipper_format_key_exist
-	cmp	r0, #0
-	bne	.L86
-	ldr	r3, [r7, #8]
+	cbnz	r0, .L86
+	ldr	r3, [r6, #8]
 	str	r3, [r9]
 .L85:
-	adds	r7, r7, #12
-	cmp	fp, r7
+	adds	r6, r6, #12
+	cmp	r6, fp
 	add	r9, r9, #4
 	bne	.L88
-	movs	r1, #32
-	mov	r0, r6
-	bl	slix_type_has_features
-	cbz	r0, .L92
-	ldr	r1, .L129+16
-	mov	r0, r4
-	bl	flipper_format_key_exist
-	cbz	r0, .L92
-	ldr	r1, .L129+16
-	movs	r3, #32
-	add	r2, r5, #8
-	mov	r0, r4
-	bl	flipper_format_read_hex
-	cbz	r0, .L76
-.L92:
-	movs	r1, #4
-	mov	r0, r6
+	ldr	r6, .L108+16
+	ldr	r9, .L108+20
+	add	r10, r6, #60
+.L91:
+	ldr	r1, [r6, #4]
+	ldrb	fp, [r6, #8]	@ zero_extendqisi2
+	mov	r0, r7
 	bl	slix_type_has_features
 	cbnz	r0, .L90
-.L91:
-	movs	r1, #64
+.L93:
+	adds	r6, r6, #12
+	cmp	r6, r10
+	bne	.L91
+	mov	r0, r8
+	b	.L104
+.L103:
 	mov	r0, r6
-	bl	slix_type_has_features
-	cmp	r0, #0
-	bne	.L93
-.L94:
-	movs	r1, #16
-	mov	r0, r6
-	bl	slix_type_has_features
-	cmp	r0, #0
-	bne	.L95
-.L96:
-	movs	r1, #64
-	mov	r0, r6
-	bl	slix_type_has_features
-	cbz	r0, .L102
-	ldr	r1, .L129+20
-	mov	r0, r4
-	bl	flipper_format_key_exist
-	cbz	r0, .L102
-	ldr	r1, .L129+20
-	movs	r3, #1
-	adds	r2, r5, #7
-	mov	r0, r4
-	add	sp, sp, #4
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	b	flipper_format_read_bool
-.L125:
-	mov	r0, r7
 	bl	furi_string_free
 .L76:
-	mov	r8, #0
-.L102:
-	mov	r0, r8
-	add	sp, sp, #4
+	movs	r0, #0
+.L104:
+	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
 .L86:
@@ -730,92 +681,53 @@ slix_load:
 	bne	.L85
 	b	.L76
 .L90:
-	ldr	r1, .L129+24
+	ldr	r1, [r9, fp, lsl #3]
 	mov	r0, r4
 	bl	flipper_format_key_exist
 	cmp	r0, #0
-	beq	.L91
-	ldr	r1, .L129+24
-	movs	r3, #1
-	add	r2, r5, #60
-	mov	r0, r4
-	bl	flipper_format_read_bool
-	cmp	r0, #0
-	bne	.L91
-	b	.L76
-.L93:
-	ldr	r1, .L129+28
-	mov	r0, r4
-	bl	flipper_format_key_exist
-	cmp	r0, #0
-	beq	.L94
-	ldr	r1, .L129+32
-	mov	r0, r4
-	bl	flipper_format_key_exist
-	cmp	r0, #0
-	beq	.L94
-	ldr	r1, .L129+28
-	movs	r3, #1
-	adds	r2, r5, #4
-	mov	r0, r4
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L76
-	ldr	r1, .L129+32
-	movs	r3, #1
-	adds	r2, r5, #5
-	mov	r0, r4
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	bne	.L94
-	b	.L76
+	beq	.L93
+	ldrb	r2, [r6, #9]	@ zero_extendqisi2
+	cmp	r2, #1
+	add	fp, r9, fp, lsl #3
+	bhi	.L94
 .L95:
-	ldr	r1, .L129+36
+	mov	r3, r5
+	mov	r1, fp
+	mov	r0, r4
+	bl	flipper_format_read_fields
+	cmp	r0, #0
+	bne	.L93
+	b	.L104
+.L94:
+	ldr	r1, [fp, #8]
+	str	r2, [sp, #4]
 	mov	r0, r4
 	bl	flipper_format_key_exist
+	ldr	r2, [sp, #4]
 	cmp	r0, #0
-	beq	.L96
-	ldr	r1, .L129+36
-	movs	r3, #1
-	adds	r2, r5, #6
-	mov	r0, r4
-	bl	flipper_format_read_bool
-	cmp	r0, #0
-	bne	.L96
-	b	.L76
-.L130:
+	bne	.L95
+	b	.L93
+.L109:
 	.align	2
-.L129:
+.L108:
 	.word	.LC0
 	.word	.LC1
 	.word	.LC2
 	.word	slix_password_configs
-	.word	.LC3
-	.word	.LC8
-	.word	.LC4
-	.word	.LC5
-	.word	.LC6
-	.word	.LC7
+	.word	slix_field_groups
+	.word	slix_fields
 	.size	slix_load, .-slix_load
 	.section	.rodata.slix_save.str1.1,"aMS",%progbits,1
-.LC9:
+.LC3:
 	.ascii	"SLIX specific data\000"
-.LC10:
+.LC4:
 	.ascii	"SLIX capabilities field affects emulation modes. Po"
 	.ascii	"ssible options: \000"
-.LC11:
+.LC5:
 	.ascii	", \000"
-.LC12:
+.LC6:
 	.ascii	"Passwords are optional. If a password is omitted, a"
 	.ascii	" default value will be used\000"
-.LC13:
-	.ascii	"This is the card's secp128r1 elliptic curve signatu"
-	.ascii	"re. It can not be calculated without knowing NXP's "
-	.ascii	"private key.\000"
-.LC14:
-	.ascii	"Protection pointer configuration\000"
-.LC15:
-	.ascii	"SLIX Lock Bits\000"
 	.section	.text.slix_save,"ax",%progbits
 	.align	1
 	.global	slix_save
@@ -828,220 +740,142 @@ slix_save:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, r9, r10, lr}
 	mov	r4, r1
-	mov	r5, r0
-	cbnz	r0, .L132
-.L179:
+	mov	r6, r0
+	cbnz	r0, .L111
+.L144:
 	mov	ip, #2
 	.syntax unified
-	sukima910:
+	sukima810:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L132:
+.L111:
 	cmp	r1, #0
-	beq	.L179
+	beq	.L144
 	bl	slix_get_type
 	cmp	r0, #3
-	mov	r6, r0
-	bhi	.L135
-	ldr	r0, [r5]
+	mov	r8, r0
+	bhi	.L128
+	ldr	r0, [r6]
 	mov	r1, r4
 	bl	iso15693_3_save
-	cbz	r0, .L135
-	ldr	r1, .L180
+	cbz	r0, .L128
+	ldr	r1, .L145
 	mov	r0, r4
 	bl	flipper_format_write_comment_cstr
-	cbz	r0, .L135
+	cbz	r0, .L128
 	bl	furi_string_alloc
-	ldr	r1, .L180+4
-	mov	r7, r0
+	ldr	r1, .L145+4
+	mov	r5, r0
 	bl	furi_string_set_str
-	ldr	r1, .L180+8
-	mov	r0, r7
+	ldr	r1, .L145+8
+	mov	r0, r5
 	bl	furi_string_cat_str
-	ldr	r1, .L180+12
-	mov	r0, r7
+	ldr	r1, .L145+12
+	mov	r0, r5
 	bl	furi_string_cat_str
-	ldr	r1, .L180+16
-	mov	r0, r7
+	ldr	r1, .L145+16
+	mov	r0, r5
 	bl	furi_string_cat_str
-	mov	r0, r7
+	mov	r0, r5
 	bl	furi_string_get_cstr
 	mov	r1, r0
 	mov	r0, r4
 	bl	flipper_format_write_comment_cstr
-	cbnz	r0, .L137
-.L178:
-	mov	r0, r7
+	cbnz	r0, .L116
+.L143:
+	mov	r0, r5
 	bl	furi_string_free
-.L135:
-	mov	r8, #0
-.L175:
-	mov	r0, r8
-	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
-.L137:
-	ldrb	r2, [r5, #61]	@ zero_extendqisi2
-	ldr	r3, .L180+20
-	ldr	r1, .L180+24
+.L128:
+	movs	r7, #0
+	b	.L141
+.L116:
+	ldrb	r2, [r6, #61]	@ zero_extendqisi2
+	ldr	r3, .L145+20
+	ldr	r1, .L145+24
 	ldr	r2, [r3, r2, lsl #2]
 	mov	r0, r4
 	bl	flipper_format_write_string_cstr
 	cmp	r0, #0
-	beq	.L178
-	mov	r0, r7
+	beq	.L143
+	mov	r0, r5
 	bl	furi_string_free
-	ldr	r1, .L180+28
+	ldr	r1, .L145+28
 	mov	r0, r4
 	bl	flipper_format_write_comment_cstr
-	mov	r8, r0
+	mov	r7, r0
 	cmp	r0, #0
-	beq	.L135
-	ldr	r7, .L180+32
-	add	r9, r5, #40
-	add	r10, r7, #60
-.L141:
-	ldr	r1, [r7, #4]
-	mov	r0, r6
+	beq	.L128
+	ldr	r5, .L145+32
+	add	r9, r6, #40
+	add	r10, r5, #60
+.L120:
+	ldr	r1, [r5, #4]
+	mov	r0, r8
 	bl	slix_type_has_features
-	cmp	r0, #0
-	bne	.L140
-.L143:
-	adds	r7, r7, #12
-	cmp	r7, r10
+	cbnz	r0, .L119
+.L122:
+	adds	r5, r5, #12
+	cmp	r5, r10
 	add	r9, r9, #4
-	bne	.L141
-	movs	r1, #32
-	mov	r0, r6
+	bne	.L120
+	ldr	r5, .L145+36
+	ldr	r9, .L145+40
+	add	r10, r5, #60
+.L124:
+	ldr	r1, [r5, #4]
+	mov	r0, r8
 	bl	slix_type_has_features
-	cbz	r0, .L146
-	ldr	r1, .L180+36
-	mov	r0, r4
-	bl	flipper_format_write_comment_cstr
-	cmp	r0, #0
-	beq	.L135
-	ldr	r1, .L180+40
-	movs	r3, #32
-	add	r2, r5, #8
-	mov	r0, r4
-	bl	flipper_format_write_hex
-	cmp	r0, #0
-	beq	.L135
-.L146:
-	movs	r1, #4
-	mov	r0, r6
-	bl	slix_type_has_features
-	cbnz	r0, .L144
-.L145:
-	movs	r1, #64
-	mov	r0, r6
-	bl	slix_type_has_features
-	cmp	r0, #0
-	bne	.L147
-.L148:
-	movs	r1, #16
-	mov	r0, r6
-	bl	slix_type_has_features
-	cmp	r0, #0
-	bne	.L149
-	movs	r1, #64
-	mov	r0, r6
-	bl	slix_type_has_features
-	cmp	r0, #0
-	bne	.L149
-.L153:
-	movs	r1, #16
-	mov	r0, r6
-	bl	slix_type_has_features
-	cmp	r0, #0
-	bne	.L151
-.L152:
-	movs	r1, #64
-	mov	r0, r6
-	bl	slix_type_has_features
-	cmp	r0, #0
-	beq	.L175
-	adds	r2, r5, #7
-	mov	r0, r4
-	ldr	r1, .L180+44
-	pop	{r4, r5, r6, r7, r8, r9, r10, lr}
-	movs	r3, #1
-	b	flipper_format_write_bool
-.L140:
-	ldr	r1, [r7]
+	cbnz	r0, .L123
+.L127:
+	adds	r5, r5, #12
+	cmp	r5, r10
+	bne	.L124
+.L141:
+	mov	r0, r7
+	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
+.L119:
+	ldr	r1, [r5]
 	movs	r3, #4
 	mov	r2, r9
 	mov	r0, r4
 	bl	flipper_format_write_hex
 	cmp	r0, #0
-	bne	.L143
-	b	.L135
-.L144:
-	ldr	r1, .L180+48
-	movs	r3, #1
-	add	r2, r5, #60
+	bne	.L122
+	b	.L128
+.L123:
+	ldr	r1, [r5]
+	cbnz	r1, .L126
+.L129:
+	ldrb	r1, [r5, #8]	@ zero_extendqisi2
+	ldrb	r2, [r5, #9]	@ zero_extendqisi2
+	mov	r3, r6
+	add	r1, r9, r1, lsl #3
 	mov	r0, r4
-	bl	flipper_format_write_bool
+	bl	flipper_format_write_fields
 	cmp	r0, #0
-	bne	.L145
-	b	.L135
-.L147:
-	ldr	r1, .L180+52
-	mov	r0, r4
-	bl	flipper_format_write_comment_cstr
-	cmp	r0, #0
-	beq	.L135
-	ldr	r1, .L180+56
-	movs	r3, #1
-	adds	r2, r5, #4
-	mov	r0, r4
-	bl	flipper_format_write_hex
-	cmp	r0, #0
-	beq	.L135
-	ldr	r1, .L180+60
-	movs	r3, #1
-	adds	r2, r5, #5
-	mov	r0, r4
-	bl	flipper_format_write_hex
-	cmp	r0, #0
-	bne	.L148
-	b	.L135
-.L149:
-	ldr	r1, .L180+64
+	bne	.L127
+	b	.L128
+.L126:
 	mov	r0, r4
 	bl	flipper_format_write_comment_cstr
 	cmp	r0, #0
-	bne	.L153
-	b	.L135
-.L151:
-	ldr	r1, .L180+68
-	movs	r3, #1
-	adds	r2, r5, #6
-	mov	r0, r4
-	bl	flipper_format_write_bool
-	cmp	r0, #0
-	bne	.L152
-	b	.L135
-.L181:
+	bne	.L129
+	b	.L128
+.L146:
 	.align	2
-.L180:
-	.word	.LC9
-	.word	.LC10
+.L145:
+	.word	.LC3
+	.word	.LC4
 	.word	.LC1
-	.word	.LC11
+	.word	.LC5
 	.word	.LC2
 	.word	slix_capabilities_names
 	.word	.LC0
-	.word	.LC12
-	.word	slix_password_configs
-	.word	.LC13
-	.word	.LC3
-	.word	.LC8
-	.word	.LC4
-	.word	.LC14
-	.word	.LC5
 	.word	.LC6
-	.word	.LC15
-	.word	.LC7
+	.word	slix_password_configs
+	.word	slix_field_groups
+	.word	slix_fields
 	.size	slix_save, .-slix_save
 	.section	.text.slix_type_supports_password,"ax",%progbits
 	.align	1
@@ -1055,21 +889,21 @@ slix_type_supports_password:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	cmp	r0, #3
 	push	{r3, lr}
-	bls	.L183
-.L185:
+	bls	.L148
+.L150:
 	mov	ip, #2
 	.syntax unified
-	sukima1209:
+	sukima1003:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L183:
+.L148:
 	cmp	r1, #4
-	bhi	.L185
-	ldr	r3, .L186
+	bhi	.L150
+	ldr	r3, .L151
 	movs	r2, #12
 	mla	r3, r2, r1, r3
-	ldr	r2, .L186+4
+	ldr	r2, .L151+4
 	ldr	r3, [r3, #4]
 	ldr	r2, [r2, r0, lsl #2]
 	tst	r2, r3
@@ -1077,13 +911,94 @@ slix_type_supports_password:
 	movne	r0, #1
 	moveq	r0, #0
 	pop	{r3, pc}
-.L187:
+.L152:
 	.align	2
-.L186:
+.L151:
 	.word	slix_password_configs
 	.word	slix_type_features
 	.size	slix_type_supports_password, .-slix_type_supports_password
 	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC7:
+	.ascii	"This is the card's secp128r1 elliptic curve signatu"
+	.ascii	"re. It can not be calculated without knowing NXP's "
+	.ascii	"private key.\000"
+.LC8:
+	.ascii	"Protection pointer configuration\000"
+.LC9:
+	.ascii	"SLIX Lock Bits\000"
+	.section	.rodata.slix_field_groups,"a"
+	.align	2
+	.type	slix_field_groups, %object
+	.size	slix_field_groups, 60
+slix_field_groups:
+	.word	.LC7
+	.word	32
+	.byte	0
+	.byte	1
+	.space	2
+	.word	0
+	.word	4
+	.byte	1
+	.byte	1
+	.space	2
+	.word	.LC8
+	.word	64
+	.byte	2
+	.byte	2
+	.space	2
+	.word	.LC9
+	.word	16
+	.byte	4
+	.byte	1
+	.space	2
+	.word	0
+	.word	64
+	.byte	5
+	.byte	1
+	.space	2
+	.section	.rodata.str1.1
+.LC10:
+	.ascii	"Signature\000"
+.LC11:
+	.ascii	"Privacy Mode\000"
+.LC12:
+	.ascii	"Protection Pointer\000"
+.LC13:
+	.ascii	"Protection Condition\000"
+.LC14:
+	.ascii	"Lock EAS\000"
+.LC15:
+	.ascii	"Lock PPL\000"
+	.section	.rodata.slix_fields,"a"
+	.align	2
+	.type	slix_fields, %object
+	.size	slix_fields, 48
+slix_fields:
+	.word	.LC10
+	.byte	2
+	.byte	32
+	.short	8
+	.word	.LC11
+	.byte	7
+	.byte	1
+	.short	60
+	.word	.LC12
+	.byte	2
+	.byte	1
+	.short	4
+	.word	.LC13
+	.byte	2
+	.byte	1
+	.short	5
+	.word	.LC14
+	.byte	7
+	.byte	1
+	.short	6
+	.word	.LC15
+	.byte	7
+	.byte	1
+	.short	7
+	.section	.rodata.str1.1
 .LC16:
 	.ascii	"Password Read\000"
 .LC17:

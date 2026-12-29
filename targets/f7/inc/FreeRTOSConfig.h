@@ -159,5 +159,13 @@ header file. */
     }
 #endif
 
+/* Keep the variables of the kernel, and those of the heap, together in one section. Code then loads one address
+ * and reaches the others with an offset, also the functions in asm/hand/. This is what mpu_wrappers.h does with a
+ * MPU port. It has nothing else for this port, so it is replaced. */
+#define MPU_WRAPPERS_H
+#define PRIVILEGED_FUNCTION
+#define PRIVILEGED_DATA __attribute__((section(".bss.kernel")))
+#define FREERTOS_SYSTEM_CALL
+
 // Must be last line of config because of recursion
 #include <core/check.h>

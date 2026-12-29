@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"revers_rb2.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_revers_rb2_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"Revers_RB2\000"
 	.section	.text.subghz_protocol_encoder_revers_rb2_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_revers_rb2_alloc
@@ -30,30 +27,16 @@
 subghz_protocol_encoder_revers_rb2_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L14
-	str	r3, [r0]
-	ldr	r3, .L14+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L14
 	movs	r3, #3
-	str	r3, [r0, #8]
-	mov	r3, #256
-	mov	r4, r0
-	str	r3, [r0, #16]
-	mov	r0, #1024
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	mov	r2, #256
+	movs	r1, #72
+	b	subghz_block_encoder_alloc
 .L15:
 	.align	2
 .L14:
 	.word	subghz_protocol_revers_rb2
-	.word	.LC0
 	.size	subghz_protocol_encoder_revers_rb2_alloc, .-subghz_protocol_encoder_revers_rb2_alloc
 	.section	.text.subghz_protocol_decoder_revers_rb2_alloc,"ax",%progbits
 	.align	1
@@ -65,19 +48,14 @@ subghz_protocol_encoder_revers_rb2_alloc:
 subghz_protocol_decoder_revers_rb2_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #96
-	bl	malloc
-	ldr	r2, .L17
-	str	r2, [r0]
-	ldr	r2, .L17+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L18:
+	@ link register save eliminated.
+	ldr	r0, .L19
+	movs	r1, #96
+	b	subghz_block_decoder_alloc
+.L20:
 	.align	2
-.L17:
+.L19:
 	.word	subghz_protocol_revers_rb2
-	.word	.LC0
 	.size	subghz_protocol_decoder_revers_rb2_alloc, .-subghz_protocol_decoder_revers_rb2_alloc
 	.section	.text.subghz_protocol_decoder_revers_rb2_reset,"ax",%progbits
 	.align	1
@@ -98,154 +76,8 @@ subghz_protocol_decoder_revers_rb2_reset:
 	ldrb	r0, [r0, #88]	@ zero_extendqisi2
 	b	manchester_advance
 	.size	subghz_protocol_decoder_revers_rb2_reset, .-subghz_protocol_decoder_revers_rb2_reset
-	.section	.rodata.subghz_protocol_encoder_revers_rb2_add_duration_to_upload.str1.1,"aMS",%progbits,1
-.LC1:
-	.ascii	"SubGhz: ManchesterEncoderResult is incorrect.\000"
-	.section	.text.subghz_protocol_encoder_revers_rb2_add_duration_to_upload,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_revers_rb2_add_duration_to_upload, %function
-subghz_protocol_encoder_revers_rb2_add_duration_to_upload:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	cmp	r0, #3
-	push	{r3, lr}
-	bls	.L30
-	ldr	ip, .L31+8
-	.syntax unified
-	sukima207:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L30:
-	ldr	r2, .L31
-	ldr	r3, .L31+4
-	ldrb	r2, [r2, r0]	@ zero_extendqisi2
-	ldrh	r3, [r3, r0, lsl #1]
-	cmp	r2, #0
-	ite	eq
-	moveq	r0, #1
-	movne	r0, #2
-	orr	r0, r3, r0, lsl #30
-	pop	{r3, pc}
-.L32:
-	.align	2
-.L31:
-	.word	CSWTCH.57
-	.word	CSWTCH.56
-	.word	.LC1
-	.size	subghz_protocol_encoder_revers_rb2_add_duration_to_upload, .-subghz_protocol_encoder_revers_rb2_add_duration_to_upload
-	.section	.rodata.subghz_protocol_encoder_revers_rb2_deserialize.str1.1,"aMS",%progbits,1
-.LC2:
-	.ascii	"Repeat\000"
-	.section	.text.subghz_protocol_encoder_revers_rb2_deserialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_revers_rb2_deserialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_revers_rb2_deserialize, %function
-subghz_protocol_encoder_revers_rb2_deserialize:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	mov	r4, r0
-	movs	r2, #64
-	adds	r0, r0, #24
-	mov	r5, r1
-	bl	subghz_block_generic_deserialize_check_count_bit
-	mov	r7, r0
-	cbnz	r0, .L33
-	ldr	r1, .L41
-	movs	r3, #1
-	add	r2, r4, #8
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	ldrd	r3, r2, [r4, #32]
-	lsrs	r3, r3, #10
-	orr	r3, r3, r2, lsl #22
-	str	r3, [r4, #48]
-	add	r0, sp, #4
-	bl	manchester_encoder_reset
-	ldrb	r5, [r4, #52]	@ zero_extendqisi2
-	mov	r6, r7
-	subs	r5, r5, #1
-.L35:
-	adds	r3, r5, #1
-	add	r8, r6, #1
-	lsl	r9, r6, #2
-	bne	.L37
-	add	r0, sp, #4
-	bl	manchester_encoder_finish
-	bl	subghz_protocol_encoder_revers_rb2_add_duration_to_upload
-	ubfx	r3, r0, #24, #8
-	and	r3, r3, #192
-	cmp	r3, #128
-	it	ne
-	movne	r8, r6
-	ldr	r5, [r4, #20]
-	ldr	r3, .L41+4
-	str	r0, [r5, r6, lsl #2]
-	str	r3, [r5, r8, lsl #2]
-	add	r3, r8, #1
-	str	r3, [r4, #16]
-	movs	r3, #1
-	strb	r3, [r4, #4]
-.L33:
-	mov	r0, r7
-	add	sp, sp, #12
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L37:
-	ldrd	r1, r0, [r4, #32]
-	rsb	r2, r5, #32
-	lsl	r2, r0, r2
-	sub	r3, r5, #32
-	lsrs	r1, r1, r5
-	lsr	r3, r0, r3
-	orrs	r1, r1, r2
-	orrs	r1, r1, r3
-	add	r2, sp, #3
-	and	r1, r1, #1
-	add	r0, sp, #4
-	bl	manchester_encoder_advance
-	rsb	r10, r5, #32
-	sub	fp, r5, #32
-	cbnz	r0, .L36
-	ldrb	r0, [sp, #3]	@ zero_extendqisi2
-	bl	subghz_protocol_encoder_revers_rb2_add_duration_to_upload
-	ldr	r3, [r4, #20]
-	str	r0, [r3, r9]
-	ldrd	r1, r3, [r4, #32]
-	lsl	r10, r3, r10
-	lsrs	r1, r1, r5
-	lsr	r3, r3, fp
-	orr	r1, r1, r10
-	orrs	r1, r1, r3
-	add	r2, sp, #3
-	and	r1, r1, #1
-	add	r0, sp, #4
-	bl	manchester_encoder_advance
-	mov	r6, r8
-.L36:
-	ldrb	r0, [sp, #3]	@ zero_extendqisi2
-	bl	subghz_protocol_encoder_revers_rb2_add_duration_to_upload
-	ldr	r3, [r4, #20]
-	add	r8, r6, #1
-	str	r0, [r3, r6, lsl #2]
-	subs	r5, r5, #1
-	mov	r6, r8
-	b	.L35
-.L42:
-	.align	2
-.L41:
-	.word	.LC2
-	.word	1073742144
-	.size	subghz_protocol_encoder_revers_rb2_deserialize, .-subghz_protocol_encoder_revers_rb2_deserialize
 	.section	.rodata.subghz_protocol_decoder_revers_rb2_get_string.str1.1,"aMS",%progbits,1
-.LC3:
+.LC0:
 	.ascii	"%s %db\015\012Key:%lX%08lX\015\012Sn:0x%08lX \015\012"
 	.ascii	"\000"
 	.section	.text.subghz_protocol_decoder_revers_rb2_get_string,"ax",%progbits
@@ -268,17 +100,58 @@ subghz_protocol_decoder_revers_rb2_get_string:
 	strd	r4, r3, [sp, #4]
 	str	r1, [sp]
 	ldrh	r3, [r2, #68]
-	ldr	r1, .L44
+	ldr	r1, .L26
 	ldr	r2, [r2, #40]
 	bl	furi_string_cat_printf
 	add	sp, sp, #16
 	@ sp needed
 	pop	{r4, pc}
-.L45:
+.L27:
 	.align	2
-.L44:
-	.word	.LC3
+.L26:
+	.word	.LC0
 	.size	subghz_protocol_decoder_revers_rb2_get_string, .-subghz_protocol_decoder_revers_rb2_get_string
+	.section	.text.subghz_protocol_encoder_revers_rb2_deserialize,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_encoder_revers_rb2_deserialize
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_encoder_revers_rb2_deserialize, %function
+subghz_protocol_encoder_revers_rb2_deserialize:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r2, r4, r5, lr}
+	movs	r2, #64
+	mov	r4, r0
+	bl	subghz_block_encoder_deserialize
+	mov	r5, r0
+	cbnz	r0, .L28
+	ldrd	r2, r3, [r4, #32]
+	lsrs	r1, r2, #10
+	orr	r1, r1, r3, lsl #22
+	str	r1, [r4, #48]
+	movs	r1, #250
+	str	r1, [sp, #4]
+	ldrb	r1, [r4, #52]	@ zero_extendqisi2
+	str	r1, [sp]
+	mov	r1, r0
+	ldr	r0, [r4, #20]
+	bl	subghz_block_upload_manchester
+	mov	r1, #320
+	bl	subghz_block_upload_pause
+	ldr	r3, [r4, #20]
+	subs	r0, r0, r3
+	asrs	r0, r0, #2
+	movs	r3, #1
+	str	r0, [r4, #16]
+	strb	r3, [r4, #4]
+.L28:
+	mov	r0, r5
+	add	sp, sp, #12
+	@ sp needed
+	pop	{r4, r5, pc}
+	.size	subghz_protocol_encoder_revers_rb2_deserialize, .-subghz_protocol_encoder_revers_rb2_deserialize
 	.section	.text.subghz_protocol_decoder_revers_rb2_addbit,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_revers_rb2_addbit
@@ -301,29 +174,29 @@ subghz_protocol_decoder_revers_rb2_addbit:
 	strd	r3, r5, [r0, #24]
 	mov	r4, r0
 	strb	r2, [r0, #32]
-	bls	.L47
+	bls	.L31
 	movs	r3, #0
 	movs	r2, #0
 	strd	r2, [r0, #24]
 	movs	r3, #0
 	strb	r3, [r0, #32]
-.L46:
+.L30:
 	pop	{r4, r5, r6, pc}
-.L47:
-	bne	.L46
+.L31:
+	bne	.L30
 	ubfx	r1, r5, #16, #8
 	cmp	r1, #255
-	bne	.L46
+	bne	.L30
 	ubfx	r1, r3, #0, #10
 	cmp	r1, #512
-	bne	.L46
+	bne	.L30
 	strd	r3, r5, [r0, #48]
 	ldr	r3, [r0, #4]
 	strh	r2, [r0, #68]	@ movhi
-	cbz	r3, .L49
+	cbz	r3, .L33
 	ldr	r1, [r0, #8]
 	blx	r3
-.L49:
+.L33:
 	movs	r2, #0
 	movs	r3, #0
 	strd	r2, [r4, #24]
@@ -350,13 +223,13 @@ subghz_protocol_decoder_revers_rb2_feed:
 	ldr	r2, [r0, #16]
 	cmp	r2, #1
 	mov	r4, r0
-	beq	.L54
+	beq	.L38
 	cmp	r2, #2
-	beq	.L55
+	beq	.L39
 	cmp	r2, #0
-	bne	.L53
+	bne	.L37
 	cmp	r1, #0
-	bne	.L53
+	bne	.L37
 	ldr	r3, [sp, #4]
 	cmp	r3, #600
 	ldr	r3, [sp, #4]
@@ -364,7 +237,7 @@ subghz_protocol_decoder_revers_rb2_feed:
 	rsbcc	r3, r3, #600
 	subcs	r3, r3, #600
 	cmp	r3, #159
-	bhi	.L53
+	bhi	.L37
 	movs	r3, #1
 	str	r3, [r0, #16]
 	movs	r2, #0
@@ -379,16 +252,16 @@ subghz_protocol_decoder_revers_rb2_feed:
 	@ sp needed
 	pop	{r4, lr}
 	b	manchester_advance
-.L54:
+.L38:
 	ldr	r3, [sp, #4]
-	cbnz	r1, .L60
+	cbnz	r1, .L44
 	cmp	r3, #249
 	ldr	r3, [sp, #4]
 	ite	ls
 	rsbls	r3, r3, #250
 	subhi	r3, r3, #250
 	cmp	r3, #159
-	bhi	.L63
+	bhi	.L47
 	ldr	r3, [r0, #20]
 	cmp	r3, #1
 	ittt	eq
@@ -396,11 +269,11 @@ subghz_protocol_decoder_revers_rb2_feed:
 	addeq	r3, r3, #1
 	strheq	r3, [r0, #90]	@ movhi
 	movs	r2, #0
-.L65:
+.L49:
 	ldrh	r3, [r4, #90]
 	str	r2, [r4, #20]
 	cmp	r3, #4
-	bne	.L53
+	bne	.L37
 	movs	r2, #0
 	movs	r0, #15
 	movs	r1, #0
@@ -408,42 +281,42 @@ subghz_protocol_decoder_revers_rb2_feed:
 	strd	r0, [r4, #24]
 	strh	r2, [r4, #90]	@ movhi
 	movs	r3, #2
-	b	.L87
-.L63:
+	b	.L71
+.L47:
 	movs	r3, #0
 	strh	r3, [r4, #90]	@ movhi
 	str	r3, [r4, #20]
-.L87:
+.L71:
 	str	r3, [r4, #16]
-.L53:
+.L37:
 	add	sp, sp, #16
 	@ sp needed
 	pop	{r4, pc}
-.L60:
+.L44:
 	cmp	r3, #249
 	ldr	r3, [sp, #4]
 	ite	ls
 	rsbls	r3, r3, #250
 	subhi	r3, r3, #250
 	cmp	r3, #159
-	bhi	.L63
+	bhi	.L47
 	ldr	r3, [r0, #20]
 	cmp	r3, #0
-	bne	.L65
+	bne	.L49
 	ldrh	r3, [r0, #90]
 	adds	r3, r3, #1
 	strh	r3, [r0, #90]	@ movhi
-	b	.L65
-.L55:
+	b	.L49
+.L39:
 	ldr	r3, [sp, #4]
-	cbnz	r1, .L69
+	cbnz	r1, .L53
 	cmp	r3, #249
 	ldr	r3, [sp, #4]
 	ite	ls
 	rsbls	r3, r3, #250
 	subhi	r3, r3, #250
 	cmp	r3, #159
-	bls	.L81
+	bls	.L65
 	ldr	r3, [sp, #4]
 	cmp	r3, #500
 	ldr	r3, [sp, #4]
@@ -451,18 +324,18 @@ subghz_protocol_decoder_revers_rb2_feed:
 	rsbcc	r3, r3, #500
 	subcs	r3, r3, #500
 	cmp	r3, #159
-	bls	.L82
-.L79:
+	bls	.L66
+.L63:
 	movs	r3, #0
-	b	.L87
-.L69:
+	b	.L71
+.L53:
 	cmp	r3, #249
 	ldr	r3, [sp, #4]
 	ite	ls
 	rsbls	r3, r3, #250
 	subhi	r3, r3, #250
 	cmp	r3, #159
-	bls	.L83
+	bls	.L67
 	ldr	r3, [sp, #4]
 	cmp	r3, #500
 	ldr	r3, [sp, #4]
@@ -470,53 +343,39 @@ subghz_protocol_decoder_revers_rb2_feed:
 	rsbcc	r3, r3, #500
 	subcs	r3, r3, #500
 	cmp	r3, #159
-	bhi	.L79
+	bhi	.L63
 	movs	r1, #6
-.L72:
+.L56:
 	ldrb	r0, [r4, #88]	@ zero_extendqisi2
 	add	r3, sp, #15
 	add	r2, r4, #88
 	bl	manchester_advance
 	cmp	r0, #0
-	beq	.L53
+	beq	.L37
 	ldrb	r1, [sp, #15]	@ zero_extendqisi2
 	mov	r0, r4
 	bl	subghz_protocol_decoder_revers_rb2_addbit
-	b	.L53
-.L81:
+	b	.L37
+.L65:
 	movs	r1, #0
-	b	.L72
-.L82:
+	b	.L56
+.L66:
 	movs	r1, #4
-	b	.L72
-.L83:
+	b	.L56
+.L67:
 	movs	r1, #2
-	b	.L72
+	b	.L56
 	.size	subghz_protocol_decoder_revers_rb2_feed, .-subghz_protocol_decoder_revers_rb2_feed
-	.section	.rodata.CSWTCH.57,"a"
-	.type	CSWTCH.57, %object
-	.size	CSWTCH.57, 4
-CSWTCH.57:
-	.byte	0
-	.byte	0
-	.byte	1
-	.byte	1
-	.section	.rodata.CSWTCH.56,"a"
-	.align	1
-	.type	CSWTCH.56, %object
-	.size	CSWTCH.56, 8
-CSWTCH.56:
-	.short	250
-	.short	500
-	.short	500
-	.short	250
 	.global	subghz_protocol_revers_rb2
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC1:
+	.ascii	"Revers_RB2\000"
 	.section	.rodata.subghz_protocol_revers_rb2,"a"
 	.align	2
 	.type	subghz_protocol_revers_rb2, %object
 	.size	subghz_protocol_revers_rb2, 20
 subghz_protocol_revers_rb2:
-	.word	.LC0
+	.word	.LC1
 	.byte	1
 	.space	1
 	.short	938

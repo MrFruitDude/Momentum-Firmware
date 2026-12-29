@@ -115,199 +115,7 @@ protocol_gproxii_encoder_yield:
 	movs	r0, #64
 	b	.L9
 	.size	protocol_gproxii_encoder_yield, .-protocol_gproxii_encoder_yield
-	.section	.text.protocol_gproxii_write_data,"ax",%progbits
-	.align	1
-	.global	protocol_gproxii_write_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_gproxii_write_data, %function
-protocol_gproxii_write_data:
-	@ args = 0, pretend = 0, frame = 16
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, r7, r8, lr}
-	mov	r5, r1
-	ldrb	r1, [r1]	@ zero_extendqisi2
-	cbnz	r1, .L14
-	ldr	r3, .L20
-	str	r3, [r5, #4]
-	add	r4, r0, #20
-	movs	r2, #32
-	mov	r0, r4
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	mov	r1, r2
-	str	r0, [r5, #8]
-	mov	r0, r4
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r5, #12]
-	movs	r1, #64
-	mov	r0, r4
-	bl	bit_lib_get_bits_32
-	movs	r3, #4
-	str	r0, [r5, #16]
-	str	r3, [r5, #36]
-.L15:
-	movs	r0, #1
-.L16:
-	add	sp, sp, #16
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, pc}
-.L14:
-	cmp	r1, #1
-	mov	r4, #0
-	bne	.L18
-	strd	r4, r4, [sp, #4]
-	ldr	r3, .L20+4
-	str	r3, [r5, #20]
-	str	r4, [sp, #12]
-	add	r6, r0, #20
-.L17:
-	ubfx	r7, r4, #5, #3
-	add	r3, sp, #16
-	add	r7, r3, r7, lsl #2
-	rsb	r1, r4, #95
-	ldr	r3, [r7, #-12]
-	mov	r0, r6
-	lsl	r8, r3, #1
-	bl	bit_lib_get_bit
-	adds	r4, r4, #1
-	orr	r0, r0, r8
-	eor	r0, r0, #1
-	cmp	r4, #96
-	str	r0, [r7, #-12]
-	bne	.L17
-	ldr	r3, [sp, #12]
-	str	r3, [r5, #24]
-	ldr	r3, [sp, #8]
-	str	r3, [r5, #28]
-	ldr	r3, [sp, #4]
-	str	r3, [r5, #32]
-	movs	r3, #240
-	strh	r3, [r5, #68]	@ movhi
-	b	.L15
-.L18:
-	mov	r0, r4
-	b	.L16
-.L21:
-	.align	2
-.L20:
-	.word	1376352
-	.word	114847
-	.size	protocol_gproxii_write_data, .-protocol_gproxii_write_data
-	.section	.text.wiegand_check,"ax",%progbits
-	.align	1
-	.global	wiegand_check
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	wiegand_check, %function
-wiegand_check:
-	@ args = 4, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
-	mov	r5, r0
-	ldr	r0, [sp, #24]
-	cmp	r0, #26
-	beq	.L33
-	cmp	r0, #36
-	beq	.L34
-	mov	ip, #0
-	.syntax unified
-	sukima234:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L33:
-	movs	r0, #12
-	movs	r4, #0
-.L23:
-	rsb	ip, r0, #32
-	sub	r7, r0, #32
-	lsr	r6, r5, r0
-	lsl	ip, r1, ip
-	orr	r6, r6, ip
-	lsr	r7, r1, r7
-	orrs	r6, r6, r7
-	lsls	r6, r6, #31
-	it	mi
-	addmi	r4, r4, #1
-	add	r0, r0, #1
-	it	mi
-	uxtbmi	r4, r4
-	cmp	r0, #24
-	bne	.L23
-	and	r4, r4, #1
-	cmp	r4, r2
-	mov	r0, #0
-	bne	.L27
-	movs	r2, #1
-.L29:
-	rsb	r7, r0, #32
-	sub	r6, r0, #32
-	lsr	r4, r5, r0
-	lsl	r7, r1, r7
-	orrs	r4, r4, r7
-	lsr	r6, r1, r6
-	orrs	r4, r4, r6
-	lsls	r7, r4, #31
-	it	mi
-	addmi	r2, r2, #1
-	add	r0, r0, #1
-	it	mi
-	uxtbmi	r2, r2
-	cmp	r0, #12
-	bne	.L29
-.L42:
-	and	r2, r2, #1
-	subs	r3, r2, r3
-	rsbs	r0, r3, #0
-	adcs	r0, r0, r3
-.L27:
-	pop	{r3, r4, r5, r6, r7, pc}
-.L34:
-	movs	r0, #17
-	movs	r4, #0
-.L24:
-	rsb	ip, r0, #32
-	sub	r7, r0, #32
-	lsr	r6, r5, r0
-	lsl	ip, r1, ip
-	orr	r6, r6, ip
-	lsr	r7, r1, r7
-	orrs	r6, r6, r7
-	lsls	r6, r6, #31
-	it	mi
-	addmi	r4, r4, #1
-	add	r0, r0, #1
-	it	mi
-	uxtbmi	r4, r4
-	cmp	r0, #34
-	bne	.L24
-	and	r4, r4, #1
-	cmp	r4, r2
-	mov	r0, #0
-	bne	.L27
-	movs	r2, #1
-.L32:
-	rsb	r7, r0, #32
-	sub	r6, r0, #32
-	lsr	r4, r5, r0
-	lsl	r7, r1, r7
-	orrs	r4, r4, r7
-	lsr	r6, r1, r6
-	orrs	r4, r4, r6
-	lsls	r4, r4, #31
-	it	mi
-	addmi	r2, r2, #1
-	add	r0, r0, #1
-	it	mi
-	uxtbmi	r2, r2
-	cmp	r0, #17
-	bne	.L32
-	b	.L42
-	.size	wiegand_check, .-wiegand_check
+	.global	__paritysi2
 	.section	.text.protocol_gproxii_can_be_decoded,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -319,20 +127,20 @@ protocol_gproxii_can_be_decoded:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, r5, r6, r7, r8, lr}
 	add	r6, r0, #20
-	mov	r5, r0
+	mov	r4, r0
 	movs	r2, #6
 	movs	r1, #0
 	mov	r0, r6
 	bl	bit_lib_get_bits
 	cmp	r0, #62
-	beq	.L44
-.L46:
+	beq	.L14
+.L16:
 	movs	r0, #0
-.L45:
+.L15:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L44:
+.L14:
 	movs	r7, #5
 	str	r7, [sp]
 	movs	r3, #2
@@ -341,87 +149,85 @@ protocol_gproxii_can_be_decoded:
 	mov	r0, r6
 	bl	bit_lib_test_parity
 	cmp	r0, #0
-	beq	.L46
-	add	r4, r5, #8
+	beq	.L16
+	add	r5, r4, #8
 	movs	r3, #6
 	str	r3, [sp]
 	movs	r2, #90
 	mov	r3, r6
 	movs	r1, #0
-	mov	r0, r4
+	mov	r0, r5
 	bl	bit_lib_copy_bits
 	mov	r3, r7
 	movs	r2, #90
 	movs	r1, #0
-	mov	r0, r4
+	mov	r0, r5
 	bl	bit_lib_remove_bit_every_nth
-	adds	r6, r5, #7
-	add	r7, r5, #16
-.L47:
+	adds	r6, r4, #7
+	add	r7, r4, #16
+.L17:
 	ldrb	r0, [r6, #1]!	@ zero_extendqisi2
 	bl	bit_lib_reverse_8_fast
 	cmp	r6, r7
 	strb	r0, [r6]
-	bne	.L47
-	ldrb	r1, [r5, #8]	@ zero_extendqisi2
-	mov	r3, r4
-.L48:
+	bne	.L17
+	ldrb	r1, [r4, #8]	@ zero_extendqisi2
+	mov	r3, r5
+.L18:
 	ldrb	r2, [r3, #1]!	@ zero_extendqisi2
 	eors	r2, r2, r1
 	cmp	r3, r7
 	strb	r2, [r3]
-	bne	.L48
+	bne	.L18
 	movs	r2, #6
 	movs	r1, #8
-	mov	r0, r4
+	mov	r0, r5
 	bl	bit_lib_get_bits
 	cmp	r0, #26
-	mov	r5, r0
-	bne	.L49
-	movs	r2, #24
-	movs	r1, #33
-	mov	r0, r4
-	bl	bit_lib_get_bits_64
-	movs	r2, #1
-	mov	r7, r0
-	mov	r6, r1
-	mov	r0, r4
-	movs	r1, #32
-	bl	bit_lib_get_bits
-	movs	r2, #1
-	mov	r8, r0
-	movs	r1, #57
-.L55:
-	mov	r0, r4
-	bl	bit_lib_get_bits
-	subs	r3, r0, #0
-	it	ne
-	movne	r3, #1
-	subs	r2, r8, #0
-	str	r5, [sp]
-	it	ne
-	movne	r2, #1
-	mov	r0, r7
-	mov	r1, r6
-	bl	wiegand_check
-	b	.L45
-.L49:
+	beq	.L19
 	cmp	r0, #36
-	bne	.L46
-	movs	r2, #34
+	bne	.L16
+.L19:
+	asrs	r4, r0, #1
+	subs	r4, r4, #1
+	uxtb	r4, r4
+	lsls	r2, r4, #1
+	and	r2, r2, #254
+	mov	r0, r5
 	movs	r1, #33
-	mov	r0, r4
 	bl	bit_lib_get_bits_64
-	movs	r2, #1
-	mov	r7, r0
-	mov	r6, r1
-	mov	r0, r4
+	mov	r7, r1
+	mov	r6, r0
 	movs	r1, #32
-	bl	bit_lib_get_bits
-	movs	r2, #1
+	mov	r0, r5
+	bl	bit_lib_get_bit
+	movs	r1, #33
 	mov	r8, r0
-	movs	r1, #67
-	b	.L55
+	add	r1, r1, r4, lsl #1
+	mov	r0, r5
+	bl	bit_lib_get_bit
+	rsb	r2, r4, #32
+	lsl	r2, r7, r2
+	mov	r5, r0
+	sub	r3, r4, #32
+	lsr	r0, r6, r4
+	orrs	r0, r0, r2
+	lsr	r3, r7, r3
+	orrs	r0, r0, r3
+	bl	__paritysi2
+	cmp	r0, r8
+	bne	.L21
+	mov	r0, #-1
+	lsls	r0, r0, r4
+	bic	r0, r6, r0
+	bl	__paritysi2
+	eors	r0, r0, r5
+.L20:
+	and	r0, r0, #1
+	b	.L15
+.L21:
+	movs	r0, #0
+	b	.L20
 	.size	protocol_gproxii_can_be_decoded, .-protocol_gproxii_can_be_decoded
 	.section	.text.protocol_gproxii_decoder_feed,"ax",%progbits
 	.align	1
@@ -437,38 +243,38 @@ protocol_gproxii_decoder_feed:
 	cmp	r3, #240
 	push	{r4, lr}
 	mov	r4, r0
-	bhi	.L57
+	bhi	.L31
 	ldrb	r3, [r0]	@ zero_extendqisi2
-	cbz	r3, .L61
+	cbz	r3, .L35
 	movs	r2, #1
 	movs	r1, #12
 	adds	r0, r0, #20
 	bl	bit_lib_push_bit
 	movs	r3, #0
 	strb	r3, [r4]
-.L59:
+.L33:
 	mov	r0, r4
 	pop	{r4, lr}
 	b	protocol_gproxii_can_be_decoded
-.L57:
+.L31:
 	sub	r2, r2, #392
 	cmp	r2, #240
-	bhi	.L63
+	bhi	.L37
 	ldrb	r2, [r0]	@ zero_extendqisi2
-	cbnz	r2, .L63
+	cbnz	r2, .L37
 	movs	r1, #12
 	adds	r0, r0, #20
 	bl	bit_lib_push_bit
-	b	.L59
-.L61:
+	b	.L33
+.L35:
 	movs	r3, #1
-.L58:
+.L32:
 	strb	r3, [r4]
 	movs	r0, #0
 	pop	{r4, pc}
-.L63:
+.L37:
 	movs	r3, #0
-	b	.L58
+	b	.L32
 	.size	protocol_gproxii_decoder_feed, .-protocol_gproxii_decoder_feed
 	.section	.rodata.protocol_gproxii_render_data.str1.1,"aMS",%progbits,1
 .LC0:
@@ -490,7 +296,7 @@ protocol_gproxii_render_data:
 	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, lr}
 	mov	r4, r0
 	adds	r4, r4, #8
-	mov	r5, r1
+	mov	r6, r1
 	bl	protocol_gproxii_can_be_decoded
 	movs	r2, #8
 	movs	r1, #0
@@ -498,71 +304,108 @@ protocol_gproxii_render_data:
 	bl	bit_lib_get_bits
 	movs	r2, #6
 	movs	r1, #8
-	mov	r7, r0
+	mov	r8, r0
 	mov	r0, r4
 	bl	bit_lib_get_bits
 	movs	r2, #2
-	mov	r6, r0
+	mov	r7, r0
 	movs	r1, #14
 	mov	r0, r4
 	bl	bit_lib_get_bits
-	cmp	r6, #26
-	mov	r8, r0
-	bne	.L66
-	movs	r2, #8
-	movs	r1, #33
-	mov	r0, r4
-	bl	bit_lib_get_bits
-	movs	r2, #16
+	cmp	r7, #26
 	mov	r9, r0
-	movs	r1, #41
-.L69:
+	bne	.L40
+	movs	r1, #33
+	movs	r2, #8
 	mov	r0, r4
 	bl	bit_lib_get_bits_16
-	mov	r2, r9
+	movs	r1, #41
+	mov	r5, r0
+.L41:
+	movs	r2, #16
+	mov	r0, r4
+	bl	bit_lib_get_bits_16
+	mov	r2, r5
 	mov	r3, r0
-	ldr	r1, .L70
-	str	r6, [sp]
-	mov	r0, r5
+	ldr	r1, .L45
+	str	r7, [sp]
+	mov	r0, r6
 	bl	furi_string_cat_printf
 	movs	r2, #16
 	mov	r1, r2
 	mov	r0, r4
 	bl	bit_lib_get_bits_16
-	ldr	r1, .L70+4
+	ldr	r1, .L45+4
 	str	r0, [sp]
-	mov	r3, r8
-	mov	r2, r7
-	mov	r0, r5
+	mov	r3, r9
+	mov	r2, r8
+	mov	r0, r6
 	bl	furi_string_cat_printf
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, pc}
-.L66:
-	cmp	r6, #36
-	bne	.L68
-	movs	r2, #14
+.L40:
+	cmp	r7, #36
+	bne	.L42
 	movs	r1, #33
+	movs	r2, #14
 	mov	r0, r4
 	bl	bit_lib_get_bits_16
-	movs	r2, #16
-	mov	r9, r0
 	movs	r1, #51
-	b	.L69
-.L68:
-	ldr	r1, .L70+8
-	mov	r0, r5
+	mov	r5, r0
+	b	.L41
+.L42:
+	ldr	r1, .L45+8
+	mov	r0, r6
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, lr}
 	b	furi_string_cat_printf
-.L71:
+.L46:
 	.align	2
-.L70:
+.L45:
 	.word	.LC0
 	.word	.LC1
 	.word	.LC2
 	.size	protocol_gproxii_render_data, .-protocol_gproxii_render_data
+	.section	.text.protocol_gproxii_write_data,"ax",%progbits
+	.align	1
+	.global	protocol_gproxii_write_data
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	protocol_gproxii_write_data, %function
+protocol_gproxii_write_data:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, lr}
+	mov	r4, r1
+	add	r3, r0, #20
+	ldr	r2, .L53
+	ldr	r1, .L53+4
+	mov	r0, r4
+	bl	lfrfid_protocol_write
+	cbz	r0, .L48
+	ldrb	r3, [r4]	@ zero_extendqisi2
+	cmp	r3, #1
+	bne	.L48
+	ldr	r3, [r4, #24]
+	mvns	r3, r3
+	str	r3, [r4, #24]
+	ldr	r3, [r4, #28]
+	mvns	r3, r3
+	str	r3, [r4, #28]
+	ldr	r3, [r4, #32]
+	mvns	r3, r3
+	str	r3, [r4, #32]
+.L48:
+	pop	{r4, pc}
+.L54:
+	.align	2
+.L53:
+	.word	114847
+	.word	1376352
+	.size	protocol_gproxii_write_data, .-protocol_gproxii_write_data
 	.global	protocol_gproxii
 	.section	.rodata.str1.1,"aMS",%progbits,1
 .LC3:

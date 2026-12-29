@@ -90,6 +90,8 @@ const char* const tx_power_text[TX_POWER_COUNT] = {
     "-30dBm",
 };
 
+static const uint32_t gps_baudrate[GPS_COUNT] = {0, 9600, 19200, 38400, 57600, 115200};
+
 static void subghz_scene_radio_settings_set_device(VariableItem* item) {
     SubGhz* subghz = variable_item_get_context(item);
     uint8_t index = variable_item_get_current_value_index(item);
@@ -106,10 +108,7 @@ static void subghz_scene_radio_settings_set_device(VariableItem* item) {
 
 static void subghz_scene_radio_settings_set_tx_power(VariableItem* item) {
     SubGhz* subghz = variable_item_get_context(item);
-    uint8_t index = variable_item_get_current_value_index(item);
-
-    //Update the Menu Item on screen
-    variable_item_set_current_value_text(item, tx_power_text[index]);
+    uint8_t index = subghz_setting_item_changed(item, tx_power_text);
 
     //Set TX power and remember setting
     subghz->last_settings->tx_power = subghz->tx_power = index;
@@ -120,46 +119,21 @@ static void subghz_scene_radio_settings_set_tx_power(VariableItem* item) {
 
 static void subghz_scene_receiver_config_set_debug_pin(VariableItem* item) {
     SubGhz* subghz = variable_item_get_context(item);
-    uint8_t index = variable_item_get_current_value_index(item);
-
-    variable_item_set_current_value_text(item, debug_pin_text[index]);
+    uint8_t index = subghz_setting_item_changed(item, debug_pin_text);
 
     subghz_txrx_set_debug_pin_state(subghz->txrx, index == 1);
 }
 
 static void subghz_scene_receiver_config_set_debug_counter(VariableItem* item) {
-    uint8_t index = variable_item_get_current_value_index(item);
-
-    variable_item_set_current_value_text(item, debug_counter_text[index]);
+    uint8_t index = subghz_setting_item_changed(item, debug_counter_text);
     furi_hal_subghz_set_rolling_counter_mult(debug_counter_val[index]);
 }
 
 static void subghz_scene_receiver_config_set_gps(VariableItem* item) {
     SubGhz* subghz = variable_item_get_context(item);
-    uint8_t index = variable_item_get_current_value_index(item);
+    uint8_t index = subghz_setting_item_changed(item, gps_text);
 
-    variable_item_set_current_value_text(item, gps_text[index]);
-
-    switch(index) {
-    case 0:
-        subghz->last_settings->gps_baudrate = 0;
-        break;
-    case 1:
-        subghz->last_settings->gps_baudrate = 9600;
-        break;
-    case 2:
-        subghz->last_settings->gps_baudrate = 19200;
-        break;
-    case 3:
-        subghz->last_settings->gps_baudrate = 38400;
-        break;
-    case 4:
-        subghz->last_settings->gps_baudrate = 57600;
-        break;
-    case 5:
-        subghz->last_settings->gps_baudrate = 115200;
-        break;
-    }
+    subghz->last_settings->gps_baudrate = gps_baudrate[index];
     subghz_last_settings_save(subghz->last_settings);
 
     if(subghz->gps) {
@@ -173,9 +147,7 @@ static void subghz_scene_receiver_config_set_gps(VariableItem* item) {
 
 static void subghz_scene_receiver_config_set_protocol_file_names(VariableItem* item) {
     SubGhz* subghz = variable_item_get_context(item);
-    uint8_t index = variable_item_get_current_value_index(item);
-
-    variable_item_set_current_value_text(item, on_off_text[index]);
+    uint8_t index = subghz_setting_item_changed(item, on_off_text);
 
     subghz->last_settings->protocol_file_names = (index == 1);
     subghz_last_settings_save(subghz->last_settings);
@@ -184,7 +156,8 @@ static void subghz_scene_receiver_config_set_protocol_file_names(VariableItem* i
 void subghz_scene_radio_settings_on_enter(void* context) {
     SubGhz* subghz = context;
 
-    VariableItemList* variable_item_list = subghz->variable_item_list;
+    const uint8_t debug_counter_count =
+        furi_hal_rtc_is_flag_set(FuriHalRtcFlagDebug) ? DEBUG_COUNTER_COUNT : 3;
     int32_t value_index;
     VariableItem* item;
 
@@ -192,76 +165,64 @@ void subghz_scene_radio_settings_on_enter(void* context) {
     if(subghz_txrx_radio_device_get(subghz->txrx) == SubGhzRadioDeviceTypeInternal &&
        !subghz_txrx_radio_device_is_external_connected(subghz->txrx, SUBGHZ_DEVICE_CC1101_EXT_NAME))
         value_count_device = 1; // Only 1 item if external disconnected
-    item = variable_item_list_add(
-        subghz->variable_item_list,
+    value_index = value_index_uint32(
+        subghz_txrx_radio_device_get(subghz->txrx), radio_device_value, value_count_device);
+    subghz_setting_item_add(
+        subghz,
         "Module",
         value_count_device,
         subghz_scene_radio_settings_set_device,
-        subghz);
-    value_index = value_index_uint32(
-        subghz_txrx_radio_device_get(subghz->txrx), radio_device_value, value_count_device);
-    variable_item_set_current_value_index(item, value_index);
-    variable_item_set_current_value_text(item, radio_device_text[value_index]);
+        value_index,
+        radio_device_text);
 
     //Add TX Power
-    item = variable_item_list_add(
-        subghz->variable_item_list,
+    value_index = subghz->tx_power;
+    subghz_setting_item_add(
+        subghz,
         "TX Power",
         TX_POWER_COUNT,
         subghz_scene_radio_settings_set_tx_power,
-        subghz);
+        value_index,
+        tx_power_text);
 
-    value_index = subghz->tx_power;
-    variable_item_set_current_value_index(item, value_index);
-    variable_item_set_current_value_text(item, tx_power_text[value_index]);
-
-    item = variable_item_list_add(
-        variable_item_list,
+    value_index = value_index_uint32(subghz->last_settings->gps_baudrate, gps_baudrate, GPS_COUNT);
+    subghz_setting_item_add(
+        subghz,
         "GPS Baudrate",
         GPS_COUNT,
         subghz_scene_receiver_config_set_gps,
-        subghz);
-    value_index = value_index_uint32(
-        subghz->last_settings->gps_baudrate,
-        (const uint32_t[]){0, 9600, 19200, 38400, 57600, 115200},
-        GPS_COUNT);
-    variable_item_set_current_value_index(item, value_index);
-    variable_item_set_current_value_text(item, gps_text[value_index]);
+        value_index,
+        gps_text);
 
-    item = variable_item_list_add(
-        variable_item_list,
+    value_index = subghz->last_settings->protocol_file_names;
+    subghz_setting_item_add(
+        subghz,
         "Protocol Names",
         ON_OFF_COUNT,
         subghz_scene_receiver_config_set_protocol_file_names,
-        subghz);
-    value_index = subghz->last_settings->protocol_file_names;
-    variable_item_set_current_value_index(item, value_index);
-    variable_item_set_current_value_text(item, on_off_text[value_index]);
+        value_index,
+        on_off_text);
 
-    item = variable_item_list_add(
-        variable_item_list,
-        "Counter Incr.",
-        furi_hal_rtc_is_flag_set(FuriHalRtcFlagDebug) ? DEBUG_COUNTER_COUNT : 3,
-        subghz_scene_receiver_config_set_debug_counter,
-        subghz);
     value_index = value_index_int32(
-        furi_hal_subghz_get_rolling_counter_mult(),
-        debug_counter_val,
-        furi_hal_rtc_is_flag_set(FuriHalRtcFlagDebug) ? DEBUG_COUNTER_COUNT : 3);
+        furi_hal_subghz_get_rolling_counter_mult(), debug_counter_val, debug_counter_count);
     furi_hal_subghz_set_rolling_counter_mult(debug_counter_val[value_index]);
 
-    variable_item_set_current_value_index(item, value_index);
-    variable_item_set_current_value_text(item, debug_counter_text[value_index]);
+    subghz_setting_item_add(
+        subghz,
+        "Counter Incr.",
+        debug_counter_count,
+        subghz_scene_receiver_config_set_debug_counter,
+        value_index,
+        debug_counter_text);
 
-    item = variable_item_list_add(
-        variable_item_list,
+    value_index = subghz_txrx_get_debug_pin_state(subghz->txrx);
+    item = subghz_setting_item_add(
+        subghz,
         "Debug Pin",
         DEBUG_P_COUNT,
         subghz_scene_receiver_config_set_debug_pin,
-        subghz);
-    value_index = subghz_txrx_get_debug_pin_state(subghz->txrx);
-    variable_item_set_current_value_index(item, value_index);
-    variable_item_set_current_value_text(item, debug_pin_text[value_index]);
+        value_index,
+        debug_pin_text);
     variable_item_set_locked(
         item,
         !furi_hal_rtc_is_flag_set(FuriHalRtcFlagDebug),

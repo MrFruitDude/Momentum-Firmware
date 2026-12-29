@@ -83,146 +83,65 @@ MfPlusError
     furi_assert(iso4_data);
     furi_assert(mf_plus_data);
 
-    MfPlusError error = MfPlusErrorProtocol;
-
     const size_t historical_bytes_len = simple_array_get_count(iso4_data->ats_data.t1_tk);
     if(historical_bytes_len != MF_PLUS_T1_TK_VALUE_LEN) {
         return MfPlusErrorProtocol;
     }
     const uint8_t* historical_bytes = simple_array_cget_data(iso4_data->ats_data.t1_tk);
+    const uint8_t sak = iso4_data->iso14443_3a_data->sak;
 
-    switch(iso4_data->iso14443_3a_data->sak) {
-    case 0x08:
-        if(memcmp(historical_bytes, mf_plus_ats_t1_tk_values[0], historical_bytes_len) == 0) {
-            // Mifare Plus S 2K SL1
-            mf_plus_data->type = MfPlusTypeS;
-            mf_plus_data->size = MfPlusSize2K;
-            mf_plus_data->security_level = MfPlusSecurityLevel1;
+    MfPlusType type = MfPlusTypeX;
+    // SAK 08 and 10 stand for 2K, 11 and 18 for 4K
+    MfPlusSize size = sak == 0x08 || sak == 0x10 ? MfPlusSize2K : MfPlusSize4K;
+    MfPlusSecurityLevel security_level = MfPlusSecurityLevel2;
 
-            FURI_LOG_D(TAG, "Mifare Plus S 2K SL1");
-            error = MfPlusErrorNone;
-        } else if(memcmp(historical_bytes, mf_plus_ats_t1_tk_values[1], historical_bytes_len) == 0) {
-            // Mifare Plus X 2K SL1
-            mf_plus_data->type = MfPlusTypeX;
-            mf_plus_data->size = MfPlusSize2K;
-            mf_plus_data->security_level = MfPlusSecurityLevel1;
-
-            FURI_LOG_D(TAG, "Mifare Plus X 2K SL1");
-            error = MfPlusErrorNone;
-        } else if(
-            memcmp(historical_bytes, mf_plus_ats_t1_tk_values[2], historical_bytes_len) == 0 ||
-            memcmp(historical_bytes, mf_plus_ats_t1_tk_values[3], historical_bytes_len) == 0) {
-            // Mifare Plus SE 1K SL1
-            mf_plus_data->type = MfPlusTypeSE;
-            mf_plus_data->size = MfPlusSize1K;
-            mf_plus_data->security_level = MfPlusSecurityLevel1;
-
-            FURI_LOG_D(TAG, "Mifare Plus SE 1K SL1");
-            error = MfPlusErrorNone;
-        } else {
-            FURI_LOG_D(TAG, "Sak 08 but no known Mifare Plus type");
+    if(sak == 0x08 || sak == 0x18 || sak == 0x20) {
+        size_t i = 0;
+        while(i < COUNT_OF(mf_plus_ats_t1_tk_values) &&
+              memcmp(historical_bytes, mf_plus_ats_t1_tk_values[i], historical_bytes_len) != 0) {
+            i++;
         }
-
-        break;
-    case 0x10:
-        // Mifare Plus X 2K SL2
-        mf_plus_data->type = MfPlusTypeX;
-        mf_plus_data->size = MfPlusSize2K;
-        mf_plus_data->security_level = MfPlusSecurityLevel2;
-        FURI_LOG_D(TAG, "Mifare Plus X 2K SL2");
-        error = MfPlusErrorNone;
-
-        break;
-    case 0x11:
-        // Mifare Plus X 4K SL2
-        mf_plus_data->type = MfPlusTypeX;
-        mf_plus_data->size = MfPlusSize4K;
-        mf_plus_data->security_level = MfPlusSecurityLevel2;
-        FURI_LOG_D(TAG, "Mifare Plus X 4K SL2");
-        error = MfPlusErrorNone;
-
-        break;
-    case 0x18:
-        if(memcmp(historical_bytes, mf_plus_ats_t1_tk_values[0], historical_bytes_len) == 0) {
-            // Mifare Plus S 4K SL1
-            mf_plus_data->type = MfPlusTypeS;
-            mf_plus_data->size = MfPlusSize4K;
-            mf_plus_data->security_level = MfPlusSecurityLevel1;
-
-            FURI_LOG_D(TAG, "Mifare Plus S 4K SL1");
-            error = MfPlusErrorNone;
-        } else if(memcmp(historical_bytes, mf_plus_ats_t1_tk_values[1], historical_bytes_len) == 0) {
-            // Mifare Plus X 4K SL1
-            mf_plus_data->type = MfPlusTypeX;
-            mf_plus_data->size = MfPlusSize4K;
-            mf_plus_data->security_level = MfPlusSecurityLevel1;
-
-            FURI_LOG_D(TAG, "Mifare Plus X 4K SL1");
-            error = MfPlusErrorNone;
-        } else {
-            FURI_LOG_D(TAG, "Sak 18 but no known Mifare Plus type");
+        // Mifare Plus S, X, SE, SE. There is no SE with 4K
+        if(i >= (sak == 0x18 ? 2 : COUNT_OF(mf_plus_ats_t1_tk_values))) {
+            FURI_LOG_D(TAG, "Sak %02X but no known Mifare Plus type", sak);
+            return MfPlusErrorProtocol;
         }
+        security_level = sak == 0x20 ? MfPlusSecurityLevel3 : MfPlusSecurityLevel1;
+        type = i == 0 ? MfPlusTypeS : i == 1 ? MfPlusTypeX : MfPlusTypeSE;
 
-        break;
-    case 0x20:
-        if(memcmp(historical_bytes, mf_plus_ats_t1_tk_values[0], historical_bytes_len) == 0) {
-            // Mifare Plus S 2/4K SL3
-            FURI_LOG_D(TAG, "Mifare Plus S SL3");
-            mf_plus_data->type = MfPlusTypeS;
-            mf_plus_data->security_level = MfPlusSecurityLevel3;
+        if(type == MfPlusTypeSE) {
+            size = MfPlusSize1K;
+        } else if(sak == 0x20) {
+            // Mifare Plus S or X 2/4K SL3
+            const char name = type == MfPlusTypeS ? 'S' : 'X';
+            FURI_LOG_D(TAG, "Mifare Plus %c SL3", name);
+            mf_plus_data->type = type;
+            mf_plus_data->security_level = security_level;
 
-            if((iso4_data->iso14443_3a_data->atqa[0] & 0x0F) == 0x04) {
-                // Mifare Plus S 2K SL3
-                mf_plus_data->size = MfPlusSize2K;
-
-                FURI_LOG_D(TAG, "Mifare Plus S 2K SL3");
-                error = MfPlusErrorNone;
-            } else if((iso4_data->iso14443_3a_data->atqa[0] & 0x0F) == 0x02) {
-                // Mifare Plus S 4K SL3
-                mf_plus_data->size = MfPlusSize4K;
-
-                FURI_LOG_D(TAG, "Mifare Plus S 4K SL3");
-                error = MfPlusErrorNone;
-            } else {
-                FURI_LOG_D(TAG, "Sak 20 but no known Mifare Plus type (S)");
+            const uint8_t atqa = iso4_data->iso14443_3a_data->atqa[0] & 0x0F;
+            if(atqa == 0x04) {
+                size = MfPlusSize2K;
+            } else if(atqa != 0x02) {
+                FURI_LOG_D(TAG, "Sak 20 but no known Mifare Plus type (%c)", name);
+                return MfPlusErrorProtocol;
             }
-        } else if(memcmp(historical_bytes, mf_plus_ats_t1_tk_values[1], historical_bytes_len) == 0) {
-            // Mifare Plus X 2/4K SL3
-            mf_plus_data->type = MfPlusTypeX;
-            mf_plus_data->security_level = MfPlusSecurityLevel3;
-            FURI_LOG_D(TAG, "Mifare Plus X SL3");
-
-            if((iso4_data->iso14443_3a_data->atqa[0] & 0x0F) == 0x04) {
-                // Mifare Plus X 2K SL3
-                mf_plus_data->size = MfPlusSize2K;
-
-                FURI_LOG_D(TAG, "Mifare Plus X 2K SL3");
-                error = MfPlusErrorNone;
-            } else if((iso4_data->iso14443_3a_data->atqa[0] & 0x0F) == 0x02) {
-                // Mifare Plus X 4K SL3
-                mf_plus_data->size = MfPlusSize4K;
-
-                FURI_LOG_D(TAG, "Mifare Plus X 4K SL3");
-                error = MfPlusErrorNone;
-            } else {
-                FURI_LOG_D(TAG, "Sak 20 but no known Mifare Plus type (X)");
-            }
-        } else if(
-            memcmp(historical_bytes, mf_plus_ats_t1_tk_values[2], historical_bytes_len) == 0 ||
-            memcmp(historical_bytes, mf_plus_ats_t1_tk_values[3], historical_bytes_len) == 0) {
-            // Mifare Plus SE 1K SL3
-            mf_plus_data->type = MfPlusTypeSE;
-            mf_plus_data->size = MfPlusSize1K;
-            mf_plus_data->security_level = MfPlusSecurityLevel3;
-
-            FURI_LOG_D(TAG, "Mifare Plus SE 1K SL3");
-            error = MfPlusErrorNone;
-        } else {
-            FURI_LOG_D(TAG, "Sak 20 but no known Mifare Plus type");
         }
+    } else if(sak != 0x10 && sak != 0x11) {
+        return MfPlusErrorProtocol;
     }
 
-    return error;
+    mf_plus_data->type = type;
+    mf_plus_data->size = size;
+    mf_plus_data->security_level = security_level;
+    FURI_LOG_D(
+        TAG,
+        "Mifare Plus %s %uK SL%u",
+        type == MfPlusTypeS ? "S" :
+        type == MfPlusTypeX ? "X" :
+                              "SE",
+        1U << size,
+        security_level);
+    return MfPlusErrorNone;
 }
 
 MfPlusError mf_plus_version_parse(MfPlusVersion* data, const BitBuffer* buf) {

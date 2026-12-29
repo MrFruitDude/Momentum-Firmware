@@ -446,30 +446,15 @@ protocol_io_prox_xsf_write_data:
 	mov	r1, r4
 	mov	r0, r6
 	bl	protocol_io_prox_xsf_encode
-	ldrb	r1, [r5]	@ zero_extendqisi2
-	cbnz	r1, .L44
-	ldr	r3, .L45
-	str	r3, [r5, #4]
-	movs	r2, #32
-	mov	r0, r4
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r5, #8]
-	mov	r1, r2
-	mov	r0, r4
-	bl	bit_lib_get_bits_32
-	movs	r3, #3
-	str	r0, [r5, #12]
-	str	r3, [r5, #36]
-	movs	r0, #1
-.L43:
-	pop	{r4, r5, r6, pc}
+	mov	r3, r4
+	mov	r0, r5
+	ldr	r1, .L43
+	pop	{r4, r5, r6, lr}
+	movs	r2, #0
+	b	lfrfid_protocol_write
 .L44:
-	movs	r0, #0
-	b	.L43
-.L46:
 	.align	2
-.L45:
+.L43:
 	.word	1339456
 	.size	protocol_io_prox_xsf_write_data, .-protocol_io_prox_xsf_write_data
 	.global	protocol_io_prox_xsf

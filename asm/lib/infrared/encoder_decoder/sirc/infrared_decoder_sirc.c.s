@@ -30,53 +30,35 @@ infrared_decoder_sirc_interpret:
 	@ link register save eliminated.
 	ldrh	r3, [r0, #52]
 	cmp	r3, #12
-	bne	.L3
+	bne	.L2
 	ldr	r3, [r0, #54]
 	movs	r1, #8
 	ubfx	r2, r3, #7, #5
 	and	r3, r3, #127
-.L4:
+.L3:
 	strd	r2, r3, [r0, #36]
 	movs	r3, #0
 	strb	r1, [r0, #32]
 	strb	r3, [r0, #44]
 	movs	r0, #1
 	bx	lr
-.L3:
+.L2:
 	cmp	r3, #15
-	bne	.L5
+	bne	.L4
 	ldr	r3, [r0, #54]
 	movs	r1, #9
 	ubfx	r2, r3, #7, #8
 	and	r3, r3, #127
-	b	.L4
-.L5:
+	b	.L3
+.L4:
 	cmp	r3, #20
-	bne	.L7
+	bne	.L6
 	ldr	r3, [r0, #54]
 	movs	r1, #10
 	ubfx	r2, r3, #7, #13
 	and	r3, r3, #127
-	b	.L4
-.L7:
+	b	.L3
+.L6:
 	movs	r0, #0
 	bx	lr
 	.size	infrared_decoder_sirc_interpret, .-infrared_decoder_sirc_interpret
-	.section	.text.infrared_decoder_sirc_alloc,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_sirc_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_sirc_alloc, %function
-infrared_decoder_sirc_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, .L9
-	b	infrared_common_decoder_alloc
-.L10:
-	.align	2
-.L9:
-	.word	infrared_protocol_sirc
-	.size	infrared_decoder_sirc_alloc, .-infrared_decoder_sirc_alloc

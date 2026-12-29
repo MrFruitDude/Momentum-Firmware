@@ -641,7 +641,7 @@ WORD ld_word (const BYTE* ptr)	/*	 Load a 2-byte little-endian word */
 	return rv;
 }
 
-static
+static inline __attribute__ ((always_inline))	/* One instruction */
 DWORD ld_dword (const BYTE* ptr)	/* Load a 4-byte little-endian word */
 {
 	DWORD rv;
@@ -989,8 +989,8 @@ DWORD clust2sect (	/* !=0:Sector number, 0:Failed (invalid cluster#) */
 /* FAT access - Read value of a FAT entry                                */
 /*-----------------------------------------------------------------------*/
 
-static
-DWORD get_fat (	/* 0xFFFFFFFF:Disk error, 1:Internal error, 2..0x7FFFFFFF:Cluster status */
+static __attribute__ ((noinline))
+DWORD get_fat_any (	/* 0xFFFFFFFF:Disk error, 1:Internal error, 2..0x7FFFFFFF:Cluster status */
 	_FDID* obj,	/* Corresponding object */
 	DWORD clst	/* Cluster number to get the value */
 )
@@ -1059,6 +1059,23 @@ DWORD get_fat (	/* 0xFFFFFFFF:Disk error, 1:Internal error, 2..0x7FFFFFFF:Cluste
 	}
 
 	return val;
+}
+
+
+static __attribute__ ((noinline))
+DWORD get_fat (	/* Same as get_fat_any(), without a call if the entry is in the window already */
+	_FDID* obj,	/* Corresponding object */
+	DWORD clst	/* Cluster number to get the value */
+)
+{
+	FATFS *fs = obj->fs;
+
+
+	if (fs->fs_type == FS_FAT32 && clst >= 2 && clst < fs->n_fatent
+		&& fs->winsect == fs->fatbase + (clst / (SS(fs) / 4))) {
+		return ld_dword(fs->win + clst * 4 % SS(fs)) & 0x0FFFFFFF;
+	}
+	return get_fat_any(obj, clst);
 }
 
 
@@ -1336,6 +1353,27 @@ FRESULT remove_chain (	/* FR_OK(0):succeeded, !=0:error */
 
 
 
+static __attribute__ ((noinline))
+DWORD skip_used_clusters (	/* Goes on to the first free cluster, or as far as the window reaches */
+	FATFS* fs,		/* Corresponding file system object */
+	DWORD ncl,		/* Cluster to start with */
+	DWORD scl		/* Stop here, the search has started at this one */
+)
+{
+	DWORD last;
+	const BYTE *p;
+
+
+	if (fs->fs_type == FS_FAT32 && fs->winsect == fs->fatbase + (ncl / (SS(fs) / 4))) {
+		last = ncl | (SS(fs) / 4 - 1);
+		if (last >= fs->n_fatent) last = fs->n_fatent - 1;
+		if (scl >= ncl && last > scl) last = scl;
+		for (p = fs->win + ncl * 4 % SS(fs); ncl < last && (ld_dword(p) & 0x0FFFFFFF) > 1; p += 4) ncl++;
+	}
+	return ncl;
+}
+
+
 /*-----------------------------------------------------------------------*/
 /* FAT handling - Stretch a chain or Create a new chain                  */
 /*-----------------------------------------------------------------------*/
@@ -1396,6 +1434,7 @@ DWORD create_chain (	/* 0:No free cluster, 1:Internal error, 0xFFFFFFFF:Disk err
 				ncl = 2;
 				if (ncl > scl) return 0;	/* No free cluster */
 			}
+			ncl = skip_used_clusters(fs, ncl, scl);
 			cs = get_fat(obj, ncl);			/* Get the cluster status */
 			if (cs == 0) break;				/* Found a free cluster */
 			if (cs == 1 || cs == 0xFFFFFFFF) return cs;	/* An error occurred */
@@ -1664,6 +1703,25 @@ const BYTE LfnOfs[] = {1,3,5,7,9,14,16,18,20,22,24,28,30};	/* Offset of LFN char
 
 
 /*--------------------------------------------------------*/
+/* FAT-LFN: Compare two characters without case           */
+/*--------------------------------------------------------*/
+static
+int same_chr (			/* 1:same, 0:different */
+	WCHAR a,
+	WCHAR b
+)
+{
+	if (a == b) return 1;
+	if (a < 0x80 && b < 0x80) {		/* ASCII: ff_wtoupper() only changes a to z */
+		if (IsLower(a)) a -= 0x20;
+		if (IsLower(b)) b -= 0x20;
+		return a == b;
+	}
+	return ff_wtoupper(a) == ff_wtoupper(b);
+}
+
+
+/*--------------------------------------------------------*/
 /* FAT-LFN: Compare a part of file name with an LFN entry */
 /*--------------------------------------------------------*/
 static
@@ -1683,7 +1741,7 @@ int cmp_lfn (				/* 1:matched, 0:not matched */
 	for (wc = 1, s = 0; s < 13; s++) {		/* Process all characters in the entry */
 		uc = ld_word(dir + LfnOfs[s]);		/* Pick an LFN character */
 		if (wc) {
-			if (i >= _MAX_LFN || ff_wtoupper(uc) != ff_wtoupper(lfnbuf[i++])) {	/* Compare it */
+			if (i >= _MAX_LFN || !same_chr(uc, lfnbuf[i++])) {	/* Compare it */
 				return 0;					/* Not matched */
 			}
 			wc = uc;
@@ -2246,6 +2304,48 @@ void set_dir_hint (
 /* Directory handling - Find an object in the directory                  */
 /*-----------------------------------------------------------------------*/
 
+#if _USE_LFN != 0
+static
+void skip_dir_entries (	/* Goes on to the next entry in this sector that can be the object, or to the last one */
+	DIR* dp		/* Pointer to the directory object with the file name, not inside of a matching LFN */
+)
+{
+	const FATFS* fs = dp->obj.fs;
+	const BYTE* dir = dp->dir;
+	const BYTE* last = fs->win + SS(fs) - SZDIRE;
+	const BYTE nsflag = dp->fn[NSFLAG];
+	DWORD ofs = dp->dptr, blk = dp->blk_ofs;
+	UINT i;
+	BYTE c, a = dp->obj.attr;
+	WCHAR uc, wc;
+
+
+	for ( ; dir != last; dir += SZDIRE, ofs += SZDIRE) {
+		c = dir[DIR_Name];
+		if (c == 0) break;
+		a = dir[DIR_Attr] & AM_MASK;
+		if (c == DDEM || ((a & AM_VOL) && a != AM_LFN)) {
+			blk = 0xFFFFFFFF;
+		} else if (a != AM_LFN) {
+			if (!(nsflag & NS_LOSS)) break;			/* Has to be compared with the SFN */
+			blk = 0xFFFFFFFF;
+		} else if ((c & LLEF) && !(nsflag & NS_NOLFN)) {
+			i = ((c & 0x3F) - 1) * 13;				/* First character is enough for nearly all names */
+			if (i < _MAX_LFN) {
+				uc = ld_word(dir + 1); wc = fs->lfnbuf[i];
+				if (((uc ^ wc) & ~0x20) == 0 || (uc | wc) >= 0x80) break;
+			}
+			blk = ofs;
+		}
+	}
+	dp->dir = (BYTE*)dir;
+	dp->dptr = ofs;
+	dp->blk_ofs = blk;
+	dp->obj.attr = a;
+}
+#endif
+
+
 static
 FRESULT dir_find_from (	/* FR_OK(0):succeeded, !=0:error */
 	DIR* dp,		/* Pointer to the directory object with the file name */
@@ -2299,6 +2399,12 @@ FRESULT dir_find_from (	/* FR_OK(0):succeeded, !=0:error */
 	do {
 		res = move_window(fs, dp->sect);
 		if (res != FR_OK) break;
+#if _USE_LFN != 0
+#if !_FS_READONLY
+		if (skip == 0)
+#endif
+		if (ord == 0xFF) skip_dir_entries(dp);
+#endif
 		c = dp->dir[DIR_Name];
 		if (c == 0) { res = FR_NO_FILE; break; }	/* Reached to end of table */
 #if !_FS_READONLY
@@ -2681,6 +2787,9 @@ int pattern_matching (	/* 0:not matched, 1:matched */
 /* Pick a top segment and create the object name in directory form       */
 /*-----------------------------------------------------------------------*/
 
+/* Letters and digits are never illegal, no need to look for most characters of a name */
+#define IsAlnum(c)	(IsLower(c) || IsUpper(c) || IsDigit(c))
+
 static
 FRESULT create_name (	/* FR_OK: successful, FR_INVALID_NAME: could not create */
 	DIR* dp,			/* Pointer to the directory object */
@@ -2713,7 +2822,7 @@ FRESULT create_name (	/* FR_OK: successful, FR_INVALID_NAME: could not create */
 		w = ff_convert(w, 1);			/* Convert ANSI/OEM to Unicode */
 		if (!w) return FR_INVALID_NAME;	/* Reject invalid code */
 #endif
-		if (w < 0x80 && chk_chr("\"*:<>\?|\x7F", w)) return FR_INVALID_NAME;	/* Reject illegal characters for LFN */
+		if (w < 0x80 && !IsAlnum(w) && chk_chr("\"*:<>\?|\x7F", w)) return FR_INVALID_NAME;	/* Reject illegal characters for LFN */
 		lfn[di++] = w;					/* Store the Unicode character */
 	}
 	*path = &p[si];						/* Return pointer to the next segment */
@@ -2776,7 +2885,7 @@ FRESULT create_name (	/* FR_OK: successful, FR_INVALID_NAME: could not create */
 			}
 			dp->fn[i++] = (BYTE)(w >> 8);
 		} else {						/* SBC */
-			if (!w || chk_chr("+,;=[]", w)) {	/* Replace illegal characters for SFN */
+			if (!w || (!IsAlnum(w) && chk_chr("+,;=[]", w))) {	/* Replace illegal characters for SFN */
 				w = '_'; cf |= NS_LOSS | NS_LFN;/* Lossy conversion */
 			} else {
 				if (IsUpper(w)) {		/* ASCII large capital */

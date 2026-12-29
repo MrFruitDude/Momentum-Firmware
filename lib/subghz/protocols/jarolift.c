@@ -7,6 +7,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #include "../blocks/custom_btn_i.h"
@@ -44,6 +45,10 @@ typedef enum {
     JaroliftDecoderStepSaveDuration,
     JaroliftDecoderStepCheckDuration,
 } JaroliftDecoderStep;
+
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderJarolift);
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderJarolift);
 
 const SubGhzProtocolDecoder subghz_protocol_jarolift_decoder = {
     .alloc = subghz_protocol_decoder_jarolift_alloc,
@@ -96,16 +101,9 @@ static void subghz_protocol_jarolift_remote_controller(
 static uint8_t subghz_protocol_jarolift_get_btn_code(void);
 
 void* subghz_protocol_encoder_jarolift_alloc(SubGhzEnvironment* environment) {
-    SubGhzProtocolEncoderJarolift* instance = malloc(sizeof(SubGhzProtocolEncoderJarolift));
-
-    instance->base.protocol = &subghz_protocol_jarolift;
-    instance->generic.protocol_name = instance->base.protocol->name;
+    SubGhzProtocolEncoderJarolift* instance = subghz_block_encoder_alloc(
+        &subghz_protocol_jarolift, sizeof(SubGhzProtocolEncoderJarolift), 256, 3);
     instance->keystore = subghz_environment_get_keystore(environment);
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 256;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
 
     return instance;
 }
@@ -159,25 +157,7 @@ static bool
         FURI_LOG_D(TAG, "Button sucessfully changed to 0x%X", btn);
 
     // Check for OFEX (overflow experimental) mode
-    if(furi_hal_subghz_get_rolling_counter_mult() != -0x7FFFFFFF) {
-        // standart counter mode. PULL data from subghz_block_generic_global variables
-        if(!subghz_block_generic_global_counter_override_get(&instance->generic.cnt)) {
-            // if counter_override_get return FALSE then counter was not changed and we increase counter by standart mult value
-            if((instance->generic.cnt + furi_hal_subghz_get_rolling_counter_mult()) > 0xFFFF) {
-                instance->generic.cnt = 0;
-            } else {
-                instance->generic.cnt += furi_hal_subghz_get_rolling_counter_mult();
-            }
-        }
-    } else {
-        if((instance->generic.cnt + 0x1) > 0xFFFF) {
-            instance->generic.cnt = 0;
-        } else if(instance->generic.cnt >= 0x1 && instance->generic.cnt != 0xFFFE) {
-            instance->generic.cnt = 0xFFFE;
-        } else {
-            instance->generic.cnt++;
-        }
-    }
+    subghz_block_counter_next(&instance->generic.cnt, 0, 0xFFFF, false);
 
     //(instance->generic.seed >> 8) = 8 bit grouping channel 0-7
     uint32_t hop_decrypted = (uint64_t)((instance->generic.seed >> 8) & 0xFF) << 24 |
@@ -254,27 +234,16 @@ bool subghz_protocol_jarolift_create_data(
         subghz_protocol_blocks_reverse_key((instance->generic.seed & 0xFF), 8);
 
     // Encode complete, now serialize
-    SubGhzProtocolStatus res =
-        subghz_block_generic_serialize(&instance->generic, flipper_format, preset);
-
-    uint8_t key_data[sizeof(uint64_t)] = {0};
-    for(size_t i = 0; i < sizeof(uint64_t); i++) {
-        key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data_2 >> (i * 8)) & 0xFF;
-    }
-
-    if(!flipper_format_rewind(flipper_format)) {
-        FURI_LOG_E(TAG, "Rewind error");
-        res = SubGhzProtocolStatusErrorParserOthers;
-    }
-
-    if((res == SubGhzProtocolStatusOk) &&
-       !flipper_format_insert_or_update_hex(flipper_format, "Data", key_data, sizeof(uint64_t))) {
-        FURI_LOG_E(TAG, "Unable to add Data2");
-        res = SubGhzProtocolStatusErrorParserOthers;
-    }
-
-    return res == SubGhzProtocolStatusOk;
+    return subghz_block_generic_serialize_data_2(&instance->generic, flipper_format, preset) ==
+           SubGhzProtocolStatusOk;
 }
+
+static const SubGhzBlockPwmBits subghz_protocol_jarolift_bits = {
+    .pulse =
+        {{subghz_protocol_jarolift_const.te_long, subghz_protocol_jarolift_const.te_short},
+         {subghz_protocol_jarolift_const.te_short, subghz_protocol_jarolift_const.te_long}},
+    .level = true,
+};
 
 /**
  * Generating an upload from data.
@@ -291,65 +260,17 @@ static bool subghz_protocol_encoder_jarolift_get_upload(
         return false;
     }
 
-    size_t index = 0;
-
-    // Start 14k us delay
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_jarolift_const.te_long * 18);
-
-    // First header bit
-    instance->encoder.upload[index++] = level_duration_make(true, (uint32_t)1500);
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_jarolift_const.te_short);
-
-    // Finish header
-    for(uint8_t i = 8; i > 0; i--) {
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_jarolift_const.te_short);
-        instance->encoder.upload[index++] =
-            level_duration_make(false, (uint32_t)subghz_protocol_jarolift_const.te_short);
-    }
-
-    // After header
-    instance->encoder.upload[index - 1].duration = (uint32_t)3800; // Adjust last low duration
-
-    // Send key fix
-    for(uint8_t i = 64; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_jarolift_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_jarolift_const.te_long);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_jarolift_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_jarolift_const.te_short);
-        }
-    }
-
-    // Send grouping byte
-    for(uint8_t i = 8; i > 0; i--) {
-        if(bit_read(instance->generic.data_2, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_jarolift_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_jarolift_const.te_long);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_jarolift_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_jarolift_const.te_short);
-        }
-    }
-
-    // Set upload size after generating upload, fix it later
-    instance->encoder.size_upload = index;
-
+    LevelDuration* upload = instance->encoder.upload;
+    *upload++ = level_duration_make(false, subghz_protocol_jarolift_const.te_long * 18);
+    *upload++ = level_duration_make(true, 1500);
+    *upload++ = level_duration_make(false, subghz_protocol_jarolift_const.te_short);
+    upload = subghz_block_upload_pairs(upload, 8, subghz_protocol_jarolift_const.te_short);
+    upload[-1].duration = 3800;
+    upload = subghz_block_upload_bits(
+        upload, &subghz_protocol_jarolift_bits, instance->generic.data, 64, 1);
+    upload = subghz_block_upload_bits(
+        upload, &subghz_protocol_jarolift_bits, instance->generic.data_2, 8, 1);
+    instance->encoder.size_upload = upload - instance->encoder.upload;
     return true;
 }
 
@@ -359,53 +280,20 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderJarolift* instance = context;
     SubGhzProtocolStatus res = SubGhzProtocolStatusError;
     do {
-        if(SubGhzProtocolStatusOk !=
-           subghz_block_generic_deserialize(&instance->generic, flipper_format)) {
-            FURI_LOG_E(TAG, "Deserialize error");
+        if(subghz_block_encoder_deserialize(instance, flipper_format, 0) !=
+           SubGhzProtocolStatusOk) {
             break;
         }
 
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
-
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        if(!flipper_format_read_hex(flipper_format, "Data", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Missing Data");
-            break;
-        }
-
-        for(uint8_t i = 0; i < sizeof(uint64_t); i++) {
-            instance->generic.data_2 = instance->generic.data_2 << 8 | key_data[i];
-        }
+        if(!subghz_block_read_data_2(&instance->generic, flipper_format)) break;
 
         subghz_protocol_jarolift_remote_controller(&instance->generic, instance->keystore);
 
         subghz_protocol_encoder_jarolift_get_upload(instance, instance->generic.btn);
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> i * 8) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to update Key");
-            break;
-        }
-
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data_2 >> i * 8) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Data", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to update Data");
+        if(!subghz_block_rewind(flipper_format) ||
+           !subghz_block_update_hex64(flipper_format, "Key", instance->generic.data) ||
+           !subghz_block_update_hex64(flipper_format, "Data", instance->generic.data_2)) {
             break;
         }
 
@@ -421,9 +309,8 @@ SubGhzProtocolStatus
 // Decoder
 //
 void* subghz_protocol_decoder_jarolift_alloc(SubGhzEnvironment* environment) {
-    SubGhzProtocolDecoderJarolift* instance = malloc(sizeof(SubGhzProtocolDecoderJarolift));
-    instance->base.protocol = &subghz_protocol_jarolift;
-    instance->generic.protocol_name = instance->base.protocol->name;
+    SubGhzProtocolDecoderJarolift* instance = subghz_block_decoder_alloc(
+        &subghz_protocol_jarolift, sizeof(SubGhzProtocolDecoderJarolift));
     instance->keystore = subghz_environment_get_keystore(environment);
     return instance;
 }
@@ -635,25 +522,7 @@ SubGhzProtocolStatus subghz_protocol_decoder_jarolift_serialize(
     SubGhzRadioPreset* preset) {
     furi_assert(context);
     SubGhzProtocolDecoderJarolift* instance = context;
-    SubGhzProtocolStatus ret =
-        subghz_block_generic_serialize(&instance->generic, flipper_format, preset);
-
-    uint8_t key_data[sizeof(uint64_t)] = {0};
-    for(size_t i = 0; i < sizeof(uint64_t); i++) {
-        key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data_2 >> (i * 8)) & 0xFF;
-    }
-
-    if(!flipper_format_rewind(flipper_format)) {
-        FURI_LOG_E(TAG, "Rewind error");
-        ret = SubGhzProtocolStatusErrorParserOthers;
-    }
-
-    if((ret == SubGhzProtocolStatusOk) &&
-       !flipper_format_insert_or_update_hex(flipper_format, "Data", key_data, sizeof(uint64_t))) {
-        FURI_LOG_E(TAG, "Unable to add Data");
-        ret = SubGhzProtocolStatusErrorParserOthers;
-    }
-    return ret;
+    return subghz_block_generic_serialize_data_2(&instance->generic, flipper_format, preset);
 }
 
 SubGhzProtocolStatus
@@ -669,20 +538,9 @@ SubGhzProtocolStatus
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
+        if(!subghz_block_read_data_2(&instance->generic, flipper_format)) {
             ret = SubGhzProtocolStatusErrorParserOthers;
             break;
-        }
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        if(!flipper_format_read_hex(flipper_format, "Data", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Missing Data");
-            ret = SubGhzProtocolStatusErrorParserOthers;
-            break;
-        }
-
-        for(uint8_t i = 0; i < sizeof(uint64_t); i++) {
-            instance->generic.data_2 = instance->generic.data_2 << 8 | key_data[i];
         }
     } while(false);
     return ret;

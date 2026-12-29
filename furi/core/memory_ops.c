@@ -12,6 +12,9 @@
  * - No loop is turned back into a call to the function itself.
  *
  * Most calls are for a few bytes, so that path comes first and stays in one piece.
+ *
+ * strlen and memcmp are plain C. They are here so that the main firmware can use the faster
+ * versions from asm/hand/.
  */
 #include <stddef.h>
 #include <string.h>
@@ -130,4 +133,24 @@ FURI_NAKED void*
                  "    bhs   8b                 \n"
                  "9:  adds  r2, #4             \n"
                  "    b     1b                 \n");
+}
+
+/* The compiler would turn the loop in strlen into a call to strlen */
+#define NO_LIBRARY_CALLS __attribute__((optimize("no-tree-loop-distribute-patterns")))
+
+NO_LIBRARY_CALLS size_t strlen(const char* s) {
+    const char* end = s;
+    while(*end++)
+        ;
+    return end - s - 1;
+}
+
+/* Returns the difference of the first two bytes that differ, like the C library does */
+NO_LIBRARY_CALLS int memcmp(const void* a, const void* b, size_t n) {
+    const unsigned char* left = a;
+    const unsigned char* right = b;
+    for(; n; n--, left++, right++) {
+        if(*left != *right) return *left - *right;
+    }
+    return 0;
 }

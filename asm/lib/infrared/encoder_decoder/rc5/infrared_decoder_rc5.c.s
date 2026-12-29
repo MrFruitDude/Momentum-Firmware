@@ -45,20 +45,6 @@ reverse:
 	bne	.L3
 	pop	{r4, pc}
 	.size	reverse, .-reverse
-	.section	.text.infrared_decoder_rc5_check_ready,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_rc5_check_ready
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_rc5_check_ready, %function
-infrared_decoder_rc5_check_ready:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	b	infrared_common_decoder_check_ready
-	.size	infrared_decoder_rc5_check_ready, .-infrared_decoder_rc5_check_ready
 	.section	.text.infrared_decoder_rc5_interpret,"ax",%progbits
 	.align	1
 	.global	infrared_decoder_rc5_interpret
@@ -72,136 +58,57 @@ infrared_decoder_rc5_interpret:
 	push	{r4, r5, r6, r7, r8, r9, r10, lr}
 	mov	r4, r0
 	ldrb	r0, [r0, #54]	@ zero_extendqisi2
-	ldrb	r5, [r4, #55]	@ zero_extendqisi2
+	ldrb	r6, [r4, #55]	@ zero_extendqisi2
 	mvns	r0, r0
-	mvns	r5, r5
+	mvns	r6, r6
 	uxtb	r0, r0
-	uxtb	r5, r5
+	uxtb	r6, r6
 	strb	r0, [r4, #54]
-	strb	r5, [r4, #55]
-	ldr	r7, [r4, #54]
-	ands	r3, r7, #1
-	beq	.L11
-	tst	r7, #2
+	strb	r6, [r4, #55]
+	ldr	r2, [r4, #54]
+	ands	r3, r2, #1
+	beq	.L10
+	tst	r2, #2
 	ite	eq
 	moveq	r8, #7
 	movne	r8, #6
+	ubfx	r9, r2, #2, #1
 	bl	reverse
-	and	r6, r0, #31
-	mov	r0, r5
+	and	r7, r0, #31
+	mov	r0, r6
 	bl	reverse
 	ldr	r10, [r4, #36]
-	ldr	r9, [r4, #4]
-	cmp	r10, r6
-	ubfx	r7, r7, #2, #1
+	ldr	r5, [r4, #4]
+	cmp	r10, r7
 	ubfx	r0, r0, #2, #8
-	bne	.L15
+	bne	.L14
 	ldr	r3, [r4, #40]
 	cmp	r3, r0
-	bne	.L15
+	bne	.L14
 	ldrsb	r3, [r4, #32]
 	cmp	r3, r8
-	bne	.L15
-	ldrb	r3, [r9, #4]	@ zero_extendqisi2
-	subs	r2, r3, r7
+	bne	.L14
+	subs	r3, r5, #0
+	it	ne
+	movne	r3, #1
+	sub	r2, r3, r9
 	rsbs	r3, r2, #0
 	adcs	r3, r3, r2
-.L10:
+.L9:
+	strd	r7, r0, [r4, #36]
 	strb	r3, [r4, #44]
-	strb	r7, [r9, #4]
-	strd	r6, r0, [r4, #36]
+	str	r9, [r4, #4]
 	strb	r8, [r4, #32]
 	movs	r0, #1
-.L8:
+.L7:
 	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
-.L15:
+.L14:
 	movs	r3, #0
-	b	.L10
-.L11:
+	b	.L9
+.L10:
 	mov	r0, r3
-	b	.L8
+	b	.L7
 	.size	infrared_decoder_rc5_interpret, .-infrared_decoder_rc5_interpret
-	.section	.text.infrared_decoder_rc5_alloc,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_rc5_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_rc5_alloc, %function
-infrared_decoder_rc5_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #8
-	bl	malloc
-	movs	r3, #0
-	mov	r4, r0
-	strb	r3, [r0, #4]
-	ldr	r0, .L17
-	bl	infrared_common_decoder_alloc
-	str	r0, [r4]
-	str	r4, [r0, #4]
-	mov	r0, r4
-	pop	{r4, pc}
-.L18:
-	.align	2
-.L17:
-	.word	infrared_protocol_rc5
-	.size	infrared_decoder_rc5_alloc, .-infrared_decoder_rc5_alloc
-	.section	.text.infrared_decoder_rc5_decode,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_rc5_decode
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_rc5_decode, %function
-infrared_decoder_rc5_decode:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	b	infrared_common_decode
-	.size	infrared_decoder_rc5_decode, .-infrared_decoder_rc5_decode
-	.section	.text.infrared_decoder_rc5_free,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_rc5_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_rc5_free, %function
-infrared_decoder_rc5_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0]
-	bl	infrared_common_decoder_free
-	mov	r0, r4
-	pop	{r4, lr}
-	b	free
-	.size	infrared_decoder_rc5_free, .-infrared_decoder_rc5_free
-	.section	.text.infrared_decoder_rc5_reset,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_rc5_reset
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_rc5_reset, %function
-infrared_decoder_rc5_reset:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	b	infrared_common_decoder_reset
-	.size	infrared_decoder_rc5_reset, .-infrared_decoder_rc5_reset
 @ The same code is also used as:
 	.global	folded_lib_infrared_encoder_decoder_rc5_infrared_decoder_rc5_c_reverse
 	.thumb_set	folded_lib_infrared_encoder_decoder_rc5_infrared_decoder_rc5_c_reverse, reverse
-	.global	infrared_decoder_rc6_check_ready
-	.thumb_set	infrared_decoder_rc6_check_ready, infrared_decoder_rc5_check_ready
-	.global	infrared_decoder_rc6_decode
-	.thumb_set	infrared_decoder_rc6_decode, infrared_decoder_rc5_decode
-	.global	infrared_decoder_rc6_free
-	.thumb_set	infrared_decoder_rc6_free, infrared_decoder_rc5_free
-	.global	infrared_decoder_rc6_reset
-	.thumb_set	infrared_decoder_rc6_reset, infrared_decoder_rc5_reset

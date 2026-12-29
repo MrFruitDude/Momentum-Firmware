@@ -9,27 +9,9 @@
 #include <task.h>
 
 bool furi_kernel_is_irq_or_masked(void) {
-    bool irq = false;
-    BaseType_t state;
-
-    if(FURI_IS_IRQ_MODE()) {
-        /* Called from interrupt context */
-        irq = true;
-    } else {
-        /* Get FreeRTOS scheduler state */
-        state = xTaskGetSchedulerState();
-
-        if(state != taskSCHEDULER_NOT_STARTED) {
-            /* Scheduler was started */
-            if(FURI_IS_IRQ_MASKED()) {
-                /* Interrupts are masked */
-                irq = true;
-            }
-        }
-    }
-
-    /* Return context, 0: thread context, 1: IRQ context */
-    return irq;
+    /* Masked interrupts only count after the scheduler was started. They are rare, so they are checked first */
+    return FURI_IS_IRQ_MODE() ||
+           (FURI_IS_IRQ_MASKED() && xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED);
 }
 
 bool furi_kernel_is_running(void) {
@@ -167,15 +149,8 @@ FuriStatus furi_delay_until_tick(uint32_t tick) {
 }
 
 uint32_t furi_get_tick(void) {
-    TickType_t ticks;
-
-    if(furi_kernel_is_irq_or_masked() != 0U) {
-        ticks = xTaskGetTickCountFromISR();
-    } else {
-        ticks = xTaskGetTickCount();
-    }
-
-    return ticks;
+    /* One aligned read: xTaskGetTickCountFromISR does the same */
+    return xTaskGetTickCount();
 }
 
 uint32_t furi_ms_to_ticks(uint32_t milliseconds) {

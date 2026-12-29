@@ -59,6 +59,53 @@ ibutton_protocols_get_group_by_id:
 .L5:
 	.word	ibutton_protocol_groups
 	.size	ibutton_protocols_get_group_by_id, .-ibutton_protocols_get_group_by_id
+	.section	.text.ibutton_protocols_call,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	ibutton_protocols_call, %function
+ibutton_protocols_call:
+	@ args = 0, pretend = 0, frame = 16
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, r6, r7, lr}
+	mov	r4, r1
+	sub	sp, sp, #20
+	mov	r6, r2
+	mov	r7, r3
+	mov	r5, r0
+	cbnz	r0, .L8
+.L10:
+	mov	ip, #2
+	.syntax unified
+	sukima61:
+	.thumb
+	.syntax unified
+	bl	__furi_crash_implementation
+.L8:
+	cmp	r1, #0
+	beq	.L10
+	mov	r0, r1
+	bl	ibutton_key_get_protocol_id
+	add	r2, sp, #4
+	mov	r1, r0
+	mov	r0, r5
+	bl	ibutton_protocols_get_group_by_id
+	ldr	r3, [sp, #4]
+	mov	r0, r4
+	ldr	r5, [r3, r7]
+	ldr	r7, [sp, #8]
+	bl	ibutton_key_get_protocol_data
+	ldr	r2, [sp, #12]
+	mov	r1, r0
+	mov	r3, r6
+	mov	r0, r7
+	mov	ip, r5
+	add	sp, sp, #20
+	@ sp needed
+	pop	{r4, r5, r6, r7, lr}
+	bx	ip
+	.size	ibutton_protocols_call, .-ibutton_protocols_call
 	.section	.text.ibutton_protocols_alloc,"ax",%progbits
 	.align	1
 	.global	ibutton_protocols_alloc
@@ -72,7 +119,7 @@ ibutton_protocols_alloc:
 	push	{r4, r5, r6, lr}
 	movs	r0, #4
 	bl	malloc
-	ldr	r6, .L8
+	ldr	r6, .L12
 	mov	r4, r0
 	movs	r0, #8
 	bl	malloc
@@ -89,9 +136,9 @@ ibutton_protocols_alloc:
 	str	r0, [r5, #4]
 	mov	r0, r4
 	pop	{r4, r5, r6, pc}
-.L9:
+.L13:
 	.align	2
-.L8:
+.L12:
 	.word	ibutton_protocol_groups
 	.size	ibutton_protocols_alloc, .-ibutton_protocols_alloc
 	.section	.text.ibutton_protocols_free,"ax",%progbits
@@ -106,8 +153,8 @@ ibutton_protocols_free:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, lr}
 	mov	r4, r0
-	cbz	r0, .L11
-	ldr	r5, .L12
+	cbz	r0, .L15
+	ldr	r5, .L16
 	ldr	r2, [r0]
 	ldr	r3, [r5]
 	ldr	r0, [r2]
@@ -123,16 +170,16 @@ ibutton_protocols_free:
 	mov	r0, r4
 	pop	{r3, r4, r5, lr}
 	b	free
-.L11:
+.L15:
 	mov	ip, #2
 	.syntax unified
-	sukima112:
+	sukima162:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L13:
+.L17:
 	.align	2
-.L12:
+.L16:
 	.word	ibutton_protocol_groups
 	.size	ibutton_protocols_free, .-ibutton_protocols_free
 	.section	.text.ibutton_protocols_get_protocol_count,"ax",%progbits
@@ -146,15 +193,15 @@ ibutton_protocols_get_protocol_count:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L15
+	ldr	r3, .L19
 	ldrd	r2, r3, [r3]
 	ldr	r0, [r2]
 	ldr	r3, [r3]
 	add	r0, r0, r3
 	bx	lr
-.L16:
+.L20:
 	.align	2
-.L15:
+.L19:
 	.word	ibutton_protocol_groups
 	.size	ibutton_protocols_get_protocol_count, .-ibutton_protocols_get_protocol_count
 	.section	.text.ibutton_protocols_get_id_by_name,"ax",%progbits
@@ -170,18 +217,18 @@ ibutton_protocols_get_id_by_name:
 	push	{r0, r1, r2, r4, r5, r6, r7, lr}
 	mov	r5, r1
 	mov	r6, r0
-	cbnz	r0, .L18
-.L24:
+	cbnz	r0, .L22
+.L28:
 	mov	ip, #2
 	.syntax unified
-	sukima155:
+	sukima205:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L18:
+.L22:
 	cmp	r1, #0
-	beq	.L24
-	ldr	r7, .L25
+	beq	.L28
+	ldr	r7, .L29
 	ldr	r0, [r0]
 	ldr	r4, [r7]
 	ldr	r0, [r0]
@@ -189,7 +236,7 @@ ibutton_protocols_get_id_by_name:
 	mov	r2, r1
 	add	r1, sp, #4
 	blx	r3
-	cbnz	r0, .L22
+	cbnz	r0, .L26
 	ldr	r0, [r6]
 	ldr	r3, [r7, #4]
 	ldr	r0, [r0, #4]
@@ -198,24 +245,24 @@ ibutton_protocols_get_id_by_name:
 	mov	r2, r5
 	add	r1, sp, #4
 	blx	r3
-	cbz	r0, .L23
+	cbz	r0, .L27
 	mov	r0, r4
-.L20:
+.L24:
 	ldr	r3, [sp, #4]
 	add	r0, r0, r3
-.L17:
+.L21:
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L22:
-	movs	r0, #0
-	b	.L20
-.L23:
-	mov	r0, #-1
-	b	.L17
 .L26:
+	movs	r0, #0
+	b	.L24
+.L27:
+	mov	r0, #-1
+	b	.L21
+.L30:
 	.align	2
-.L25:
+.L29:
 	.word	ibutton_protocol_groups
 	.size	ibutton_protocols_get_id_by_name, .-ibutton_protocols_get_id_by_name
 	.section	.text.ibutton_protocols_get_features,"ax",%progbits
@@ -229,14 +276,14 @@ ibutton_protocols_get_features:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
-	cbnz	r0, .L28
+	cbnz	r0, .L32
 	mov	ip, #2
 	.syntax unified
-	sukima229:
+	sukima279:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L28:
+.L32:
 	add	r2, sp, #4
 	bl	ibutton_protocols_get_group_by_id
 	ldr	r3, [sp, #4]
@@ -259,15 +306,15 @@ ibutton_protocols_get_max_data_size:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
 	mov	r5, r0
-	cbnz	r0, .L32
+	cbnz	r0, .L36
 	mov	ip, #2
 	.syntax unified
-	sukima258:
+	sukima308:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L32:
-	ldr	r6, .L33
+.L36:
+	ldr	r6, .L37
 	ldr	r2, [r0]
 	ldr	r3, [r6]
 	ldr	r0, [r2]
@@ -283,9 +330,9 @@ ibutton_protocols_get_max_data_size:
 	it	cc
 	movcc	r0, r4
 	pop	{r4, r5, r6, pc}
-.L34:
+.L38:
 	.align	2
-.L33:
+.L37:
 	.word	ibutton_protocol_groups
 	.size	ibutton_protocols_get_max_data_size, .-ibutton_protocols_get_max_data_size
 	.section	.text.ibutton_protocols_get_manufacturer,"ax",%progbits
@@ -299,14 +346,14 @@ ibutton_protocols_get_manufacturer:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
-	cbnz	r0, .L36
+	cbnz	r0, .L40
 	mov	ip, #2
 	.syntax unified
-	sukima299:
+	sukima349:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L36:
+.L40:
 	add	r2, sp, #4
 	bl	ibutton_protocols_get_group_by_id
 	ldr	r3, [sp, #4]
@@ -328,14 +375,14 @@ ibutton_protocols_get_name:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
-	cbnz	r0, .L38
+	cbnz	r0, .L42
 	mov	ip, #2
 	.syntax unified
-	sukima328:
+	sukima378:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L38:
+.L42:
 	add	r2, sp, #4
 	bl	ibutton_protocols_get_group_by_id
 	ldr	r3, [sp, #4]
@@ -359,22 +406,22 @@ ibutton_protocols_read:
 	push	{r0, r1, r4, r5, r6, r7, r8, lr}
 	mov	r4, r1
 	mov	r5, r0
-	cbnz	r0, .L40
-.L48:
+	cbnz	r0, .L44
+.L52:
 	mov	ip, #2
 	.syntax unified
-	sukima359:
+	sukima409:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L40:
+.L44:
 	cmp	r1, #0
-	beq	.L48
+	beq	.L52
 	mov	r3, #-1
 	mov	r0, r1
 	str	r3, [sp, #4]
 	bl	ibutton_key_get_protocol_data
-	ldr	r8, .L49
+	ldr	r8, .L53
 	mov	r7, r0
 	ldr	r6, [r8]
 	ldr	r0, [r5]
@@ -383,7 +430,7 @@ ibutton_protocols_read:
 	add	r2, sp, #4
 	mov	r1, r7
 	blx	r3
-	cbnz	r0, .L44
+	cbnz	r0, .L48
 	ldr	r0, [r5]
 	ldr	r3, [r8, #4]
 	ldr	r0, [r0, #4]
@@ -392,13 +439,13 @@ ibutton_protocols_read:
 	add	r2, sp, #4
 	mov	r1, r7
 	blx	r3
-	cbz	r0, .L43
+	cbz	r0, .L47
 	mov	r3, r6
-.L42:
+.L46:
 	ldr	r2, [sp, #4]
 	add	r2, r2, r3
 	str	r2, [sp, #4]
-.L43:
+.L47:
 	mov	r0, r4
 	ldr	r1, [sp, #4]
 	bl	ibutton_key_set_protocol_id
@@ -409,12 +456,12 @@ ibutton_protocols_read:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L44:
+.L48:
 	movs	r3, #0
-	b	.L42
-.L50:
+	b	.L46
+.L54:
 	.align	2
-.L49:
+.L53:
 	.word	ibutton_protocol_groups
 	.size	ibutton_protocols_read, .-ibutton_protocols_read
 	.section	.text.ibutton_protocols_write_id,"ax",%progbits
@@ -425,41 +472,12 @@ ibutton_protocols_read:
 	.thumb_func
 	.type	ibutton_protocols_write_id, %function
 ibutton_protocols_write_id:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, lr}
-	mov	r4, r1
-	mov	r5, r0
-	cbnz	r0, .L52
-.L54:
-	mov	ip, #2
-	.syntax unified
-	sukima445:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L52:
-	cmp	r1, #0
-	beq	.L54
-	mov	r0, r1
-	bl	ibutton_key_get_protocol_id
-	mov	r6, r0
-	mov	r0, r4
-	bl	ibutton_key_get_protocol_data
-	add	r2, sp, #4
-	mov	r4, r0
-	mov	r1, r6
-	mov	r0, r5
-	bl	ibutton_protocols_get_group_by_id
-	ldr	r3, [sp, #4]
-	ldr	r2, [sp, #12]
-	ldr	r3, [r3, #36]
-	ldr	r0, [sp, #8]
-	mov	r1, r4
-	add	sp, sp, #16
-	@ sp needed
-	pop	{r4, r5, r6, lr}
-	bx	r3
+	@ link register save eliminated.
+	movs	r3, #36
+	movs	r2, #0
+	b	ibutton_protocols_call
 	.size	ibutton_protocols_write_id, .-ibutton_protocols_write_id
 	.section	.text.ibutton_protocols_write_copy,"ax",%progbits
 	.align	1
@@ -469,41 +487,12 @@ ibutton_protocols_write_id:
 	.thumb_func
 	.type	ibutton_protocols_write_copy, %function
 ibutton_protocols_write_copy:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, lr}
-	mov	r4, r1
-	mov	r5, r0
-	cbnz	r0, .L56
-.L58:
-	mov	ip, #2
-	.syntax unified
-	sukima489:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L56:
-	cmp	r1, #0
-	beq	.L58
-	mov	r0, r1
-	bl	ibutton_key_get_protocol_id
-	mov	r6, r0
-	mov	r0, r4
-	bl	ibutton_key_get_protocol_data
-	add	r2, sp, #4
-	mov	r4, r0
-	mov	r1, r6
-	mov	r0, r5
-	bl	ibutton_protocols_get_group_by_id
-	ldr	r3, [sp, #4]
-	ldr	r2, [sp, #12]
-	ldr	r3, [r3, #40]
-	ldr	r0, [sp, #8]
-	mov	r1, r4
-	add	sp, sp, #16
-	@ sp needed
-	pop	{r4, r5, r6, lr}
-	bx	r3
+	@ link register save eliminated.
+	movs	r3, #40
+	movs	r2, #0
+	b	ibutton_protocols_call
 	.size	ibutton_protocols_write_copy, .-ibutton_protocols_write_copy
 	.section	.text.ibutton_protocols_emulate_start,"ax",%progbits
 	.align	1
@@ -513,41 +502,12 @@ ibutton_protocols_write_copy:
 	.thumb_func
 	.type	ibutton_protocols_emulate_start, %function
 ibutton_protocols_emulate_start:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, lr}
-	mov	r4, r1
-	mov	r5, r0
-	cbnz	r0, .L60
-.L62:
-	mov	ip, #2
-	.syntax unified
-	sukima533:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L60:
-	cmp	r1, #0
-	beq	.L62
-	mov	r0, r1
-	bl	ibutton_key_get_protocol_id
-	mov	r6, r0
-	mov	r0, r4
-	bl	ibutton_key_get_protocol_data
-	add	r2, sp, #4
-	mov	r4, r0
-	mov	r1, r6
-	mov	r0, r5
-	bl	ibutton_protocols_get_group_by_id
-	ldr	r3, [sp, #4]
-	ldr	r2, [sp, #12]
-	ldr	r3, [r3, #44]
-	ldr	r0, [sp, #8]
-	mov	r1, r4
-	add	sp, sp, #16
-	@ sp needed
-	pop	{r4, r5, r6, lr}
-	bx	r3	@ indirect register sibling call
+	@ link register save eliminated.
+	movs	r3, #44
+	movs	r2, #0
+	b	ibutton_protocols_call
 	.size	ibutton_protocols_emulate_start, .-ibutton_protocols_emulate_start
 	.section	.text.ibutton_protocols_emulate_stop,"ax",%progbits
 	.align	1
@@ -557,41 +517,12 @@ ibutton_protocols_emulate_start:
 	.thumb_func
 	.type	ibutton_protocols_emulate_stop, %function
 ibutton_protocols_emulate_stop:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, lr}
-	mov	r4, r1
-	mov	r5, r0
-	cbnz	r0, .L64
-.L66:
-	mov	ip, #2
-	.syntax unified
-	sukima577:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L64:
-	cmp	r1, #0
-	beq	.L66
-	mov	r0, r1
-	bl	ibutton_key_get_protocol_id
-	mov	r6, r0
-	mov	r0, r4
-	bl	ibutton_key_get_protocol_data
-	add	r2, sp, #4
-	mov	r4, r0
-	mov	r1, r6
-	mov	r0, r5
-	bl	ibutton_protocols_get_group_by_id
-	ldr	r3, [sp, #4]
-	ldr	r2, [sp, #12]
-	ldr	r3, [r3, #48]
-	ldr	r0, [sp, #8]
-	mov	r1, r4
-	add	sp, sp, #16
-	@ sp needed
-	pop	{r4, r5, r6, lr}
-	bx	r3	@ indirect register sibling call
+	@ link register save eliminated.
+	movs	r3, #48
+	movs	r2, #0
+	b	ibutton_protocols_call
 	.size	ibutton_protocols_emulate_stop, .-ibutton_protocols_emulate_stop
 	.section	.rodata.ibutton_protocols_save.str1.1,"aMS",%progbits,1
 .LC0:
@@ -615,26 +546,26 @@ ibutton_protocols_save:
 	sub	sp, sp, #20
 	mov	r7, r2
 	mov	r5, r0
-	cbnz	r0, .L68
-.L83:
+	cbnz	r0, .L60
+.L75:
 	mov	ip, #2
 	.syntax unified
-	sukima623:
+	sukima533:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L68:
+.L60:
 	cmp	r1, #0
-	beq	.L83
+	beq	.L75
 	cmp	r2, #0
-	beq	.L83
+	beq	.L75
 	mov	r0, r1
 	bl	ibutton_key_get_protocol_id
 	mov	r6, r0
 	mov	r0, r4
 	bl	ibutton_key_get_protocol_data
 	mov	r8, r0
-	ldr	r0, .L84
+	ldr	r0, .L76
 	bl	furi_record_open
 	bl	flipper_format_buffered_file_alloc
 	mov	r1, r6
@@ -645,17 +576,17 @@ ibutton_protocols_save:
 	mov	r9, r0
 	mov	r0, r4
 	bl	flipper_format_buffered_file_open_always
-	cbz	r0, .L71
-	ldr	r1, .L84+4
+	cbz	r0, .L63
+	ldr	r1, .L76+4
 	movs	r2, #2
 	mov	r0, r4
 	bl	flipper_format_write_header_cstr
-	cbz	r0, .L71
-	ldr	r1, .L84+8
+	cbz	r0, .L63
+	ldr	r1, .L76+8
 	mov	r2, r9
 	mov	r0, r4
 	bl	flipper_format_write_string_cstr
-	cbz	r0, .L71
+	cbz	r0, .L63
 	mov	r0, r5
 	add	r2, sp, #4
 	mov	r1, r6
@@ -668,21 +599,21 @@ ibutton_protocols_save:
 	mov	r1, r8
 	blx	r5
 	mov	r5, r0
-	cbnz	r0, .L72
-.L71:
+	cbnz	r0, .L64
+.L63:
 	movs	r5, #0
-.L72:
+.L64:
 	mov	r0, r4
 	bl	flipper_format_free
-	ldr	r0, .L84
+	ldr	r0, .L76
 	bl	furi_record_close
 	mov	r0, r5
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, pc}
-.L85:
+.L77:
 	.align	2
-.L84:
+.L76:
 	.word	.LC0
 	.word	.LC1
 	.word	.LC2
@@ -705,23 +636,23 @@ ibutton_protocols_load:
 	sub	sp, sp, #28
 	mov	r8, r2
 	mov	r6, r0
-	cbnz	r0, .L87
-.L108:
+	cbnz	r0, .L79
+.L100:
 	mov	ip, #2
 	.syntax unified
-	sukima726:
+	sukima636:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L87:
+.L79:
 	cmp	r1, #0
-	beq	.L108
+	beq	.L100
 	cmp	r2, #0
-	beq	.L108
+	beq	.L100
 	mov	r0, r1
 	bl	ibutton_key_get_protocol_data
 	mov	r9, r0
-	ldr	r0, .L109
+	ldr	r0, .L101
 	bl	furi_record_open
 	bl	flipper_format_buffered_file_alloc
 	mov	r5, r0
@@ -730,25 +661,25 @@ ibutton_protocols_load:
 	mov	r4, r0
 	mov	r0, r5
 	bl	flipper_format_buffered_file_open_existing
-	cbz	r0, .L90
+	cbz	r0, .L82
 	add	r2, sp, #8
 	mov	r1, r4
 	mov	r0, r5
 	bl	flipper_format_read_header
-	cbz	r0, .L90
-	ldr	r1, .L109+4
+	cbz	r0, .L82
+	ldr	r1, .L101+4
 	mov	r0, r4
 	bl	furi_string_equal_str
-	cbz	r0, .L90
+	cbz	r0, .L82
 	ldr	r3, [sp, #8]
 	cmp	r3, #1
-	bne	.L91
-	ldr	r1, .L109+8
+	bne	.L83
+	ldr	r1, .L101+8
 	mov	r2, r4
-.L106:
+.L98:
 	mov	r0, r5
 	bl	flipper_format_read_string
-	cbz	r0, .L90
+	cbz	r0, .L82
 	mov	r0, r4
 	bl	furi_string_get_cstr
 	mov	r1, r0
@@ -771,29 +702,29 @@ ibutton_protocols_load:
 	mov	r1, r9
 	blx	r6
 	mov	r6, r0
-	cbnz	r0, .L92
-.L90:
+	cbnz	r0, .L84
+.L82:
 	movs	r6, #0
-.L92:
+.L84:
 	mov	r0, r5
 	bl	flipper_format_free
 	mov	r0, r4
 	bl	furi_string_free
-	ldr	r0, .L109
+	ldr	r0, .L101
 	bl	furi_record_close
 	mov	r0, r6
 	add	sp, sp, #28
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, pc}
-.L91:
+.L83:
 	cmp	r3, #2
-	bne	.L90
-	ldr	r1, .L109+12
+	bne	.L82
+	ldr	r1, .L101+12
 	mov	r2, r4
-	b	.L106
-.L110:
+	b	.L98
+.L102:
 	.align	2
-.L109:
+.L101:
 	.word	.LC0
 	.word	.LC1
 	.word	.LC3
@@ -807,34 +738,11 @@ ibutton_protocols_load:
 	.thumb_func
 	.type	ibutton_protocols_render_uid, %function
 ibutton_protocols_render_uid:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, lr}
-	mov	r6, r0
-	sub	sp, sp, #20
-	mov	r0, r1
-	mov	r4, r1
-	mov	r5, r2
-	bl	ibutton_key_get_protocol_id
-	mov	r7, r0
-	mov	r0, r4
-	bl	ibutton_key_get_protocol_data
-	add	r2, sp, #4
-	mov	r4, r0
-	mov	r1, r7
-	mov	r0, r6
-	bl	ibutton_protocols_get_group_by_id
-	ldr	r3, [sp, #4]
-	ldr	r2, [sp, #12]
-	ldr	r6, [r3, #60]
-	ldr	r0, [sp, #8]
-	mov	r3, r5
-	mov	r1, r4
-	mov	ip, r6
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, r6, r7, lr}
-	bx	ip	@ indirect register sibling call
+	@ link register save eliminated.
+	movs	r3, #60
+	b	ibutton_protocols_call
 	.size	ibutton_protocols_render_uid, .-ibutton_protocols_render_uid
 	.section	.text.ibutton_protocols_render_data,"ax",%progbits
 	.align	1
@@ -844,47 +752,20 @@ ibutton_protocols_render_uid:
 	.thumb_func
 	.type	ibutton_protocols_render_data, %function
 ibutton_protocols_render_data:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, lr}
-	mov	r4, r1
-	sub	sp, sp, #20
-	mov	r5, r2
-	mov	r6, r0
-	cbnz	r0, .L113
-.L117:
+	push	{r4, lr}
+	cbnz	r2, .L105
 	mov	ip, #2
 	.syntax unified
-	sukima896:
+	sukima775:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L113:
-	cmp	r1, #0
-	beq	.L117
-	cmp	r2, #0
-	beq	.L117
-	mov	r0, r1
-	bl	ibutton_key_get_protocol_id
-	mov	r7, r0
-	mov	r0, r4
-	bl	ibutton_key_get_protocol_data
-	add	r2, sp, #4
-	mov	r4, r0
-	mov	r1, r7
-	mov	r0, r6
-	bl	ibutton_protocols_get_group_by_id
-	ldr	r3, [sp, #4]
-	ldr	r2, [sp, #12]
-	ldr	r6, [r3, #64]
-	ldr	r0, [sp, #8]
-	mov	r3, r5
-	mov	r1, r4
-	mov	ip, r6
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, r6, r7, lr}
-	bx	ip	@ indirect register sibling call
+.L105:
+	pop	{r4, lr}
+	movs	r3, #64
+	b	ibutton_protocols_call
 	.size	ibutton_protocols_render_data, .-ibutton_protocols_render_data
 	.section	.text.ibutton_protocols_render_brief_data,"ax",%progbits
 	.align	1
@@ -894,47 +775,20 @@ ibutton_protocols_render_data:
 	.thumb_func
 	.type	ibutton_protocols_render_brief_data, %function
 ibutton_protocols_render_brief_data:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, lr}
-	mov	r4, r1
-	sub	sp, sp, #20
-	mov	r5, r2
-	mov	r6, r0
-	cbnz	r0, .L119
-.L123:
+	push	{r4, lr}
+	cbnz	r2, .L107
 	mov	ip, #2
 	.syntax unified
-	sukima947:
+	sukima796:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L119:
-	cmp	r1, #0
-	beq	.L123
-	cmp	r2, #0
-	beq	.L123
-	mov	r0, r1
-	bl	ibutton_key_get_protocol_id
-	mov	r7, r0
-	mov	r0, r4
-	bl	ibutton_key_get_protocol_data
-	add	r2, sp, #4
-	mov	r4, r0
-	mov	r1, r7
-	mov	r0, r6
-	bl	ibutton_protocols_get_group_by_id
-	ldr	r3, [sp, #4]
-	ldr	r2, [sp, #12]
-	ldr	r6, [r3, #68]
-	ldr	r0, [sp, #8]
-	mov	r3, r5
-	mov	r1, r4
-	mov	ip, r6
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, r6, r7, lr}
-	bx	ip	@ indirect register sibling call
+.L107:
+	pop	{r4, lr}
+	movs	r3, #68
+	b	ibutton_protocols_call
 	.size	ibutton_protocols_render_brief_data, .-ibutton_protocols_render_brief_data
 	.section	.text.ibutton_protocols_render_error,"ax",%progbits
 	.align	1
@@ -944,47 +798,20 @@ ibutton_protocols_render_brief_data:
 	.thumb_func
 	.type	ibutton_protocols_render_error, %function
 ibutton_protocols_render_error:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, lr}
-	mov	r4, r1
-	sub	sp, sp, #20
-	mov	r5, r2
-	mov	r6, r0
-	cbnz	r0, .L125
-.L129:
+	push	{r4, lr}
+	cbnz	r2, .L109
 	mov	ip, #2
 	.syntax unified
-	sukima998:
+	sukima817:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L125:
-	cmp	r1, #0
-	beq	.L129
-	cmp	r2, #0
-	beq	.L129
-	mov	r0, r1
-	bl	ibutton_key_get_protocol_id
-	mov	r7, r0
-	mov	r0, r4
-	bl	ibutton_key_get_protocol_data
-	add	r2, sp, #4
-	mov	r4, r0
-	mov	r1, r7
-	mov	r0, r6
-	bl	ibutton_protocols_get_group_by_id
-	ldr	r3, [sp, #4]
-	ldr	r2, [sp, #12]
-	ldr	r6, [r3, #72]
-	ldr	r0, [sp, #8]
-	mov	r3, r5
-	mov	r1, r4
-	mov	ip, r6
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, r6, r7, lr}
-	bx	ip	@ indirect register sibling call
+.L109:
+	pop	{r4, lr}
+	movs	r3, #72
+	b	ibutton_protocols_call
 	.size	ibutton_protocols_render_error, .-ibutton_protocols_render_error
 	.section	.text.ibutton_protocols_is_valid,"ax",%progbits
 	.align	1
@@ -994,41 +821,12 @@ ibutton_protocols_render_error:
 	.thumb_func
 	.type	ibutton_protocols_is_valid, %function
 ibutton_protocols_is_valid:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, lr}
-	mov	r4, r1
-	mov	r5, r0
-	cbnz	r0, .L131
-.L133:
-	mov	ip, #2
-	.syntax unified
-	sukima1047:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L131:
-	cmp	r1, #0
-	beq	.L133
-	mov	r0, r1
-	bl	ibutton_key_get_protocol_id
-	mov	r6, r0
-	mov	r0, r4
-	bl	ibutton_key_get_protocol_data
-	add	r2, sp, #4
-	mov	r4, r0
-	mov	r1, r6
-	mov	r0, r5
-	bl	ibutton_protocols_get_group_by_id
-	ldr	r3, [sp, #4]
-	ldr	r2, [sp, #12]
-	ldr	r3, [r3, #76]
-	ldr	r0, [sp, #8]
-	mov	r1, r4
-	add	sp, sp, #16
-	@ sp needed
-	pop	{r4, r5, r6, lr}
-	bx	r3
+	@ link register save eliminated.
+	movs	r3, #76
+	movs	r2, #0
+	b	ibutton_protocols_call
 	.size	ibutton_protocols_is_valid, .-ibutton_protocols_is_valid
 	.section	.text.ibutton_protocols_get_editable_data,"ax",%progbits
 	.align	1
@@ -1038,47 +836,20 @@ ibutton_protocols_is_valid:
 	.thumb_func
 	.type	ibutton_protocols_get_editable_data, %function
 ibutton_protocols_get_editable_data:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, lr}
-	mov	r4, r1
-	sub	sp, sp, #20
-	mov	r5, r2
-	mov	r6, r0
-	cbnz	r0, .L135
-.L139:
+	push	{r4, lr}
+	cbnz	r2, .L112
 	mov	ip, #2
 	.syntax unified
-	sukima1093:
+	sukima847:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L135:
-	cmp	r1, #0
-	beq	.L139
-	cmp	r2, #0
-	beq	.L139
-	mov	r0, r1
-	bl	ibutton_key_get_protocol_id
-	mov	r7, r0
-	mov	r0, r4
-	bl	ibutton_key_get_protocol_data
-	add	r2, sp, #4
-	mov	r4, r0
-	mov	r1, r7
-	mov	r0, r6
-	bl	ibutton_protocols_get_group_by_id
-	ldr	r3, [sp, #4]
-	ldr	r2, [sp, #12]
-	ldr	r6, [r3, #80]
-	ldr	r0, [sp, #8]
-	mov	r3, r5
-	mov	r1, r4
-	mov	ip, r6
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, r6, r7, lr}
-	bx	ip	@ indirect register sibling call
+.L112:
+	pop	{r4, lr}
+	movs	r3, #80
+	b	ibutton_protocols_call
 	.size	ibutton_protocols_get_editable_data, .-ibutton_protocols_get_editable_data
 	.section	.text.ibutton_protocols_apply_edits,"ax",%progbits
 	.align	1
@@ -1088,39 +859,10 @@ ibutton_protocols_get_editable_data:
 	.thumb_func
 	.type	ibutton_protocols_apply_edits, %function
 ibutton_protocols_apply_edits:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, lr}
-	mov	r4, r1
-	mov	r5, r0
-	cbnz	r0, .L141
-.L143:
-	mov	ip, #2
-	.syntax unified
-	sukima1142:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L141:
-	cmp	r1, #0
-	beq	.L143
-	mov	r0, r1
-	bl	ibutton_key_get_protocol_id
-	mov	r6, r0
-	mov	r0, r4
-	bl	ibutton_key_get_protocol_data
-	add	r2, sp, #4
-	mov	r4, r0
-	mov	r1, r6
-	mov	r0, r5
-	bl	ibutton_protocols_get_group_by_id
-	ldr	r3, [sp, #4]
-	ldr	r2, [sp, #12]
-	ldr	r3, [r3, #84]
-	ldr	r0, [sp, #8]
-	mov	r1, r4
-	add	sp, sp, #16
-	@ sp needed
-	pop	{r4, r5, r6, lr}
-	bx	r3	@ indirect register sibling call
+	@ link register save eliminated.
+	movs	r3, #84
+	movs	r2, #0
+	b	ibutton_protocols_call
 	.size	ibutton_protocols_apply_edits, .-ibutton_protocols_apply_edits

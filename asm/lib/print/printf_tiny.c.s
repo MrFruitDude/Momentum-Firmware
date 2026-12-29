@@ -1,5 +1,5 @@
 @ Main firmware build of lib/print/printf_tiny.c
-@ hand-written: -
+@ hand-written: _vsnprintf
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -1154,30 +1154,54 @@ _out_chunk:
 .L270:
 	pop	{r4, pc}
 	.size	_out_chunk, .-_out_chunk
+@ static int _vsnprintf(out_fct_type out, char* buffer, const size_t maxlen, const char* format, va_list va)
+@
+@ The compiled version (-Os) with faster paths for what is used most:
+@ - Text and strings go straight into the buffer when out is _out_buffer.
+@ - A plain %s skips the checks for flags, width, precision and length.
+@ - A string is not measured first when there is nothing to pad or to cut off.
+@ Other output functions still get the same calls in the same order. Same stack as before.
+@
+@ r4 characters so far   r5 precision   r6 next argument   r7 width   r8 maxlen
+@ r9 out   r11 next format character   r3 flags   [sp, #40] buffer
 	.section	.text._vsnprintf,"ax",%progbits
-	.align	1
+	.align	2
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	_vsnprintf, %function
 _vsnprintf:
-	@ args = 4, pretend = 0, frame = 24
-	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	sub	sp, sp, #68
 	mov	fp, r3
 	subs	r3, r1, #0
 	str	r3, [sp, #40]
-	ldr	r3, .L428
+	ldr	r3, .Lvsn_428
 	ldr	r6, [sp, #104]
 	mov	r8, r2
 	ite	ne
 	movne	r9, r0
 	moveq	r9, r3
 	movs	r4, #0
-.L369:
-	ldrb	r0, [fp]	@ zero_extendqisi2
-	cbnz	r0, .L370
+.Lvsn_369:
+	@ Text up to the next %. Into a buffer it is stored right here, like _out_buffer does.
+	ldr	r1, [sp, #40]
+	movw	r5, #:lower16:_out_buffer
+	movt	r5, #:upper16:_out_buffer
+	cmp	r9, r5
+	bne	.Lvsn_text
+.Lvsn_text_buffer:
+	ldrb	r0, [fp], #1
+	cbz	r0, .Lvsn_end
+	cmp	r0, #37
+	beq	.Lvsn_372
+	cmp	r4, r8
+	bhs	.Lvsn_text_full		@ keep counting
+	strb	r0, [r1, r4]
+.Lvsn_text_full:
+	adds	r4, r4, #1
+	b	.Lvsn_text_buffer
+.Lvsn_end:
 	cmp	r4, r8
 	ldr	r1, [sp, #40]
 	ite	cs
@@ -1188,180 +1212,185 @@ _vsnprintf:
 	blx	r9
 	mov	r0, r4
 	add	sp, sp, #68
-	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L370:
+.Lvsn_text:
+	ldrb	r0, [fp], #1
+	cmp	r0, #0
+	beq	.Lvsn_end
 	cmp	r0, #37
-	add	fp, fp, #1
-	beq	.L372
-.L308:
+	beq	.Lvsn_372
+.Lvsn_308:
 	mov	r2, r4
 	ldr	r1, [sp, #40]
 	adds	r5, r4, #1
 	mov	r3, r8
 	blx	r9
 	mov	r4, r5
-	b	.L369
-.L372:
+	b	.Lvsn_text
+.Lvsn_372:
+	@ Most are a plain %s
+	ldrb	r0, [fp]
+	cmp	r0, #115
+	beq	.Lvsn_string_next
 	movs	r3, #0
-	b	.L276
-.L279:
+	b	.Lvsn_276
+.Lvsn_279:
 	cmp	r2, #45
-	beq	.L284
+	beq	.Lvsn_284
 	cmp	r2, #48
-	beq	.L285
+	beq	.Lvsn_285
 	subs	r2, r2, #48
 	cmp	r2, #9
 	mov	r7, #0
-	bhi	.L283
+	bhi	.Lvsn_283
 	movs	r5, #10
-	b	.L286
-.L285:
+	b	.Lvsn_286
+.Lvsn_285:
 	orr	r3, r3, #1
-.L287:
+.Lvsn_287:
 	mov	fp, r1
-.L276:
+.Lvsn_276:
 	mov	r1, fp
-	ldrb	r2, [r1], #1	@ zero_extendqisi2
+	ldrb	r2, [r1], #1
 	cmp	r2, #43
-	beq	.L278
-	bhi	.L279
+	beq	.Lvsn_278
+	bhi	.Lvsn_279
 	cmp	r2, #32
-	beq	.L280
+	beq	.Lvsn_280
 	cmp	r2, #35
-	beq	.L281
+	beq	.Lvsn_281
 	cmp	r2, #42
-	beq	.L282
+	beq	.Lvsn_282
 	movs	r7, #0
-.L283:
-	ldrb	r2, [fp]	@ zero_extendqisi2
+.Lvsn_283:
+	ldrb	r2, [fp]
 	cmp	r2, #46
-	bne	.L374
-	ldrb	r1, [fp, #1]	@ zero_extendqisi2
+	bne	.Lvsn_374
+	ldrb	r1, [fp, #1]
 	sub	r0, r1, #48
 	cmp	r0, #9
 	add	r2, fp, #1
 	orr	r3, r3, #1024
-	bhi	.L410
+	bhi	.Lvsn_410
 	movs	r5, #0
 	mov	ip, #10
-	b	.L292
-.L284:
+	b	.Lvsn_292
+.Lvsn_284:
 	orr	r3, r3, #2
-	b	.L287
-.L278:
+	b	.Lvsn_287
+.Lvsn_278:
 	orr	r3, r3, #4
-	b	.L287
-.L280:
+	b	.Lvsn_287
+.Lvsn_280:
 	orr	r3, r3, #8
-	b	.L287
-.L281:
+	b	.Lvsn_287
+.Lvsn_281:
 	orr	r3, r3, #16
-	b	.L287
-.L288:
+	b	.Lvsn_287
+.Lvsn_288:
 	mla	r2, r5, r7, r2
 	sub	r7, r2, #48
 	mov	fp, r1
-.L286:
+.Lvsn_286:
 	mov	r1, fp
-	ldrb	r2, [r1], #1	@ zero_extendqisi2
+	ldrb	r2, [r1], #1
 	sub	r0, r2, #48
 	cmp	r0, #9
-	bls	.L288
-	b	.L283
-.L282:
+	bls	.Lvsn_288
+	b	.Lvsn_283
+.Lvsn_282:
 	ldr	r7, [r6], #4
 	cmp	r7, #0
 	itt	lt
 	orrlt	r3, r3, #2
 	rsblt	r7, r7, #0
 	mov	fp, r1
-	b	.L283
-.L294:
+	b	.Lvsn_283
+.Lvsn_294:
 	mla	r1, ip, r5, r1
 	sub	r5, r1, #48
 	mov	r2, r0
-.L292:
+.Lvsn_292:
 	mov	r0, r2
-	ldrb	r1, [r0], #1	@ zero_extendqisi2
+	ldrb	r1, [r0], #1
 	sub	lr, r1, #48
 	cmp	lr, #9
-	bls	.L294
-.L291:
+	bls	.Lvsn_294
+.Lvsn_291:
 	mov	r1, r2
-	ldrb	r0, [r1], #1	@ zero_extendqisi2
+	ldrb	r0, [r1], #1
 	cmp	r0, #108
-	beq	.L295
-	bhi	.L296
+	beq	.Lvsn_295
+	bhi	.Lvsn_296
 	cmp	r0, #104
-	beq	.L297
+	beq	.Lvsn_297
 	cmp	r0, #106
-	beq	.L298
-.L419:
+	beq	.Lvsn_298
+.Lvsn_419:
 	mov	r1, r2
-.L299:
+.Lvsn_299:
 	mov	fp, r1
-	ldrb	r0, [fp], #1	@ zero_extendqisi2
+	ldrb	r0, [fp], #1
 	cmp	r0, #103
-	bhi	.L303
+	bhi	.Lvsn_303
 	cmp	r0, #87
-	bhi	.L304
+	bhi	.Lvsn_304
 	cmp	r0, #69
-	beq	.L305
-	bls	.L308
+	beq	.Lvsn_305
+	bls	.Lvsn_308
 	cmp	r0, #70
-	beq	.L319
+	beq	.Lvsn_319
 	cmp	r0, #71
-	bne	.L308
+	bne	.Lvsn_308
 	orr	r3, r3, #2048
-.L305:
+.Lvsn_305:
 	orr	r3, r3, #32
-	b	.L348
-.L410:
+	b	.Lvsn_348
+.Lvsn_410:
 	cmp	r1, #42
-	bne	.L376
+	bne	.Lvsn_376
 	ldr	r5, [r6], #4
 	add	r2, fp, #2
 	bic	r5, r5, r5, asr #31
-	b	.L291
-.L374:
+	b	.Lvsn_291
+.Lvsn_374:
 	mov	r2, fp
-.L376:
+.Lvsn_376:
 	movs	r5, #0
-	b	.L291
-.L296:
+	b	.Lvsn_291
+.Lvsn_296:
 	cmp	r0, #116
-	beq	.L300
+	beq	.Lvsn_300
 	cmp	r0, #122
-	bne	.L419
-.L300:
+	bne	.Lvsn_419
+.Lvsn_300:
 	orr	r3, r3, #256
-	b	.L299
-.L295:
-	ldrb	r0, [r2, #1]	@ zero_extendqisi2
+	b	.Lvsn_299
+.Lvsn_295:
+	ldrb	r0, [r2, #1]
 	cmp	r0, #108
-	bne	.L300
+	bne	.Lvsn_300
 	orr	r3, r3, #768
-.L418:
+.Lvsn_418:
 	adds	r1, r2, #2
-	b	.L299
-.L297:
-	ldrb	r0, [r2, #1]	@ zero_extendqisi2
+	b	.Lvsn_299
+.Lvsn_297:
+	ldrb	r0, [r2, #1]
 	cmp	r0, #104
-	beq	.L302
+	beq	.Lvsn_302
 	orr	r3, r3, #128
-	b	.L299
-.L302:
+	b	.Lvsn_299
+.Lvsn_302:
 	orr	r3, r3, #192
-	b	.L418
-.L298:
+	b	.Lvsn_418
+.Lvsn_298:
 	orr	r3, r3, #512
-	b	.L299
-.L309:
+	b	.Lvsn_299
+.Lvsn_309:
 	cmp	r2, #10
-	beq	.L312
+	beq	.Lvsn_312
 	cmp	r2, #7
-	bne	.L308
+	bne	.Lvsn_308
 	orr	r3, r3, #33
 	str	r3, [sp, #20]
 	movs	r3, #8
@@ -1375,62 +1404,62 @@ _vsnprintf:
 	mov	r2, r4
 	mov	r0, r9
 	bl	_ntoa_long
-	b	.L424
-.L304:
+	b	.Lvsn_424
+.Lvsn_304:
 	sub	r2, r0, #88
 	cmp	r2, #15
-	bhi	.L308
-	adr	r1, .L315
+	bhi	.Lvsn_308
+	adr	r1, .Lvsn_315
 	ldr	pc, [r1, r2, lsl #2]
 	.p2align 2
-.L315:
-	.word	.L317+1
-	.word	.L308+1
-	.word	.L308+1
-	.word	.L308+1
-	.word	.L308+1
-	.word	.L308+1
-	.word	.L308+1
-	.word	.L308+1
-	.word	.L308+1
-	.word	.L308+1
-	.word	.L317+1
-	.word	.L318+1
-	.word	.L317+1
-	.word	.L314+1
-	.word	.L316+1
-	.word	.L314+1
+.Lvsn_315:
+	.word	.Lvsn_317+1
+	.word	.Lvsn_308+1
+	.word	.Lvsn_308+1
+	.word	.Lvsn_308+1
+	.word	.Lvsn_308+1
+	.word	.Lvsn_308+1
+	.word	.Lvsn_308+1
+	.word	.Lvsn_308+1
+	.word	.Lvsn_308+1
+	.word	.Lvsn_308+1
+	.word	.Lvsn_317+1
+	.word	.Lvsn_318+1
+	.word	.Lvsn_317+1
+	.word	.Lvsn_314+1
+	.word	.Lvsn_316+1
+	.word	.Lvsn_314+1
 	.p2align 1
-.L303:
+.Lvsn_303:
 	sub	r2, r0, #105
 	uxtb	r2, r2
 	cmp	r2, #15
-	bhi	.L308
+	bhi	.Lvsn_308
 	movs	r1, #1
 	lsls	r1, r1, r2
 	movw	ip, #36929
 	ands	r1, r1, ip
-	beq	.L309
+	beq	.Lvsn_309
 	cmp	r0, #120
 	and	r1, r3, #1024
-	bne	.L411
+	bne	.Lvsn_411
 	cmp	r1, #0
-	beq	.L324
+	beq	.Lvsn_324
 	bic	r2, r3, #13
-.L420:
+.Lvsn_420:
 	movs	r3, #16
-	b	.L325
-.L317:
+	b	.Lvsn_325
+.Lvsn_317:
 	cmp	r0, #98
 	and	r2, r3, #1024
-	bne	.L413
-	cbnz	r2, .L329
+	bne	.Lvsn_413
+	cbnz	r2, .Lvsn_329
 	bic	r2, r3, #12
-.L421:
+.Lvsn_421:
 	movs	r3, #2
-.L325:
+.Lvsn_325:
 	ands	r1, r2, #512
-	beq	.L342
+	beq	.Lvsn_342
 	strd	r7, r2, [sp, #28]
 	movs	r2, #0
 	strd	r3, r2, [sp, #16]
@@ -1440,48 +1469,48 @@ _vsnprintf:
 	str	r2, [sp, #8]
 	ldrd	r2, [r10], #8
 	strd	r2, [sp]
-	b	.L427
-.L411:
+	b	.Lvsn_427
+.Lvsn_411:
 	cmp	r0, #111
-	bne	.L326
+	bne	.Lvsn_326
 	bic	r2, r3, #12
-	cbz	r1, .L377
+	cbz	r1, .Lvsn_377
 	bic	r2, r3, #13
-.L377:
+.Lvsn_377:
 	movs	r3, #8
-	b	.L325
-.L413:
+	b	.Lvsn_325
+.Lvsn_413:
 	cmp	r0, #88
-	bne	.L414
+	bne	.Lvsn_414
 	cmp	r2, #0
-	bne	.L334
+	bne	.Lvsn_334
 	bic	r2, r3, #12
-.L425:
+.Lvsn_425:
 	orr	r2, r2, #32
-	b	.L420
-.L329:
+	b	.Lvsn_420
+.Lvsn_329:
 	bic	r2, r3, #13
-	b	.L421
-.L326:
+	b	.Lvsn_421
+.Lvsn_326:
 	cmp	r0, #105
 	bic	r2, r3, #16
-	beq	.L415
+	beq	.Lvsn_415
 	bic	r2, r3, #28
-	cbz	r1, .L378
+	cbz	r1, .Lvsn_378
 	bic	r2, r3, #29
-.L378:
+.Lvsn_378:
 	movs	r3, #10
-	b	.L325
-.L429:
+	b	.Lvsn_325
+.Lvsn_429:
 	.align	2
-.L428:
+.Lvsn_428:
 	.word	_out_null
-.L414:
-	cbnz	r2, .L332
+.Lvsn_414:
+	cbnz	r2, .Lvsn_332
 	bic	r2, r3, #16
-.L333:
+.Lvsn_333:
 	lsls	r3, r2, #22
-	bpl	.L335
+	bpl	.Lvsn_335
 	adds	r6, r6, #7
 	bic	r6, r6, #7
 	mov	r10, r6
@@ -1495,42 +1524,42 @@ _vsnprintf:
 	cmp	r1, #0
 	strd	r6, [sp, #16]
 	str	r2, [sp, #8]
-	bge	.L336
+	bge	.Lvsn_336
 	negs	r3, r3
 	sbc	r1, r1, r1, lsl #1
-.L336:
+.Lvsn_336:
 	strd	r3, r1, [sp]
-.L427:
+.Lvsn_427:
 	ldr	r1, [sp, #40]
 	mov	r3, r8
 	mov	r2, r4
 	mov	r0, r9
 	bl	_ntoa_long_long
-.L422:
+.Lvsn_422:
 	mov	r4, r0
 	mov	r6, r10
-	b	.L369
-.L334:
+	b	.Lvsn_369
+.Lvsn_334:
 	bic	r2, r3, #13
-	b	.L425
-.L415:
+	b	.Lvsn_425
+.Lvsn_415:
 	cmp	r1, #0
-	beq	.L333
-.L332:
+	beq	.Lvsn_333
+.Lvsn_332:
 	bic	r2, r3, #17
-	b	.L333
-.L335:
+	b	.Lvsn_333
+.Lvsn_335:
 	lsls	r0, r2, #23
 	add	r10, r6, #4
-	bpl	.L338
-.L341:
+	bpl	.Lvsn_338
+.Lvsn_341:
 	ldr	r3, [r6]
-	b	.L340
-.L338:
+	b	.Lvsn_340
+.Lvsn_338:
 	lsls	r1, r2, #25
-	bpl	.L339
-	ldrb	r3, [r6]	@ zero_extendqisi2
-.L340:
+	bpl	.Lvsn_339
+	ldrb	r3, [r6]
+.Lvsn_340:
 	str	r5, [sp, #12]
 	strd	r7, r2, [sp, #16]
 	movs	r2, #10
@@ -1540,51 +1569,51 @@ _vsnprintf:
 	str	r2, [sp, #4]
 	it	lt
 	rsblt	r3, r3, #0
-.L426:
+.Lvsn_426:
 	str	r3, [sp]
-.L423:
+.Lvsn_423:
 	ldr	r1, [sp, #40]
 	mov	r3, r8
 	mov	r2, r4
 	mov	r0, r9
 	bl	_ntoa_long
-	b	.L422
-.L339:
+	b	.Lvsn_422
+.Lvsn_339:
 	lsls	r3, r2, #24
-	bpl	.L341
+	bpl	.Lvsn_341
 	ldrsh	r3, [r6]
-	b	.L340
-.L324:
+	b	.Lvsn_340
+.Lvsn_324:
 	bic	r2, r3, #12
-	b	.L420
-.L342:
+	b	.Lvsn_420
+.Lvsn_342:
 	lsls	r0, r2, #23
 	add	r10, r6, #4
-	bpl	.L343
+	bpl	.Lvsn_343
 	strd	r7, r2, [sp, #16]
 	strd	r3, r5, [sp, #8]
 	str	r1, [sp, #4]
 	ldr	r3, [r6]
-	b	.L426
-.L343:
+	b	.Lvsn_426
+.Lvsn_343:
 	lsls	r1, r2, #25
-	bpl	.L344
-	ldrb	r1, [r6]	@ zero_extendqisi2
-.L345:
+	bpl	.Lvsn_344
+	ldrb	r1, [r6]
+.Lvsn_345:
 	strd	r3, r5, [sp, #8]
 	movs	r3, #0
 	strd	r7, r2, [sp, #16]
 	strd	r1, r3, [sp]
-	b	.L423
-.L344:
+	b	.Lvsn_423
+.Lvsn_344:
 	ldr	r1, [r6]
 	tst	r2, #128
 	it	ne
 	uxthne	r1, r1
-	b	.L345
-.L319:
+	b	.Lvsn_345
+.Lvsn_319:
 	orr	r3, r3, #32
-.L316:
+.Lvsn_316:
 	strd	r7, r3, [sp, #4]
 	adds	r6, r6, #7
 	bic	r6, r6, #7
@@ -1595,14 +1624,14 @@ _vsnprintf:
 	mov	r2, r4
 	mov	r0, r9
 	bl	_ftoa
-.L424:
+.Lvsn_424:
 	mov	r4, r0
-	b	.L369
-.L314:
+	b	.Lvsn_369
+.Lvsn_314:
 	cmp	r0, #103
-	bne	.L348
+	bne	.Lvsn_348
 	orr	r3, r3, #2048
-.L348:
+.Lvsn_348:
 	strd	r7, r3, [sp, #4]
 	adds	r6, r6, #7
 	bic	r6, r6, #7
@@ -1613,33 +1642,33 @@ _vsnprintf:
 	mov	r2, r4
 	mov	r0, r9
 	bl	_etoa
-	b	.L424
-.L318:
+	b	.Lvsn_424
+.Lvsn_318:
 	ands	r5, r3, #2
-	beq	.L379
+	beq	.Lvsn_379
 	mov	r10, #1
-.L350:
+.Lvsn_350:
 	adds	r3, r4, #1
 	str	r3, [sp, #44]
 	ldr	r1, [sp, #40]
-	ldrb	r0, [r6], #4	@ zero_extendqisi2
+	ldrb	r0, [r6], #4
 	mov	r3, r8
 	mov	r2, r4
 	blx	r9
-	cbz	r5, .L353
+	cbz	r5, .Lvsn_353
 	ldr	r2, [sp, #44]
 	mov	r4, r10
-	b	.L352
-.L351:
+	b	.Lvsn_352
+.Lvsn_351:
 	ldr	r1, [sp, #40]
 	mov	r3, r8
 	movs	r0, #32
 	blx	r9
-.L349:
+.Lvsn_349:
 	add	r2, r10, r4
 	add	r10, r10, #1
 	cmp	r7, r10
-	bhi	.L351
+	bhi	.Lvsn_351
 	cmp	r7, #0
 	add	r3, r7, #-1
 	it	eq
@@ -1648,11 +1677,11 @@ _vsnprintf:
 	add	r4, r4, r3
 	it	eq
 	moveq	r10, #2
-	b	.L350
-.L379:
+	b	.Lvsn_350
+.Lvsn_379:
 	mov	r10, r5
-	b	.L349
-.L354:
+	b	.Lvsn_349
+.Lvsn_354:
 	adds	r5, r2, #1
 	ldr	r1, [sp, #40]
 	mov	r3, r8
@@ -1660,9 +1689,9 @@ _vsnprintf:
 	blx	r9
 	adds	r4, r4, #1
 	mov	r2, r5
-.L352:
+.Lvsn_352:
 	cmp	r4, r7
-	bcc	.L354
+	bcc	.Lvsn_354
 	ldr	r2, [sp, #44]
 	sub	r3, r7, r10
 	cmp	r7, r10
@@ -1670,10 +1699,46 @@ _vsnprintf:
 	movcc	r3, #0
 	add	r2, r2, r3
 	str	r2, [sp, #44]
-.L353:
+.Lvsn_353:
 	ldr	r4, [sp, #44]
-	b	.L369
-.L312:
+	b	.Lvsn_369
+.Lvsn_312:
+	@ The length is only needed for padding. Without width and precision, copy right away.
+	cbnz	r7, .Lvsn_string_padded
+	lsls	r2, r3, #21		@ FLAGS_PRECISION
+	bpl	.Lvsn_string
+	b	.Lvsn_string_padded
+.Lvsn_string_next:
+	add	fp, fp, #1
+.Lvsn_string:
+	@ r10 string   r6 next argument
+	ldr	r10, [r6], #4
+	ldr	r1, [sp, #40]
+	movw	r5, #:lower16:_out_buffer
+	movt	r5, #:upper16:_out_buffer
+	cmp	r9, r5
+	bne	.Lvsn_string_out
+.Lvsn_string_buffer:
+	ldrb	r0, [r10], #1
+	cmp	r0, #0
+	beq	.Lvsn_369
+	cmp	r4, r8
+	bhs	.Lvsn_string_full
+	strb	r0, [r1, r4]
+.Lvsn_string_full:
+	adds	r4, r4, #1
+	b	.Lvsn_string_buffer
+.Lvsn_string_out:
+	ldrb	r0, [r10], #1
+	cmp	r0, #0
+	beq	.Lvsn_369
+	ldr	r1, [sp, #40]
+	mov	r3, r8
+	mov	r2, r4
+	adds	r4, r4, #1
+	blx	r9
+	b	.Lvsn_string_out
+.Lvsn_string_padded:
 	mov	r2, r6
 	cmp	r5, #0
 	ldr	r6, [r2], #4
@@ -1683,31 +1748,31 @@ _vsnprintf:
 	moveq	r1, #-1
 	add	r1, r1, r6
 	mov	r2, r6
-.L356:
-	ldrb	r0, [r2]	@ zero_extendqisi2
-	cbz	r0, .L357
+.Lvsn_356:
+	ldrb	r0, [r2]
+	cbz	r0, .Lvsn_357
 	cmp	r2, r1
-	bne	.L358
-.L357:
+	bne	.Lvsn_358
+.Lvsn_357:
 	sub	r10, r2, r6
 	ands	r2, r3, #1024
 	str	r2, [sp, #48]
-	beq	.L359
+	beq	.Lvsn_359
 	cmp	r10, r5
 	it	cs
 	movcs	r10, r5
-.L359:
+.Lvsn_359:
 	ands	r3, r3, #2
 	str	r3, [sp, #52]
-	bne	.L361
+	bne	.Lvsn_361
 	sub	r3, r10, r4
 	mov	r2, r4
 	str	r3, [sp, #60]
-	b	.L360
-.L358:
+	b	.Lvsn_360
+.Lvsn_358:
 	adds	r2, r2, #1
-	b	.L356
-.L362:
+	b	.Lvsn_356
+.Lvsn_362:
 	adds	r3, r2, #1
 	str	r3, [sp, #56]
 	ldr	r1, [sp, #40]
@@ -1715,11 +1780,11 @@ _vsnprintf:
 	movs	r0, #32
 	blx	r9
 	ldr	r2, [sp, #56]
-.L360:
+.Lvsn_360:
 	ldr	r3, [sp, #60]
 	adds	r3, r2, r3
 	cmp	r7, r3
-	bhi	.L362
+	bhi	.Lvsn_362
 	sub	r3, r7, r10
 	cmp	r7, r10
 	it	cc
@@ -1727,53 +1792,53 @@ _vsnprintf:
 	add	r2, r10, #1
 	add	r4, r4, r3
 	add	r10, r3, r2
-.L361:
+.Lvsn_361:
 	subs	r3, r4, r6
 	str	r3, [sp, #56]
-	b	.L363
-.L383:
+	b	.Lvsn_363
+.Lvsn_383:
 	mov	r5, r3
-.L365:
+.Lvsn_365:
 	ldr	r1, [sp, #40]
 	mov	r3, r8
 	mov	r2, r4
 	blx	r9
-.L363:
+.Lvsn_363:
 	ldr	r3, [sp, #56]
 	adds	r4, r6, r3
-	ldrb	r0, [r6], #1	@ zero_extendqisi2
-	cbz	r0, .L364
+	ldrb	r0, [r6], #1
+	cbz	r0, .Lvsn_364
 	ldr	r3, [sp, #48]
 	cmp	r3, #0
-	beq	.L365
+	beq	.Lvsn_365
 	subs	r3, r5, #1
 	cmp	r5, #0
-	bne	.L383
-.L364:
+	bne	.Lvsn_383
+.Lvsn_364:
 	ldr	r3, [sp, #52]
-	cbz	r3, .L367
+	cbz	r3, .Lvsn_367
 	mov	r2, r4
 	sub	r5, r10, r4
-	b	.L366
-.L368:
+	b	.Lvsn_366
+.Lvsn_368:
 	adds	r6, r2, #1
 	ldr	r1, [sp, #40]
 	mov	r3, r8
 	movs	r0, #32
 	blx	r9
 	mov	r2, r6
-.L366:
+.Lvsn_366:
 	adds	r3, r2, r5
 	cmp	r7, r3
-	bhi	.L368
+	bhi	.Lvsn_368
 	sub	r3, r7, r10
 	cmp	r7, r10
 	it	cc
 	movcc	r3, #0
 	add	r4, r4, r3
-.L367:
+.Lvsn_367:
 	ldr	r6, [sp, #44]
-	b	.L369
+	b	.Lvsn_369
 	.size	_vsnprintf, .-_vsnprintf
 	.section	.text.sprintf_,"ax",%progbits
 	.align	1

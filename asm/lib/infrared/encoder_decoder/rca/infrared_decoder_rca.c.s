@@ -33,12 +33,12 @@ infrared_decoder_rca_interpret:
 	ubfx	r1, r3, #4, #8
 	uxtb	r2, r2
 	cmp	r1, r2
-	bne	.L5
+	bne	.L4
 	and	r2, r3, #15
 	mvn	r3, r3, lsr #12
 	and	r3, r3, #15
 	cmp	r2, r3
-	bne	.L5
+	bne	.L4
 	movs	r3, #12
 	strb	r3, [r0, #32]
 	movs	r3, #0
@@ -46,25 +46,7 @@ infrared_decoder_rca_interpret:
 	strb	r3, [r0, #44]
 	movs	r0, #1
 	bx	lr
-.L5:
+.L4:
 	movs	r0, #0
 	bx	lr
 	.size	infrared_decoder_rca_interpret, .-infrared_decoder_rca_interpret
-	.section	.text.infrared_decoder_rca_alloc,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_rca_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_rca_alloc, %function
-infrared_decoder_rca_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, .L7
-	b	infrared_common_decoder_alloc
-.L8:
-	.align	2
-.L7:
-	.word	infrared_protocol_rca
-	.size	infrared_decoder_rca_alloc, .-infrared_decoder_rca_alloc

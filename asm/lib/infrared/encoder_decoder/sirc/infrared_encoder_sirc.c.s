@@ -107,21 +107,3 @@ infrared_encoder_sirc_encode_repeat:
 	strb	r0, [r3, #4]
 	bx	lr
 	.size	infrared_encoder_sirc_encode_repeat, .-infrared_encoder_sirc_encode_repeat
-	.section	.text.infrared_encoder_sirc_alloc,"ax",%progbits
-	.align	1
-	.global	infrared_encoder_sirc_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_encoder_sirc_alloc, %function
-infrared_encoder_sirc_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, .L10
-	b	infrared_common_encoder_alloc
-.L11:
-	.align	2
-.L10:
-	.word	infrared_protocol_sirc
-	.size	infrared_encoder_sirc_alloc, .-infrared_encoder_sirc_alloc

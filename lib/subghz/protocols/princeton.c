@@ -4,6 +4,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #include "../blocks/custom_btn_i.h"
@@ -53,6 +54,9 @@ typedef enum {
     PrincetonDecoderStepCheckDuration,
 } PrincetonDecoderStep;
 
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderPrinceton);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderPrinceton);
+
 const SubGhzProtocolDecoder subghz_protocol_princeton_decoder = {
     .alloc = subghz_protocol_decoder_princeton_alloc,
     .free = subghz_protocol_decoder_princeton_free,
@@ -92,16 +96,9 @@ const SubGhzProtocol subghz_protocol_princeton = {
 
 void* subghz_protocol_encoder_princeton_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderPrinceton* instance = malloc(sizeof(SubGhzProtocolEncoderPrinceton));
-
-    instance->base.protocol = &subghz_protocol_princeton;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 52; //max 24bit*2 + 2 (start, stop)
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    //max 24bit*2 + 2 (start, stop)
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_princeton, sizeof(SubGhzProtocolEncoderPrinceton), 52, 3);
 }
 
 void subghz_protocol_encoder_princeton_free(void* context) {
@@ -249,6 +246,16 @@ static uint8_t subghz_protocol_princeton_get_btn_code(void) {
     return btn;
 }
 
+static const SubGhzBlockPwm subghz_protocol_princeton_pwm = {
+    .bits =
+        {
+            .pulse = {{1, 3}, {3, 1}},
+            .level = true,
+        },
+    .tail = 2,
+    .edge = {1, PRINCETON_GUARD_TIME_DEFALUT},
+};
+
 /**
  * Generating an upload from data.
  * @param instance Pointer to a SubGhzProtocolEncoderPrinceton instance
@@ -278,36 +285,11 @@ static bool
             ((uint64_t)instance->generic.serial << 4 | (uint64_t)instance->generic.btn);
     }
 
-    size_t index = 0;
-    size_t size_upload = (instance->generic.data_count_bit * 2) + 2;
-    if(size_upload > instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
+    if(!subghz_block_encoder_upload(instance, &subghz_protocol_princeton_pwm, instance->te)) {
         return false;
-    } else {
-        instance->encoder.size_upload = size_upload;
     }
-
-    //Send key data
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)instance->te * 3);
-            instance->encoder.upload[index++] = level_duration_make(false, (uint32_t)instance->te);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] = level_duration_make(true, (uint32_t)instance->te);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)instance->te * 3);
-        }
-    }
-
-    //Send Stop bit
-    instance->encoder.upload[index++] = level_duration_make(true, (uint32_t)instance->te);
-    //Send PT_GUARD_TIME
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)instance->te * instance->guard_time);
-
+    instance->encoder.upload[instance->encoder.size_upload - 1].duration =
+        instance->te * instance->guard_time;
     return true;
 }
 
@@ -352,16 +334,8 @@ SubGhzProtocolStatus
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            ret = SubGhzProtocolStatusErrorParserOthers;
-            break;
-        }
-        if(!flipper_format_read_uint32(flipper_format, "TE", (uint32_t*)&instance->te, 1)) {
-            FURI_LOG_E(TAG, "Missing TE");
-            ret = SubGhzProtocolStatusErrorParserTe;
-            break;
-        }
+        ret = subghz_block_read_te(flipper_format, &instance->te);
+        if(ret != SubGhzProtocolStatusOk) break;
         // Optional value
         if(!flipper_format_read_uint32(
                flipper_format, "Guard_time", (uint32_t*)&instance->guard_time, 1)) {
@@ -373,8 +347,7 @@ SubGhzProtocolStatus
             }
         }
 
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
+        subghz_block_encoder_read_repeat(instance, flipper_format);
 
         // Get button and serial before calling get_upload
         subghz_protocol_princeton_check_remote_controller(&instance->generic);
@@ -384,19 +357,8 @@ SubGhzProtocolStatus
             break;
         }
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> i * 8) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to add Key");
-            break;
-        }
-        instance->encoder.is_running = true;
+        if(!subghz_block_encoder_save(instance, flipper_format)) break;
+
     } while(false);
 
     return ret;
@@ -427,10 +389,8 @@ LevelDuration subghz_protocol_encoder_princeton_yield(void* context) {
 
 void* subghz_protocol_decoder_princeton_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderPrinceton* instance = malloc(sizeof(SubGhzProtocolDecoderPrinceton));
-    instance->base.protocol = &subghz_protocol_princeton;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_princeton, sizeof(SubGhzProtocolDecoderPrinceton));
 }
 
 void subghz_protocol_decoder_princeton_free(void* context) {
@@ -566,16 +526,8 @@ SubGhzProtocolStatus
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            ret = SubGhzProtocolStatusErrorParserOthers;
-            break;
-        }
-        if(!flipper_format_read_uint32(flipper_format, "TE", (uint32_t*)&instance->te, 1)) {
-            FURI_LOG_E(TAG, "Missing TE");
-            ret = SubGhzProtocolStatusErrorParserTe;
-            break;
-        }
+        ret = subghz_block_read_te(flipper_format, &instance->te);
+        if(ret != SubGhzProtocolStatusOk) break;
         if(!flipper_format_read_uint32(
                flipper_format, "Guard_time", (uint32_t*)&instance->guard_time, 1)) {
             instance->guard_time = PRINCETON_GUARD_TIME_DEFALUT;

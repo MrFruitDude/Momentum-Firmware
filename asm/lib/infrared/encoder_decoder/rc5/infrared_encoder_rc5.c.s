@@ -28,14 +28,12 @@
 infrared_encoder_rc5_reset:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, r8, r9, lr}
-	ldr	r4, [r0]
-	mov	r6, r0
-	mov	r0, r4
+	push	{r4, r5, r6, r7, r8, lr}
+	mov	r4, r0
 	mov	r7, r1
 	bl	infrared_common_encoder_reset
 	ldr	r3, [r4, #20]
-	ldrb	r8, [r6, #4]	@ zero_extendqisi2
+	ldr	r6, [r4, #16]
 	orr	r2, r3, #1
 	str	r2, [r4, #20]
 	ldrsb	r2, [r7]
@@ -44,12 +42,15 @@ infrared_encoder_rc5_reset:
 	orreq	r3, r3, #3
 	streq	r3, [r4, #20]
 	ldr	r3, [r4, #20]
-	orr	r9, r3, r8, lsl #2
-	str	r9, [r4, #20]
+	subs	r2, r6, #0
+	it	ne
+	movne	r2, #1
+	orr	r8, r3, r2, lsl #2
+	str	r8, [r4, #20]
 	ldrb	r0, [r7, #4]	@ zero_extendqisi2
 	bl	reverse
 	and	r5, r0, #2040
-	orr	r5, r5, r9
+	orr	r5, r5, r8
 	str	r5, [r4, #20]
 	ldrb	r0, [r7, #8]	@ zero_extendqisi2
 	bl	reverse
@@ -61,70 +62,8 @@ infrared_encoder_rc5_reset:
 	strh	r5, [r4, #20]	@ movhi
 	ldrb	r3, [r3, #29]	@ zero_extendqisi2
 	strb	r3, [r4, #6]
-	eor	r8, r8, #1
-	strb	r8, [r6, #4]
-	pop	{r3, r4, r5, r6, r7, r8, r9, pc}
+	clz	r6, r6
+	lsrs	r6, r6, #5
+	str	r6, [r4, #16]
+	pop	{r4, r5, r6, r7, r8, pc}
 	.size	infrared_encoder_rc5_reset, .-infrared_encoder_rc5_reset
-	.section	.text.infrared_encoder_rc5_encode,"ax",%progbits
-	.align	1
-	.global	infrared_encoder_rc5_encode
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_encoder_rc5_encode, %function
-infrared_encoder_rc5_encode:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, [r0]
-	b	infrared_common_encode
-	.size	infrared_encoder_rc5_encode, .-infrared_encoder_rc5_encode
-	.section	.text.infrared_encoder_rc5_alloc,"ax",%progbits
-	.align	1
-	.global	infrared_encoder_rc5_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_encoder_rc5_alloc, %function
-infrared_encoder_rc5_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #8
-	bl	malloc
-	mov	r4, r0
-	ldr	r0, .L10
-	bl	infrared_common_encoder_alloc
-	movs	r3, #0
-	str	r0, [r4]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
-.L11:
-	.align	2
-.L10:
-	.word	infrared_protocol_rc5
-	.size	infrared_encoder_rc5_alloc, .-infrared_encoder_rc5_alloc
-	.section	.text.infrared_encoder_rc5_free,"ax",%progbits
-	.align	1
-	.global	infrared_encoder_rc5_free
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_encoder_rc5_free, %function
-infrared_encoder_rc5_free:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r4, r0
-	ldr	r0, [r0]
-	bl	free
-	mov	r0, r4
-	pop	{r4, lr}
-	b	free
-	.size	infrared_encoder_rc5_free, .-infrared_encoder_rc5_free
-@ The same code is also used as:
-	.global	infrared_encoder_rc6_encode
-	.thumb_set	infrared_encoder_rc6_encode, infrared_encoder_rc5_encode
-	.global	infrared_encoder_rc6_free
-	.thumb_set	infrared_encoder_rc6_free, infrared_encoder_rc5_free

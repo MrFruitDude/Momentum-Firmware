@@ -249,46 +249,18 @@ emv_trace:
 	.size	emv_trace, .-emv_trace
 	.section	.rodata.emv_decode_tlv_tag.isra.0.str1.1,"aMS",%progbits,1
 .LC14:
-	.ascii	"found EMV_TAG_LOG_FMT %X: len %d\000"
-.LC15:
-	.ascii	"found EMV_TAG_GPO_FMT1 %X: \000"
-.LC16:
-	.ascii	"found EMV_TAG_AID %X: \000"
-.LC17:
 	.ascii	"\015\012\000"
-.LC18:
-	.ascii	"found EMV_TAG_APP_PRIORITY %X: %d\000"
-.LC19:
-	.ascii	"found EMV_TAG_APPL_INTERCHANGE_PROFILE %x: \000"
-.LC20:
-	.ascii	"found EMV_TAG_APPL_LABEL %x: %s\000"
-.LC21:
-	.ascii	"found EMV_TAG_APPL_NAME %x: %s\000"
-.LC22:
-	.ascii	"found EMV_TAG_APPL_ISSUE %x:\000"
-.LC23:
-	.ascii	"found EMV_TAG_PDOL %x (len=%d)\000"
-.LC24:
-	.ascii	"found EMV_TAG_AFL %x (len=%d)\000"
-.LC25:
+.LC15:
 	.ascii	"found EMV_TAG_TRACK_1_EQUIV %x : %s\000"
-.LC26:
+.LC16:
 	.ascii	"found EMV_TAG_TRACK_2 %X\000"
-.LC27:
+.LC17:
 	.ascii	"found EMV_TAG_TRACK_2 %X : %s\000"
-.LC28:
+.LC18:
 	.ascii	"found EMV_TAG_CARDHOLDER_NAME %x: %s\000"
-.LC29:
-	.ascii	"found EMV_TAG_PAN %x\000"
-.LC30:
-	.ascii	"found EMV_TAG_EXP_DATE %x\000"
-.LC31:
-	.ascii	"found EMV_TAG_CURRENCY_CODE %x\000"
-.LC32:
-	.ascii	"found EMV_TAG_COUNTRY_CODE %x\000"
-.LC33:
+.LC19:
 	.ascii	"found EMV_TAG_LOG_ENTRY %x: sfi 0x%x, records %d\000"
-.LC34:
+.LC20:
 	.ascii	"found EMV_TAG_PIN_TRY_COUNTER %x: %d\000"
 	.section	.text.emv_decode_tlv_tag.isra.0,"ax",%progbits
 	.align	1
@@ -300,362 +272,217 @@ emv_decode_tlv_tag.isra.0:
 	@ args = 0, pretend = 0, frame = 80
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, r9, r10, lr}
-	mov	r4, r3
-	movw	r3, #24362
-	cmp	r1, r3
+	ldr	r9, .L99+36
+	mov	r6, r1
+	mov	r4, r2
 	sub	sp, sp, #88
 	mov	r5, r0
-	mov	r6, r1
-	mov	r7, r2
-	bhi	.L31
-	movw	r3, #24351
-	cmp	r1, r3
-	bhi	.L32
-	cmp	r1, #128
-	beq	.L33
-	bhi	.L34
-	sub	r3, r1, #79
-	uxth	r2, r3
-	cmp	r2, #11
-	bls	.L91
+	mov	r7, r3
+	mov	r8, #22
+	movw	r1, #40758
+	movw	r2, #670
+.L31:
+	ldrh	r3, [r9, #4]
+	cmp	r3, r6
+	bne	.L33
+	cmp	r6, r1
+	ldrh	r3, [r9, #6]
+	bne	.L34
+	ldrb	r0, [r7, #54]	@ zero_extendqisi2
+	cbnz	r0, .L35
+	add	r8, r7, r3
+	subs	r3, r3, #56
+	cmp	r3, #31
+	bls	.L36
+.L37:
+	cmp	r6, #79
+	bne	.L38
+	cmp	r4, #16
+	bhi	.L30
+	ldrb	r3, [r9, #11]	@ zero_extendqisi2
+	cmp	r3, #0
+	beq	.L41
+	cmp	r4, r3
+	bcc	.L41
+.L98:
+	mov	ip, #2
+	.syntax unified
+	sukima291:
+	.thumb
+	.syntax unified
+	bl	__furi_crash_implementation
+.L33:
+	subs	r8, r8, #1
+	add	r9, r9, #12
+	bne	.L31
+	movw	r3, #40727
+	cmp	r6, r3
+	beq	.L56
+	bhi	.L57
+	cmp	r6, #87
+	beq	.L58
+	movw	r3, #24352
+	cmp	r6, r3
+	beq	.L59
+	cmp	r6, #86
+	beq	.L60
 .L30:
 	add	sp, sp, #88
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
-.L32:
-	sub	r6, r1, #24320
-	subs	r6, r6, #32
-	cmp	r6, #10
-	bhi	.L30
-	adr	r3, .L43
-	ldr	pc, [r3, r6, lsl #2]
-	.p2align 2
-.L43:
-	.word	.L47+1
-	.word	.L30+1
-	.word	.L30+1
-	.word	.L30+1
-	.word	.L46+1
-	.word	.L45+1
-	.word	.L30+1
-	.word	.L30+1
-	.word	.L44+1
-	.word	.L30+1
-	.word	.L42+1
-	.p2align 1
-.L91:
-	cmp	r3, #11
-	bhi	.L30
-	adr	r2, .L49
-	ldr	pc, [r2, r3, lsl #2]
-	.p2align 2
-.L49:
-	.word	.L53+1
-	.word	.L52+1
-	.word	.L30+1
-	.word	.L30+1
-	.word	.L30+1
-	.word	.L30+1
-	.word	.L30+1
-	.word	.L51+1
-	.word	.L50+1
-	.word	.L30+1
-	.word	.L30+1
-	.word	.L48+1
-	.p2align 1
-.L34:
-	cmp	r1, #148
-	beq	.L54
-	bhi	.L55
-	cmp	r1, #130
-	beq	.L56
-	cmp	r1, #135
-	bne	.L30
-	mov	r1, r0
-	add	r0, r4, #568
-	bl	memcpy
-	ldrb	r3, [r4, #568]	@ zero_extendqisi2
-	str	r3, [sp]
-	ldr	r2, .L102
-	mov	r3, r6
-	b	.L97
-.L55:
-	cmp	r1, #154
-	bne	.L30
-	ldrb	r0, [r4, #53]	@ zero_extendqisi2
-	add	r0, r4, r0, lsl #5
-	mov	r1, r5
-	adds	r0, r0, #76
-	b	.L101
-.L31:
-	movw	r3, #40737
-	cmp	r1, r3
-	beq	.L59
-	bhi	.L60
-	movw	r3, #40706
-	cmp	r1, r3
-	beq	.L61
-	add	r3, r1, #24704
-	adds	r3, r3, #110
-	uxth	r3, r3
-	cmp	r3, #8
-	bhi	.L30
-	sub	r6, r6, #40704
-	subs	r6, r6, #18
-	cmp	r6, #8
-	bhi	.L30
-	adr	r3, .L38
-	ldr	pc, [r3, r6, lsl #2]
-	.p2align 2
+.L35:
+	cmp	r3, r2
+	beq	.L33
+	add	r8, r7, r3
+	subs	r3, r3, #56
+	cmp	r3, #31
+	bls	.L36
 .L38:
-	.word	.L41+1
-	.word	.L40+1
-	.word	.L30+1
-	.word	.L30+1
-	.word	.L30+1
-	.word	.L39+1
-	.word	.L30+1
-	.word	.L30+1
-	.word	.L37+1
-	.p2align 1
-.L60:
-	movw	r3, #40770
-	cmp	r1, r3
-	beq	.L63
-	bhi	.L64
-	movw	r3, #40758
-	cmp	r1, r3
-	beq	.L65
-	movw	r3, #40760
-	cmp	r1, r3
+	ldrb	r3, [r9, #11]	@ zero_extendqisi2
+	cbz	r3, .L45
+	cmp	r4, r3
+	bcs	.L98
+.L45:
+	cmp	r6, #130
+	bne	.L41
+	cmp	r4, #2
+	beq	.L41
+	b	.L98
+.L34:
+	add	r8, r7, r3
+	subs	r3, r3, #56
+	cmp	r3, #31
+	bhi	.L39
+.L36:
+	ldrb	r3, [r7, #53]	@ zero_extendqisi2
+	add	r8, r8, r3, lsl #5
+.L39:
+	cmp	r6, #128
+	bne	.L37
+	ldrb	r3, [r9, #11]	@ zero_extendqisi2
+	subs	r4, r4, #2
+	adds	r5, r5, #2
+	uxtb	r4, r4
+	cmp	r3, #0
+	bne	.L40
+.L41:
+	ldrb	r3, [r9, #10]	@ zero_extendqisi2
+	cmp	r3, #4
+	bne	.L46
+	ldrb	r3, [r5]	@ zero_extendqisi2
+	strb	r3, [r8, #2]
+	ldrb	r3, [r5, #1]	@ zero_extendqisi2
+	strb	r3, [r8, #1]
+	ldrb	r3, [r5, #2]	@ zero_extendqisi2
+	strb	r3, [r8]
+.L47:
+	ldrh	r3, [r9, #8]
+	cbz	r3, .L49
+	strb	r4, [r7, r3]
+.L49:
+	ldrb	r3, [r9, #10]	@ zero_extendqisi2
+	cmp	r3, #2
+	bne	.L50
+	movs	r3, #0
+	strb	r3, [r8, r4]
+	mov	r3, r8
+.L51:
+	ldr	r2, [r9]
+	cbz	r2, .L52
+	str	r3, [sp]
+	ldr	r1, .L99
+	mov	r3, r6
+	movs	r0, #6
+	bl	furi_log_print_format
+.L52:
+	ldrb	r3, [r9, #10]	@ zero_extendqisi2
+	cmp	r3, #3
 	bne	.L30
-	mov	r1, r0
-	addw	r0, r4, #675
-	bl	memcpy
-	strb	r7, [r4, #674]
-	ldr	r2, .L102+4
-	str	r7, [sp]
-	mov	r3, r6
-	b	.L97
-.L64:
-	movw	r3, #40783
-	cmp	r1, r3
-	beq	.L67
-	movw	r3, #40811
-	cmp	r1, r3
-	beq	.L50
-	movw	r3, #40781
-	cmp	r1, r3
-	bne	.L30
-	ldrb	r3, [r0]	@ zero_extendqisi2
-	strb	r3, [r4]
-	ldrb	r2, [r0, #1]	@ zero_extendqisi2
-	strb	r2, [r4, #1]
-	movs	r0, #6
-	strd	r3, r2, [sp]
-	mov	r3, r1
-	ldr	r2, .L102+8
-	ldr	r1, .L102+12
-	bl	furi_log_print_format
-	b	.L30
-.L67:
-	cmp	r2, #49
-	bls	.L69
-.L100:
-	mov	ip, #2
-	.syntax unified
-	sukima413:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L69:
-	mov	r1, r0
-	adds	r0, r4, #2
-	bl	memcpy
-	ldr	r2, .L102+16
-	strb	r7, [r4, #52]
-	mov	r3, r6
-	str	r7, [sp]
-.L97:
-	ldr	r1, .L102+12
-	movs	r0, #6
-	bl	furi_log_print_format
-	b	.L30
-.L33:
-	subs	r7, r2, #2
-	uxtb	r7, r7
-	cmp	r7, #255
-	beq	.L100
-	mov	r2, r7
-	adds	r1, r0, #2
-	addw	r0, r4, #931
-	bl	memcpy
-	ldr	r2, .L102+20
-	strb	r7, [r4, #930]
-	mov	r3, r6
-.L98:
-	ldr	r1, .L102+12
-	movs	r0, #6
-	add	sp, sp, #88
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, lr}
-	b	furi_log_print_format
-.L53:
-	mov	r1, r0
-	strb	r7, [r4, #585]
-	mov	r2, r7
-	addw	r0, r4, #569
-	bl	memcpy
-	add	r5, r4, #568
-	ldr	r2, .L102+24
-	ldr	r1, .L102+12
-	ldr	r6, .L102+28
-	movs	r3, #79
-	movs	r0, #6
-	rsb	r4, r4, #-16777216
-	add	r4, r4, #16711680
-	bl	furi_log_print_format
-	add	r4, r4, #64768
-	adds	r4, r4, #200
-.L71:
-	adds	r3, r4, r5
-	cmp	r7, r3
-	bhi	.L72
-.L99:
-	ldr	r1, .L102+32
+	ldr	r5, .L99+4
+	add	r4, r4, r8
+.L54:
+	cmp	r4, r8
+	bne	.L55
+	ldr	r1, .L99+8
 	movs	r0, #6
 	add	sp, sp, #88
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, lr}
 	b	furi_log_print_raw_format
-.L72:
-	ldrb	r2, [r5, #1]!	@ zero_extendqisi2
-	mov	r1, r6
-	movs	r0, #6
-	bl	furi_log_print_raw_format
-	b	.L71
-.L56:
-	cmp	r2, #2
-	bne	.L100
-	ldrh	r3, [r0]	@ unaligned
-	strh	r3, [r4, #586]	@ unaligned
-	ldr	r2, .L102+36
-	mov	r3, r1
-	movs	r0, #6
-	ldr	r1, .L102+12
-	bl	furi_log_print_format
-	ldrb	r2, [r4, #586]	@ zero_extendqisi2
-	ldr	r1, .L102+28
-	movs	r0, #6
-	bl	furi_log_print_raw_format
-	ldrb	r2, [r4, #587]	@ zero_extendqisi2
-	ldr	r1, .L102+28
-	movs	r0, #6
-	bl	furi_log_print_raw_format
-	b	.L99
-.L52:
-	addw	r3, r4, #605
-	mov	r2, r7
-	mov	r1, r0
-	mov	r0, r3
-	bl	memcpy
-	add	r4, r4, r7
-	movs	r2, #0
-	strb	r2, [r4, #605]
-	movs	r3, #80
-	ldr	r2, .L102+40
-	str	r0, [sp]
-	b	.L97
-.L41:
-	cmp	r7, #16
-	bhi	.L100
-	add	r3, r4, #588
-	mov	r2, r7
-	mov	r0, r3
+.L46:
+	cmp	r3, #5
+	bne	.L48
+	ldrh	r3, [r5]	@ unaligned
+	rev16	r3, r3
+	strh	r3, [r8]	@ movhi
+	b	.L47
+.L48:
+	mov	r2, r4
 	mov	r1, r5
+	mov	r0, r8
 	bl	memcpy
-	add	r4, r4, r7
-	movs	r2, #0
-	strb	r2, [r4, #588]
-	movw	r3, #40722
-	ldr	r2, .L102+44
-	str	r0, [sp]
-	b	.L97
-.L45:
-	ldrb	r3, [r0]	@ zero_extendqisi2
-	strb	r3, [r4, #663]
-	ldrb	r3, [r0, #1]	@ zero_extendqisi2
-	strb	r3, [r4, #662]
-	ldrb	r3, [r0, #2]	@ zero_extendqisi2
-	strb	r3, [r4, #661]
-	ldr	r2, .L102+48
-	movw	r3, #24357
-	b	.L98
-.L54:
-	mov	r1, r0
-	addw	r0, r4, #931
-	bl	memcpy
-	strb	r7, [r4, #930]
-	ldr	r2, .L102+52
-	str	r7, [sp]
-	mov	r3, r6
-	b	.L97
-.L51:
-	add	r3, sp, #8
-	mov	r2, r7
-	mov	r1, r0
-	mov	r0, r3
-	bl	memcpy
-	add	r2, r7, #88
-	add	r7, sp, r2
-	movs	r2, #0
-	strb	r2, [r7, #-80]
-	movs	r3, #86
-	ldr	r2, .L102+56
-	str	r0, [sp]
-	b	.L97
+	b	.L47
 .L50:
+	cmp	r3, #1
+	ite	eq
+	ldrbeq	r3, [r8]	@ zero_extendqisi2
+	movne	r3, r4
+	b	.L51
+.L55:
+	ldrb	r2, [r8], #1	@ zero_extendqisi2
+	mov	r1, r5
+	movs	r0, #6
+	bl	furi_log_print_raw_format
+	b	.L54
+.L57:
+	movw	r3, #40781
+	cmp	r6, r3
+	beq	.L61
+	movw	r3, #40811
+	cmp	r6, r3
+	bne	.L30
+.L58:
 	mov	r3, r6
-	ldr	r2, .L102+60
-	ldr	r1, .L102+12
+	ldr	r2, .L99+12
+	ldr	r1, .L99
 	movs	r0, #6
 	bl	furi_log_print_format
 	mov	r8, #1
 	adds	r3, r5, #2
-.L75:
-	cmp	r8, r7
-	bge	.L79
+.L62:
+	cmp	r8, r4
+	bge	.L66
 	mov	r10, r3
 	add	r9, r8, #1
 	ldrb	r2, [r10]	@ zero_extendqisi2
 	cmp	r2, #208
 	add	r3, r3, #1
-	bls	.L76
+	bls	.L63
 	mov	r2, r9
 	mov	r1, r5
-	addw	r0, r4, #647
+	addw	r0, r7, #647
 	bl	memcpy
-	strb	r9, [r4, #657]
+	strb	r9, [r7, #657]
 	add	r2, r8, #2
 	ldrb	r3, [r10]	@ zero_extendqisi2
 	ldrb	r1, [r5, r2]	@ zero_extendqisi2
 	lsls	r3, r3, #4
 	orr	r3, r3, r1, lsr #4
-	strb	r3, [r4, #660]
+	strb	r3, [r7, #660]
 	add	r8, r8, r5
 	ldrb	r3, [r5, r2]	@ zero_extendqisi2
 	ldrb	r1, [r8, #3]	@ zero_extendqisi2
 	lsls	r3, r3, #4
 	orr	r3, r3, r1, lsr #4
-	strb	r3, [r4, #659]
-.L79:
+	strb	r3, [r7, #659]
+.L66:
 	add	r1, sp, #8
-	add	r7, r7, r5
+	add	r4, r4, r5
 	movs	r3, #0
-	mov	r4, r1
-.L77:
-	cmp	r5, r7
-	beq	.L81
+	mov	r7, r1
+.L64:
+	cmp	r5, r4
+	beq	.L68
 	ldrb	r2, [r5], #1	@ zero_extendqisi2
 	lsrs	r0, r2, #4
 	adds	r0, r0, #48
@@ -663,181 +490,117 @@ emv_decode_tlv_tag.isra.0:
 	cmp	r0, #63
 	add	r2, r2, #48
 	strb	r0, [r1]
-	bne	.L80
+	bne	.L67
 	adds	r3, r3, #1
 	uxtb	r3, r3
-.L81:
+.L68:
 	adds	r3, r3, #88
 	add	r3, sp, r3
 	movs	r2, #0
 	strb	r2, [r3, #-80]
-	ldr	r2, .L102+64
-	str	r4, [sp]
+	ldr	r2, .L99+16
+	str	r7, [sp]
 	mov	r3, r6
 	b	.L97
-.L76:
+.L60:
+	add	r3, sp, #8
+	mov	r2, r4
+	mov	r0, r3
+	mov	r1, r5
+	bl	memcpy
+	add	r2, r4, #88
+	add	r4, sp, r2
+	ldr	r2, .L99+20
+	strb	r8, [r4, #-80]
+	mov	r3, r6
+	str	r0, [sp]
+.L97:
+	ldr	r1, .L99
+	movs	r0, #6
+	bl	furi_log_print_format
+	b	.L30
+.L63:
 	mov	r8, r9
-	b	.L75
-.L80:
+	b	.L62
+.L67:
 	adds	r3, r3, #2
 	cmp	r2, #63
 	strb	r2, [r1, #1]
 	uxtb	r3, r3
 	add	r1, r1, #2
-	bne	.L77
-	b	.L81
-.L103:
-	.align	2
-.L102:
-	.word	.LC18
-	.word	.LC23
-	.word	.LC33
-	.word	.LC2
-	.word	.LC14
-	.word	.LC15
-	.word	.LC16
-	.word	.LC11
-	.word	.LC17
-	.word	.LC19
-	.word	.LC20
-	.word	.LC21
-	.word	.LC22
-	.word	.LC24
-	.word	.LC25
-	.word	.LC26
-	.word	.LC27
-.L47:
-	addw	r6, r4, #622
+	bne	.L64
+	b	.L68
+.L59:
+	addw	r6, r7, #622
 	mov	r0, r6
 	bl	strlen
-	cmp	r0, r7
+	cmp	r0, r4
 	bhi	.L30
-	mov	r2, r7
+	mov	r2, r4
 	mov	r1, r5
 	mov	r0, r6
 	bl	memcpy
-	adds	r2, r4, r7
+	adds	r3, r7, r4
+	strb	r8, [r3, #622]
+	addw	r3, r7, #621
+.L70:
+	cmp	r4, r8
+	bls	.L72
+	ldrb	r2, [r3, #1]!	@ zero_extendqisi2
+	cmp	r2, #32
+	bne	.L71
+	add	r8, r8, r7
 	movs	r3, #0
-	strb	r3, [r2, #622]
-	addw	r2, r4, #621
-.L83:
-	cmp	r7, r3
-	bls	.L85
-	ldrb	r1, [r2, #1]!	@ zero_extendqisi2
-	cmp	r1, #32
-	bne	.L84
-	add	r3, r3, r4
-	movs	r2, #0
-	strb	r2, [r3, #622]
-.L85:
-	ldr	r2, .L104
+	strb	r3, [r8, #622]
+.L72:
+	ldr	r2, .L99+24
 	str	r6, [sp]
 	movw	r3, #24352
 	b	.L97
-.L84:
-	adds	r3, r3, #1
-	b	.L83
-.L48:
-	mov	r2, r7
-	mov	r1, r0
-	addw	r0, r4, #647
-	bl	memcpy
-	ldr	r2, .L104+4
-	strb	r7, [r4, #657]
-	movs	r3, #90
-	b	.L98
-.L46:
-	ldrb	r3, [r0]	@ zero_extendqisi2
-	strb	r3, [r4, #660]
-	ldrb	r3, [r0, #1]	@ zero_extendqisi2
-	strb	r3, [r4, #659]
-	ldrb	r3, [r0, #2]	@ zero_extendqisi2
-	strb	r3, [r4, #658]
-	ldr	r2, .L104+8
-	movw	r3, #24356
-	b	.L98
-.L63:
-	ldrh	r3, [r0]	@ unaligned
-	ldr	r2, .L104+12
-	rev16	r3, r3
-	strh	r3, [r4, #666]	@ movhi
-	mov	r3, r1
-	b	.L98
-.L44:
-	ldrh	r3, [r0]	@ unaligned
-	ldr	r2, .L104+16
-	rev16	r3, r3
-	strh	r3, [r4, #664]	@ movhi
-	movw	r3, #24360
-	b	.L98
-.L40:
-	ldrh	r3, [r5]	@ unaligned
-	rev16	r3, r3
-	strh	r3, [r4, #672]	@ movhi
-	b	.L30
-.L65:
-	ldrh	r3, [r0]	@ unaligned
-	ldrb	r2, [r4, #54]	@ zero_extendqisi2
-	rev16	r3, r3
-	cbz	r2, .L87
-	ldrb	r2, [r4, #53]	@ zero_extendqisi2
-	add	r2, r4, r2, lsl #5
-	strh	r3, [r2, #56]	@ movhi
-	b	.L30
-.L87:
-	strh	r3, [r4, #670]	@ movhi
-	b	.L30
+.L71:
+	add	r8, r8, #1
+	b	.L70
 .L61:
-	ldrb	r0, [r4, #53]	@ zero_extendqisi2
-	adds	r0, r0, #2
-	mov	r1, r5
-	add	r0, r4, r0, lsl #5
-.L101:
-	add	sp, sp, #88
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, lr}
-	b	memcpy
-.L37:
-	ldrb	r3, [r4, #53]	@ zero_extendqisi2
-	ldrh	r2, [r5]	@ unaligned
-	add	r3, r4, r3, lsl #5
-	rev16	r2, r2
-	strh	r2, [r3, #72]	@ movhi
-	b	.L30
-.L42:
-	ldrb	r3, [r4, #53]	@ zero_extendqisi2
-	ldrh	r2, [r0]	@ unaligned
-	add	r3, r4, r3, lsl #5
-	rev16	r2, r2
-	strh	r2, [r3, #74]	@ movhi
-	b	.L30
-.L59:
-	ldrb	r0, [r4, #53]	@ zero_extendqisi2
-	add	r0, r4, r0, lsl #5
-	mov	r1, r5
-	adds	r0, r0, #80
-	b	.L101
-.L39:
 	ldrb	r3, [r5]	@ zero_extendqisi2
-	strb	r3, [r4, #668]
-	ldr	r2, .L104+20
+	strb	r3, [r7]
+	ldrb	r2, [r5, #1]	@ zero_extendqisi2
+	strb	r2, [r7, #1]
+	ldr	r1, .L99
+	strd	r3, r2, [sp]
+	movs	r0, #6
+	ldr	r2, .L99+28
+	mov	r3, r6
+	bl	furi_log_print_format
+	b	.L30
+.L56:
+	ldrb	r3, [r5]	@ zero_extendqisi2
+	strb	r3, [r7, #668]
+	ldr	r2, .L99+32
 	str	r3, [sp]
-	movw	r3, #40727
+	mov	r3, r6
 	b	.L97
-.L105:
+.L40:
+	cmp	r3, r4
+	bhi	.L41
+	b	.L98
+.L100:
 	.align	2
-.L104:
-	.word	.LC28
-	.word	.LC29
-	.word	.LC30
-	.word	.LC31
-	.word	.LC32
-	.word	.LC34
+.L99:
+	.word	.LC2
+	.word	.LC11
+	.word	.LC14
+	.word	.LC16
+	.word	.LC17
+	.word	.LC15
+	.word	.LC18
+	.word	.LC19
+	.word	.LC20
+	.word	emv_tag_items
 	.size	emv_decode_tlv_tag.isra.0, .-emv_decode_tlv_tag.isra.0
 	.section	.rodata.emv_decode_response_tlv.str1.1,"aMS",%progbits,1
-.LC35:
+.LC21:
 	.ascii	"Constructed TLV %x\000"
-.LC36:
+.LC22:
 	.ascii	"Failed to decode response for %x\000"
 	.section	.text.emv_decode_response_tlv,"ax",%progbits
 	.align	1
@@ -857,16 +620,16 @@ emv_decode_response_tlv:
 	strb	r4, [sp, #20]
 	strh	r4, [sp, #22]	@ movhi
 	strb	r4, [sp, #21]
-.L107:
+.L102:
 	ldrb	r3, [sp, #20]	@ zero_extendqisi2
 	cmp	r3, r6
-	bcc	.L111
-.L108:
+	bcc	.L106
+.L103:
 	mov	r0, r4
 	add	sp, sp, #28
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L111:
+.L106:
 	ldrb	r3, [r5, r3]	@ zero_extendqisi2
 	str	r3, [sp, #12]
 	add	r3, sp, #20
@@ -878,16 +641,16 @@ emv_decode_response_tlv:
 	bl	emv_parse_tag
 	mov	r4, r0
 	cmp	r0, #0
-	beq	.L108
+	beq	.L103
 	ldr	r3, [sp, #12]
 	ldrb	r7, [sp, #20]	@ zero_extendqisi2
 	ldrh	r9, [sp, #22]
 	ldrb	r8, [sp, #21]	@ zero_extendqisi2
 	lsls	r3, r3, #26
 	add	r10, r5, r7
-	bpl	.L109
-	ldr	r2, .L115
-	ldr	r1, .L115+4
+	bpl	.L104
+	ldr	r2, .L110
+	ldr	r1, .L110+4
 	movs	r0, #6
 	mov	r3, r9
 	bl	furi_log_print_format
@@ -895,38 +658,38 @@ emv_decode_response_tlv:
 	mov	r1, r8
 	mov	r0, r10
 	bl	emv_decode_response_tlv
-	cbnz	r0, .L110
-	ldr	r2, .L115+8
-	ldr	r1, .L115+4
+	cbnz	r0, .L105
+	ldr	r2, .L110+8
+	ldr	r1, .L110+4
 	mov	r3, r9
 	movs	r0, #6
 	bl	furi_log_print_format
-.L110:
+.L105:
 	add	r7, r7, r8
 	strb	r7, [sp, #20]
-	b	.L107
-.L109:
+	b	.L102
+.L104:
 	mov	r3, fp
 	mov	r2, r8
 	mov	r1, r9
 	mov	r0, r10
 	bl	emv_decode_tlv_tag.isra.0
-	b	.L110
-.L116:
+	b	.L105
+.L111:
 	.align	2
-.L115:
-	.word	.LC35
+.L110:
+	.word	.LC21
 	.word	.LC2
-	.word	.LC36
+	.word	.LC22
 	.size	emv_decode_response_tlv, .-emv_decode_response_tlv
 	.section	.rodata.emv_poller_req_get_data.str1.1,"aMS",%progbits,1
-.LC37:
+.LC23:
 	.ascii	"Get data for tag 0x%x\000"
-.LC38:
+.LC24:
 	.ascii	"Get log data answer:\000"
-.LC39:
+.LC25:
 	.ascii	"Failed to get data, error %u\000"
-.LC40:
+.LC26:
 	.ascii	"Failed to parse get data\000"
 	.section	.text.emv_poller_req_get_data,"ax",%progbits
 	.align	1
@@ -960,31 +723,31 @@ emv_poller_req_get_data:
 	movs	r1, #0
 	bl	bit_buffer_append_byte
 	mov	r3, r5
-	ldr	r2, .L121
-	ldr	r1, .L121+4
+	ldr	r2, .L116
+	ldr	r1, .L116+4
 	movs	r0, #5
 	bl	furi_log_print_format
 	ldrd	r1, r2, [r4, #12]
 	ldr	r0, [r4]
 	bl	iso14443_4a_poller_send_block_pwt_ext
-	ldr	r1, .L121+8
+	ldr	r1, .L116+8
 	mov	r5, r0
 	mov	r0, r4
 	bl	emv_trace
-	cbz	r5, .L118
-	ldr	r2, .L121+12
-	ldr	r1, .L121+4
+	cbz	r5, .L113
+	ldr	r2, .L116+12
+	ldr	r1, .L116+4
 	mov	r3, r5
 	movs	r0, #2
 	bl	furi_log_print_format
 	cmp	r5, #3
-	bls	.L119
-.L120:
+	bls	.L114
+.L115:
 	movs	r5, #2
-.L119:
+.L114:
 	mov	r0, r5
 	pop	{r4, r5, r6, pc}
-.L118:
+.L113:
 	ldr	r0, [r4, #16]
 	bl	bit_buffer_get_data
 	mov	r6, r0
@@ -996,20 +759,20 @@ emv_poller_req_get_data:
 	mov	r0, r6
 	bl	emv_decode_response_tlv
 	cmp	r0, #0
-	bne	.L119
-	ldr	r2, .L121+16
-	ldr	r1, .L121+4
+	bne	.L114
+	ldr	r2, .L116+16
+	ldr	r1, .L116+4
 	movs	r0, #2
 	bl	furi_log_print_format
-	b	.L120
-.L122:
+	b	.L115
+.L117:
 	.align	2
-.L121:
-	.word	.LC37
+.L116:
+	.word	.LC23
 	.word	.LC2
-	.word	.LC38
-	.word	.LC39
-	.word	.LC40
+	.word	.LC24
+	.word	.LC25
+	.word	.LC26
 	.size	emv_poller_req_get_data, .-emv_poller_req_get_data
 	.section	.text.emv_process_error,"ax",%progbits
 	.align	1
@@ -1028,13 +791,13 @@ emv_process_error:
 	bx	lr
 	.size	emv_process_error, .-emv_process_error
 	.section	.rodata.emv_poller_select_ppse.str1.1,"aMS",%progbits,1
-.LC42:
+.LC28:
 	.ascii	"Send select PPSE\000"
-.LC43:
+.LC29:
 	.ascii	"Failed select PPSE\000"
-.LC44:
+.LC30:
 	.ascii	"Select PPSE answer:\000"
-.LC45:
+.LC31:
 	.ascii	"Failed to parse application\000"
 	.section	.text.emv_poller_select_ppse,"ax",%progbits
 	.align	1
@@ -1047,13 +810,13 @@ emv_poller_select_ppse:
 	@ args = 0, pretend = 0, frame = 24
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, lr}
-	ldr	r3, .L132
+	ldr	r3, .L127
 	sub	sp, sp, #28
 	add	r2, sp, #4
 	mov	r4, r0
 	add	r7, r3, #16
 	mov	r6, r2
-.L127:
+.L122:
 	ldr	r0, [r3]	@ unaligned
 	ldr	r1, [r3, #4]	@ unaligned
 	mov	r5, r2
@@ -1061,7 +824,7 @@ emv_poller_select_ppse:
 	adds	r3, r3, #8
 	cmp	r3, r7
 	mov	r2, r5
-	bne	.L127
+	bne	.L122
 	ldr	r0, [r3]	@ unaligned
 	str	r0, [r5]
 	ldr	r0, [r4, #12]
@@ -1072,30 +835,30 @@ emv_poller_select_ppse:
 	movs	r2, #20
 	mov	r1, r6
 	bl	bit_buffer_copy_bytes
-	ldr	r2, .L132+4
-	ldr	r1, .L132+8
+	ldr	r2, .L127+4
+	ldr	r1, .L127+8
 	movs	r0, #5
 	bl	furi_log_print_format
 	ldrd	r1, r2, [r4, #12]
 	ldr	r0, [r4]
 	bl	iso14443_4a_poller_send_block_pwt_ext
 	mov	r5, r0
-	cbz	r0, .L128
-	ldr	r2, .L132+12
-	ldr	r1, .L132+8
+	cbz	r0, .L123
+	ldr	r2, .L127+12
+	ldr	r1, .L127+8
 	movs	r0, #2
 	bl	furi_log_print_format
 	cmp	r5, #3
-	bls	.L129
-.L130:
+	bls	.L124
+.L125:
 	movs	r5, #2
-.L129:
+.L124:
 	mov	r0, r5
 	add	sp, sp, #28
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L128:
-	ldr	r1, .L132+16
+.L123:
+	ldr	r1, .L127+16
 	mov	r0, r4
 	bl	emv_trace
 	ldr	r0, [r4, #16]
@@ -1109,28 +872,28 @@ emv_poller_select_ppse:
 	mov	r0, r6
 	bl	emv_decode_response_tlv
 	cmp	r0, #0
-	bne	.L129
-	ldr	r2, .L132+20
-	ldr	r1, .L132+8
+	bne	.L124
+	ldr	r2, .L127+20
+	ldr	r1, .L127+8
 	movs	r0, #2
 	bl	furi_log_print_format
-	b	.L130
-.L133:
+	b	.L125
+.L128:
 	.align	2
-.L132:
+.L127:
 	.word	.LANCHOR0
-	.word	.LC42
+	.word	.LC28
 	.word	.LC2
-	.word	.LC43
-	.word	.LC44
-	.word	.LC45
+	.word	.LC29
+	.word	.LC30
+	.word	.LC31
 	.size	emv_poller_select_ppse, .-emv_poller_select_ppse
 	.section	.rodata.emv_poller_select_application.str1.1,"aMS",%progbits,1
-.LC46:
+.LC32:
 	.ascii	"Start application\000"
-.LC47:
+.LC33:
 	.ascii	"Start application answer:\000"
-.LC48:
+.LC34:
 	.ascii	"Failed to read PAN or PDOL\000"
 	.section	.text.emv_poller_select_application,"ax",%progbits
 	.align	1
@@ -1144,7 +907,7 @@ emv_poller_select_application:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, r5, r6, lr}
 	mov	r4, r0
-	ldr	r3, .L138
+	ldr	r3, .L133
 	ldr	r0, [r0, #12]
 	str	r3, [sp, #4]
 	bl	bit_buffer_reset
@@ -1166,32 +929,32 @@ emv_poller_select_application:
 	ldr	r0, [r4, #12]
 	movs	r1, #0
 	bl	bit_buffer_append_byte
-	ldr	r2, .L138+4
-	ldr	r1, .L138+8
+	ldr	r2, .L133+4
+	ldr	r1, .L133+8
 	movs	r0, #5
 	bl	furi_log_print_format
 	ldrd	r1, r2, [r4, #12]
 	ldr	r0, [r4]
 	bl	iso14443_4a_poller_send_block_pwt_ext
-	ldr	r1, .L138+12
+	ldr	r1, .L133+12
 	mov	r5, r0
 	mov	r0, r4
 	bl	emv_trace
-	cbz	r5, .L135
-	ldr	r2, .L138+16
-	ldr	r1, .L138+8
+	cbz	r5, .L130
+	ldr	r2, .L133+16
+	ldr	r1, .L133+8
 	movs	r0, #2
 	bl	furi_log_print_format
 	cmp	r5, #3
-	bls	.L136
-.L137:
+	bls	.L131
+.L132:
 	movs	r5, #2
-.L136:
+.L131:
 	mov	r0, r5
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L135:
+.L130:
 	ldr	r0, [r4, #16]
 	bl	bit_buffer_get_data
 	mov	r6, r0
@@ -1203,32 +966,32 @@ emv_poller_select_application:
 	mov	r0, r6
 	bl	emv_decode_response_tlv
 	cmp	r0, #0
-	bne	.L136
-	ldr	r2, .L138+20
-	ldr	r1, .L138+8
+	bne	.L131
+	ldr	r2, .L133+20
+	ldr	r1, .L133+8
 	movs	r0, #2
 	bl	furi_log_print_format
-	b	.L137
-.L139:
+	b	.L132
+.L134:
 	.align	2
-.L138:
+.L133:
 	.word	304128
-	.word	.LC46
+	.word	.LC32
 	.word	.LC2
-	.word	.LC47
-	.word	.LC48
-	.word	.LC45
+	.word	.LC33
+	.word	.LC34
+	.word	.LC31
 	.size	emv_poller_select_application, .-emv_poller_select_application
 	.section	.rodata.emv_poller_get_processing_options.str1.1,"aMS",%progbits,1
-.LC49:
+.LC35:
 	.ascii	"Parsing PDOL failed at 0x%x\000"
-.LC50:
+.LC36:
 	.ascii	"Get proccessing options\000"
-.LC51:
+.LC37:
 	.ascii	"Get processing options answer:\000"
-.LC52:
+.LC38:
 	.ascii	"Failed to get processing options, error %u\000"
-.LC53:
+.LC39:
 	.ascii	"Failed to parse processing options\000"
 	.section	.text.emv_poller_get_processing_options,"ax",%progbits
 	.align	1
@@ -1253,7 +1016,7 @@ emv_poller_get_processing_options:
 	movs	r2, #4
 	add	r1, sp, #12
 	bl	bit_buffer_copy_bytes
-	ldr	r1, .L153
+	ldr	r1, .L148
 	mov	r2, #256
 	add	r0, sp, #16
 	bl	memcpy
@@ -1264,11 +1027,11 @@ emv_poller_get_processing_options:
 	strb	r3, [sp, #8]
 	strb	r3, [r6]
 	addw	r8, r7, #683
-.L146:
+.L141:
 	ldrb	r1, [r7, #682]	@ zero_extendqisi2
 	ldrb	r3, [r6]	@ zero_extendqisi2
 	cmp	r3, r1
-	bcs	.L143
+	bcs	.L138
 	str	r6, [sp]
 	add	r3, sp, #8
 	add	r2, sp, #10
@@ -1276,14 +1039,14 @@ emv_poller_get_processing_options:
 	bl	emv_parse_tag
 	mov	r5, r0
 	cmp	r0, #0
-	bne	.L142
+	bne	.L137
 	ldrb	r3, [r6]	@ zero_extendqisi2
-	ldr	r2, .L153+4
-	ldr	r1, .L153+8
+	ldr	r2, .L148+4
+	ldr	r1, .L148+8
 	movs	r0, #6
 	bl	furi_log_print_format
 	strb	r5, [sp, #16]
-.L143:
+.L138:
 	ldrb	r1, [sp, #16]	@ zero_extendqisi2
 	ldr	r0, [r4, #12]
 	adds	r1, r1, #2
@@ -1302,54 +1065,54 @@ emv_poller_get_processing_options:
 	ldr	r0, [r4, #12]
 	movs	r1, #0
 	bl	bit_buffer_append_byte
-	ldr	r2, .L153+12
-	ldr	r1, .L153+8
+	ldr	r2, .L148+12
+	ldr	r1, .L148+8
 	movs	r0, #5
 	bl	furi_log_print_format
 	ldrd	r1, r2, [r4, #12]
 	ldr	r0, [r4]
 	bl	iso14443_4a_poller_send_block_pwt_ext
-	ldr	r1, .L153+16
+	ldr	r1, .L148+16
 	mov	r5, r0
 	mov	r0, r4
 	bl	emv_trace
 	cmp	r5, #0
-	beq	.L149
-	ldr	r2, .L153+20
-	ldr	r1, .L153+8
+	beq	.L144
+	ldr	r2, .L148+20
+	ldr	r1, .L148+8
 	mov	r3, r5
 	movs	r0, #2
 	bl	furi_log_print_format
 	cmp	r5, #3
-	bls	.L150
-.L151:
+	bls	.L145
+.L146:
 	movs	r5, #2
-.L150:
+.L145:
 	mov	r0, r5
 	add	sp, sp, #272
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L142:
+.L137:
 	ldrb	r0, [sp, #16]	@ zero_extendqisi2
 	ldrb	r5, [sp, #8]	@ zero_extendqisi2
 	adds	r3, r0, r5
 	cmp	r3, #254
-	ble	.L144
+	ble	.L139
 	mov	ip, #2
 	.syntax unified
-	sukima1425:
+	sukima1209:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L144:
+.L139:
 	ldrh	ip, [sp, #10]
-	ldr	r2, .L153+24
+	ldr	r2, .L148+24
 	movs	r3, #0
-.L147:
+.L142:
 	ldr	r1, [r2], #4
 	ldrh	lr, [r1]
 	cmp	lr, ip
-	bne	.L145
+	bne	.L140
 	add	r3, sp, #17
 	add	r0, r0, r3
 	mov	r2, r5
@@ -1358,12 +1121,12 @@ emv_poller_get_processing_options:
 	ldrb	r3, [sp, #16]	@ zero_extendqisi2
 	add	r3, r3, r5
 	strb	r3, [sp, #16]
-	b	.L146
-.L145:
+	b	.L141
+.L140:
 	adds	r3, r3, #1
 	uxtb	r3, r3
 	cmp	r3, #14
-	bne	.L147
+	bne	.L142
 	add	r3, sp, #17
 	mov	r2, r5
 	add	r0, r0, r3
@@ -1372,8 +1135,8 @@ emv_poller_get_processing_options:
 	ldrb	r3, [sp, #16]	@ zero_extendqisi2
 	add	r5, r5, r3
 	strb	r5, [sp, #16]
-	b	.L146
-.L149:
+	b	.L141
+.L144:
 	ldr	r0, [r4, #16]
 	bl	bit_buffer_get_data
 	mov	r6, r0
@@ -1385,28 +1148,28 @@ emv_poller_get_processing_options:
 	mov	r0, r6
 	bl	emv_decode_response_tlv
 	cmp	r0, #0
-	bne	.L150
-	ldr	r2, .L153+28
-	ldr	r1, .L153+8
+	bne	.L145
+	ldr	r2, .L148+28
+	ldr	r1, .L148+8
 	movs	r0, #2
 	bl	furi_log_print_format
-	b	.L151
-.L154:
+	b	.L146
+.L149:
 	.align	2
-.L153:
+.L148:
 	.word	.LANCHOR0+20
-	.word	.LC49
+	.word	.LC35
 	.word	.LC2
-	.word	.LC50
-	.word	.LC51
-	.word	.LC52
+	.word	.LC36
+	.word	.LC37
+	.word	.LC38
 	.word	pdol_values
-	.word	.LC53
+	.word	.LC39
 	.size	emv_poller_get_processing_options, .-emv_poller_get_processing_options
 	.section	.rodata.emv_poller_read_sfi_record.str1.1,"aMS",%progbits,1
-.LC54:
+.LC40:
 	.ascii	"SFI 0x%X record %d:\000"
-.LC55:
+.LC41:
 	.ascii	"Failed to read SFI 0x%X record %d\000"
 	.section	.text.emv_poller_read_sfi_record,"ax",%progbits
 	.align	1
@@ -1443,7 +1206,7 @@ emv_poller_read_sfi_record:
 	ldrd	r1, r2, [r4, #12]
 	ldr	r0, [r4]
 	bl	iso14443_4a_poller_send_block_pwt_ext
-	ldr	r1, .L161
+	ldr	r1, .L156
 	mov	r5, r0
 	mov	r3, r8
 	mov	r2, r7
@@ -1454,9 +1217,9 @@ emv_poller_read_sfi_record:
 	mov	r1, r0
 	mov	r0, r4
 	bl	emv_trace
-	cbz	r5, .L156
-	ldr	r2, .L161+4
-	ldr	r1, .L161+8
+	cbz	r5, .L151
+	ldr	r2, .L156+4
+	ldr	r1, .L156+8
 	str	r8, [sp]
 	mov	r3, r7
 	movs	r0, #2
@@ -1464,26 +1227,26 @@ emv_poller_read_sfi_record:
 	cmp	r5, #4
 	it	cs
 	movcs	r5, #2
-.L156:
+.L151:
 	mov	r0, r6
 	bl	furi_string_free
 	mov	r0, r5
 	add	sp, sp, #16
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L162:
+.L157:
 	.align	2
-.L161:
-	.word	.LC54
-	.word	.LC55
+.L156:
+	.word	.LC40
+	.word	.LC41
 	.word	.LC2
 	.size	emv_poller_read_sfi_record, .-emv_poller_read_sfi_record
 	.section	.rodata.emv_poller_read_afl.str1.1,"aMS",%progbits,1
-.LC56:
+.LC42:
 	.ascii	"Search PAN in SFI\000"
-.LC57:
+.LC43:
 	.ascii	"Failed to parse SFI 0x%X record %d\000"
-.LC58:
+.LC44:
 	.ascii	"Bruteforce files 2-3\000"
 	.section	.text.emv_poller_read_afl,"ax",%progbits
 	.align	1
@@ -1505,20 +1268,20 @@ emv_poller_read_afl:
 	str	r2, [sp, #8]
 	bl	strlen
 	cmp	r9, #0
-	bne	.L164
+	bne	.L159
 	ldrb	r3, [r10, #938]	@ zero_extendqisi2
-	cbnz	r3, .L165
-.L182:
+	cbnz	r3, .L160
+.L177:
 	movs	r5, #0
-.L187:
+.L182:
 	mov	r0, r5
 	add	sp, sp, #28
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L165:
+.L160:
 	subs	r8, r8, #0
-	ldr	r2, .L190
-	ldr	r1, .L190+4
+	ldr	r2, .L185
+	ldr	r1, .L185+4
 	mov	r0, #5
 	it	ne
 	movne	r8, #1
@@ -1526,16 +1289,16 @@ emv_poller_read_afl:
 	mov	r7, r10
 	mov	r5, r9
 	mov	fp, #1
-.L167:
+.L162:
 	ldr	r3, [r4, #8]
 	ldrb	r2, [r3, #938]	@ zero_extendqisi2
 	sub	r3, r7, r10
 	cmp	r2, r3
-	bhi	.L174
+	bhi	.L169
 	cmp	r8, #0
-	beq	.L187
-	b	.L182
-.L174:
+	beq	.L182
+	b	.L177
+.L169:
 	ldrb	r9, [r7, #939]	@ zero_extendqisi2
 	ldrb	r3, [r7, #941]	@ zero_extendqisi2
 	str	r3, [sp, #20]
@@ -1544,20 +1307,20 @@ emv_poller_read_afl:
 	lsls	r3, r3, #3
 	ldrb	r6, [r7, #940]	@ zero_extendqisi2
 	str	r3, [sp, #12]
-.L168:
+.L163:
 	ldr	r3, [sp, #20]
 	cmp	r6, r3
-	bls	.L173
-.L170:
+	bls	.L168
+.L165:
 	adds	r7, r7, #4
 	cmp	r8, #0
-	beq	.L167
-	b	.L182
-.L173:
+	beq	.L162
+	b	.L177
+.L168:
 	cmp	r9, #3
-	bhi	.L169
+	bhi	.L164
 	cmp	r6, #5
-	bhi	.L169
+	bhi	.L164
 	ldr	r3, [sp, #12]
 	ldr	r2, [sp, #8]
 	adds	r3, r6, r3
@@ -1566,14 +1329,14 @@ emv_poller_read_afl:
 	orrs	r3, r3, r2
 	ldr	r2, [sp, #8]
 	strh	r3, [r2]	@ movhi
-.L169:
+.L164:
 	mov	r2, r6
 	mov	r1, r9
 	mov	r0, r4
 	bl	emv_poller_read_sfi_record
 	mov	r5, r0
 	cmp	r0, #0
-	bne	.L170
+	bne	.L165
 	ldr	r0, [r4, #16]
 	bl	bit_buffer_get_data
 	str	r0, [sp, #16]
@@ -1584,51 +1347,51 @@ emv_poller_read_afl:
 	adds	r2, r2, #8
 	ldr	r0, [sp, #16]
 	bl	emv_decode_response_tlv
-	cbnz	r0, .L171
-	ldr	r2, .L190+8
-	ldr	r1, .L190+4
+	cbnz	r0, .L166
+	ldr	r2, .L185+8
+	ldr	r1, .L185+4
 	str	r6, [sp]
 	mov	r3, r9
 	movs	r0, #6
 	bl	furi_log_print_format
 	movs	r5, #2
-.L171:
+.L166:
 	ldr	r3, [r4, #8]
 	ldrb	r3, [r3, #665]	@ zero_extendqisi2
 	cmp	r3, #0
-	bne	.L182
+	bne	.L177
 	adds	r6, r6, #1
 	uxtb	r6, r6
-	b	.L168
-.L164:
+	b	.L163
+.L159:
 	subs	r6, r0, #0
-	ldr	r2, .L190+12
-	ldr	r1, .L190+4
+	ldr	r2, .L185+12
+	ldr	r1, .L185+4
 	mov	r0, #6
 	it	ne
 	movne	r6, #1
 	bl	furi_log_print_format
 	mov	fp, #2
 	movs	r5, #0
-.L176:
+.L171:
 	lsl	r10, fp, #3
 	uxtb	r3, fp
 	sub	r10, r10, #16
 	movs	r7, #1
 	str	r3, [sp, #16]
-.L180:
+.L175:
 	ldr	r3, [sp, #8]
 	ldrh	r2, [r3]
 	add	r1, r10, r7
 	asrs	r2, r2, r1
 	lsls	r3, r2, #31
-	bmi	.L177
+	bmi	.L172
 	ldr	r1, [sp, #16]
 	uxtb	r2, r7
 	mov	r0, r4
 	bl	emv_poller_read_sfi_record
 	mov	r5, r0
-	cbnz	r0, .L178
+	cbnz	r0, .L173
 	ldr	r0, [r4, #16]
 	bl	bit_buffer_get_data
 	str	r0, [sp, #12]
@@ -1639,40 +1402,40 @@ emv_poller_read_afl:
 	adds	r2, r2, #8
 	ldr	r0, [sp, #12]
 	bl	emv_decode_response_tlv
-	cbnz	r0, .L179
-	ldr	r2, .L190+8
-	ldr	r1, .L190+4
+	cbnz	r0, .L174
+	ldr	r2, .L185+8
+	ldr	r1, .L185+4
 	str	r7, [sp]
 	mov	r3, fp
 	movs	r0, #6
 	bl	furi_log_print_format
 	movs	r5, #2
-.L179:
+.L174:
 	ldr	r2, [r4, #8]
 	ldrb	r2, [r2, #630]	@ zero_extendqisi2
 	cmp	r2, #0
 	it	ne
 	movne	r6, r9
-.L177:
+.L172:
 	adds	r7, r7, #1
 	cmp	r7, #6
-	bne	.L180
-.L178:
+	bne	.L175
+.L173:
 	cmp	fp, #2
-	bne	.L189
+	bne	.L184
 	mov	fp, #3
-	b	.L176
-.L189:
+	b	.L171
+.L184:
 	cmp	r6, #0
-	bne	.L182
-	b	.L187
-.L191:
+	bne	.L177
+	b	.L182
+.L186:
 	.align	2
-.L190:
-	.word	.LC56
+.L185:
+	.word	.LC42
 	.word	.LC2
-	.word	.LC57
-	.word	.LC58
+	.word	.LC43
+	.word	.LC44
 	.size	emv_poller_read_afl, .-emv_poller_read_afl
 	.section	.text.emv_poller_get_pin_try_counter,"ax",%progbits
 	.align	1
@@ -1703,9 +1466,9 @@ emv_poller_get_last_online_atc:
 	b	emv_poller_req_get_data
 	.size	emv_poller_get_last_online_atc, .-emv_poller_get_last_online_atc
 	.section	.rodata.emv_poller_read_log_entry.str1.1,"aMS",%progbits,1
-.LC59:
+.LC45:
 	.ascii	"Read Transaction logs\000"
-.LC60:
+.LC46:
 	.ascii	"Failed to parse log SFI 0x%X record %d\000"
 	.section	.text.emv_poller_read_log_entry,"ax",%progbits
 	.align	1
@@ -1723,32 +1486,32 @@ emv_poller_read_log_entry:
 	sub	sp, sp, #36
 	mov	r5, r0
 	cmp	r2, #0
-	beq	.L204
+	beq	.L199
 	ldrb	r9, [r3, #9]	@ zero_extendqisi2
 	cmp	r9, #0
-	beq	.L204
+	beq	.L199
 	movs	r6, #1
 	strb	r6, [r3, #62]
 	movw	r1, #40783
 	bl	emv_poller_req_get_data
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L195
-	ldr	r2, .L209
-	ldr	r1, .L209+4
+	bne	.L190
+	ldr	r2, .L204
+	ldr	r1, .L204+4
 	movs	r0, #5
 	bl	furi_log_print_format
 	ldr	r3, [r5, #8]
 	ldrb	r3, [r3, #8]	@ zero_extendqisi2
 	str	r3, [sp, #8]
-.L202:
+.L197:
 	ldr	r1, [sp, #8]
 	mov	r2, r6
 	mov	r0, r5
 	bl	emv_poller_read_sfi_record
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L196
+	bne	.L191
 	ldr	r0, [r5, #16]
 	bl	bit_buffer_get_data
 	mov	r8, r0
@@ -1763,50 +1526,50 @@ emv_poller_read_log_entry:
 	strh	r4, [sp, #30]	@ movhi
 	strb	r4, [sp, #29]
 	bl	emv_response_error
-	cbnz	r0, .L197
+	cbnz	r0, .L192
 	add	r3, r7, #10
 	str	r3, [sp, #12]
 	add	r3, r7, #8
 	str	r3, [sp, #16]
 	mov	r7, r4
-.L198:
+.L193:
 	ldrb	r3, [sp, #28]	@ zero_extendqisi2
 	cmp	r3, fp
-	bcs	.L199
+	bcs	.L194
 	cmp	r10, r7
-	bhi	.L200
-.L199:
+	bhi	.L195
+.L194:
 	ldr	r2, [r5, #8]
 	ldrb	r3, [r2, #61]	@ zero_extendqisi2
 	adds	r3, r3, #1
 	uxtb	r3, r3
 	cmp	r3, #15
 	strb	r3, [r2, #61]
-	bls	.L201
+	bls	.L196
 	mov	ip, #2
 	.syntax unified
-	sukima1934:
+	sukima1718:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L197:
+.L192:
 	ldr	r3, [sp, #8]
-	ldr	r2, .L209+8
-	ldr	r1, .L209+4
+	ldr	r2, .L204+8
+	ldr	r1, .L204+4
 	str	r6, [sp]
 	movs	r0, #6
 	bl	furi_log_print_format
 	movs	r4, #2
-.L196:
+.L191:
 	ldr	r3, [r5, #8]
 	movs	r2, #0
 	strb	r2, [r3, #62]
-.L195:
+.L190:
 	mov	r0, r4
 	add	sp, sp, #36
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L200:
+.L195:
 	add	r3, sp, #28
 	str	r3, [sp]
 	ldr	r0, [sp, #12]
@@ -1815,7 +1578,7 @@ emv_poller_read_log_entry:
 	mov	r1, fp
 	bl	emv_parse_tag
 	cmp	r0, #0
-	beq	.L197
+	beq	.L192
 	ldrb	r2, [sp, #29]	@ zero_extendqisi2
 	ldr	r3, [sp, #16]
 	ldrh	r1, [sp, #30]
@@ -1825,23 +1588,189 @@ emv_poller_read_log_entry:
 	ldr	r2, [sp, #20]
 	add	r2, r2, r7
 	uxtb	r7, r2
-	b	.L198
-.L201:
+	b	.L193
+.L196:
 	adds	r6, r6, #1
 	uxtb	r6, r6
 	cmp	r9, r6
-	bcs	.L202
-	b	.L196
-.L204:
+	bcs	.L197
+	b	.L191
+.L199:
 	movs	r4, #2
-	b	.L195
-.L210:
+	b	.L190
+.L205:
 	.align	2
-.L209:
-	.word	.LC59
+.L204:
+	.word	.LC45
 	.word	.LC2
-	.word	.LC60
+	.word	.LC46
 	.size	emv_poller_read_log_entry, .-emv_poller_read_log_entry
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC47:
+	.ascii	"found EMV_TAG_LOG_FMT %X: len %d\000"
+.LC48:
+	.ascii	"found EMV_TAG_GPO_FMT1 %X: \000"
+.LC49:
+	.ascii	"found EMV_TAG_AID %X: \000"
+.LC50:
+	.ascii	"found EMV_TAG_APP_PRIORITY %X: %d\000"
+.LC51:
+	.ascii	"found EMV_TAG_APPL_INTERCHANGE_PROFILE %x: \000"
+.LC52:
+	.ascii	"found EMV_TAG_APPL_LABEL %x: %s\000"
+.LC53:
+	.ascii	"found EMV_TAG_APPL_NAME %x: %s\000"
+.LC54:
+	.ascii	"found EMV_TAG_APPL_ISSUE %x:\000"
+.LC55:
+	.ascii	"found EMV_TAG_PDOL %x (len=%d)\000"
+.LC56:
+	.ascii	"found EMV_TAG_AFL %x (len=%d)\000"
+.LC57:
+	.ascii	"found EMV_TAG_PAN %x\000"
+.LC58:
+	.ascii	"found EMV_TAG_EXP_DATE %x\000"
+.LC59:
+	.ascii	"found EMV_TAG_CURRENCY_CODE %x\000"
+.LC60:
+	.ascii	"found EMV_TAG_COUNTRY_CODE %x\000"
+	.section	.rodata.emv_tag_items,"a"
+	.align	2
+	.type	emv_tag_items, %object
+	.size	emv_tag_items, 264
+emv_tag_items:
+	.word	.LC47
+	.short	-24753
+	.short	2
+	.short	52
+	.byte	0
+	.byte	50
+	.word	.LC48
+	.short	128
+	.short	931
+	.short	930
+	.byte	0
+	.byte	-1
+	.word	.LC49
+	.short	79
+	.short	569
+	.short	585
+	.byte	3
+	.byte	0
+	.word	.LC50
+	.short	135
+	.short	568
+	.short	0
+	.byte	1
+	.byte	0
+	.word	.LC51
+	.short	130
+	.short	586
+	.short	0
+	.byte	3
+	.byte	0
+	.word	.LC52
+	.short	80
+	.short	605
+	.short	0
+	.byte	2
+	.byte	0
+	.word	.LC53
+	.short	-24814
+	.short	588
+	.short	0
+	.byte	2
+	.byte	17
+	.word	.LC54
+	.short	24357
+	.short	661
+	.short	0
+	.byte	4
+	.byte	0
+	.word	.LC55
+	.short	-24776
+	.short	675
+	.short	674
+	.byte	0
+	.byte	0
+	.word	.LC56
+	.short	148
+	.short	931
+	.short	930
+	.byte	0
+	.byte	0
+	.word	.LC57
+	.short	90
+	.short	647
+	.short	657
+	.byte	0
+	.byte	0
+	.word	.LC58
+	.short	24356
+	.short	658
+	.short	0
+	.byte	4
+	.byte	0
+	.word	.LC59
+	.short	-24766
+	.short	666
+	.short	0
+	.byte	5
+	.byte	0
+	.word	.LC60
+	.short	24360
+	.short	664
+	.short	0
+	.byte	5
+	.byte	0
+	.word	0
+	.short	-24813
+	.short	672
+	.short	0
+	.byte	5
+	.byte	0
+	.word	0
+	.short	-24778
+	.short	670
+	.short	0
+	.byte	5
+	.byte	0
+	.word	0
+	.short	-24778
+	.short	56
+	.short	0
+	.byte	5
+	.byte	0
+	.word	0
+	.short	-24830
+	.short	64
+	.short	0
+	.byte	0
+	.byte	0
+	.word	0
+	.short	-24806
+	.short	72
+	.short	0
+	.byte	5
+	.byte	0
+	.word	0
+	.short	24362
+	.short	74
+	.short	0
+	.byte	5
+	.byte	0
+	.word	0
+	.short	154
+	.short	76
+	.short	0
+	.byte	0
+	.byte	0
+	.word	0
+	.short	-24799
+	.short	80
+	.short	0
+	.byte	0
+	.byte	0
 	.global	pdol_values
 	.section	.rodata.pdol_values,"a"
 	.align	2
@@ -1977,7 +1906,7 @@ pdol_term_info:
 	.ascii	"\310\200\000"
 	.section	.rodata
 	.set	.LANCHOR0,. + 0
-.LC41:
+.LC27:
 	.ascii	"\000\244\004\000\0162PAY.SYS.DDF01\000"
 .LC0:
 	.byte	0

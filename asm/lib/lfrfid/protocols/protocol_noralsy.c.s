@@ -186,50 +186,30 @@ protocol_noralsy_write_data:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r4, r5, r6, r7, lr}
-	mov	r6, r0
-	movs	r5, #0
-	add	r7, r6, #12
-	mov	r4, r1
+	mov	r4, r0
+	movs	r6, #0
+	add	r7, r4, #12
+	mov	r5, r1
 	bl	protocol_noralsy_encoder_start
-	mov	r1, r5
 	mov	r3, r7
+	mov	r1, r6
 	movs	r2, #96
-	mov	r0, r6
-	str	r5, [sp]
+	mov	r0, r4
+	str	r6, [sp]
 	bl	bit_lib_copy_bits
-	mov	r0, r6
+	mov	r0, r4
 	bl	protocol_noralsy_encoder_start
-	ldrb	r1, [r4]	@ zero_extendqisi2
-	cbnz	r1, .L18
-	ldr	r3, .L19
-	str	r3, [r4, #4]
-	movs	r2, #32
-	mov	r0, r7
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	mov	r1, r2
-	str	r0, [r4, #8]
-	mov	r0, r7
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #12]
-	movs	r1, #64
-	mov	r0, r7
-	bl	bit_lib_get_bits_32
-	movs	r3, #4
-	str	r0, [r4, #16]
-	str	r3, [r4, #36]
-	movs	r0, #1
-.L17:
+	ldr	r1, .L17
+	mov	r3, r7
+	mov	r2, r6
+	mov	r0, r5
 	add	sp, sp, #12
 	@ sp needed
-	pop	{r4, r5, r6, r7, pc}
+	pop	{r4, r5, r6, r7, lr}
+	b	lfrfid_protocol_write
 .L18:
-	mov	r0, r5
-	b	.L17
-.L20:
 	.align	2
-.L19:
+.L17:
 	.word	557160
 	.size	protocol_noralsy_write_data, .-protocol_noralsy_write_data
 	.section	.text.protocol_noralsy_decoder_feed,"ax",%progbits
@@ -246,30 +226,30 @@ protocol_noralsy_decoder_feed:
 	sub	r3, r2, #69
 	cmp	r3, #118
 	mov	r4, r0
-	bhi	.L22
+	bhi	.L20
 	eor	r1, r1, #1
 	lsls	r1, r1, #1
 	uxtb	r1, r1
-.L23:
+.L21:
 	ldrb	r0, [r4, #26]	@ zero_extendqisi2
 	add	r3, sp, #15
 	add	r2, r4, #26
 	bl	manchester_advance
 	mov	r8, r0
-	cbnz	r0, .L25
-.L30:
+	cbnz	r0, .L23
+.L28:
 	mov	r8, #0
-	b	.L24
-.L22:
+	b	.L22
+.L20:
 	subs	r2, r2, #197
 	cmp	r2, #118
-	bhi	.L30
+	bhi	.L28
 	cmp	r1, #0
 	ite	eq
 	moveq	r1, #6
 	movne	r1, #4
-	b	.L23
-.L25:
+	b	.L21
+.L23:
 	add	r9, r4, #12
 	ldrb	r2, [sp, #15]	@ zero_extendqisi2
 	movs	r1, #12
@@ -280,11 +260,11 @@ protocol_noralsy_decoder_feed:
 	mov	r0, r9
 	bl	bit_lib_get_bits_16
 	cmp	r0, #2992
-	bne	.L30
+	bne	.L28
 	movs	r6, #0
 	add	r7, r4, #16
 	mov	r5, r6
-.L28:
+.L26:
 	mov	r1, r6
 	movs	r2, #4
 	mov	r0, r7
@@ -293,11 +273,11 @@ protocol_noralsy_decoder_feed:
 	eors	r5, r5, r0
 	cmp	r6, #40
 	uxtb	r5, r5
-	bne	.L28
+	bne	.L26
 	and	r7, r5, #15
 	movs	r5, #0
 	mov	r6, r5
-.L29:
+.L27:
 	mov	r1, r5
 	movs	r2, #4
 	mov	r0, r9
@@ -306,7 +286,7 @@ protocol_noralsy_decoder_feed:
 	eors	r0, r0, r6
 	cmp	r5, #76
 	uxtb	r6, r0
-	bne	.L29
+	bne	.L27
 	movs	r2, #4
 	movs	r1, #72
 	mov	r0, r9
@@ -317,17 +297,17 @@ protocol_noralsy_decoder_feed:
 	mov	r0, r9
 	bl	bit_lib_get_bits
 	cmp	r10, r7
-	bne	.L30
+	bne	.L28
 	and	r6, r6, #15
 	cmp	r0, r6
-	bne	.L30
+	bne	.L28
 	movs	r1, #0
 	str	r1, [sp]
 	mov	r3, r9
 	movs	r2, #96
 	mov	r0, r4
 	bl	bit_lib_copy_bits
-.L24:
+.L22:
 	mov	r0, r8
 	add	sp, sp, #16
 	@ sp needed

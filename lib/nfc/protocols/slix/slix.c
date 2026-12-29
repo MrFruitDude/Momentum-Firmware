@@ -3,6 +3,7 @@
 
 #include <furi.h>
 #include <nfc/nfc_common.h>
+#include <flipper_format/flipper_format_fields.h>
 
 #define SLIX_PROTOCOL_NAME "SLIX"
 #define SLIX_DEVICE_NAME   "SLIX"
@@ -87,6 +88,45 @@ static const SlixPasswordConfig slix_password_configs[] = {
     [SlixPasswordTypePrivacy] = {SLIX_PASSWORD_PRIVACY_KEY, SLIX_TYPE_FEATURE_PRIVACY, 0x0F0F0F0FU},
     [SlixPasswordTypeDestroy] = {SLIX_PASSWORD_DESTROY_KEY, SLIX_TYPE_FEATURE_DESTROY, 0x0F0F0F0FU},
     [SlixPasswordTypeEasAfi] = {SLIX_PASSWORD_EAS_KEY, SLIX_TYPE_FEATURE_EAS, 0x00000000U},
+};
+
+static const FlipperFormatField slix_fields[] = {
+    FLIPPER_FORMAT_FIELD(SlixData, signature, SLIX_SIGNATURE_KEY, Hex, SLIX_SIGNATURE_SIZE),
+    FLIPPER_FORMAT_FIELD(SlixData, privacy, SLIX_PRIVACY_MODE_KEY, Bool, 1),
+    FLIPPER_FORMAT_FIELD(
+        SlixData,
+        system_info.protection.pointer,
+        SLIX_PROTECTION_POINTER_KEY,
+        Hex,
+        1),
+    FLIPPER_FORMAT_FIELD(
+        SlixData,
+        system_info.protection.condition,
+        SLIX_PROTECTION_CONDITION_KEY,
+        Hex,
+        1),
+    FLIPPER_FORMAT_FIELD(SlixData, system_info.lock_bits.eas, SLIX_LOCK_EAS_KEY, Bool, 1),
+    FLIPPER_FORMAT_FIELD(SlixData, system_info.lock_bits.ppl, SLIX_LOCK_PPL_KEY, Bool, 1),
+};
+
+// Fields that belong to a feature of the chip, in the order of the file
+typedef struct {
+    const char* comment;
+    SlixTypeFeatures feature_flag;
+    uint8_t first;
+    uint8_t count;
+} SlixFieldGroup;
+
+static const SlixFieldGroup slix_field_groups[] = {
+    {"This is the card's secp128r1 elliptic curve signature. It can not be calculated without knowing NXP's private key.",
+     SLIX_TYPE_FEATURE_SIGNATURE,
+     0,
+     1},
+    {NULL, SLIX_TYPE_FEATURE_PRIVACY, 1, 1},
+    {"Protection pointer configuration", SLIX_TYPE_FEATURE_PROTECTION, 2, 2},
+    // Every type with a protection pointer has EAS too
+    {"SLIX Lock Bits", SLIX_TYPE_FEATURE_EAS, 4, 1},
+    {NULL, SLIX_TYPE_FEATURE_PROTECTION, 5, 1},
 };
 
 static void slix_password_set_defaults(SlixPassword* passwords) {
@@ -191,6 +231,21 @@ static bool slix_load_passwords(SlixPassword* passwords, SlixType slix_type, Fli
     return ret;
 }
 
+static bool slix_load_fields(SlixData* data, SlixType slix_type, FlipperFormat* ff) {
+    for(size_t i = 0; i < COUNT_OF(slix_field_groups); i++) {
+        const SlixFieldGroup* group = &slix_field_groups[i];
+        const FlipperFormatField* fields = &slix_fields[group->first];
+
+        if(!slix_type_has_features(slix_type, group->feature_flag)) continue;
+        // Optional, but only all fields of a group together
+        if(!flipper_format_key_exist(ff, fields[0].key)) continue;
+        if(group->count > 1 && !flipper_format_key_exist(ff, fields[1].key)) continue;
+        if(!flipper_format_read_fields(ff, fields, group->count, data)) return false;
+    }
+
+    return true;
+}
+
 bool slix_load(SlixData* data, FlipperFormat* ff, uint32_t version) {
     furi_check(data);
     furi_check(ff);
@@ -206,46 +261,7 @@ bool slix_load(SlixData* data, FlipperFormat* ff, uint32_t version) {
 
         if(!slix_load_passwords(data->passwords, slix_type, ff)) break;
 
-        if(slix_type_has_features(slix_type, SLIX_TYPE_FEATURE_SIGNATURE)) {
-            if(flipper_format_key_exist(ff, SLIX_SIGNATURE_KEY)) {
-                if(!flipper_format_read_hex(
-                       ff, SLIX_SIGNATURE_KEY, data->signature, SLIX_SIGNATURE_SIZE))
-                    break;
-            }
-        }
-
-        if(slix_type_has_features(slix_type, SLIX_TYPE_FEATURE_PRIVACY)) {
-            if(flipper_format_key_exist(ff, SLIX_PRIVACY_MODE_KEY)) {
-                if(!flipper_format_read_bool(ff, SLIX_PRIVACY_MODE_KEY, &data->privacy, 1)) break;
-            }
-        }
-
-        if(slix_type_has_features(slix_type, SLIX_TYPE_FEATURE_PROTECTION)) {
-            SlixProtection* protection = &data->system_info.protection;
-            if(flipper_format_key_exist(ff, SLIX_PROTECTION_POINTER_KEY) &&
-               flipper_format_key_exist(ff, SLIX_PROTECTION_CONDITION_KEY)) {
-                if(!flipper_format_read_hex(
-                       ff, SLIX_PROTECTION_POINTER_KEY, &protection->pointer, 1))
-                    break;
-                if(!flipper_format_read_hex(
-                       ff, SLIX_PROTECTION_CONDITION_KEY, &protection->condition, 1))
-                    break;
-            }
-        }
-
-        if(slix_type_has_features(slix_type, SLIX_TYPE_FEATURE_EAS)) {
-            if(flipper_format_key_exist(ff, SLIX_LOCK_EAS_KEY)) {
-                SlixLockBits* lock_bits = &data->system_info.lock_bits;
-                if(!flipper_format_read_bool(ff, SLIX_LOCK_EAS_KEY, &lock_bits->eas, 1)) break;
-            }
-        }
-
-        if(slix_type_has_features(slix_type, SLIX_TYPE_FEATURE_PROTECTION)) {
-            if(flipper_format_key_exist(ff, SLIX_LOCK_PPL_KEY)) {
-                SlixLockBits* lock_bits = &data->system_info.lock_bits;
-                if(!flipper_format_read_bool(ff, SLIX_LOCK_PPL_KEY, &lock_bits->ppl, 1)) break;
-            }
-        }
+        if(!slix_load_fields(data, slix_type, ff)) break;
 
         loaded = true;
     } while(false);
@@ -298,6 +314,19 @@ static bool
     return ret;
 }
 
+static bool slix_save_fields(const SlixData* data, SlixType slix_type, FlipperFormat* ff) {
+    for(size_t i = 0; i < COUNT_OF(slix_field_groups); i++) {
+        const SlixFieldGroup* group = &slix_field_groups[i];
+
+        if(!slix_type_has_features(slix_type, group->feature_flag)) continue;
+        if(group->comment && !flipper_format_write_comment_cstr(ff, group->comment)) return false;
+        if(!flipper_format_write_fields(ff, &slix_fields[group->first], group->count, data))
+            return false;
+    }
+
+    return true;
+}
+
 bool slix_save(const SlixData* data, FlipperFormat* ff) {
     furi_check(data);
     furi_check(ff);
@@ -320,45 +349,7 @@ bool slix_save(const SlixData* data, FlipperFormat* ff) {
 
         if(!slix_save_passwords(data->passwords, slix_type, ff)) break;
 
-        if(slix_type_has_features(slix_type, SLIX_TYPE_FEATURE_SIGNATURE)) {
-            if(!flipper_format_write_comment_cstr(
-                   ff,
-                   "This is the card's secp128r1 elliptic curve signature. It can not be calculated without knowing NXP's private key."))
-                break;
-            if(!flipper_format_write_hex(
-                   ff, SLIX_SIGNATURE_KEY, data->signature, SLIX_SIGNATURE_SIZE))
-                break;
-        }
-
-        if(slix_type_has_features(slix_type, SLIX_TYPE_FEATURE_PRIVACY)) {
-            if(!flipper_format_write_bool(ff, SLIX_PRIVACY_MODE_KEY, &data->privacy, 1)) break;
-        }
-
-        if(slix_type_has_features(slix_type, SLIX_TYPE_FEATURE_PROTECTION)) {
-            const SlixProtection* protection = &data->system_info.protection;
-            if(!flipper_format_write_comment_cstr(ff, "Protection pointer configuration")) break;
-            if(!flipper_format_write_hex(
-                   ff, SLIX_PROTECTION_POINTER_KEY, &protection->pointer, sizeof(uint8_t)))
-                break;
-            if(!flipper_format_write_hex(
-                   ff, SLIX_PROTECTION_CONDITION_KEY, &protection->condition, sizeof(uint8_t)))
-                break;
-        }
-
-        if(slix_type_has_features(slix_type, SLIX_TYPE_FEATURE_EAS) ||
-           slix_type_has_features(slix_type, SLIX_TYPE_FEATURE_PROTECTION)) {
-            if(!flipper_format_write_comment_cstr(ff, "SLIX Lock Bits")) break;
-        }
-
-        if(slix_type_has_features(slix_type, SLIX_TYPE_FEATURE_EAS)) {
-            const SlixLockBits* lock_bits = &data->system_info.lock_bits;
-            if(!flipper_format_write_bool(ff, SLIX_LOCK_EAS_KEY, &lock_bits->eas, 1)) break;
-        }
-
-        if(slix_type_has_features(slix_type, SLIX_TYPE_FEATURE_PROTECTION)) {
-            const SlixLockBits* lock_bits = &data->system_info.lock_bits;
-            if(!flipper_format_write_bool(ff, SLIX_LOCK_PPL_KEY, &lock_bits->ppl, 1)) break;
-        }
+        if(!slix_save_fields(data, slix_type, ff)) break;
 
         saved = true;
     } while(false);

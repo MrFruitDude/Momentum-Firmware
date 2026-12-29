@@ -3,16 +3,10 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolAnsonic"
-
-#define DIP_PATTERN "%c%c%c%c%c%c%c%c%c%c"
-#define CNT_TO_DIP(dip)                                                                     \
-    (dip & 0x0800 ? '1' : '0'), (dip & 0x0400 ? '1' : '0'), (dip & 0x0200 ? '1' : '0'),     \
-        (dip & 0x0100 ? '1' : '0'), (dip & 0x0080 ? '1' : '0'), (dip & 0x0040 ? '1' : '0'), \
-        (dip & 0x0020 ? '1' : '0'), (dip & 0x0010 ? '1' : '0'), (dip & 0x0001 ? '1' : '0'), \
-        (dip & 0x0008 ? '1' : '0')
 
 static const SubGhzBlockConst subghz_protocol_ansonic_const = {
     .te_short = 555,
@@ -41,6 +35,9 @@ typedef enum {
     AnsonicDecoderStepSaveDuration,
     AnsonicDecoderStepCheckDuration,
 } AnsonicDecoderStep;
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderAnsonic);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderAnsonic);
 
 const SubGhzProtocolDecoder subghz_protocol_ansonic_decoder = {
     .alloc = subghz_protocol_decoder_ansonic_alloc,
@@ -79,16 +76,8 @@ const SubGhzProtocol subghz_protocol_ansonic = {
 
 void* subghz_protocol_encoder_ansonic_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderAnsonic* instance = malloc(sizeof(SubGhzProtocolEncoderAnsonic));
-
-    instance->base.protocol = &subghz_protocol_ansonic;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 52;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_ansonic, sizeof(SubGhzProtocolEncoderAnsonic), 52, 3);
 }
 
 void subghz_protocol_encoder_ansonic_free(void* context) {
@@ -98,72 +87,22 @@ void subghz_protocol_encoder_ansonic_free(void* context) {
     free(instance);
 }
 
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderAnsonic instance
- * @return true On success
- */
-static bool subghz_protocol_encoder_ansonic_get_upload(SubGhzProtocolEncoderAnsonic* instance) {
-    furi_assert(instance);
-    size_t index = 0;
-    size_t size_upload = (instance->generic.data_count_bit * 2) + 2;
-    if(size_upload > instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
-        return false;
-    } else {
-        instance->encoder.size_upload = size_upload;
-    }
-    //Send header
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_ansonic_const.te_short * 35);
-    //Send start bit
-    instance->encoder.upload[index++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_ansonic_const.te_short);
-    //Send key data
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_ansonic_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_ansonic_const.te_long);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_ansonic_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_ansonic_const.te_short);
-        }
-    }
-    return true;
-}
+static const SubGhzBlockPwm subghz_protocol_ansonic_pwm = {
+    .bits =
+        {
+            .pulse =
+                {{subghz_protocol_ansonic_const.te_long, subghz_protocol_ansonic_const.te_short},
+                 {subghz_protocol_ansonic_const.te_short, subghz_protocol_ansonic_const.te_long}},
+        },
+    .count_bit = subghz_protocol_ansonic_const.min_count_bit_for_found,
+    .head = 2,
+    .edge = {subghz_protocol_ansonic_const.te_short * 35, subghz_protocol_ansonic_const.te_short},
+};
 
 SubGhzProtocolStatus
     subghz_protocol_encoder_ansonic_deserialize(void* context, FlipperFormat* flipper_format) {
-    furi_assert(context);
-    SubGhzProtocolEncoderAnsonic* instance = context;
-    SubGhzProtocolStatus res = SubGhzProtocolStatusError;
-    do {
-        res = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_ansonic_const.min_count_bit_for_found);
-        if(res != SubGhzProtocolStatusOk) {
-            FURI_LOG_E(TAG, "Deserialize error");
-            break;
-        }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
-
-        if(!subghz_protocol_encoder_ansonic_get_upload(instance)) {
-            res = SubGhzProtocolStatusErrorEncoderGetUpload;
-            break;
-        }
-        instance->encoder.is_running = true;
-    } while(false);
-
-    return res;
+    return subghz_block_encoder_deserialize_pwm(
+        context, flipper_format, &subghz_protocol_ansonic_pwm);
 }
 
 void subghz_protocol_encoder_ansonic_stop(void* context) {
@@ -191,10 +130,8 @@ LevelDuration subghz_protocol_encoder_ansonic_yield(void* context) {
 
 void* subghz_protocol_decoder_ansonic_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderAnsonic* instance = malloc(sizeof(SubGhzProtocolDecoderAnsonic));
-    instance->base.protocol = &subghz_protocol_ansonic;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_ansonic, sizeof(SubGhzProtocolDecoderAnsonic));
 }
 
 void subghz_protocol_decoder_ansonic_free(void* context) {
@@ -336,11 +273,10 @@ void subghz_protocol_decoder_ansonic_get_string(void* context, FuriString* outpu
         output,
         "%s %dbit\r\n"
         "Key:%03lX\r\n"
-        "Btn:%X\r\n"
-        "DIP:" DIP_PATTERN "\r\n",
+        "Btn:%X\r\n",
         instance->generic.protocol_name,
         instance->generic.data_count_bit,
         (uint32_t)(instance->generic.data & 0xFFFFFFFF),
-        instance->generic.btn,
-        CNT_TO_DIP(instance->generic.cnt));
+        instance->generic.btn);
+    subghz_block_cat_dip(output, instance->generic.cnt, "DIP:lkjihgfead\r\n");
 }

@@ -17,6 +17,79 @@
 	.eabi_attribute 18, 4
 	.file	"bq27220.c"
 	.text
+	.section	.text.bq27220_get_parameter,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	bq27220_get_parameter, %function
+bq27220_get_parameter:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	ldrh	r2, [r0]
+	ldr	r3, [r0, #4]
+	cmp	r2, #8
+	bhi	.L2
+	cmp	r2, #1
+	bls	.L10
+	movs	r0, #1
+	lsls	r0, r0, r2
+	tst	r0, #400
+	bne	.L4
+	tst	r0, #72
+	bne	.L5
+	ands	r0, r0, #36
+	bne	.L6
+	bx	lr
+.L2:
+	cmp	r2, #10
+	beq	.L7
+	cmp	r2, #11
+	beq	.L8
+	cmp	r2, #9
+	bne	.L10
+	ldrb	r3, [r3]	@ zero_extendqisi2
+.L6:
+	str	r3, [r1]
+	movs	r0, #1
+	bx	lr
+.L7:
+	ldrh	r3, [r3]
+.L5:
+	str	r3, [r1]
+	movs	r0, #2
+	bx	lr
+.L8:
+	ldr	r3, [r3]
+.L4:
+	str	r3, [r1]
+	movs	r0, #4
+	bx	lr
+.L10:
+	movs	r0, #0
+	bx	lr
+	.size	bq27220_get_parameter, .-bq27220_get_parameter
+	.section	.text.bq27220_write,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	bq27220_write, %function
+bq27220_write:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r4, lr}
+	movs	r4, #50
+	strd	r3, r4, [sp]
+	mov	r3, r2
+	mov	r2, r1
+	movs	r1, #170
+	bl	furi_hal_i2c_write_mem
+	add	sp, sp, #8
+	@ sp needed
+	pop	{r4, pc}
+	.size	bq27220_write, .-bq27220_write
 	.section	.text.bq27220_control,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -26,16 +99,13 @@
 bq27220_control:
 	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, lr}
+	push	{r0, r1, r2, lr}
 	movs	r3, #2
-	movs	r2, #50
-	strd	r3, r2, [sp]
-	strh	r1, [sp, #14]	@ movhi
-	add	r3, sp, #14
-	movs	r2, #0
-	movs	r1, #170
-	bl	furi_hal_i2c_write_mem
-	add	sp, sp, #20
+	strh	r1, [sp, #6]	@ movhi
+	add	r2, sp, #6
+	movs	r1, #0
+	bl	bq27220_write
+	add	sp, sp, #12
 	@ sp needed
 	ldr	pc, [sp], #4
 	.size	bq27220_control, .-bq27220_control
@@ -61,11 +131,219 @@ bq27220_read_reg:
 	@ sp needed
 	ldr	pc, [sp], #4
 	.size	bq27220_read_reg, .-bq27220_read_reg
-	.section	.rodata.bq27220_read_word.str1.1,"aMS",%progbits,1
+	.section	.text.bq27220_block_check,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	bq27220_block_check, %function
+bq27220_block_check:
+	@ args = 0, pretend = 0, frame = 40
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, r6, lr}
+	sub	sp, sp, #40
+	ldrh	r3, [r1, #2]
+	strh	r3, [sp, #2]	@ movhi
+	movs	r3, #2
+	mov	r4, r1
+	add	r2, sp, r3
+	movs	r1, #62
+	mov	r5, r0
+	bl	bq27220_write
+	cbnz	r0, .L15
+.L17:
+	movs	r5, #0
+.L14:
+	mov	r0, r5
+	add	sp, sp, #40
+	@ sp needed
+	pop	{r4, r5, r6, pc}
+.L15:
+	mov	r0, #1000
+	bl	furi_delay_us
+	movs	r3, #32
+	add	r2, sp, #8
+	movs	r1, #64
+	mov	r0, r5
+	bl	bq27220_read_reg
+	cmp	r0, #0
+	beq	.L17
+	mov	r0, #1000
+	bl	furi_delay_us
+	movs	r5, #0
+.L20:
+	add	r1, sp, #4
+	mov	r0, r4
+	bl	bq27220_get_parameter
+	ldrh	r3, [r4, #2]
+	ldrh	r2, [sp, #2]
+	subs	r3, r3, r2
+	cmp	r0, #0
+	beq	.L14
+	rsb	r2, r0, #32
+	cmp	r2, r3
+	bcc	.L14
+	add	r3, r3, r0
+	add	r1, sp, #8
+	ldr	r2, [sp, #4]
+	add	r3, r3, r1
+.L19:
+	ldrb	r6, [r3, #-1]!	@ zero_extendqisi2
+	uxtb	r1, r2
+	cmp	r6, r1
+	bne	.L14
+	subs	r0, r0, #1
+	lsr	r2, r2, #8
+	bne	.L19
+	adds	r5, r5, #1
+	adds	r4, r4, #8
+	b	.L20
+	.size	bq27220_block_check, .-bq27220_block_check
+	.section	.rodata.bq27220_parameter_check.str1.1,"aMS",%progbits,1
 .LC0:
-	.ascii	"bq27220_read_word failed\000"
+	.ascii	"DM write failed\000"
 .LC1:
 	.ascii	"Gauge\000"
+.LC2:
+	.ascii	"CRC write failed\000"
+.LC3:
+	.ascii	"DM SelectSubclass for read failed\000"
+.LC4:
+	.ascii	"DM read failed\000"
+.LC5:
+	.ascii	"Data at 0x%04x(%zu): 0x%08lx!=0x%08lx\000"
+	.section	.text.bq27220_parameter_check,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	bq27220_parameter_check, %function
+bq27220_parameter_check:
+	@ args = 4, pretend = 0, frame = 16
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, r6, r7, r8, lr}
+	sub	sp, sp, #32
+	movs	r4, #0
+	adds	r7, r3, #2
+	mov	r6, r0
+	mov	r5, r3
+	ldrb	r0, [sp, #56]	@ zero_extendqisi2
+	str	r4, [sp, #24]
+	add	r3, sp, #24
+	mov	r8, r1
+	strh	r1, [sp, #24]	@ movhi
+	strh	r4, [sp, #28]	@ movhi
+	str	r4, [sp, #20]
+	adds	r1, r3, r7
+.L29:
+	cmp	r4, r5
+	bne	.L30
+	cmp	r0, #0
+	beq	.L31
+	mov	r3, r7
+	add	r2, sp, #24
+	movs	r1, #62
+	mov	r0, r6
+	bl	bq27220_write
+	cbnz	r0, .L32
+	ldr	r2, .L42
+.L41:
+	ldr	r1, .L42+4
+	movs	r0, #2
+	bl	furi_log_print_format
+.L33:
+	movs	r0, #0
+.L36:
+	add	sp, sp, #32
+	@ sp needed
+	pop	{r4, r5, r6, r7, r8, pc}
+.L30:
+	lsls	r3, r4, #3
+	lsr	r3, r2, r3
+	strb	r3, [r1, #-1]!
+	adds	r4, r4, #1
+	b	.L29
+.L32:
+	movs	r0, #250
+	bl	furi_delay_us
+	movs	r2, #0
+	uxth	r7, r7
+	add	r3, sp, #24
+	mov	r1, r2
+.L34:
+	ldrb	r0, [r3], #1	@ zero_extendqisi2
+	adds	r1, r1, #1
+	uxth	r1, r1
+	add	r2, r2, r0
+	cmp	r7, r1
+	uxtb	r2, r2
+	bhi	.L34
+	mvns	r2, r2
+	strb	r2, [sp, #24]
+	adds	r5, r5, #4
+	movs	r3, #2
+	add	r2, sp, #24
+	movs	r1, #96
+	mov	r0, r6
+	strb	r5, [sp, #25]
+	bl	bq27220_write
+	cbnz	r0, .L35
+	ldr	r2, .L42+8
+	b	.L41
+.L35:
+	movw	r0, #10000
+	bl	furi_delay_us
+.L37:
+	movs	r0, #1
+	b	.L36
+.L31:
+	movs	r3, #2
+	add	r2, sp, #24
+	movs	r1, #62
+	mov	r0, r6
+	bl	bq27220_write
+	cbnz	r0, .L38
+	ldr	r2, .L42+12
+	b	.L41
+.L38:
+	mov	r0, #1000
+	bl	furi_delay_us
+	mov	r3, r4
+	add	r2, sp, #20
+	movs	r1, #64
+	mov	r0, r6
+	bl	bq27220_read_reg
+	cbnz	r0, .L39
+	ldr	r2, .L42+16
+	b	.L41
+.L39:
+	mov	r0, #1000
+	bl	furi_delay_us
+	ldr	r3, [sp, #20]
+	ldr	r2, [sp, #26]	@ unaligned
+	cmp	r3, r2
+	beq	.L37
+	strd	r3, r2, [sp, #4]
+	ldr	r1, .L42+4
+	ldr	r2, .L42+20
+	str	r4, [sp]
+	mov	r3, r8
+	movs	r0, #2
+	bl	furi_log_print_format
+	b	.L33
+.L43:
+	.align	2
+.L42:
+	.word	.LC0
+	.word	.LC1
+	.word	.LC2
+	.word	.LC3
+	.word	.LC4
+	.word	.LC5
+	.size	bq27220_parameter_check, .-bq27220_parameter_check
+	.section	.rodata.bq27220_read_word.str1.1,"aMS",%progbits,1
+.LC6:
+	.ascii	"bq27220_read_word failed\000"
 	.section	.text.bq27220_read_word,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -81,172 +359,22 @@ bq27220_read_word:
 	add	r2, sp, #6
 	movs	r3, #2
 	bl	bq27220_read_reg
-	cbnz	r0, .L4
-	ldr	r2, .L5
-	ldr	r1, .L5+4
+	cbnz	r0, .L45
+	ldr	r2, .L46
+	ldr	r1, .L46+4
 	movs	r0, #2
 	bl	furi_log_print_format
-.L4:
+.L45:
 	ldrh	r0, [sp, #6]
 	add	sp, sp, #12
 	@ sp needed
 	ldr	pc, [sp], #4
-.L6:
+.L47:
 	.align	2
-.L5:
-	.word	.LC0
+.L46:
+	.word	.LC6
 	.word	.LC1
 	.size	bq27220_read_word, .-bq27220_read_word
-	.section	.rodata.bq27220_parameter_check.str1.1,"aMS",%progbits,1
-.LC2:
-	.ascii	"DM write failed\000"
-.LC3:
-	.ascii	"CRC write failed\000"
-.LC4:
-	.ascii	"DM SelectSubclass for read failed\000"
-.LC5:
-	.ascii	"DM read failed\000"
-.LC6:
-	.ascii	"Data at 0x%04x(%zu): 0x%08lx!=0x%08lx\000"
-	.section	.text.bq27220_parameter_check,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	bq27220_parameter_check, %function
-bq27220_parameter_check:
-	@ args = 4, pretend = 0, frame = 16
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, lr}
-	sub	sp, sp, #36
-	movs	r4, #0
-	mov	r7, r1
-	mov	r5, r3
-	str	r4, [sp, #24]
-	ldrb	ip, [sp, #56]	@ zero_extendqisi2
-	strh	r1, [sp, #24]	@ movhi
-	adds	r1, r3, #2
-	add	r3, sp, #24
-	mov	r6, r0
-	strh	r4, [sp, #28]	@ movhi
-	str	r4, [sp, #20]
-	adds	r0, r3, r1
-.L8:
-	lsls	r3, r4, #3
-	adds	r4, r4, #1
-	lsr	r3, r2, r3
-	cmp	r5, r4
-	strb	r3, [r0, #-1]!
-	bne	.L8
-	movs	r3, #50
-	str	r3, [sp, #4]
-	cmp	ip, #0
-	beq	.L9
-	str	r1, [sp]
-	add	r3, sp, #24
-	movs	r2, #62
-	movs	r1, #170
-	mov	r0, r6
-	bl	furi_hal_i2c_write_mem
-	cbnz	r0, .L10
-	ldr	r2, .L22
-	ldr	r1, .L22+4
-	movs	r0, #2
-.L20:
-	bl	furi_log_print_format
-.L11:
-	movs	r0, #0
-.L14:
-	add	sp, sp, #36
-	@ sp needed
-	pop	{r4, r5, r6, r7, pc}
-.L10:
-	movs	r0, #250
-	bl	furi_delay_us
-	adds	r1, r4, #2
-	movs	r3, #0
-	uxth	r1, r1
-	add	r0, sp, #24
-	mov	r2, r3
-.L12:
-	ldrb	r5, [r0], #1	@ zero_extendqisi2
-	adds	r2, r2, #1
-	uxth	r2, r2
-	add	r3, r3, r5
-	cmp	r1, r2
-	uxtb	r3, r3
-	bhi	.L12
-	mvns	r3, r3
-	adds	r4, r4, #4
-	strb	r3, [sp, #24]
-	strb	r4, [sp, #25]
-	movs	r3, #50
-	movs	r4, #2
-	strd	r4, r3, [sp]
-	movs	r2, #96
-	add	r3, sp, #24
-	movs	r1, #170
-	mov	r0, r6
-	bl	furi_hal_i2c_write_mem
-	cbnz	r0, .L13
-	ldr	r2, .L22+8
-.L21:
-	ldr	r1, .L22+4
-	mov	r0, r4
-	b	.L20
-.L13:
-	movw	r0, #10000
-	bl	furi_delay_us
-.L15:
-	movs	r0, #1
-	b	.L14
-.L9:
-	movs	r4, #2
-	str	r4, [sp]
-	add	r3, sp, #24
-	movs	r2, #62
-	movs	r1, #170
-	mov	r0, r6
-	bl	furi_hal_i2c_write_mem
-	cbnz	r0, .L16
-	ldr	r2, .L22+12
-	b	.L21
-.L16:
-	mov	r0, #1000
-	bl	furi_delay_us
-	mov	r3, r5
-	add	r2, sp, #20
-	movs	r1, #64
-	mov	r0, r6
-	bl	bq27220_read_reg
-	cbnz	r0, .L17
-	ldr	r2, .L22+16
-	b	.L21
-.L17:
-	mov	r0, #1000
-	bl	furi_delay_us
-	ldr	r3, [sp, #20]
-	ldr	r2, [sp, #26]	@ unaligned
-	cmp	r3, r2
-	beq	.L15
-	strd	r3, r2, [sp, #4]
-	ldr	r1, .L22+4
-	ldr	r2, .L22+20
-	str	r5, [sp]
-	mov	r3, r7
-	mov	r0, r4
-	bl	furi_log_print_format
-	b	.L11
-.L23:
-	.align	2
-.L22:
-	.word	.LC2
-	.word	.LC1
-	.word	.LC3
-	.word	.LC4
-	.word	.LC5
-	.word	.LC6
-	.size	bq27220_parameter_check, .-bq27220_parameter_check
 	.section	.text.bq27220_get_voltage,"ax",%progbits
 	.align	1
 	.global	bq27220_get_voltage
@@ -351,184 +479,144 @@ bq27220_data_memory_check:
 	mov	r4, r1
 	mov	r7, r2
 	cmp	r2, #0
-	beq	.L30
+	beq	.L54
 	movs	r3, #144
 	strh	r3, [sp, #12]	@ movhi
-	movs	r5, #2
-	movs	r3, #50
-	strd	r5, r3, [sp]
-	movs	r2, #62
-	add	r3, sp, #12
-	movs	r1, #170
-	bl	furi_hal_i2c_write_mem
-	cbnz	r0, .L60
-	ldr	r2, .L82
-.L79:
-	ldr	r1, .L82+4
+	add	r2, sp, #12
+	movs	r3, #2
+	movs	r1, #62
+	bl	bq27220_write
+	cbnz	r0, .L75
+	ldr	r2, .L100
+.L99:
+	ldr	r1, .L100+4
 	movs	r0, #2
 	bl	furi_log_print_format
-.L38:
+.L61:
 	movs	r5, #0
-	b	.L61
-.L60:
-	ldr	r8, .L82+16
-	ldr	r9, .L82+4
+	b	.L76
+.L75:
+	ldr	r8, .L100+16
+	ldr	r9, .L100+4
 	movw	r5, #1999
-.L31:
+.L55:
 	add	r1, sp, #8
 	mov	r0, r6
 	bl	bq27220_get_operation_status
-	cbnz	r0, .L33
+	cbnz	r0, .L57
 	mov	r3, r5
 	mov	r2, r8
 	mov	r1, r9
 	movs	r0, #3
 	bl	furi_log_print_format
-.L34:
+.L58:
 	mov	r0, #1000
 	bl	furi_delay_us
 	subs	r5, r5, #1
-	bne	.L31
+	bne	.L55
 	ldrb	r2, [sp, #8]	@ zero_extendqisi2
 	ldrb	r3, [sp, #9]	@ zero_extendqisi2
-	ldr	r1, .L82+4
+	ldr	r1, .L100+4
 	ubfx	r2, r2, #1, #2
 	str	r2, [sp]
 	ubfx	r3, r3, #2, #1
-	ldr	r2, .L82+8
+	ldr	r2, .L100+8
 	movs	r0, #2
 	bl	furi_log_print_format
-	b	.L38
-.L33:
+	b	.L61
+.L57:
 	ldrb	r3, [sp, #9]	@ zero_extendqisi2
 	lsls	r2, r3, #29
-	bpl	.L34
-.L30:
-	adds	r4, r4, #8
+	bpl	.L58
+.L54:
+	eor	r9, r7, #1
 	movs	r5, #1
-.L37:
-	ldrh	r3, [r4, #-8]
-	cbnz	r3, .L53
+.L62:
+	ldrh	r3, [r4]
+	cbnz	r3, .L68
 	cmp	r7, #0
-	beq	.L61
+	beq	.L76
 	cmp	r5, #0
-	beq	.L38
+	beq	.L61
 	movs	r1, #145
 	mov	r0, r6
 	bl	bq27220_control
-	ldr	r0, .L82+12
-	ldr	r7, .L82+16
-	ldr	r8, .L82+4
+	ldr	r0, .L100+12
+	ldr	r7, .L100+16
+	ldr	r8, .L100+4
 	bl	furi_delay_us
 	movw	r4, #1999
-.L58:
+.L73:
 	add	r1, sp, #12
 	mov	r0, r6
 	bl	bq27220_get_operation_status
 	mov	r5, r0
 	cmp	r0, #0
-	bne	.L55
+	bne	.L70
 	mov	r3, r4
 	mov	r2, r7
 	mov	r1, r8
 	movs	r0, #3
 	bl	furi_log_print_format
-.L56:
+.L71:
 	mov	r0, #1000
 	bl	furi_delay_us
 	subs	r4, r4, #1
-	bne	.L58
-	ldr	r2, .L82+20
-	b	.L79
-.L53:
-	subs	r3, r3, #1
-	cmp	r3, #10
-	bhi	.L39
-	tbb	[pc, r3]
-.L41:
-	.byte	(.L51-.L41)/2
-	.byte	(.L50-.L41)/2
-	.byte	(.L49-.L41)/2
-	.byte	(.L44-.L41)/2
-	.byte	(.L47-.L41)/2
-	.byte	(.L46-.L41)/2
-	.byte	(.L44-.L41)/2
-	.byte	(.L44-.L41)/2
-	.byte	(.L43-.L41)/2
-	.byte	(.L42-.L41)/2
-	.byte	(.L40-.L41)/2
-	.p2align 1
-.L51:
-	ldr	r0, [r4, #-4]
+	bne	.L73
+	ldr	r2, .L100+20
+	b	.L99
+.L68:
+	cmp	r3, #1
+	bne	.L63
+	ldr	r0, [r4, #4]
 	bl	furi_delay_us
-.L52:
 	adds	r4, r4, #8
-	b	.L37
-.L50:
-	ldrb	r2, [r4, #-4]	@ zero_extendqisi2
-.L80:
-	ldrh	r1, [r4, #-6]
+	b	.L62
+.L63:
+	add	r1, sp, #12
+	mov	r0, r4
+	bl	bq27220_get_parameter
+	mov	r8, r0
+	cbnz	r0, .L65
+	ldr	ip, .L100+24
+	.syntax unified
+	sukima644:
+	.thumb
+	.syntax unified
+	bl	__furi_crash_implementation
+.L65:
+	cmp	r9, #0
+	beq	.L66
+	mov	r1, r4
+	mov	r0, r6
+	bl	bq27220_block_check
+	cbz	r0, .L66
+	add	r4, r4, r0, lsl #3
+	b	.L62
+.L66:
 	str	r7, [sp]
-	movs	r3, #1
-	b	.L78
-.L49:
-	ldrh	r2, [r4, #-4]
-.L81:
-	ldrh	r1, [r4, #-6]
-	str	r7, [sp]
-	movs	r3, #2
-	b	.L78
-.L47:
-	ldrsb	r2, [r4, #-4]
-	b	.L80
-.L46:
-	ldrsh	r2, [r4, #-4]
-	b	.L81
-.L44:
-	ldrh	r1, [r4, #-6]
-	str	r7, [sp]
-	ldr	r2, [r4, #-4]
-	movs	r3, #4
-.L78:
+	ldrh	r1, [r4, #2]
+	ldr	r2, [sp, #12]
+	mov	r3, r8
 	mov	r0, r6
 	bl	bq27220_parameter_check
 	ands	r0, r0, r5
 	uxtb	r5, r0
-	b	.L52
-.L43:
-	ldr	r3, [r4, #-4]
-	ldrb	r2, [r3]	@ zero_extendqisi2
-	b	.L80
-.L42:
-	ldr	r3, [r4, #-4]
-	ldrh	r2, [r3]
-	b	.L81
-.L40:
-	ldr	r2, [r4, #-4]
-	ldrh	r1, [r4, #-6]
-	str	r7, [sp]
-	ldr	r2, [r2]
-	movs	r3, #4
-	b	.L78
-.L39:
-	ldr	ip, .L82+24
-	.syntax unified
-	sukima539:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L55:
+	adds	r4, r4, #8
+	mov	r9, #0
+	b	.L62
+.L70:
 	ldrb	r3, [sp, #13]	@ zero_extendqisi2
 	lsls	r3, r3, #29
-	bmi	.L56
-.L61:
+	bmi	.L71
+.L76:
 	mov	r0, r5
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, pc}
-.L83:
+.L101:
 	.align	2
-.L82:
+.L100:
 	.word	.LC7
 	.word	.LC1
 	.word	.LC11
@@ -556,46 +644,46 @@ bq27220_reset:
 	movs	r1, #65
 	mov	r5, r0
 	bl	bq27220_control
-	cbnz	r0, .L91
-	ldr	r2, .L96
-.L95:
-	ldr	r1, .L96+4
+	cbnz	r0, .L109
+	ldr	r2, .L114
+.L113:
+	ldr	r1, .L114+4
 	movs	r0, #2
 	bl	furi_log_print_format
 	movs	r0, #0
-	b	.L92
-.L91:
-	ldr	r6, .L96+8
-	ldr	r7, .L96+4
+	b	.L110
+.L109:
+	ldr	r6, .L114+8
+	ldr	r7, .L114+4
 	movw	r4, #3999
-.L85:
+.L103:
 	add	r1, sp, #4
 	mov	r0, r5
 	bl	bq27220_get_operation_status
-	cbnz	r0, .L87
+	cbnz	r0, .L105
 	mov	r3, r4
 	mov	r2, r6
 	mov	r1, r7
 	movs	r0, #3
 	bl	furi_log_print_format
-.L88:
+.L106:
 	mov	r0, #1000
 	bl	furi_delay_us
 	subs	r4, r4, #1
-	bne	.L85
-	ldr	r2, .L96+12
-	b	.L95
-.L87:
+	bne	.L103
+	ldr	r2, .L114+12
+	b	.L113
+.L105:
 	ldrb	r3, [sp, #4]	@ zero_extendqisi2
 	lsls	r3, r3, #26
-	bpl	.L88
-.L92:
+	bpl	.L106
+.L110:
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L97:
+.L115:
 	.align	2
-.L96:
+.L114:
 	.word	.LC12
 	.word	.LC1
 	.word	.LC8
@@ -625,47 +713,47 @@ bq27220_seal:
 	strh	r3, [sp, #4]	@ movhi
 	bl	bq27220_get_operation_status
 	mov	r4, r0
-	cbnz	r0, .L99
-.L104:
-	ldr	r2, .L113
-.L112:
-	ldr	r1, .L113+4
+	cbnz	r0, .L117
+.L122:
+	ldr	r2, .L131
+.L130:
+	ldr	r1, .L131+4
 	movs	r0, #2
 	bl	furi_log_print_format
 	movs	r4, #0
-.L102:
+.L120:
 	mov	r0, r4
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, pc}
-.L99:
+.L117:
 	ldrb	r3, [sp, #4]	@ zero_extendqisi2
 	and	r3, r3, #6
 	cmp	r3, #6
-	beq	.L102
+	beq	.L120
 	movs	r1, #48
 	mov	r0, r5
 	bl	bq27220_control
-	cbnz	r0, .L103
-	ldr	r2, .L113+8
-	b	.L112
-.L103:
+	cbnz	r0, .L121
+	ldr	r2, .L131+8
+	b	.L130
+.L121:
 	mov	r0, #1000
 	bl	furi_delay_us
 	add	r1, sp, #4
 	mov	r0, r5
 	bl	bq27220_get_operation_status
 	cmp	r0, #0
-	beq	.L104
+	beq	.L122
 	ldrb	r3, [sp, #4]	@ zero_extendqisi2
 	and	r3, r3, #6
 	cmp	r3, #6
-	beq	.L102
-	ldr	r2, .L113+12
-	b	.L112
-.L114:
+	beq	.L120
+	ldr	r2, .L131+12
+	b	.L130
+.L132:
 	.align	2
-.L113:
+.L131:
 	.word	.LC14
 	.word	.LC1
 	.word	.LC15
@@ -691,24 +779,24 @@ bq27220_unseal:
 	strh	r3, [sp, #4]	@ movhi
 	bl	bq27220_get_operation_status
 	mov	r4, r0
-	cbnz	r0, .L116
-.L119:
-	ldr	r2, .L128
-	ldr	r1, .L128+4
+	cbnz	r0, .L134
+.L137:
+	ldr	r2, .L146
+	ldr	r1, .L146+4
 	movs	r0, #2
 	bl	furi_log_print_format
-.L121:
+.L139:
 	movs	r4, #0
-.L117:
+.L135:
 	mov	r0, r4
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, pc}
-.L116:
+.L134:
 	ldrb	r3, [sp, #4]	@ zero_extendqisi2
 	and	r3, r3, #6
 	cmp	r3, #6
-	bne	.L117
+	bne	.L135
 	movw	r1, #1044
 	mov	r0, r5
 	bl	bq27220_control
@@ -723,20 +811,20 @@ bq27220_unseal:
 	mov	r0, r5
 	bl	bq27220_get_operation_status
 	cmp	r0, #0
-	beq	.L119
+	beq	.L137
 	ldrb	r3, [sp, #4]	@ zero_extendqisi2
 	and	r2, r3, #6
 	cmp	r2, #4
-	beq	.L117
-	ldr	r2, .L128+8
-	ldr	r1, .L128+4
+	beq	.L135
+	ldr	r2, .L146+8
+	ldr	r1, .L146+4
 	ubfx	r3, r3, #1, #2
 	movs	r0, #2
 	bl	furi_log_print_format
-	b	.L121
-.L129:
+	b	.L139
+.L147:
 	.align	2
-.L128:
+.L146:
 	.word	.LC14
 	.word	.LC1
 	.word	.LC17
@@ -759,15 +847,15 @@ bq27220_full_access:
 	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r4, r5, r6, r7, lr}
-	ldr	r7, .L149
-	ldr	r6, .L149+4
+	ldr	r7, .L167
+	ldr	r6, .L167+4
 	mov	r4, r0
 	movw	r5, #1999
-.L132:
+.L150:
 	add	r1, sp, #4
 	mov	r0, r4
 	bl	bq27220_get_operation_status
-	cbnz	r0, .L131
+	cbnz	r0, .L149
 	mov	r3, r5
 	mov	r2, r7
 	mov	r1, r6
@@ -776,28 +864,28 @@ bq27220_full_access:
 	mov	r0, #1000
 	bl	furi_delay_us
 	subs	r5, r5, #1
-	bne	.L132
-	ldr	r2, .L149+8
-	b	.L148
-.L131:
+	bne	.L150
+	ldr	r2, .L167+8
+	b	.L166
+.L149:
 	ldrb	r3, [sp, #4]	@ zero_extendqisi2
 	and	r3, r3, #6
 	cmp	r3, #2
-	beq	.L139
+	beq	.L157
 	cmp	r3, #4
-	beq	.L135
-	ldr	r2, .L149+12
-.L148:
-	ldr	r1, .L149+4
+	beq	.L153
+	ldr	r2, .L167+12
+.L166:
+	ldr	r1, .L167+4
 	movs	r0, #2
 	bl	furi_log_print_format
-.L137:
+.L155:
 	movs	r0, #0
-.L139:
+.L157:
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L135:
+.L153:
 	movw	r1, #65535
 	mov	r0, r4
 	bl	bq27220_control
@@ -811,23 +899,23 @@ bq27220_full_access:
 	add	r1, sp, #4
 	mov	r0, r4
 	bl	bq27220_get_operation_status
-	cbnz	r0, .L136
-	ldr	r2, .L149+16
-	b	.L148
-.L136:
+	cbnz	r0, .L154
+	ldr	r2, .L167+16
+	b	.L166
+.L154:
 	ldrb	r3, [sp, #4]	@ zero_extendqisi2
 	and	r2, r3, #6
 	cmp	r2, #2
-	beq	.L139
-	ldr	r2, .L149+20
-	ldr	r1, .L149+4
+	beq	.L157
+	ldr	r2, .L167+20
+	ldr	r1, .L167+4
 	ubfx	r3, r3, #1, #2
 	movs	r0, #2
 	bl	furi_log_print_format
-	b	.L137
-.L150:
+	b	.L155
+.L168:
 	.align	2
-.L149:
+.L167:
 	.word	.LC8
 	.word	.LC1
 	.word	.LC20
@@ -871,14 +959,14 @@ bq27220_init:
 	movs	r1, #1
 	mov	r4, r0
 	bl	bq27220_control
-	cbnz	r0, .L152
-	ldr	r2, .L177
-.L176:
-	ldr	r1, .L177+4
+	cbnz	r0, .L170
+	ldr	r2, .L195
+.L194:
+	ldr	r1, .L195+4
 	movs	r0, #2
 	bl	furi_log_print_format
-	b	.L153
-.L152:
+	b	.L171
+.L170:
 	mov	r0, #1000
 	bl	furi_delay_us
 	movs	r1, #64
@@ -886,87 +974,87 @@ bq27220_init:
 	bl	bq27220_read_word
 	cmp	r0, #544
 	mov	r3, r0
-	beq	.L154
-	ldr	r2, .L177+8
-	ldr	r1, .L177+4
+	beq	.L172
+	ldr	r2, .L195+8
+	ldr	r1, .L195+4
 	movs	r0, #2
 	bl	furi_log_print_format
-.L153:
+.L171:
 	movs	r0, #0
-.L164:
+.L182:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L154:
+.L172:
 	mov	r0, r4
 	bl	bq27220_unseal
 	cmp	r0, #0
-	beq	.L153
+	beq	.L171
 	mov	r1, sp
 	mov	r0, r4
 	bl	bq27220_get_operation_status
 	mov	r5, r0
-	cbnz	r0, .L156
-	ldr	r2, .L177+12
-	b	.L176
-.L156:
+	cbnz	r0, .L174
+	ldr	r2, .L195+12
+	b	.L194
+.L174:
 	ldrb	r3, [sp]	@ zero_extendqisi2
 	lsls	r2, r3, #26
-	bpl	.L157
+	bpl	.L175
 	ldrb	r3, [sp, #1]	@ zero_extendqisi2
 	ands	r3, r3, #4
-	beq	.L165
-.L157:
-	ldr	r2, .L177+16
-	ldr	r1, .L177+4
+	beq	.L183
+.L175:
+	ldr	r2, .L195+16
+	ldr	r1, .L195+4
 	movs	r0, #2
 	bl	furi_log_print_format
-.L158:
+.L176:
 	add	r1, sp, #4
 	mov	r0, r4
 	bl	bq27220_get_control_status
-	cbnz	r0, .L159
-	ldr	r2, .L177+20
-	b	.L176
-.L165:
+	cbnz	r0, .L177
+	ldr	r2, .L195+20
+	b	.L194
+.L183:
 	mov	r5, r3
-	b	.L158
-.L159:
+	b	.L176
+.L177:
 	ldrb	r3, [sp, #4]	@ zero_extendqisi2
 	lsls	r3, r3, #29
-	beq	.L160
-	ldr	r2, .L177+24
-.L175:
-	ldr	r1, .L177+4
+	beq	.L178
+	ldr	r2, .L195+24
+.L193:
+	ldr	r1, .L195+4
 	movs	r0, #2
 	bl	furi_log_print_format
-.L161:
+.L179:
 	movs	r0, #3
-	ldr	r2, .L177+28
-	ldr	r1, .L177+4
+	ldr	r2, .L195+28
+	ldr	r1, .L195+4
 	bl	furi_log_print_format
 	mov	r0, r4
 	bl	bq27220_reset
-	cbnz	r0, .L163
-	ldr	r2, .L177+32
-	b	.L176
-.L160:
+	cbnz	r0, .L181
+	ldr	r2, .L195+32
+	b	.L194
+.L178:
 	cmp	r5, #0
-	bne	.L161
+	bne	.L179
 	mov	r2, r5
 	mov	r1, r6
 	mov	r0, r4
 	bl	bq27220_data_memory_check
-	cbnz	r0, .L162
-	ldr	r2, .L177+36
-	b	.L175
-.L163:
+	cbnz	r0, .L180
+	ldr	r2, .L195+36
+	b	.L193
+.L181:
 	mov	r0, r4
 	bl	bq27220_full_access
 	cmp	r0, #0
-	beq	.L153
-	ldr	r2, .L177+40
-	ldr	r1, .L177+4
+	beq	.L171
+	ldr	r2, .L195+40
+	ldr	r1, .L195+4
 	movs	r0, #3
 	bl	furi_log_print_format
 	movs	r2, #1
@@ -977,19 +1065,19 @@ bq27220_init:
 	mov	r1, r6
 	mov	r0, r4
 	bl	bq27220_data_memory_check
-	cbnz	r0, .L162
-	ldr	r2, .L177+44
-	b	.L176
-.L162:
+	cbnz	r0, .L180
+	ldr	r2, .L195+44
+	b	.L194
+.L180:
 	mov	r0, r4
 	bl	bq27220_seal
 	cmp	r0, #0
-	bne	.L164
-	ldr	r2, .L177+48
-	b	.L176
-.L178:
+	bne	.L182
+	ldr	r2, .L195+48
+	b	.L194
+.L196:
 	.align	2
-.L177:
+.L195:
 	.word	.LC21
 	.word	.LC1
 	.word	.LC22
@@ -1020,7 +1108,7 @@ bq27220_get_gauging_status:
 	mov	r5, r0
 	bl	bq27220_control
 	mov	r4, r0
-	cbz	r0, .L183
+	cbz	r0, .L201
 	mov	r0, #1000
 	bl	furi_delay_us
 	mov	r2, r6
@@ -1029,17 +1117,17 @@ bq27220_get_gauging_status:
 	pop	{r4, r5, r6, lr}
 	movs	r1, #64
 	b	bq27220_read_reg
-.L183:
-	ldr	r2, .L184
-	ldr	r1, .L184+4
+.L201:
+	ldr	r2, .L202
+	ldr	r1, .L202+4
 	movs	r0, #2
 	bl	furi_log_print_format
 	mov	r0, r4
 	pop	{r4, r5, r6, pc}
-.L185:
+.L203:
 	.align	2
-.L184:
-	.word	.LC4
+.L202:
+	.word	.LC3
 	.word	.LC1
 	.size	bq27220_get_gauging_status, .-bq27220_get_gauging_status
 	.section	.text.bq27220_get_temperature,"ax",%progbits

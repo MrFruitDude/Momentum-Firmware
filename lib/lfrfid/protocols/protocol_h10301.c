@@ -2,7 +2,7 @@
 #include <toolbox/protocols/protocol.h>
 #include <lfrfid/tools/fsk_demod.h>
 #include <lfrfid/tools/fsk_osc.h>
-#include "lfrfid_protocols.h"
+#include "lfrfid_protocols_i.h"
 
 #define JITTER_TIME (20)
 #define MIN_TIME    (64 - JITTER_TIME)
@@ -227,22 +227,6 @@ void protocol_h10301_encode(const uint8_t* decoded_data, uint8_t* encoded_data) 
 
     uint32_t fc_cn = (decoded_data[0] << 16) | (decoded_data[1] << 8) | decoded_data[2];
 
-    // even parity sum calculation (high 12 bits of data)
-    uint8_t even_parity_sum = 0;
-    for(int8_t i = 12; i < 24; i++) {
-        if(((fc_cn >> i) & 1) == 1) {
-            even_parity_sum++;
-        }
-    }
-
-    // odd parity sum calculation (low 12 bits of data)
-    uint8_t odd_parity_sum = 1;
-    for(int8_t i = 0; i < 12; i++) {
-        if(((fc_cn >> i) & 1) == 1) {
-            odd_parity_sum++;
-        }
-    }
-
     // 0x1D preamble
     protocol_h10301_write_raw_bit(0, 0, card_data);
     protocol_h10301_write_raw_bit(0, 1, card_data);
@@ -276,7 +260,7 @@ void protocol_h10301_encode(const uint8_t* decoded_data, uint8_t* encoded_data) 
     protocol_h10301_write_bit(1, 42, card_data);
 
     // even parity bit
-    protocol_h10301_write_bit((even_parity_sum % 2), 44, card_data);
+    protocol_h10301_write_bit(__builtin_parity(fc_cn >> 12), 44, card_data);
 
     // data
     for(uint8_t i = 0; i < 24; i++) {
@@ -284,7 +268,7 @@ void protocol_h10301_encode(const uint8_t* decoded_data, uint8_t* encoded_data) 
     }
 
     // odd parity bit
-    protocol_h10301_write_bit((odd_parity_sum % 2), 94, card_data);
+    protocol_h10301_write_bit(!__builtin_parity(fc_cn & 0xFFF), 94, card_data);
 
     memcpy(encoded_data, &card_data, H10301_ENCODED_DATA_SIZE);
 }
@@ -334,25 +318,22 @@ LevelDuration protocol_h10301_encoder_yield(ProtocolH10301* protocol) {
 }
 
 bool protocol_h10301_write_data(ProtocolH10301* protocol, void* data) {
-    LFRFIDWriteRequest* request = (LFRFIDWriteRequest*)data;
-    bool result = false;
-
     // Correct protocol data by redecoding
     protocol_h10301_encoder_start(protocol);
     protocol_h10301_decode(protocol->encoded_data, protocol->data);
 
     protocol_h10301_encoder_start(protocol);
 
-    if(request->write_type == LFRFIDWriteTypeT5577) {
-        request->t5577.block[0] = LFRFID_T5577_MODULATION_FSK2a | LFRFID_T5577_BITRATE_RF_50 |
-                                  (3 << LFRFID_T5577_MAXBLOCK_SHIFT);
-        request->t5577.block[1] = protocol->encoded_data[0];
-        request->t5577.block[2] = protocol->encoded_data[1];
-        request->t5577.block[3] = protocol->encoded_data[2];
-        request->t5577.blocks_to_write = 4;
-        result = true;
+    uint32_t encoded_data[H10301_ENCODED_DATA_SIZE_U32];
+    for(uint8_t i = 0; i < H10301_ENCODED_DATA_SIZE_U32; i++) {
+        encoded_data[i] = __builtin_bswap32(protocol->encoded_data[i]);
     }
-    return result;
+    return lfrfid_protocol_write(
+        data,
+        LFRFID_T5577_MODULATION_FSK2a | LFRFID_T5577_BITRATE_RF_50 |
+            (3 << LFRFID_T5577_MAXBLOCK_SHIFT),
+        0,
+        encoded_data);
 }
 
 void protocol_h10301_render_data(ProtocolH10301* protocol, FuriString* result) {

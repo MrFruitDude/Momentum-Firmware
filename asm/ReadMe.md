@@ -1,6 +1,6 @@
 # The firmware in assembly
 
-The main firmware is built from the assembly files in this folder. This is the only way to get a firmware for the device. The C and C++ sources stay in the repo: they are what most of these files are made from, and apps, the updater and debug builds use them.
+The machine code of the main firmware in [`machine/`](../machine/ReadMe.md) is made from the assembly files in this folder. The C and C++ sources stay in the repo: they are what most of these files are made from, and apps, the updater and debug builds use them.
 
 | Folder | What it is |
 | --- | --- |
@@ -10,11 +10,12 @@ The main firmware is built from the assembly files in this folder. This is the o
 
 ## Building
 
-`./fbt` works as before. It uses the assembly for the normal release build (`COMPACT=1 DEBUG=0`, target 7).
+`./fbt` uses the machine code for the normal release build (`COMPACT=1 DEBUG=0`, target 7). The firmware itself is then not linked from these files, but the libraries for apps still are.
 
+- `MACHINE=0` assembles and links the files in this folder instead, without the changes that make the machine code smaller.
 - `ASM=0` compiles the C code, only to make these files again. It stops before making anything that can be flashed.
 - Debug builds, the updater and apps on the SD card are always built from C.
-- With another app set, such as `unit_tests`, apps are built from C and the rest from assembly.
+- With another app set, such as `unit_tests`, apps are built from C and the rest from the assembly here.
 
 ## After changing C code
 
@@ -24,6 +25,8 @@ The build stops if a C file, a header or a build setting changed after the assem
 ./fbt firmware_elf firmware_cdb ASM=0
 PYTHONPATH=scripts toolchain/current/bin/python3 scripts/asm_firmware.py generate
 ```
+
+Then make the machine code again, see [`machine/ReadMe.md`](../machine/ReadMe.md).
 
 Functions with the same machine code are only stored once, the other names point to it. This is done inside each library, because some apps link a library on their own.
 

@@ -1,0 +1,58 @@
+# Paths, or path:function (regular expression), that must not get slower.
+# With "!" in front: exceptions, they run seldom. The functions in order.txt are always kept fast.
+# Used all the time
+applications/services/gui/canvas.c
+furi/core
+lib/FreeRTOS
+lib/fatfs
+lib/heatshrink
+lib/mbedtls
+lib/toolbox/md5
+lib/u8g2
+targets/f7/furi_hal
+# Interrupts
+applications:.*(_isr|_irq_callback|_on_irq.*|serial_rx_callback)
+lib/libusb_stm32
+lib/stm32wb_copro/wpan/interface/patterns/ble_thread/tl
+lib/stm32wb_copro/wpan/utilities
+targets/f7/ble_glue/hw_ipcc.c
+# Signals with exact timing
+lib/digital_signal
+lib/drivers
+lib/ibutton
+lib/infrared
+lib/lfrfid
+lib/one_wire
+lib/pulse_reader
+lib/signal_reader
+# A reader waits about 86 us for the answer of an emulated card
+lib/nfc/helpers
+lib/nfc/nfc.c:nfc_(worker_listener|.*listener.*tx.*)
+lib/nfc/protocols:.*_listener_.*
+lib/toolbox/bit_buffer
+# Runs for every received pulse
+lib/subghz/blocks/decoder
+lib/subghz/blocks/math
+lib/subghz/protocols:.*(_feed|_check_.*|_add_bit)
+lib/subghz/receiver.c
+lib/subghz/subghz_worker
+lib/subghz:.*(_yield|get_level_duration|worker_rx_callback)
+lib/toolbox/manchester_decoder
+# Seldom: start and stop, information, settings, files, formatting a card
+!furi/core:(m_str1ng_.*|furi_record_(create|destroy|exists)|furi_thread_(enumerate|list_.*|alloc.*|free)|furi_event_loop_(alloc|free)|memmgr_heap_(printf|walk).*|furi_string_(replace|utf8|trim|cat_vprintf).*)
+!lib/FreeRTOS:(uxTaskGetSystemState|vTaskList|vTaskGetInfo|vTaskStartScheduler|x(Queue|EventGroup|StreamBuffer|Timer)(Generic)?Create.*|xTimerCreate.*)
+!lib/drivers/(bq|lp5562|SK6805|rgb_backlight)
+!lib/fatfs:(f_(mkfs|setlabel|getlabel|expand|getfree|chmod|utime|fdisk|rename|mkdir|unlink)|dir_remove|create_xdir)
+!lib/heatshrink:.*(_alloc|_free|_reset)
+!lib/ibutton:.*(_render_.*|_load.*|_save.*|_alloc|_free|_get_(name|id_by_name|manufacturer|features|editable_data|max_data_size))
+!lib/infrared:.*(_alloc|_free|_get_protocol_.*|_is_valid_.*)
+!lib/lfrfid/lfrfid_dict_file
+!lib/lfrfid/protocols:.*(_render_.*|_write_data|_alloc|_free|_get_data)
+!lib/nfc/helpers:(nfc_generate_.*|nfc_data_generator_.*)
+!lib/nfc/protocols:.*(_alloc|_free|_set_callback)
+!lib/subghz/protocols:.*_check_remote_controller.*
+!lib/subghz/receiver.c:.*(_alloc.*|_free|_set_.*)
+!lib/toolbox/bit_buffer:.*(_alloc|_free)
+!lib/(digital_signal|signal_reader|one_wire|pulse_reader):.*(_alloc|_free)
+!targets/f7/furi_hal:.*(_init|_init_early|_deinit|_deinit_early|_alloc|_free|_info|_info_get|_debug_get|_dump_.*|_verify|_calibrat.*|_load_.*|_get_(name|info|version.*|board.*|device.*))
+!targets/f7/furi_hal/furi_hal_(adc|version|region|memory|flash|crypto|usb_cdc|usb_ccid|usb_hid|usb_u2f|info|speaker|vibro|clock|rtc|light)

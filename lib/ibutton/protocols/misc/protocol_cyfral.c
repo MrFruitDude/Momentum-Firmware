@@ -131,103 +131,54 @@ static bool protocol_cyfral_decoder_feed(ProtocolCyfral* proto, bool level, uint
 
     bool bit_ready;
     bool bit_value;
-    bool decoded = false;
 
-    switch(cyfral->state) {
-    case CYFRAL_WAIT_START_NIBBLE:
+    if(!protocol_cyfral_decoder_process_bit(cyfral, level, duration, &bit_ready, &bit_value)) {
+        protocol_cyfral_decoder_start(proto);
+        return false;
+    }
+    if(!bit_ready) return false;
+
+    const uint8_t nibble = ((cyfral->nibble << 1) | bit_value) & 0x0F;
+    cyfral->nibble = nibble;
+
+    if(cyfral->state == CYFRAL_WAIT_START_NIBBLE) {
         // wait for start word
-        if(protocol_cyfral_decoder_process_bit(cyfral, level, duration, &bit_ready, &bit_value)) {
-            if(bit_ready) {
-                cyfral->nibble = ((cyfral->nibble << 1) | bit_value) & 0x0F;
-                if(cyfral->nibble == 0b0001) {
-                    cyfral->nibble = 0;
-                    cyfral->state = CYFRAL_READ_NIBBLE;
-                }
-            }
-        } else {
-            protocol_cyfral_decoder_start(proto);
+        if(nibble == 0b0001) {
+            cyfral->nibble = 0;
+            cyfral->state = CYFRAL_READ_NIBBLE;
         }
-
-        break;
-    case CYFRAL_READ_NIBBLE:
-        // read nibbles
-        if(protocol_cyfral_decoder_process_bit(cyfral, level, duration, &bit_ready, &bit_value)) {
-            if(bit_ready) {
-                cyfral->nibble = (cyfral->nibble << 1) | bit_value;
-
-                cyfral->bit_index++;
-
-                //convert every nibble to 2-bit index
-                if(cyfral->bit_index == 4) {
-                    switch(cyfral->nibble) {
-                    case 0b1110:
-                        proto->data = (proto->data << 2) | 0b11;
-                        break;
-                    case 0b1101:
-                        proto->data = (proto->data << 2) | 0b10;
-                        break;
-                    case 0b1011:
-                        proto->data = (proto->data << 2) | 0b01;
-                        break;
-                    case 0b0111:
-                        proto->data = (proto->data << 2) | 0b00;
-                        break;
-                    default:
-                        cyfral->data_valid = false;
-                        break;
-                    }
-
-                    cyfral->nibble = 0;
-                    cyfral->bit_index = 0;
-                    cyfral->index++;
-                }
-
-                // successfully read 8 nibbles
-                if(cyfral->index == 8) {
-                    cyfral->state = CYFRAL_READ_STOP_NIBBLE;
-                }
-            }
-        } else {
-            protocol_cyfral_decoder_start(proto);
-        }
-        break;
-    case CYFRAL_READ_STOP_NIBBLE:
-        // read stop nibble
-        if(protocol_cyfral_decoder_process_bit(cyfral, level, duration, &bit_ready, &bit_value)) {
-            if(bit_ready) {
-                cyfral->nibble = ((cyfral->nibble << 1) | bit_value) & 0x0F;
-                cyfral->bit_index++;
-
-                switch(cyfral->bit_index) {
-                case 0:
-                case 1:
-                case 2:
-                case 3:
-                    break;
-                case 4:
-                    if(cyfral->nibble == 0b0001) {
-                        // validate data
-                        if(cyfral->data_valid) {
-                            decoded = true;
-                        } else {
-                            protocol_cyfral_decoder_start(proto);
-                        }
-                    } else {
-                        protocol_cyfral_decoder_start(proto);
-                    }
-                    break;
-                default:
-                    protocol_cyfral_decoder_start(proto);
-                    break;
-                }
-            }
-        } else {
-            protocol_cyfral_decoder_start(proto);
-        }
-        break;
+        return false;
     }
 
-    return decoded;
+    // a nibble is complete after 4 bits
+    cyfral->bit_index++;
+    if(cyfral->bit_index < 4) return false;
+
+    if(cyfral->state == CYFRAL_READ_NIBBLE) {
+        // convert every nibble to 2-bit index: it is the place of the only 0
+        const uint32_t zero = nibble ^ 0x0F;
+        if(zero && !(zero & (zero - 1))) {
+            proto->data = (proto->data << 2) | (3 - __builtin_ctz(zero));
+        } else {
+            cyfral->data_valid = false;
+        }
+
+        cyfral->nibble = 0;
+        cyfral->bit_index = 0;
+        cyfral->index++;
+
+        // successfully read 8 nibbles
+        if(cyfral->index == 8) {
+            cyfral->state = CYFRAL_READ_STOP_NIBBLE;
+        }
+        return false;
+    }
+
+    // stop nibble, then validate data. A 5th bit comes only after decoded data, it starts again
+    if(cyfral->bit_index == 4 && nibble == 0b0001 && cyfral->data_valid) return true;
+
+    protocol_cyfral_decoder_start(proto);
+    return false;
 }
 
 static uint32_t protocol_cyfral_encoder_encode(const uint16_t data) {

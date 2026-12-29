@@ -141,154 +141,67 @@ furi_hal_bus_deinit_early:
 	.thumb_func
 	.type	furi_hal_bus_enable, %function
 furi_hal_bus_enable:
-	@ args = 0, pretend = 0, frame = 32
+	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, lr}
 	cmp	r0, #43
-	sub	sp, sp, #32
+	push	{r0, r1, r2, r4, r5, r6, r7, lr}
 	mov	r5, r0
 	bls	.L8
-.L24:
+.L15:
 	mov	ip, #2
 	.syntax unified
-	sukima133:
+	sukima132:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
 .L8:
-	ldr	r3, .L25
-	ldr	r4, [r3, r0, lsl #2]
-	cmp	r4, #0
-	beq	.L7
-	add	r6, sp, #24
-	mov	r0, r6
+	ldr	r3, .L16
+	ldr	r6, [r3, r0, lsl #2]
+	cbz	r6, .L7
+	ldr	r3, .L16+4
+	mov	r7, sp
+	ldrb	r4, [r3, r0]	@ zero_extendqisi2
+	mov	r0, r7
 	bl	__furi_critical_enter
-	cmp	r5, #5
-	mov	r3, #1476395008
+	cmp	r5, #41
+	add	r4, r4, #1476395008
 	bhi	.L10
-	ldr	r2, [r3, #72]
-	orrs	r2, r2, r4
-	str	r2, [r3, #72]
-	ldr	r2, [r3, #72]
-	ands	r2, r2, r4
-	str	r2, [sp]
-	ldr	r2, [sp]
-	ldr	r2, [r3, #40]
-	bic	r2, r2, r4
-	str	r2, [r3, #40]
+	cmp	r5, #22
+	bls	.L11
+	ldr	r3, [r4, #32]
+	tst	r3, r6
+	bne	.L15
+	ldr	r3, [r4]
+	bics	r3, r6, r3
+	bne	.L15
 .L11:
-	ldm	r6, {r0, r1}
-	add	sp, sp, #32
+	ldr	r3, [r4, #32]
+	orrs	r3, r3, r6
+	str	r3, [r4, #32]
+	ldr	r3, [r4, #32]
+.L13:
+	ldr	r3, [r4]
+	ldm	r7, {r0, r1}
+	bic	r3, r3, r6
+	str	r3, [r4]
+	add	sp, sp, #12
 	@ sp needed
-	pop	{r4, r5, r6, lr}
+	pop	{r4, r5, r6, r7, lr}
 	b	__furi_critical_exit
 .L10:
-	cmp	r5, #14
-	bhi	.L12
-	ldr	r2, [r3, #76]
-	orrs	r2, r2, r4
-	str	r2, [r3, #76]
-	ldr	r2, [r3, #76]
-	ands	r2, r2, r4
-	str	r2, [sp, #4]
-	ldr	r2, [sp, #4]
-	ldr	r2, [r3, #44]
-	bic	r2, r2, r4
-	str	r2, [r3, #44]
-	b	.L11
-.L12:
-	cmp	r5, #22
-	bhi	.L13
-	ldr	r2, [r3, #80]
-	orrs	r2, r2, r4
-	str	r2, [r3, #80]
-	ldr	r2, [r3, #80]
-	ands	r2, r2, r4
-	str	r2, [sp, #8]
-	ldr	r2, [sp, #8]
-	ldr	r2, [r3, #48]
-	bic	r2, r2, r4
-	str	r2, [r3, #48]
-	b	.L11
-.L13:
-	cmp	r5, #31
-	bhi	.L14
-	ldr	r2, [r3, #88]
-	tst	r2, r4
-	bne	.L24
-	ldr	r2, [r3, #56]
-	and	r1, r2, r4
-	bics	r2, r4, r2
-	bne	.L24
-	ldr	r2, [r3, #88]
-	orrs	r2, r2, r1
-	str	r2, [r3, #88]
-	ldr	r2, [r3, #88]
-	ands	r2, r2, r1
-	str	r2, [sp, #12]
-	ldr	r2, [sp, #12]
-	ldr	r2, [r3, #56]
-	bic	r2, r2, r1
-	str	r2, [r3, #56]
-	b	.L11
-.L14:
-	cmp	r5, #34
-	bhi	.L17
-	ldr	r2, [r3, #92]
-	tst	r2, r4
-	bne	.L24
-	ldr	r2, [r3, #60]
-	and	r1, r2, r4
-	bics	r2, r4, r2
-	bne	.L24
-	ldr	r2, [r3, #92]
-	orrs	r2, r2, r1
-	str	r2, [r3, #92]
-	ldr	r2, [r3, #92]
-	ands	r2, r2, r1
-	str	r2, [sp, #16]
-	ldr	r2, [sp, #16]
-	ldr	r2, [r3, #60]
-	bic	r2, r2, r1
-	str	r2, [r3, #60]
-	b	.L11
-.L17:
-	cmp	r5, #41
-	bhi	.L20
-	ldr	r2, [r3, #96]
-	tst	r2, r4
-	bne	.L24
-	ldr	r3, [r3, #64]
-	bics	r3, r4, r3
-	bne	.L24
-	mov	r3, #1476395008
-	ldr	r2, [r3, #96]
-	orrs	r2, r2, r4
-	str	r2, [r3, #96]
-	ldr	r2, [r3, #96]
-	ands	r2, r2, r4
-	str	r2, [sp, #20]
-	ldr	r2, [sp, #20]
-	ldr	r2, [r3, #64]
-	bic	r2, r2, r4
-	str	r2, [r3, #64]
-	b	.L11
-.L20:
-	ldr	r2, [r3, #68]
-	bics	r2, r4, r2
-	bne	.L24
-	ldr	r2, [r3, #68]
-	bic	r2, r2, #1
-	str	r2, [r3, #68]
-	b	.L11
+	ldr	r3, [r4]
+	bics	r3, r6, r3
+	beq	.L13
+	b	.L15
 .L7:
-	add	sp, sp, #32
+	add	sp, sp, #12
 	@ sp needed
-	pop	{r4, r5, r6, pc}
-.L26:
+	pop	{r4, r5, r6, r7, pc}
+.L17:
 	.align	2
-.L25:
+.L16:
 	.word	furi_hal_bus
+	.word	furi_hal_bus_reset_offset
 	.size	furi_hal_bus_enable, .-furi_hal_bus_enable
 	.section	.text.furi_hal_bus_reset,"ax",%progbits
 	.align	1
@@ -301,130 +214,57 @@ furi_hal_bus_reset:
 	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
 	cmp	r0, #43
-	push	{r0, r1, r4, r5, r6, lr}
+	push	{r0, r1, r2, r4, r5, r6, r7, lr}
 	mov	r5, r0
-	bls	.L28
-.L44:
+	bls	.L19
+.L23:
 	mov	ip, #2
 	.syntax unified
-	sukima330:
+	sukima219:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L28:
-	ldr	r3, .L45
-	ldr	r4, [r3, r0, lsl #2]
-	cmp	r4, #0
-	beq	.L27
-	mov	r6, sp
-	mov	r0, r6
+.L19:
+	ldr	r3, .L24
+	ldr	r6, [r3, r0, lsl #2]
+	cbz	r6, .L18
+	ldr	r3, .L24+4
+	mov	r7, sp
+	ldrb	r4, [r3, r0]	@ zero_extendqisi2
+	mov	r0, r7
 	bl	__furi_critical_enter
-	cmp	r5, #5
-	mov	r3, #1476395008
-	bhi	.L30
-	ldr	r2, [r3, #40]
-	orrs	r2, r2, r4
-	str	r2, [r3, #40]
-	ldr	r2, [r3, #40]
-	bic	r2, r2, r4
-	str	r2, [r3, #40]
-.L31:
-	ldm	r6, {r0, r1}
-	add	sp, sp, #8
-	@ sp needed
-	pop	{r4, r5, r6, lr}
-	b	__furi_critical_exit
-.L30:
-	cmp	r5, #14
-	bhi	.L32
-	ldr	r2, [r3, #44]
-	orrs	r2, r2, r4
-	str	r2, [r3, #44]
-	ldr	r2, [r3, #44]
-	bic	r2, r2, r4
-	str	r2, [r3, #44]
-	b	.L31
-.L32:
 	cmp	r5, #22
-	bhi	.L33
-	ldr	r2, [r3, #48]
-	orrs	r2, r2, r4
-	str	r2, [r3, #48]
-	ldr	r2, [r3, #48]
-	bic	r2, r2, r4
-	str	r2, [r3, #48]
-	b	.L31
-.L33:
-	cmp	r5, #31
-	bhi	.L34
-	ldr	r2, [r3, #56]
-	tst	r2, r4
-	bne	.L44
-	ldr	r2, [r3, #88]
-	and	r1, r2, r4
-	bics	r2, r4, r2
-	bne	.L44
-	ldr	r2, [r3, #56]
-	orrs	r2, r2, r1
-	str	r2, [r3, #56]
-	ldr	r2, [r3, #56]
-	bic	r2, r2, r1
-	str	r2, [r3, #56]
-	b	.L31
-.L34:
-	cmp	r5, #34
-	bhi	.L37
-	ldr	r2, [r3, #60]
-	tst	r2, r4
-	bne	.L44
-	ldr	r2, [r3, #92]
-	and	r1, r2, r4
-	bics	r2, r4, r2
-	bne	.L44
-	ldr	r2, [r3, #60]
-	orrs	r2, r2, r1
-	str	r2, [r3, #60]
-	ldr	r2, [r3, #60]
-	bic	r2, r2, r1
-	str	r2, [r3, #60]
-	b	.L31
-.L37:
+	add	r4, r4, #1476395008
+	bls	.L21
+	ldr	r3, [r4]
+	tst	r6, r3
+	bne	.L23
 	cmp	r5, #41
-	mvn	r2, r4
-	bhi	.L40
-	ldr	r1, [r3, #64]
-	tst	r1, r4
-	bne	.L44
-	ldr	r3, [r3, #96]
-	bics	r3, r4, r3
-	bne	.L44
-	mov	r3, #1476395008
-	ldr	r1, [r3, #64]
-	orrs	r1, r1, r4
-	str	r1, [r3, #64]
-	ldr	r1, [r3, #64]
-	ands	r2, r2, r1
-	str	r2, [r3, #64]
-	b	.L31
-.L40:
-	ldr	r1, [r3, #68]
-	tst	r1, r4
-	bne	.L44
-	ldr	r1, [r3, #68]
-	orrs	r4, r4, r1
-	str	r4, [r3, #68]
-	ldr	r1, [r3, #68]
-	ands	r2, r2, r1
-	str	r2, [r3, #68]
-	b	.L31
-.L27:
-	add	sp, sp, #8
+	bhi	.L21
+	ldr	r3, [r4, #32]
+	bics	r3, r6, r3
+	bne	.L23
+.L21:
+	ldr	r3, [r4]
+	orrs	r3, r3, r6
+	str	r3, [r4]
+	ldr	r3, [r4]
+	ldm	r7, {r0, r1}
+	bic	r3, r3, r6
+	str	r3, [r4]
+	add	sp, sp, #12
 	@ sp needed
-	pop	{r4, r5, r6, pc}
-.L46:
+	pop	{r4, r5, r6, r7, lr}
+	b	__furi_critical_exit
+.L18:
+	add	sp, sp, #12
+	@ sp needed
+	pop	{r4, r5, r6, r7, pc}
+.L25:
 	.align	2
-.L45:
+.L24:
 	.word	furi_hal_bus
+	.word	furi_hal_bus_reset_offset
 	.size	furi_hal_bus_reset, .-furi_hal_bus_reset
 	.section	.text.furi_hal_bus_disable,"ax",%progbits
 	.align	1
@@ -437,126 +277,63 @@ furi_hal_bus_disable:
 	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
 	cmp	r0, #43
-	push	{r0, r1, r4, r5, r6, lr}
-	mov	r5, r0
-	bls	.L48
-.L64:
+	push	{r0, r1, r2, r4, r5, r6, r7, lr}
+	mov	r6, r0
+	bls	.L27
+.L30:
 	mov	ip, #2
 	.syntax unified
-	sukima506:
+	sukima294:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L48:
-	ldr	r3, .L65
-	ldr	r4, [r3, r0, lsl #2]
-	cmp	r4, #0
-	beq	.L47
-	mov	r6, sp
-	mov	r0, r6
+.L27:
+	ldr	r3, .L34
+	ldr	r5, [r3, r0, lsl #2]
+	cbz	r5, .L26
+	ldr	r3, .L34+4
+	ldrb	r4, [r3, r0]	@ zero_extendqisi2
+	mov	r7, sp
+	add	r4, r4, #1476395008
+	mov	r0, r7
 	bl	__furi_critical_enter
-	cmp	r5, #5
-	mov	r3, #1476395008
-	bhi	.L50
-	ldr	r2, [r3, #40]
-	orrs	r2, r2, r4
-	str	r2, [r3, #40]
-	ldr	r2, [r3, #72]
-	bic	r2, r2, r4
-	str	r2, [r3, #72]
-.L51:
-	ldm	r6, {r0, r1}
-	add	sp, sp, #8
+	cmp	r6, #22
+	ldr	r3, [r4]
+	bls	.L29
+	tst	r5, r3
+	bne	.L30
+	cmp	r6, #41
+	bls	.L31
+	ldr	r3, [r4]
+	orrs	r3, r3, r5
+	str	r3, [r4]
+.L32:
+	ldm	r7, {r0, r1}
+	add	sp, sp, #12
 	@ sp needed
-	pop	{r4, r5, r6, lr}
+	pop	{r4, r5, r6, r7, lr}
 	b	__furi_critical_exit
-.L50:
-	cmp	r5, #14
-	bhi	.L52
-	ldr	r2, [r3, #44]
-	orrs	r2, r2, r4
-	str	r2, [r3, #44]
-	ldr	r2, [r3, #76]
-	bic	r2, r2, r4
-	str	r2, [r3, #76]
-	b	.L51
-.L52:
-	cmp	r5, #22
-	bhi	.L53
-	ldr	r2, [r3, #48]
-	orrs	r2, r2, r4
-	str	r2, [r3, #48]
-	ldr	r2, [r3, #80]
-	bic	r2, r2, r4
-	str	r2, [r3, #80]
-	b	.L51
-.L53:
-	cmp	r5, #31
-	bhi	.L54
-	ldr	r2, [r3, #56]
-	tst	r2, r4
-	bne	.L64
-	ldr	r2, [r3, #88]
-	and	r1, r2, r4
-	bics	r2, r4, r2
-	bne	.L64
-	ldr	r2, [r3, #56]
-	orrs	r2, r2, r1
-	str	r2, [r3, #56]
-	ldr	r2, [r3, #88]
-	bic	r2, r2, r1
-	str	r2, [r3, #88]
-	b	.L51
-.L54:
-	cmp	r5, #34
-	bhi	.L57
-	ldr	r2, [r3, #60]
-	tst	r2, r4
-	bne	.L64
-	ldr	r2, [r3, #92]
-	and	r1, r2, r4
-	bics	r2, r4, r2
-	bne	.L64
-	ldr	r2, [r3, #60]
-	orrs	r2, r2, r1
-	str	r2, [r3, #60]
-	ldr	r2, [r3, #92]
-	bic	r2, r2, r1
-	str	r2, [r3, #92]
-	b	.L51
-.L57:
-	cmp	r5, #41
-	bhi	.L60
-	ldr	r2, [r3, #64]
-	tst	r2, r4
-	bne	.L64
-	ldr	r3, [r3, #96]
-	bics	r3, r4, r3
-	bne	.L64
-	mov	r3, #1476395008
-	ldr	r2, [r3, #64]
-	orrs	r2, r2, r4
-	str	r2, [r3, #64]
-	ldr	r2, [r3, #96]
-	bic	r2, r2, r4
-	str	r2, [r3, #96]
-	b	.L51
-.L60:
-	ldr	r2, [r3, #68]
-	tst	r2, r4
-	bne	.L64
-	ldr	r2, [r3, #68]
-	orr	r2, r2, #1
-	str	r2, [r3, #68]
-	b	.L51
-.L47:
-	add	sp, sp, #8
+.L31:
+	ldr	r3, [r4, #32]
+	bics	r3, r5, r3
+	bne	.L30
+	ldr	r3, [r4]
+.L29:
+	orrs	r3, r3, r5
+	str	r3, [r4]
+	ldr	r3, [r4, #32]
+	bic	r3, r3, r5
+	str	r3, [r4, #32]
+	b	.L32
+.L26:
+	add	sp, sp, #12
 	@ sp needed
-	pop	{r4, r5, r6, pc}
-.L66:
+	pop	{r4, r5, r6, r7, pc}
+.L35:
 	.align	2
-.L65:
+.L34:
 	.word	furi_hal_bus
+	.word	furi_hal_bus_reset_offset
 	.size	furi_hal_bus_disable, .-furi_hal_bus_disable
 	.section	.text.furi_hal_bus_is_enabled,"ax",%progbits
 	.align	1
@@ -570,98 +347,63 @@ furi_hal_bus_is_enabled:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	cmp	r0, #43
 	push	{r0, r1, r4, r5, r6, lr}
-	mov	r5, r0
-	bls	.L68
+	mov	r4, r0
+	bls	.L37
 	mov	ip, #2
 	.syntax unified
-	sukima678:
+	sukima378:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L68:
-	ldr	r3, .L92
-	ldr	r4, [r3, r0, lsl #2]
-	cmp	r4, #0
-	beq	.L83
+.L37:
+	ldr	r3, .L43
+	ldr	r5, [r3, r0, lsl #2]
+	cbz	r5, .L40
 	mov	r6, sp
 	mov	r0, r6
 	bl	__furi_critical_enter
-	cmp	r5, #5
-	mov	r3, #1476395008
-	bhi	.L70
-	ldr	r2, [r3, #40]
-	tst	r2, r4
-	bne	.L89
-	ldr	r3, [r3, #72]
-.L91:
-	bics	r3, r4, r3
-.L90:
+	ldr	r3, .L43+4
+	ldrb	r3, [r3, r4]	@ zero_extendqisi2
+	add	r3, r3, #1476395008
+	ldr	r2, [r3]
+	tst	r5, r2
+	bne	.L41
+	cmp	r4, #41
+	bhi	.L42
+	ldr	r3, [r3, #32]
+	bics	r5, r5, r3
 	ite	eq
-	moveq	r4, #1
-	movne	r4, #0
-	b	.L72
-.L70:
-	cmp	r5, #14
-	bhi	.L73
-	ldr	r2, [r3, #44]
-	tst	r2, r4
-	bne	.L89
-	ldr	r3, [r3, #76]
-	b	.L91
-.L73:
-	cmp	r5, #22
-	bhi	.L75
-	ldr	r2, [r3, #48]
-	tst	r2, r4
-	bne	.L89
-	ldr	r3, [r3, #80]
-	b	.L91
-.L75:
-	cmp	r5, #31
-	bhi	.L77
-	ldr	r2, [r3, #56]
-	tst	r2, r4
-	bne	.L89
-	ldr	r3, [r3, #88]
-	b	.L91
-.L77:
-	cmp	r5, #34
-	bhi	.L79
-	ldr	r2, [r3, #60]
-	tst	r2, r4
-	bne	.L89
-	ldr	r3, [r3, #92]
-	b	.L91
-.L79:
-	cmp	r5, #41
-	bhi	.L81
-	ldr	r2, [r3, #64]
-	tst	r2, r4
-	bne	.L89
-	ldr	r3, [r3, #96]
-	b	.L91
-.L89:
-	movs	r4, #0
-.L72:
+	moveq	r3, #1
+	movne	r3, #0
+.L39:
 	ldm	r6, {r0, r1}
+	mov	r4, r3
 	bl	__furi_critical_exit
-.L69:
+.L38:
 	mov	r0, r4
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L81:
-	ldr	r3, [r3, #68]
-	tst	r3, r4
-	b	.L90
-.L83:
+.L41:
+	movs	r3, #0
+	b	.L39
+.L42:
+	movs	r3, #1
+	b	.L39
+.L40:
 	movs	r4, #1
-	b	.L69
-.L93:
+	b	.L38
+.L44:
 	.align	2
-.L92:
+.L43:
 	.word	furi_hal_bus
+	.word	furi_hal_bus_reset_offset
 	.size	furi_hal_bus_is_enabled, .-furi_hal_bus_is_enabled
+	.section	.rodata.furi_hal_bus_reset_offset,"a"
+	.type	furi_hal_bus_reset_offset, %object
+	.size	furi_hal_bus_reset_offset, 44
+furi_hal_bus_reset_offset:
+	.ascii	"((((((,,,,,,,,,00000000888888888<<<@@@@@@@DD"
 	.section	.rodata.furi_hal_bus,"a"
 	.align	2
 	.type	furi_hal_bus, %object

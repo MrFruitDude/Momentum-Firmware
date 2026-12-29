@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"somfy_keytis.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_somfy_keytis_alloc.str1.1,"aMS",%progbits,1
-.LC17:
-	.ascii	"Somfy Keytis\000"
 	.section	.text.subghz_protocol_encoder_somfy_keytis_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_somfy_keytis_alloc
@@ -30,30 +27,16 @@
 subghz_protocol_encoder_somfy_keytis_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L14
-	str	r3, [r0]
-	ldr	r3, .L14+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L14
 	movs	r3, #3
-	str	r3, [r0, #8]
-	mov	r3, #512
-	mov	r4, r0
-	str	r3, [r0, #16]
-	mov	r0, #2048
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	mov	r2, #512
+	movs	r1, #72
+	b	subghz_block_encoder_alloc
 .L15:
 	.align	2
 .L14:
 	.word	subghz_protocol_somfy_keytis
-	.word	.LC17
 	.size	subghz_protocol_encoder_somfy_keytis_alloc, .-subghz_protocol_encoder_somfy_keytis_alloc
 	.section	.text.subghz_protocol_decoder_somfy_keytis_alloc,"ax",%progbits
 	.align	1
@@ -65,19 +48,14 @@ subghz_protocol_encoder_somfy_keytis_alloc:
 subghz_protocol_decoder_somfy_keytis_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #96
-	bl	malloc
-	ldr	r2, .L17
-	str	r2, [r0]
-	ldr	r2, .L17+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
+	@ link register save eliminated.
+	ldr	r0, .L17
+	movs	r1, #96
+	b	subghz_block_decoder_alloc
 .L18:
 	.align	2
 .L17:
 	.word	subghz_protocol_somfy_keytis
-	.word	.LC17
 	.size	subghz_protocol_decoder_somfy_keytis_alloc, .-subghz_protocol_decoder_somfy_keytis_alloc
 	.section	.text.subghz_protocol_decoder_somfy_keytis_reset,"ax",%progbits
 	.align	1
@@ -344,9 +322,9 @@ subghz_protocol_decoder_somfy_keytis_feed:
 	b	.L53
 	.size	subghz_protocol_decoder_somfy_keytis_feed, .-subghz_protocol_decoder_somfy_keytis_feed
 	.section	.rodata.subghz_protocol_somfy_keytis_gen_data.str1.1,"aMS",%progbits,1
-.LC18:
+.LC17:
 	.ascii	"Button sucessfully changed to 0x%X\000"
-.LC19:
+.LC18:
 	.ascii	"SubGhzProtocolSomfyKeytis\000"
 	.section	.text.subghz_protocol_somfy_keytis_gen_data,"ax",%progbits
 	.align	1
@@ -372,7 +350,7 @@ subghz_protocol_somfy_keytis_gen_data:
 	cmp	r5, #1
 	bne	.L78
 	cmp	r0, #3
-	beq	.L88
+	beq	.L83
 	cmp	r0, #4
 	it	eq
 	moveq	r0, #3
@@ -382,28 +360,16 @@ subghz_protocol_somfy_keytis_gen_data:
 	bl	subghz_block_generic_global_button_override_get
 	cbz	r0, .L79
 	ldrb	r3, [sp, #7]	@ zero_extendqisi2
-	ldr	r2, .L100
-	ldr	r1, .L100+4
+	ldr	r2, .L91
+	ldr	r1, .L91+4
 	movs	r0, #5
 	bl	furi_log_print_format
 .L79:
-	bl	furi_hal_subghz_get_rolling_counter_mult
-	ldr	r3, .L100+8
-	cmp	r0, r3
-	beq	.L80
-	add	r0, r4, #56
-	bl	subghz_block_generic_global_counter_override_get
-	cbnz	r0, .L81
-	ldr	r5, [r4, #56]
-	bl	furi_hal_subghz_get_rolling_counter_mult
-	add	r0, r0, r5
-	cmp	r0, #65536
-	bcc	.L82
-.L83:
 	movs	r3, #0
-.L99:
-	str	r3, [r4, #56]
-.L81:
+	movw	r2, #65535
+	mov	r1, r3
+	add	r0, r4, #56
+	bl	subghz_block_counter_next
 	ldrb	r3, [sp, #7]	@ zero_extendqisi2
 	orn	r3, r3, #95
 	strb	r3, [sp, #12]
@@ -418,78 +384,54 @@ subghz_protocol_somfy_keytis_gen_data:
 	strb	r2, [sp, #16]
 	add	r0, sp, #12
 	lsrs	r2, r3, #8
-	movs	r3, #0
 	strb	r2, [sp, #17]
 	mov	r5, r0
-	mov	r2, r3
-.L85:
+	movs	r2, #7
+	movs	r3, #0
+.L80:
 	ldrb	r1, [r5], #1	@ zero_extendqisi2
-	adds	r3, r3, #1
-	uxtb	r3, r3
+	subs	r2, r2, #1
 	eor	r1, r1, r1, lsr #4
-	cmp	r3, #7
-	eor	r2, r2, r1
-	bne	.L85
-	orn	r2, r2, #15
-	strb	r2, [sp, #13]
-	movs	r3, #1
+	ands	r2, r2, #255
+	eor	r3, r3, r1
+	bne	.L80
+	orn	r3, r3, #15
+	strb	r3, [sp, #13]
 	mov	r2, r0
-.L86:
+	movs	r3, #6
+.L81:
 	ldrb	r1, [r2, #1]	@ zero_extendqisi2
 	ldrb	r5, [r2]	@ zero_extendqisi2
-	adds	r3, r3, #1
-	uxtb	r3, r3
+	subs	r3, r3, #1
 	eors	r1, r1, r5
-	cmp	r3, #7
+	ands	r3, r3, #255
 	strb	r1, [r2, #1]!
-	bne	.L86
-	movs	r2, #0
-	mov	r1, r2
-	mov	r3, r2
-.L87:
-	adds	r2, r2, #1
+	bne	.L81
+	movs	r1, #7
+	mov	r2, r3
+.L82:
 	ldrb	r5, [r0], #1	@ zero_extendqisi2
-	uxtb	r2, r2
-	lsls	r3, r3, #8
-	cmp	r2, #7
-	orr	r3, r3, r1, lsr #24
-	orr	r1, r5, r1, lsl #8
-	bne	.L87
-	strd	r1, r3, [r4, #32]
-	ldr	r3, .L100+12
+	subs	r1, r1, #1
+	lsls	r2, r2, #8
+	ands	r1, r1, #255
+	orr	r2, r2, r3, lsr #24
+	orr	r3, r5, r3, lsl #8
+	bne	.L82
+	strd	r3, r2, [r4, #32]
+	ldr	r3, .L91+8
 	str	r3, [r4, #64]
 	movs	r0, #1
 	add	sp, sp, #28
 	@ sp needed
 	pop	{r4, r5, pc}
-.L88:
+.L83:
 	movs	r0, #4
 	b	.L78
-.L82:
-	bl	furi_hal_subghz_get_rolling_counter_mult
-	ldr	r3, [r4, #56]
-	add	r3, r3, r0
-	b	.L99
-.L80:
-	ldr	r3, [r4, #56]
-	adds	r2, r3, #1
-	cmp	r2, #65536
-	bcs	.L83
-	cbz	r3, .L84
-	movw	r1, #65534
-	cmp	r3, r1
-	beq	.L84
-	str	r1, [r4, #56]
-	b	.L81
-.L84:
-	str	r2, [r4, #56]
-	b	.L81
-.L101:
+.L92:
 	.align	2
-.L100:
+.L91:
+	.word	.LC17
 	.word	.LC18
-	.word	.LC19
-	.word	-2147483647
 	.word	12845081
 	.size	subghz_protocol_somfy_keytis_gen_data, .-subghz_protocol_somfy_keytis_gen_data
 	.section	.text.subghz_protocol_somfy_keytis_check_remote_controller,"ax",%progbits
@@ -517,10 +459,10 @@ subghz_protocol_somfy_keytis_check_remote_controller:
 	str	r3, [r0, #24]
 	mov	r4, r0
 	bl	subghz_custom_btn_get_original
-	cbnz	r0, .L103
+	cbnz	r0, .L94
 	ldrb	r0, [r4, #30]	@ zero_extendqisi2
 	bl	subghz_custom_btn_set_original
-.L103:
+.L94:
 	pop	{r4, lr}
 	movs	r0, #1
 	b	subghz_custom_btn_set_max
@@ -528,7 +470,7 @@ subghz_protocol_somfy_keytis_check_remote_controller:
 	.section	.rodata.subghz_protocol_decoder_somfy_keytis_get_string.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"Unknown\000"
-.LC21:
+.LC20:
 	.ascii	"%s %db\015\012%lX%08lX%06lX\015\012Sn:0x%06lX \015\012"
 	.ascii	"Cnt:%04lX\015\012Btn:%X - %s\015\012\000"
 	.section	.text.subghz_protocol_decoder_somfy_keytis_get_string,"ax",%progbits
@@ -547,8 +489,8 @@ subghz_protocol_decoder_somfy_keytis_get_string:
 	adds	r0, r0, #40
 	str	r1, [sp, #36]
 	bl	subghz_protocol_somfy_keytis_check_remote_controller
-	ldr	r3, .L108
-	ldr	r5, .L108+4
+	ldr	r3, .L99
+	ldr	r5, .L99+4
 	ldrb	r6, [r4, #70]	@ zero_extendqisi2
 	ldr	ip, [r4, #72]
 	str	ip, [r3]
@@ -577,9 +519,9 @@ subghz_protocol_decoder_somfy_keytis_get_string:
 	ittet	ls
 	addls	r3, sp, #104
 	addls	r3, r3, r6, lsl #2
-	ldrhi	r3, .L108+8
+	ldrhi	r3, .L99+8
 	ldrls	r3, [r3, #-64]
-	ldr	r1, .L108+12
+	ldr	r1, .L99+12
 	ldr	r0, [sp, #36]
 	str	r7, [sp]
 	strd	r6, r3, [sp, #20]
@@ -591,18 +533,18 @@ subghz_protocol_decoder_somfy_keytis_get_string:
 	add	sp, sp, #108
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L109:
+.L100:
 	.align	2
-.L108:
+.L99:
 	.word	subghz_block_generic_global
 	.word	.LANCHOR0
 	.word	.LC0
-	.word	.LC21
+	.word	.LC20
 	.size	subghz_protocol_decoder_somfy_keytis_get_string, .-subghz_protocol_decoder_somfy_keytis_get_string
 	.section	.rodata.subghz_protocol_decoder_somfy_keytis_serialize.str1.1,"aMS",%progbits,1
-.LC22:
+.LC21:
 	.ascii	"Duration_Counter\000"
-.LC23:
+.LC22:
 	.ascii	"Unable to add Duration_Counter\000"
 	.section	.text.subghz_protocol_decoder_somfy_keytis_serialize,"ax",%progbits
 	.align	1
@@ -620,32 +562,32 @@ subghz_protocol_decoder_somfy_keytis_serialize:
 	mov	r6, r1
 	bl	subghz_block_generic_serialize
 	mov	r4, r0
-	cbnz	r0, .L110
-	ldr	r1, .L112
+	cbnz	r0, .L101
+	ldr	r1, .L103
 	movs	r3, #1
 	add	r2, r5, #80
 	mov	r0, r6
 	bl	flipper_format_write_uint32
-	cbnz	r0, .L110
-	ldr	r2, .L112+4
-	ldr	r1, .L112+8
+	cbnz	r0, .L101
+	ldr	r2, .L103+4
+	ldr	r1, .L103+8
 	movs	r0, #2
 	bl	furi_log_print_format
 	mvn	r4, #9
-.L110:
+.L101:
 	mov	r0, r4
 	pop	{r4, r5, r6, pc}
-.L113:
+.L104:
 	.align	2
-.L112:
+.L103:
+	.word	.LC21
 	.word	.LC22
-	.word	.LC23
-	.word	.LC19
+	.word	.LC18
 	.size	subghz_protocol_decoder_somfy_keytis_serialize, .-subghz_protocol_decoder_somfy_keytis_serialize
 	.section	.rodata.subghz_protocol_decoder_somfy_keytis_deserialize.str1.1,"aMS",%progbits,1
-.LC24:
+.LC23:
 	.ascii	"Rewind error\000"
-.LC25:
+.LC24:
 	.ascii	"Missing Duration_Counter\000"
 	.section	.text.subghz_protocol_decoder_somfy_keytis_deserialize,"ax",%progbits
 	.align	1
@@ -664,48 +606,40 @@ subghz_protocol_decoder_somfy_keytis_deserialize:
 	mov	r5, r1
 	bl	subghz_block_generic_deserialize_check_count_bit
 	mov	r4, r0
-	cbnz	r0, .L114
+	cbnz	r0, .L105
 	mov	r0, r5
 	bl	flipper_format_rewind
-	cbnz	r0, .L116
-	ldr	r2, .L119
-.L118:
-	ldr	r1, .L119+4
+	cbnz	r0, .L107
+	ldr	r2, .L110
+.L109:
+	ldr	r1, .L110+4
 	movs	r0, #2
 	bl	furi_log_print_format
 	mvn	r4, #9
-.L114:
+.L105:
 	mov	r0, r4
 	pop	{r4, r5, r6, pc}
-.L116:
-	ldr	r1, .L119+8
+.L107:
+	ldr	r1, .L110+8
 	movs	r3, #1
 	add	r2, r6, #80
 	mov	r0, r5
 	bl	flipper_format_read_uint32
 	cmp	r0, #0
-	bne	.L114
-	ldr	r2, .L119+12
-	b	.L118
-.L120:
+	bne	.L105
+	ldr	r2, .L110+12
+	b	.L109
+.L111:
 	.align	2
-.L119:
+.L110:
+	.word	.LC23
+	.word	.LC18
+	.word	.LC21
 	.word	.LC24
-	.word	.LC19
-	.word	.LC22
-	.word	.LC25
 	.size	subghz_protocol_decoder_somfy_keytis_deserialize, .-subghz_protocol_decoder_somfy_keytis_deserialize
 	.section	.rodata.subghz_protocol_encoder_somfy_keytis_deserialize.str1.1,"aMS",%progbits,1
-.LC26:
-	.ascii	"Deserialize error\000"
-.LC27:
-	.ascii	"Repeat\000"
-.LC28:
+.LC25:
 	.ascii	"Size upload exceeds allocated encoder buffer.\000"
-.LC29:
-	.ascii	"Key\000"
-.LC30:
-	.ascii	"Unable to add Key\000"
 	.section	.text.subghz_protocol_encoder_somfy_keytis_deserialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_somfy_keytis_deserialize
@@ -714,435 +648,108 @@ subghz_protocol_decoder_somfy_keytis_deserialize:
 	.thumb_func
 	.type	subghz_protocol_encoder_somfy_keytis_deserialize, %function
 subghz_protocol_encoder_somfy_keytis_deserialize:
-	@ args = 0, pretend = 0, frame = 32
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	add	r5, r0, #24
-	sub	sp, sp, #36
+	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, lr}
+	movs	r2, #0
 	mov	r4, r0
-	mov	r0, r5
-	str	r1, [sp, #8]
-	bl	subghz_block_generic_deserialize
-	str	r0, [sp, #4]
-	cbz	r0, .L122
-	ldr	r2, .L173
-.L172:
-	ldr	r1, .L173+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	mov	r3, #-1
-	str	r3, [sp, #4]
-.L121:
-	ldr	r0, [sp, #4]
-	add	sp, sp, #36
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L122:
-	ldr	r1, .L173+8
-	ldr	r0, [sp, #8]
-	movs	r3, #1
-	add	r2, r4, #8
-	bl	flipper_format_read_uint32
-	mov	r0, r5
+	mov	r5, r1
+	bl	subghz_block_encoder_deserialize
+	mov	r6, r0
+	cmp	r0, #0
+	bne	.L118
+	add	r0, r4, #24
 	bl	subghz_protocol_somfy_keytis_check_remote_controller
 	ldrb	r1, [r4, #54]	@ zero_extendqisi2
 	mov	r0, r4
 	bl	subghz_protocol_somfy_keytis_gen_data
 	cmp	r0, #0
-	beq	.L124
+	beq	.L114
 	ldr	r3, [r4, #20]
-	ldr	r2, .L173+12
-	ldr	r7, .L173+16
-	ldr	r5, .L173+20
-	ldr	r0, .L173+24
-	strd	r7, r2, [r3]
-	add	r1, r3, #104
-	add	r2, r3, #8
-.L125:
-	strd	r5, r0, [r2]
-	adds	r2, r2, #8
-	cmp	r1, r2
-	bne	.L125
-	ldr	r2, .L173+28
-	ldr	lr, .L173+36
-	ldr	r9, .L173+40
-	strd	r2, lr, [r3, #104]
-	ldrh	r2, [r4, #52]
-	subs	r2, r2, #24
-	uxtb	r2, r2
-	subs	r2, r2, #1
-	str	r2, [sp, #16]
-	mov	r0, r2
-	mvn	fp, #-1073741824
-	movs	r2, #28
-.L126:
-	add	r5, r2, fp
-	add	r1, r3, r5, lsl #2
-	lsls	r6, r5, #2
-	ldrb	r7, [r1, #3]	@ zero_extendqisi2
-	add	r1, r6, #8
-	str	r1, [sp, #12]
-	adds	r1, r0, #1
-	and	r7, r7, #192
-	add	ip, r6, #4
-	bne	.L132
-	ldr	r1, [r4, #64]
-	ldr	r10, .L173+40
-	ldr	ip, .L173+36
-	str	r1, [sp, #12]
-	movs	r5, #23
-	mvn	lr, #-1073741824
-.L138:
-	add	r0, r2, lr
-	add	r6, r3, r0, lsl #2
-	ldr	r7, [sp, #12]
-	ldrb	r8, [r6, #3]	@ zero_extendqisi2
-	lsr	r9, r7, r5
-	lsls	r1, r0, #2
-	tst	r9, #1
-	add	r6, r1, #4
-	and	r8, r8, #192
-	add	r1, r1, #8
-	beq	.L133
-	cmp	r8, #64
-	bne	.L134
-	ldr	r1, [r3, r0, lsl #2]
-	lsls	r1, r1, #1
-	bic	r1, r1, #-1073741824
-	bic	r1, r1, #1
-	mov	r8, #2
-.L137:
-	ldr	r9, [r3, r0, lsl #2]
-	lsl	r8, r8, #30
-	bfi	r9, r1, #0, #30
-	orr	r1, r8, #640
-	str	r9, [r3, r0, lsl #2]
-	str	r1, [r3, r6]
-	adds	r2, r2, #1
-.L135:
-	subs	r5, r5, #1
-	bcs	.L138
-	add	r1, r2, #1073741824
-	subs	r1, r1, #1
-	add	r5, r3, r1, lsl #2
-	ldr	ip, .L173+40
-	ldrb	r0, [r5, #3]	@ zero_extendqisi2
-	and	r0, r0, #192
-	cmp	r0, #64
-	iteet	eq
-	ldreq	r0, [r3, r1, lsl #2]
-	ldrne	r1, .L173+32
-	strne	r1, [r5, #4]
-	ubfxeq	r5, r0, #0, #30
-	ittt	eq
-	addeq	r5, r5, #1920
-	bfieq	r0, r5, #0, #30
-	streq	r0, [r3, r1, lsl #2]
-	mov	r1, #2
-	it	ne
-	addne	r2, r2, #1
-	str	r1, [sp, #20]
-	mvn	fp, #-1073741824
-.L141:
-	add	r1, r3, r2, lsl #2
-	add	r0, r3, #48
-	add	r0, r0, r2, lsl #2
-	mov	r5, r1
-.L142:
-	ldr	r7, .L173+20
-	str	r7, [r1]
-	add	r7, r7, #-1073741824
-	str	r7, [r1, #4]
-	adds	r1, r1, #8
-	cmp	r0, r1
-	bne	.L142
-	ldr	r1, .L173+28
-	str	r1, [r5, #48]
-	ldr	r0, [sp, #16]
-	ldr	r1, .L173+36
-	str	r1, [r5, #52]
-	adds	r2, r2, #14
-.L143:
-	add	r5, r2, fp
-	add	r1, r3, r5, lsl #2
-	lsls	r7, r5, #2
-	ldrb	lr, [r1, #3]	@ zero_extendqisi2
-	adds	r1, r0, #1
-	and	lr, lr, #192
-	add	r8, r7, #4
-	bne	.L149
-	movs	r7, #23
-.L155:
-	add	r0, r2, fp
-	ldr	r6, [sp, #12]
-	add	lr, r3, r0, lsl #2
-	lsr	r8, r6, r7
-	ldrb	r1, [lr, #3]	@ zero_extendqisi2
-	lsls	r5, r0, #2
-	tst	r8, #1
-	and	r1, r1, #192
-	add	r5, r5, #4
-	beq	.L150
-	cmp	r1, #64
-	bne	.L151
-	ldr	r1, [r3, r0, lsl #2]
-	lsls	r1, r1, #1
-	bic	r1, r1, #-1073741824
-	bic	r1, r1, #1
-	mov	lr, #2
-.L154:
-	ldr	r8, [r3, r0, lsl #2]
-	lsl	lr, lr, #30
-	bfi	r8, r1, #0, #30
-	orr	r1, lr, #640
-	str	r8, [r3, r0, lsl #2]
-	str	r1, [r3, r5]
-	adds	r2, r2, #1
-.L152:
-	subs	r7, r7, #1
-	bcs	.L155
-	add	r0, r2, fp
-	add	r5, r3, r0, lsl #2
-	ldrb	r1, [r5, #3]	@ zero_extendqisi2
-	and	r1, r1, #192
-	cmp	r1, #64
-	iteet	eq
-	ldreq	r1, [r3, r0, lsl #2]
-	ldrne	r1, .L173+32
-	strne	r1, [r5, #4]
-	ubfxeq	r5, r1, #0, #30
-	ittt	eq
-	addeq	r5, r5, #1920
-	bfieq	r1, r5, #0, #30
-	streq	r1, [r3, r0, lsl #2]
-	ldr	r1, [sp, #20]
-	it	ne
-	addne	r2, r2, #1
-	cmp	r1, #1
-	beq	.L158
+	ldr	r2, .L123
+	ldr	r7, .L123+4
+	ldr	r8, .L123+20
+	mov	r0, r3
+	movs	r1, #12
+	str	r2, [r0], #8
+	ldr	r2, .L123+8
+	str	r2, [r3, #4]
+.L116:
+	mov	r2, #2560
+	bl	subghz_block_upload_pairs
+	mov	r3, r0
+	mov	r9, #640
+	str	r7, [r0], #8
+	str	r8, [r3, #4]
+	str	r9, [sp, #4]
+	ldrh	r3, [r4, #52]
+	subs	r3, r3, #24
+	uxtb	r3, r3
+	str	r3, [sp]
+	ldrd	r2, [r4, #32]
 	movs	r1, #1
-	str	r1, [sp, #20]
-	b	.L141
-.L132:
-	ldr	r6, [r4, #36]
-	ldr	r1, [r4, #32]
-	rsb	r10, r0, #32
-	lsl	r10, r6, r10
-	sub	r8, r0, #32
-	lsrs	r1, r1, r0
-	lsr	r8, r6, r8
-	orr	r1, r1, r10
-	orr	r1, r1, r8
-	lsls	r6, r1, #31
-	bpl	.L127
-	cmp	r7, #64
-	bne	.L128
-	ldr	r1, [r3, r5, lsl #2]
-	lsls	r1, r1, #1
-	bic	r1, r1, #-1073741824
-	bic	r1, r1, #1
-	movs	r6, #2
-.L131:
-	ldr	r7, [r3, r5, lsl #2]
-	lsls	r6, r6, #30
-	bfi	r7, r1, #0, #30
-	orr	r6, r6, #640
-	str	r7, [r3, r5, lsl #2]
-	str	r6, [r3, ip]
-	adds	r2, r2, #1
-.L129:
-	subs	r0, r0, #1
-	b	.L126
-.L128:
-	ldr	r1, [sp, #12]
-	str	lr, [r3, ip]
-	adds	r2, r2, #2
-	str	r9, [r3, r1]
-	b	.L129
-.L127:
-	cmp	r7, #128
-	bne	.L130
-	ldr	r1, [r3, r5, lsl #2]
-	lsls	r1, r1, #1
-	bic	r1, r1, #-1073741824
-	bic	r1, r1, #1
-	movs	r6, #1
-	b	.L131
-.L130:
-	ldr	r1, [sp, #12]
-	str	r9, [r3, ip]
-	adds	r2, r2, #2
-	str	lr, [r3, r1]
-	b	.L129
-.L134:
-	str	ip, [r3, r6]
-	adds	r2, r2, #2
-	str	r10, [r3, r1]
-	b	.L135
-.L133:
-	cmp	r8, #128
-	bne	.L136
-	ldr	r1, [r3, r0, lsl #2]
-	lsls	r1, r1, #1
-	bic	r1, r1, #-1073741824
-	bic	r1, r1, #1
-	mov	r8, #1
-	b	.L137
-.L136:
-	str	r10, [r3, r6]
-	adds	r2, r2, #2
-	str	ip, [r3, r1]
-	b	.L135
-.L174:
-	.align	2
-.L173:
-	.word	.LC26
-	.word	.LC19
-	.word	.LC27
-	.word	1073831389
-	.word	-2147474233
-	.word	-2147481088
-	.word	1073744384
-	.word	-2147479098
-	.word	1073743744
-	.word	1073742464
-	.word	-2147483008
-.L149:
-	ldr	r6, [r4, #36]
-	ldr	r1, [r4, #32]
-	rsb	r10, r0, #32
-	lsl	r10, r6, r10
-	sub	r9, r0, #32
-	lsrs	r1, r1, r0
-	lsr	r9, r6, r9
-	orr	r1, r1, r10
-	orr	r1, r1, r9
-	lsls	r6, r1, #31
-	add	r7, r7, #8
-	bpl	.L144
-	cmp	lr, #64
-	bne	.L145
-	ldr	r1, [r3, r5, lsl #2]
-	lsls	r1, r1, #1
-	bic	r1, r1, #-1073741824
-	bic	r1, r1, #1
-	movs	r7, #2
-.L148:
-	ldr	lr, [r3, r5, lsl #2]
-	lsls	r7, r7, #30
-	bfi	lr, r1, #0, #30
-	orr	r7, r7, #640
-	str	lr, [r3, r5, lsl #2]
-	str	r7, [r3, r8]
-	adds	r2, r2, #1
-.L146:
-	subs	r0, r0, #1
-	b	.L143
-.L145:
-	ldr	r1, .L175
-	str	r1, [r3, r8]
-	adds	r2, r2, #2
-	str	ip, [r3, r7]
-	b	.L146
-.L144:
-	cmp	lr, #128
-	bne	.L147
-	ldr	r1, [r3, r5, lsl #2]
-	lsls	r1, r1, #1
-	bic	r1, r1, #-1073741824
-	bic	r1, r1, #1
-	movs	r7, #1
-	b	.L148
-.L147:
-	ldr	r1, .L175
-	str	ip, [r3, r8]
-	adds	r2, r2, #2
-	str	r1, [r3, r7]
-	b	.L146
-.L151:
-	ldr	r1, .L175
-	str	r1, [r3, r5]
-	adds	r2, r2, #2
-	str	ip, [lr, #8]
-	b	.L152
-.L150:
-	cmp	r1, #128
-	bne	.L153
-	ldr	r1, [r3, r0, lsl #2]
-	lsls	r1, r1, #1
-	bic	r1, r1, #-1073741824
-	bic	r1, r1, #1
-	mov	lr, #1
-	b	.L154
-.L153:
-	ldr	r1, .L175
-	str	ip, [r3, r5]
-	adds	r2, r2, #2
-	str	r1, [lr, #8]
-	b	.L152
-.L158:
-	add	r5, r2, #1073741824
-	subs	r5, r5, #1
-	ldr	r1, [r3, r5, lsl #2]
-	ubfx	r0, r1, #0, #30
-	add	r0, r0, #28416
-	adds	r0, r0, #79
-	bfi	r1, r0, #0, #30
-	str	r1, [r3, r5, lsl #2]
-	ldr	r3, [r4, #16]
-	cmp	r3, r2
-	bcs	.L159
-	ldr	r2, .L175+4
-	ldr	r1, .L175+8
+	bl	subghz_block_upload_manchester
+	movs	r3, #24
+	str	r3, [sp]
+	str	r9, [sp, #4]
+	ldr	r2, [r4, #64]
+	movs	r3, #0
+	movs	r1, #1
+	bl	subghz_block_upload_manchester
+	ldrb	r3, [r0, #-1]	@ zero_extendqisi2
+	and	r3, r3, #192
+	cmp	r3, #128
+	itt	eq
+	moveq	r3, #1073741824
+	streq	r3, [r0], #4
+	ldr	r2, [r0, #-4]
+	ubfx	r3, r2, #0, #30
+	add	r3, r3, #1920
+	adds	r6, r6, #1
+	bfi	r2, r3, #0, #30
+	cmp	r6, #3
+	str	r2, [r0, #-4]
+	mov	r1, #6
+	bne	.L116
+	bic	r3, r3, #-1073741824
+	add	r3, r3, #28416
+	adds	r3, r3, #79
+	bfi	r2, r3, #0, #30
+	ldr	r3, [r4, #20]
+	ldr	r1, [r4, #16]
+	str	r2, [r0, #-4]
+	subs	r3, r0, r3
+	cmp	r1, r3, asr #2
+	asr	r2, r3, #2
+	bcs	.L117
+	ldr	r2, .L123+12
+	ldr	r1, .L123+16
 	movs	r0, #2
 	bl	furi_log_print_format
-.L124:
-	ldr	r0, [sp, #8]
-	bl	flipper_format_rewind
-	cbnz	r0, .L160
-	ldr	r2, .L175+12
-	b	.L172
-.L159:
+.L114:
+	mov	r1, r5
+	mov	r0, r4
+	bl	subghz_block_encoder_save
+	subs	r0, r0, #1
+.L112:
+	add	sp, sp, #12
+	@ sp needed
+	pop	{r4, r5, r6, r7, r8, r9, pc}
+.L117:
 	str	r2, [r4, #16]
-	b	.L124
-.L160:
-	movs	r3, #0
-	strd	r3, r3, [sp, #24]
-	ldrd	r7, r6, [r4, #32]
-	add	r5, sp, #32
-.L161:
-	rsb	r0, r3, #32
-	sub	r1, r3, #32
-	lsr	r2, r7, r3
-	lsl	r0, r6, r0
-	orrs	r2, r2, r0
-	lsr	r1, r6, r1
-	adds	r3, r3, #8
-	orrs	r2, r2, r1
-	cmp	r3, #64
-	strb	r2, [r5, #-1]!
-	bne	.L161
-	ldr	r1, .L175+16
-	ldr	r0, [sp, #8]
-	movs	r3, #8
-	add	r2, sp, #24
-	bl	flipper_format_update_hex
-	cbnz	r0, .L162
-	ldr	r2, .L175+20
-	b	.L172
-.L162:
-	movs	r3, #1
-	strb	r3, [r4, #4]
-	b	.L121
-.L176:
+	b	.L114
+.L118:
+	mov	r0, #-1
+	b	.L112
+.L124:
 	.align	2
-.L175:
+.L123:
+	.word	-2147474233
+	.word	-2147479098
+	.word	1073831389
+	.word	.LC25
+	.word	.LC18
 	.word	1073742464
-	.word	.LC28
-	.word	.LC19
-	.word	.LC24
-	.word	.LC29
-	.word	.LC30
 	.size	subghz_protocol_encoder_somfy_keytis_deserialize, .-subghz_protocol_encoder_somfy_keytis_deserialize
 	.section	.text.subghz_protocol_somfy_keytis_create_data,"ax",%progbits
 	.align	1
@@ -1171,36 +778,36 @@ subghz_protocol_somfy_keytis_create_data:
 	mov	r5, r0
 	mov	r0, r6
 	bl	flipper_format_rewind
-	cbnz	r0, .L178
-	ldr	r2, .L182
-.L181:
-	ldr	r1, .L182+4
+	cbnz	r0, .L126
+	ldr	r2, .L130
+.L129:
+	ldr	r1, .L130+4
 	movs	r0, #2
 	bl	furi_log_print_format
 	mvn	r5, #9
-.L179:
+.L127:
 	clz	r0, r5
 	lsrs	r0, r0, #5
 	pop	{r4, r5, r6, pc}
-.L178:
+.L126:
 	cmp	r5, #0
-	bne	.L179
-	ldr	r1, .L182+8
+	bne	.L127
+	ldr	r1, .L130+8
 	movs	r3, #1
 	add	r2, r4, #64
 	mov	r0, r6
 	bl	flipper_format_insert_or_update_uint32
 	cmp	r0, #0
-	bne	.L179
-	ldr	r2, .L182+12
-	b	.L181
-.L183:
+	bne	.L127
+	ldr	r2, .L130+12
+	b	.L129
+.L131:
 	.align	2
-.L182:
-	.word	.LC24
-	.word	.LC19
-	.word	.LC22
+.L130:
 	.word	.LC23
+	.word	.LC18
+	.word	.LC21
+	.word	.LC22
 	.size	subghz_protocol_somfy_keytis_create_data, .-subghz_protocol_somfy_keytis_create_data
 	.section	.rodata.str1.1,"aMS",%progbits,1
 .LC1:
@@ -1245,12 +852,15 @@ subghz_protocol_somfy_keytis_encoder:
 	.word	subghz_protocol_encoder_somfy_keytis_stop
 	.word	subghz_protocol_encoder_somfy_keytis_yield
 	.global	subghz_protocol_somfy_keytis
+	.section	.rodata.str1.1
+.LC26:
+	.ascii	"Somfy Keytis\000"
 	.section	.rodata.subghz_protocol_somfy_keytis,"a"
 	.align	2
 	.type	subghz_protocol_somfy_keytis, %object
 	.size	subghz_protocol_somfy_keytis, 20
 subghz_protocol_somfy_keytis:
-	.word	.LC17
+	.word	.LC26
 	.byte	2
 	.space	1
 	.short	698
@@ -1276,7 +886,7 @@ subghz_protocol_somfy_keytis_decoder:
 	.section	.rodata
 	.align	2
 	.set	.LANCHOR0,. + 0
-.LC20:
+.LC19:
 	.word	.LC0
 	.word	.LC1
 	.word	.LC2

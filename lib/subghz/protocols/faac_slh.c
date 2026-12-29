@@ -6,6 +6,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #include "../blocks/custom_btn_i.h"
@@ -58,6 +59,10 @@ typedef enum {
     FaacSLHDecoderStepCheckDuration,
 } FaacSLHDecoderStep;
 
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderFaacSLH);
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderFaacSLH);
+
 const SubGhzProtocolDecoder subghz_protocol_faac_slh_decoder = {
     .alloc = subghz_protocol_decoder_faac_slh_alloc,
     .free = subghz_protocol_decoder_faac_slh_free,
@@ -105,16 +110,9 @@ static void subghz_protocol_faac_slh_check_remote_controller(
     const char** manufacture_name);
 
 void* subghz_protocol_encoder_faac_slh_alloc(SubGhzEnvironment* environment) {
-    SubGhzProtocolEncoderFaacSLH* instance = malloc(sizeof(SubGhzProtocolEncoderFaacSLH));
-
-    instance->base.protocol = &subghz_protocol_faac_slh;
-    instance->generic.protocol_name = instance->base.protocol->name;
+    SubGhzProtocolEncoderFaacSLH* instance = subghz_block_encoder_alloc(
+        &subghz_protocol_faac_slh, sizeof(SubGhzProtocolEncoderFaacSLH), 256, 3);
     instance->keystore = subghz_environment_get_keystore(environment);
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 256;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
     return instance;
 }
 
@@ -183,38 +181,13 @@ static bool subghz_protocol_faac_slh_gen_data(SubGhzProtocolEncoderFaacSLH* inst
 
             if(allow_zero_seed || (instance->generic.seed != 0x0)) {
                 // check OFEX mode
-                if(furi_hal_subghz_get_rolling_counter_mult() != -0x7FFFFFFF) {
-                    // standart counter mode. PULL data from subghz_block_generic_global variables
-                    if(!subghz_block_generic_global_counter_override_get(&instance->generic.cnt)) {
-                        // if counter_override_get return FALSE then counter was not changed and we increase counter by standart mult value
-                        if((instance->generic.cnt + furi_hal_subghz_get_rolling_counter_mult()) >
-                           0xFFFFF) {
-                            instance->generic.cnt = 0;
-                        } else {
-                            instance->generic.cnt += furi_hal_subghz_get_rolling_counter_mult();
-                        }
-                    }
-                } else {
-                    // TODO: OFEX mode
+                if(!subghz_block_counter_add(&instance->generic.cnt, 0, 0xFFFFF, false)) {
                     instance->generic.cnt += 1;
                 }
 
                 if(temp_counter_backup != 0x0) {
                     // check OFEX mode
-                    if(furi_hal_subghz_get_rolling_counter_mult() != -0x7FFFFFFF) {
-                        // standart counter mode. PULL data from subghz_block_generic_global variables
-                        if(!subghz_block_generic_global_counter_override_get(
-                               &temp_counter_backup)) {
-                            // if counter_override_get return FALSE then counter was not changed and we increase counter by standart mult value
-                            if((temp_counter_backup + furi_hal_subghz_get_rolling_counter_mult()) >
-                               0xFFFFF) {
-                                temp_counter_backup = 0;
-                            } else {
-                                temp_counter_backup += furi_hal_subghz_get_rolling_counter_mult();
-                            }
-                        }
-                    } else {
-                        // todo OFEX mode
+                    if(!subghz_block_counter_add(&temp_counter_backup, 0, 0xFFFFF, false)) {
                         temp_counter_backup += 1;
                     }
                 }
@@ -275,18 +248,7 @@ static bool subghz_protocol_faac_slh_gen_data(SubGhzProtocolEncoderFaacSLH* inst
 
     if(allow_zero_seed || (instance->generic.seed != 0x0)) {
         // check OFEX mode
-        if(furi_hal_subghz_get_rolling_counter_mult() != -0x7FFFFFFF) {
-            // standart counter mode. PULL data from subghz_block_generic_global variables
-            if(!subghz_block_generic_global_counter_override_get(&instance->generic.cnt)) {
-                // if counter_override_get return FALSE then counter was not changed and we increase counter by standart mult value
-                if((instance->generic.cnt + furi_hal_subghz_get_rolling_counter_mult()) >
-                   0xFFFFF) {
-                    instance->generic.cnt = 0;
-                } else {
-                    instance->generic.cnt += furi_hal_subghz_get_rolling_counter_mult();
-                }
-            }
-        } else {
+        if(!subghz_block_counter_add(&instance->generic.cnt, 0, 0xFFFFF, false)) {
             // OFEX mode
             if(instance->generic.cnt < 0xFFFFF) {
                 if((instance->generic.cnt + 0xFFFFF) > 0xFFFFF) {
@@ -332,48 +294,18 @@ bool subghz_protocol_faac_slh_create_data(
     return res;
 }
 
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderFaacSLH instance
- * @return true On success
- */
-static bool subghz_protocol_encoder_faac_slh_get_upload(SubGhzProtocolEncoderFaacSLH* instance) {
-    furi_assert(instance);
-
-    subghz_protocol_faac_slh_gen_data(instance);
-    size_t index = 0;
-    size_t size_upload = 2 + (instance->generic.data_count_bit * 2);
-    if(size_upload > instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
-        return false;
-    } else {
-        instance->encoder.size_upload = size_upload;
-    }
-
-    //Send header
-    instance->encoder.upload[index++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_faac_slh_const.te_long * 2);
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_faac_slh_const.te_long * 2);
-
-    //Send key data
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_faac_slh_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_faac_slh_const.te_short);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_faac_slh_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_faac_slh_const.te_long);
-        }
-    }
-    return true;
-}
+static const SubGhzBlockPwm subghz_protocol_faac_slh_pwm = {
+    .bits =
+        {
+            .pulse =
+                {{subghz_protocol_faac_slh_const.te_short, subghz_protocol_faac_slh_const.te_long},
+                 {subghz_protocol_faac_slh_const.te_long, subghz_protocol_faac_slh_const.te_short}},
+            .level = true,
+        },
+    .head = 2,
+    .edge =
+        {subghz_protocol_faac_slh_const.te_long * 2, subghz_protocol_faac_slh_const.te_long * 2},
+};
 
 SubGhzProtocolStatus
     subghz_protocol_encoder_faac_slh_deserialize(void* context, FlipperFormat* flipper_format) {
@@ -408,25 +340,12 @@ SubGhzProtocolStatus
             &instance->generic, instance->keystore, &instance->manufacture_name);
 
         // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
+        subghz_block_encoder_read_repeat(instance, flipper_format);
 
-        subghz_protocol_encoder_faac_slh_get_upload(instance);
+        subghz_protocol_faac_slh_gen_data(instance);
+        subghz_block_encoder_upload(instance, &subghz_protocol_faac_slh_pwm, 1);
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> i * 8) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to add Key");
-            break;
-        }
-
-        instance->encoder.is_running = true;
+        if(!subghz_block_encoder_save(instance, flipper_format)) break;
 
         res = SubGhzProtocolStatusOk;
     } while(false);
@@ -459,9 +378,8 @@ LevelDuration subghz_protocol_encoder_faac_slh_yield(void* context) {
 
 void* subghz_protocol_decoder_faac_slh_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderFaacSLH* instance = malloc(sizeof(SubGhzProtocolDecoderFaacSLH));
-    instance->base.protocol = &subghz_protocol_faac_slh;
-    instance->generic.protocol_name = instance->base.protocol->name;
+    SubGhzProtocolDecoderFaacSLH* instance = subghz_block_decoder_alloc(
+        &subghz_protocol_faac_slh, sizeof(SubGhzProtocolDecoderFaacSLH));
     instance->keystore = subghz_environment_get_keystore(environment);
     return instance;
 }

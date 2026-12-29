@@ -711,9 +711,9 @@ rpc_system_gui_virtual_display_render_callback:
 	.thumb_func
 	.type	rpc_system_gui_alloc, %function
 rpc_system_gui_alloc:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, lr}
+	push	{r4, r5, r6, lr}
 	mov	r5, r0
 	movs	r0, #68
 	bl	malloc
@@ -752,54 +752,12 @@ rpc_system_gui_alloc:
 	movs	r2, #2
 	bl	gui_add_view_port
 .L79:
-	movs	r3, #0
-	str	r3, [sp, #4]
-	add	r2, sp, #4
-	ldr	r3, .L85+20
-	str	r3, [sp, #8]
 	mov	r0, r5
-	movs	r1, #20
-	str	r4, [sp, #12]
-	bl	rpc_add_handler
-	ldr	r3, .L85+24
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r5
-	movs	r1, #21
-	bl	rpc_add_handler
-	ldr	r3, .L85+28
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r5
-	movs	r1, #23
-	bl	rpc_add_handler
-	ldr	r3, .L85+32
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r5
-	movs	r1, #100
-	bl	rpc_add_handler
-	ldr	r3, .L85+36
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r5
-	movs	r1, #26
-	bl	rpc_add_handler
-	ldr	r3, .L85+40
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r5
-	movs	r1, #27
-	bl	rpc_add_handler
-	ldr	r3, .L85+44
-	str	r3, [sp, #8]
-	mov	r0, r5
-	add	r2, sp, #4
-	movs	r1, #22
-	bl	rpc_add_handler
+	ldr	r2, .L85+20
+	movs	r3, #7
+	mov	r1, r4
+	bl	rpc_add_handlers
 	mov	r0, r4
-	add	sp, sp, #16
-	@ sp needed
 	pop	{r4, r5, r6, pc}
 .L86:
 	.align	2
@@ -809,13 +767,7 @@ rpc_system_gui_alloc:
 	.word	I_Exp_module_connected_12x8
 	.word	I_Rpc_active_7x8
 	.word	rpc_active_session_icon_draw_callback
-	.word	rpc_system_gui_start_screen_stream_process
-	.word	rpc_system_gui_stop_screen_stream_process
-	.word	rpc_system_gui_send_input_event_request_process
-	.word	rpc_system_gui_send_ascii_event_request_process
-	.word	rpc_system_gui_start_virtual_display_process
-	.word	rpc_system_gui_stop_virtual_display_process
-	.word	rpc_system_gui_virtual_display_frame_process
+	.word	rpc_gui_handlers
 	.size	rpc_system_gui_alloc, .-rpc_system_gui_alloc
 	.section	.text.rpc_system_gui_free,"ax",%progbits
 	.align	1
@@ -907,6 +859,32 @@ rpc_system_gui_free:
 	.word	.LC17
 	.word	.LC16
 	.size	rpc_system_gui_free, .-rpc_system_gui_free
+	.section	.rodata.rpc_gui_handlers,"a"
+	.align	2
+	.type	rpc_gui_handlers, %object
+	.size	rpc_gui_handlers, 56
+rpc_gui_handlers:
+	.word	rpc_system_gui_start_screen_stream_process
+	.short	20
+	.space	2
+	.word	rpc_system_gui_stop_screen_stream_process
+	.short	21
+	.space	2
+	.word	rpc_system_gui_send_input_event_request_process
+	.short	23
+	.space	2
+	.word	rpc_system_gui_send_ascii_event_request_process
+	.short	100
+	.space	2
+	.word	rpc_system_gui_start_virtual_display_process
+	.short	26
+	.space	2
+	.word	rpc_system_gui_stop_virtual_display_process
+	.short	27
+	.space	2
+	.word	rpc_system_gui_virtual_display_frame_process
+	.short	22
+	.space	2
 	.section	.rodata.rpc_system_gui_screen_orientation_map,"a"
 	.type	rpc_system_gui_screen_orientation_map, %object
 	.size	rpc_system_gui_screen_orientation_map, 4

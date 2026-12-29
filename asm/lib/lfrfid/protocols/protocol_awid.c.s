@@ -304,68 +304,52 @@ protocol_awid_encoder_yield:
 	.thumb_func
 	.type	protocol_awid_render_data, %function
 protocol_awid_render_data:
-	@ args = 0, pretend = 0, frame = 8
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, lr}
+	push	{r4, r5, r6, r7, r8, lr}
 	ldrb	r6, [r0, #25]	@ zero_extendqisi2
 	mov	r5, r1
-	sub	sp, sp, #20
-	ldr	r1, .L36
 	mov	r4, r0
+	ldr	r1, .L35
 	mov	r2, r6
 	mov	r0, r5
 	bl	furi_string_printf
 	cmp	r6, #26
 	bne	.L32
 	adds	r4, r4, #25
-	movs	r3, #9
-	str	r3, [sp]
 	movs	r2, #8
-	mov	r3, r4
-	movs	r1, #0
-	add	r0, sp, #13
-	bl	bit_lib_copy_bits
-	movs	r2, #8
-	movs	r3, #17
-	mov	r1, r2
-	str	r3, [sp]
-	add	r0, sp, #14
-	mov	r3, r4
-	bl	bit_lib_copy_bits
-	movs	r3, #25
-	str	r3, [sp]
-	movs	r2, #8
-	mov	r3, r4
-	movs	r1, #0
-	add	r0, sp, #14
-	bl	bit_lib_copy_bits
-	ldrh	r3, [sp, #14]
-	ldrb	r2, [sp, #13]	@ zero_extendqisi2
-	ldr	r1, .L36+4
+	movs	r1, #9
+	mov	r0, r4
+	bl	bit_lib_get_bits
+	movs	r2, #16
+	mov	r6, r0
+	movs	r1, #17
+	mov	r0, r4
+	bl	bit_lib_get_bits_16
+	mov	r2, r6
+	mov	r3, r0
+	ldr	r1, .L35+4
 	mov	r0, r5
-	bl	furi_string_cat_printf
-.L31:
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, r6, r7, pc}
+	pop	{r4, r5, r6, r7, r8, lr}
+	b	furi_string_cat_printf
 .L32:
-	ldr	r1, .L36+8
-	ldr	r7, .L36+12
+	ldr	r1, .L35+8
+	ldr	r7, .L35+12
 	mov	r0, r5
 	bl	furi_string_cat_printf
 	add	r6, r4, #24
 	adds	r4, r4, #33
-.L34:
+.L33:
 	ldrb	r2, [r6, #1]!	@ zero_extendqisi2
 	mov	r1, r7
 	mov	r0, r5
 	bl	furi_string_cat_printf
 	cmp	r6, r4
-	bne	.L34
-	b	.L31
-.L37:
-	.align	2
+	bne	.L33
+	pop	{r4, r5, r6, r7, r8, pc}
 .L36:
+	.align	2
+.L35:
 	.word	.LC0
 	.word	.LC1
 	.word	.LC2
@@ -386,58 +370,42 @@ protocol_awid_render_data:
 	.thumb_func
 	.type	protocol_awid_render_brief_data, %function
 protocol_awid_render_brief_data:
-	@ args = 0, pretend = 0, frame = 8
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, lr}
+	push	{r4, r5, r6, lr}
 	ldrb	r6, [r0, #25]	@ zero_extendqisi2
 	mov	r5, r1
 	mov	r4, r0
-	ldr	r1, .L42
+	ldr	r1, .L39
 	mov	r2, r6
 	mov	r0, r5
 	bl	furi_string_printf
 	cmp	r6, #26
-	bne	.L39
+	bne	.L38
 	adds	r4, r4, #25
-	movs	r3, #9
-	str	r3, [sp]
-	add	r0, sp, #13
-	mov	r3, r4
 	movs	r2, #8
-	movs	r1, #0
-	bl	bit_lib_copy_bits
-	movs	r2, #8
-	movs	r3, #17
-	str	r3, [sp]
-	mov	r1, r2
-	mov	r3, r4
-	add	r0, sp, #14
-	bl	bit_lib_copy_bits
-	movs	r3, #25
-	str	r3, [sp]
-	add	r0, sp, #14
-	mov	r3, r4
-	movs	r2, #8
-	movs	r1, #0
-	bl	bit_lib_copy_bits
-	ldrh	r3, [sp, #14]
-	ldrb	r2, [sp, #13]	@ zero_extendqisi2
-	ldr	r1, .L42+4
+	movs	r1, #9
+	mov	r0, r4
+	bl	bit_lib_get_bits
+	movs	r2, #16
+	mov	r6, r0
+	movs	r1, #17
+	mov	r0, r4
+	bl	bit_lib_get_bits_16
+	mov	r2, r6
+	mov	r3, r0
+	ldr	r1, .L39+4
 	mov	r0, r5
-	bl	furi_string_cat_printf
-	add	sp, sp, #16
-	@ sp needed
-	pop	{r4, r5, r6, pc}
-.L39:
-	ldr	r1, .L42+8
+	pop	{r4, r5, r6, lr}
+	b	furi_string_cat_printf
+.L38:
 	mov	r0, r5
-	add	sp, sp, #16
-	@ sp needed
+	ldr	r1, .L39+8
 	pop	{r4, r5, r6, lr}
 	b	furi_string_cat_str
-.L43:
+.L40:
 	.align	2
-.L42:
+.L39:
 	.word	.LC4
 	.word	.LC5
 	.word	.LC6
@@ -456,19 +424,19 @@ protocol_awid_write_data:
 	ldrb	r3, [r0, #25]	@ zero_extendqisi2
 	cmp	r3, #26
 	mov	r5, r1
-	beq	.L45
+	beq	.L42
 	subs	r3, r3, #34
 	uxtb	r3, r3
 	cmp	r3, #16
-	bhi	.L46
-	ldr	r2, .L52
+	bhi	.L43
+	ldr	r2, .L47
 	lsr	r3, r2, r3
 	lsls	r3, r3, #31
-	bmi	.L45
-.L46:
+	bmi	.L42
+.L43:
 	movs	r3, #26
 	strb	r3, [r0, #25]
-.L45:
+.L42:
 	add	r4, r0, #12
 	add	r6, r0, #25
 	mov	r1, r4
@@ -483,43 +451,23 @@ protocol_awid_write_data:
 	str	r3, [sp]
 	movs	r2, #66
 	mov	r3, r4
-	movs	r1, #0
 	mov	r0, r6
+	movs	r1, #0
 	bl	bit_lib_copy_bits
 	mov	r1, r4
 	mov	r0, r6
 	bl	protocol_awid_encode
-	ldrb	r1, [r5]	@ zero_extendqisi2
-	cbnz	r1, .L48
-	ldr	r3, .L52+4
-	str	r3, [r5, #4]
-	movs	r2, #32
-	mov	r0, r4
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	mov	r1, r2
-	str	r0, [r5, #8]
-	mov	r0, r4
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r5, #12]
-	movs	r1, #64
-	mov	r0, r4
-	bl	bit_lib_get_bits_32
-	movs	r3, #4
-	str	r0, [r5, #16]
-	str	r3, [r5, #36]
-	movs	r0, #1
-.L47:
+	ldr	r1, .L47+4
+	mov	r3, r4
+	movs	r2, #0
+	mov	r0, r5
 	add	sp, sp, #8
 	@ sp needed
-	pop	{r4, r5, r6, pc}
+	pop	{r4, r5, r6, lr}
+	b	lfrfid_protocol_write
 .L48:
-	movs	r0, #0
-	b	.L47
-.L53:
 	.align	2
-.L52:
+.L47:
 	.word	65549
 	.word	1077344
 	.size	protocol_awid_write_data, .-protocol_awid_write_data

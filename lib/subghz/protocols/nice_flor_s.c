@@ -4,6 +4,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #include "../blocks/custom_btn_i.h"
@@ -59,6 +60,10 @@ typedef enum {
 
 static uint8_t nice_flors_counter_mode = 0;
 
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderNiceFlorS);
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderNiceFlorS);
+
 const SubGhzProtocolDecoder subghz_protocol_nice_flor_s_decoder = {
     .alloc = subghz_protocol_decoder_nice_flor_s_alloc,
     .free = subghz_protocol_decoder_nice_flor_s_free,
@@ -101,20 +106,14 @@ static void subghz_protocol_nice_flor_s_remote_controller(
     const char* file_name);
 
 void* subghz_protocol_encoder_nice_flor_s_alloc(SubGhzEnvironment* environment) {
-    SubGhzProtocolEncoderNiceFlorS* instance = malloc(sizeof(SubGhzProtocolEncoderNiceFlorS));
-
-    instance->base.protocol = &subghz_protocol_nice_flor_s;
-    instance->generic.protocol_name = instance->base.protocol->name;
+    SubGhzProtocolEncoderNiceFlorS* instance = subghz_block_encoder_alloc(
+        &subghz_protocol_nice_flor_s, sizeof(SubGhzProtocolEncoderNiceFlorS), 2400, 1);
     instance->nice_flor_s_rainbow_table_file_name =
         subghz_environment_get_nice_flor_s_rainbow_table_file_name(environment);
     if(instance->nice_flor_s_rainbow_table_file_name) {
         FURI_LOG_D(
             TAG, "Loading rainbow table from %s", instance->nice_flor_s_rainbow_table_file_name);
     }
-    instance->encoder.repeat = 1;
-    instance->encoder.size_upload = 2400; // 2368 for Nice ONE
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
     return instance;
 }
 
@@ -134,6 +133,13 @@ static void subghz_protocol_nice_one_get_data(uint8_t* p, uint8_t num_parcel, ui
  */
 static uint8_t subghz_protocol_nice_flor_s_get_btn_code(void);
 
+static const SubGhzBlockPwmBits subghz_protocol_nice_flor_s_bits = {
+    .pulse =
+        {{subghz_protocol_nice_flor_s_const.te_short, subghz_protocol_nice_flor_s_const.te_long},
+         {subghz_protocol_nice_flor_s_const.te_long, subghz_protocol_nice_flor_s_const.te_short}},
+    .level = true,
+};
+
 /**
  * Generating an upload from data.
  * @param instance Pointer to a SubGhzProtocolEncoderNiceFlorS instance
@@ -144,7 +150,6 @@ static void subghz_protocol_encoder_nice_flor_s_get_upload(
     uint8_t btn,
     const char* file_name) {
     furi_assert(instance);
-    size_t index = 0;
     btn = instance->generic.btn;
 
     // Save original button for later use
@@ -160,38 +165,13 @@ static void subghz_protocol_encoder_nice_flor_s_get_upload(
         FURI_LOG_D(TAG, "Button sucessfully changed to 0x%X", btn);
     }
 
-    size_t size_upload = ((instance->generic.data_count_bit * 2) + ((37 + 2 + 2) * 2) * 16);
-    if(size_upload > instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
-    } else {
-        instance->encoder.size_upload = size_upload;
-    }
-
     // if we change counter/button in SignalSettings menu then we must bypass counter_modes, just gen and save signal file.
     if(subghz_block_generic_global.cnt_need_override) bypass = true;
 
     if(nice_flors_counter_mode == 0 || bypass) {
         // Check for OFEX (overflow experimental) mode
-        if(furi_hal_subghz_get_rolling_counter_mult() != -0x7FFFFFFF || bypass) {
-            bypass = false;
-            // standart counter mode. PULL data from subghz_block_generic_global variables
-            if(!subghz_block_generic_global_counter_override_get(&instance->generic.cnt)) {
-                // if counter_override_get return FALSE then counter was not changed and we increase counter by standart mult value
-                if((instance->generic.cnt + furi_hal_subghz_get_rolling_counter_mult()) > 0xFFFF) {
-                    instance->generic.cnt = 0;
-                } else {
-                    instance->generic.cnt += furi_hal_subghz_get_rolling_counter_mult();
-                }
-            }
-        } else {
-            if((instance->generic.cnt + 0x1) > 0xFFFF) {
-                instance->generic.cnt = 0;
-            } else if(instance->generic.cnt >= 0x1 && instance->generic.cnt != 0xFFFE) {
-                instance->generic.cnt = 0xFFFE;
-            } else {
-                instance->generic.cnt++;
-            }
-        }
+        subghz_block_counter_next(&instance->generic.cnt, 0, 0xFFFF, bypass);
+        bypass = false;
     } else if(nice_flors_counter_mode == 1) {
         // Mode 1 (floxi2r)
         // 0001 / FFFE
@@ -213,76 +193,32 @@ static void subghz_protocol_encoder_nice_flor_s_get_upload(
     uint64_t decrypt = ((uint64_t)instance->generic.serial << 16) | instance->generic.cnt;
     uint64_t enc_part = subghz_protocol_nice_flor_s_encrypt(decrypt, file_name);
 
+    LevelDuration* upload = instance->encoder.upload;
     for(int i = 0; i < 16; i++) {
-        static const uint64_t loops[16] = {
-            0x0, 0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xA, 0xB, 0xC, 0xD, 0xE, 0xF};
-
-        uint8_t byte;
-
-        byte = btn << 4 | (0xF ^ btn ^ loops[i]);
+        uint8_t byte = btn << 4 | (0xF ^ btn ^ i);
         instance->generic.data = (uint64_t)byte << 44 | enc_part;
 
-        //Send header
-        instance->encoder.upload[index++] =
-            level_duration_make(false, (uint32_t)subghz_protocol_nice_flor_s_const.te_short * 37);
-        //Send start bit
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_nice_flor_s_const.te_short * 3);
-        instance->encoder.upload[index++] =
-            level_duration_make(false, (uint32_t)subghz_protocol_nice_flor_s_const.te_short * 3);
+        // Pause and start bit
+        *upload++ = level_duration_make(false, subghz_protocol_nice_flor_s_const.te_short * 37);
+        *upload++ = level_duration_make(true, subghz_protocol_nice_flor_s_const.te_short * 3);
+        *upload++ = level_duration_make(false, subghz_protocol_nice_flor_s_const.te_short * 3);
+        upload = subghz_block_upload_bits(
+            upload, &subghz_protocol_nice_flor_s_bits, instance->generic.data, 52, 1);
 
-        //Send key data
-        for(uint8_t j = 52; j > 0; j--) {
-            if(bit_read(instance->generic.data, j - 1)) {
-                //send bit 1
-                instance->encoder.upload[index++] =
-                    level_duration_make(true, (uint32_t)subghz_protocol_nice_flor_s_const.te_long);
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_nice_flor_s_const.te_short);
-            } else {
-                //send bit 0
-                instance->encoder.upload[index++] = level_duration_make(
-                    true, (uint32_t)subghz_protocol_nice_flor_s_const.te_short);
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_nice_flor_s_const.te_long);
-            }
-        }
         if(instance->generic.data_count_bit == NICE_ONE_COUNT_BIT) {
             uint8_t add_data[10] = {0};
             for(size_t i = 0; i < 7; i++) {
                 add_data[i] = (instance->generic.data >> (48 - i * 8)) & 0xFF;
             }
-            subghz_protocol_nice_one_get_data(add_data, loops[i], loops[i]);
-            instance->generic.data_2 = 0;
-            for(size_t j = 7; j < 10; j++) {
-                instance->generic.data_2 <<= 8;
-                instance->generic.data_2 += add_data[j];
-            }
-
-            //Send key data
-            for(uint8_t j = 24; j > 4; j--) {
-                if(bit_read(instance->generic.data_2, j - 1)) {
-                    //send bit 1
-                    instance->encoder.upload[index++] = level_duration_make(
-                        true, (uint32_t)subghz_protocol_nice_flor_s_const.te_long);
-                    instance->encoder.upload[index++] = level_duration_make(
-                        false, (uint32_t)subghz_protocol_nice_flor_s_const.te_short);
-                } else {
-                    //send bit 0
-                    instance->encoder.upload[index++] = level_duration_make(
-                        true, (uint32_t)subghz_protocol_nice_flor_s_const.te_short);
-                    instance->encoder.upload[index++] = level_duration_make(
-                        false, (uint32_t)subghz_protocol_nice_flor_s_const.te_long);
-                }
-            }
+            subghz_protocol_nice_one_get_data(add_data, i, i);
+            instance->generic.data_2 = add_data[7] << 16 | add_data[8] << 8 | add_data[9];
+            upload = subghz_block_upload_bits(
+                upload, &subghz_protocol_nice_flor_s_bits, instance->generic.data_2 >> 4, 20, 1);
         }
-        //Send stop bit
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_nice_flor_s_const.te_short * 3);
-        //instance->encoder.upload[index++] =
-        //level_duration_make(false, (uint32_t)subghz_protocol_nice_flor_s_const.te_short * 3);
+        // Stop bit
+        *upload++ = level_duration_make(true, subghz_protocol_nice_flor_s_const.te_short * 3);
     }
-    instance->encoder.size_upload = index;
+    instance->encoder.size_upload = upload - instance->encoder.upload;
 }
 
 SubGhzProtocolStatus
@@ -291,44 +227,22 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderNiceFlorS* instance = context;
     SubGhzProtocolStatus res = SubGhzProtocolStatusError;
     do {
-        if(SubGhzProtocolStatusOk !=
-           subghz_block_generic_deserialize(&instance->generic, flipper_format)) {
-            FURI_LOG_E(TAG, "Deserialize error");
+        if(subghz_block_encoder_deserialize(instance, flipper_format, 0) !=
+           SubGhzProtocolStatusOk) {
             break;
         }
-
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
         // flipper_format_read_uint32(
         // flipper_format, "Data", (uint32_t*)&instance->generic.data_2, 1);
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-
-        uint32_t tmp_counter_mode;
-        if(flipper_format_read_uint32(flipper_format, "CounterMode", &tmp_counter_mode, 1)) {
-            nice_flors_counter_mode = (uint8_t)tmp_counter_mode;
-        } else {
-            nice_flors_counter_mode = 0;
-        }
+        // Read counter mode
+        if(!subghz_block_read_counter_mode(flipper_format, &nice_flors_counter_mode)) break;
 
         subghz_protocol_nice_flor_s_remote_controller(
             &instance->generic, instance->nice_flor_s_rainbow_table_file_name);
         subghz_protocol_encoder_nice_flor_s_get_upload(
             instance, instance->generic.btn, instance->nice_flor_s_rainbow_table_file_name);
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> i * 8) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to update Key");
+        if(!subghz_block_rewind(flipper_format) ||
+           !subghz_block_update_hex64(flipper_format, "Key", instance->generic.data)) {
             break;
         }
 
@@ -589,9 +503,8 @@ bool subghz_protocol_nice_flor_s_create_data(
 }
 
 void* subghz_protocol_decoder_nice_flor_s_alloc(SubGhzEnvironment* environment) {
-    SubGhzProtocolDecoderNiceFlorS* instance = malloc(sizeof(SubGhzProtocolDecoderNiceFlorS));
-    instance->base.protocol = &subghz_protocol_nice_flor_s;
-    instance->generic.protocol_name = instance->base.protocol->name;
+    SubGhzProtocolDecoderNiceFlorS* instance = subghz_block_decoder_alloc(
+        &subghz_protocol_nice_flor_s, sizeof(SubGhzProtocolDecoderNiceFlorS));
     instance->nice_flor_s_rainbow_table_file_name =
         subghz_environment_get_nice_flor_s_rainbow_table_file_name(environment);
     if(instance->nice_flor_s_rainbow_table_file_name) {
@@ -830,17 +743,8 @@ SubGhzProtocolStatus
             }
             instance->generic.data_2 = (uint64_t)temp;
         }
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-
-        uint32_t tmp_counter_mode;
-        if(flipper_format_read_uint32(flipper_format, "CounterMode", &tmp_counter_mode, 1)) {
-            nice_flors_counter_mode = (uint8_t)tmp_counter_mode;
-        } else {
-            nice_flors_counter_mode = 0;
-        }
+        // Read counter mode
+        if(!subghz_block_read_counter_mode(flipper_format, &nice_flors_counter_mode)) break;
     } while(false);
     return ret;
 }

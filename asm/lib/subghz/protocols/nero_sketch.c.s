@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"nero_sketch.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_nero_sketch_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"Nero Sketch\000"
 	.section	.text.subghz_protocol_encoder_nero_sketch_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_nero_sketch_alloc
@@ -30,31 +27,35 @@
 subghz_protocol_encoder_nero_sketch_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L15
 	movs	r3, #3
-	str	r3, [r0, #8]
-	mov	r3, #256
-	mov	r4, r0
-	str	r3, [r0, #16]
-	mov	r0, #1024
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	mov	r2, #256
+	movs	r1, #72
+	b	subghz_block_encoder_alloc
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_nero_sketch
-	.word	.LC0
 	.size	subghz_protocol_encoder_nero_sketch_alloc, .-subghz_protocol_encoder_nero_sketch_alloc
+	.section	.text.subghz_protocol_encoder_nero_sketch_deserialize,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_encoder_nero_sketch_deserialize
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_encoder_nero_sketch_deserialize, %function
+subghz_protocol_encoder_nero_sketch_deserialize:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	ldr	r2, .L20
+	b	subghz_block_encoder_deserialize_pwm
+.L21:
+	.align	2
+.L20:
+	.word	subghz_protocol_nero_sketch_pwm
+	.size	subghz_protocol_encoder_nero_sketch_deserialize, .-subghz_protocol_encoder_nero_sketch_deserialize
 	.section	.text.subghz_protocol_decoder_nero_sketch_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_nero_sketch_alloc
@@ -65,19 +66,14 @@ subghz_protocol_encoder_nero_sketch_alloc:
 subghz_protocol_decoder_nero_sketch_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #96
-	bl	malloc
-	ldr	r2, .L18
-	str	r2, [r0]
-	ldr	r2, .L18+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L19:
+	@ link register save eliminated.
+	ldr	r0, .L23
+	movs	r1, #96
+	b	subghz_block_decoder_alloc
+.L24:
 	.align	2
-.L18:
+.L23:
 	.word	subghz_protocol_nero_sketch
-	.word	.LC0
 	.size	subghz_protocol_decoder_nero_sketch_alloc, .-subghz_protocol_decoder_nero_sketch_alloc
 	.section	.text.subghz_protocol_decoder_nero_sketch_feed,"ax",%progbits
 	.align	1
@@ -93,161 +89,161 @@ subghz_protocol_decoder_nero_sketch_feed:
 	push	{r4, lr}
 	mov	r4, r0
 	cmp	r3, #3
-	bhi	.L23
+	bhi	.L25
 	tbb	[pc, r3]
-.L26:
-	.byte	(.L29-.L26)/2
-	.byte	(.L28-.L26)/2
-	.byte	(.L27-.L26)/2
-	.byte	(.L25-.L26)/2
+.L28:
+	.byte	(.L31-.L28)/2
+	.byte	(.L30-.L28)/2
+	.byte	(.L29-.L28)/2
+	.byte	(.L27-.L28)/2
 	.p2align 1
-.L29:
-	cbz	r1, .L23
+.L31:
+	cbz	r1, .L25
 	cmp	r2, #330
 	ite	cc
 	rsbcc	r3, r2, #330
 	subcs	r3, r2, #330
 	cmp	r3, #149
-	bhi	.L23
+	bhi	.L25
 	movs	r3, #1
 	strd	r3, r2, [r4, #16]
 	movs	r3, #0
-.L75:
+.L77:
 	strh	r3, [r4, #88]	@ movhi
-	b	.L23
-.L28:
-	cbz	r1, .L32
+	b	.L25
+.L30:
+	cbz	r1, .L34
 	cmp	r2, #330
-	bcs	.L33
+	bcs	.L35
 	rsb	r3, r2, #330
-.L37:
+.L39:
 	cmp	r3, #149
-	bhi	.L35
-.L34:
+	bhi	.L37
+.L36:
 	str	r2, [r4, #20]
-.L23:
+.L25:
 	pop	{r4, pc}
-.L33:
+.L35:
 	sub	r3, r2, #330
 	cmp	r3, #149
-	bls	.L34
+	bls	.L36
 	cmp	r2, #1320
 	ite	cc
 	rsbcc	r3, r2, #1320
 	subcs	r3, r2, #1320
-	b	.L37
-.L32:
+	b	.L39
+.L34:
 	cmp	r2, #330
 	ite	cc
 	rsbcc	r2, r2, #330
 	subcs	r2, r2, #330
 	cmp	r2, #149
-	bhi	.L35
+	bhi	.L37
 	ldr	r3, [r4, #20]
 	cmp	r3, #330
-	bcs	.L40
+	bcs	.L42
 	rsb	r3, r3, #330
 	cmp	r3, #149
-	bls	.L41
-.L35:
+	bls	.L43
+.L37:
 	movs	r3, #0
-.L74:
+.L76:
 	str	r3, [r4, #16]
-	b	.L23
-.L40:
+	b	.L25
+.L42:
 	sub	r2, r3, #330
 	cmp	r2, #149
-	bhi	.L42
-.L41:
+	bhi	.L44
+.L43:
 	ldrh	r3, [r4, #88]
 	adds	r3, r3, #1
-	b	.L75
-.L42:
+	b	.L77
+.L44:
 	cmp	r3, #1320
 	ite	cc
 	rsbcc	r3, r3, #1320
 	subcs	r3, r3, #1320
 	cmp	r3, #149
-	bhi	.L35
+	bhi	.L37
 	ldrh	r3, [r4, #88]
 	cmp	r3, #40
-	bls	.L35
+	bls	.L37
 	movs	r3, #2
 	str	r3, [r4, #16]
-.L47:
+.L49:
 	movs	r3, #0
 	movs	r2, #0
 	strd	r2, [r4, #24]
 	movs	r3, #0
 	strb	r3, [r4, #32]
-	b	.L23
-.L27:
+	b	.L25
+.L29:
 	cmp	r1, #0
-	beq	.L35
+	beq	.L37
 	cmp	r2, #960
-	bcc	.L45
+	bcc	.L47
 	movs	r3, #0
 	str	r3, [r4, #16]
 	ldrb	r3, [r4, #32]	@ zero_extendqisi2
 	cmp	r3, #40
-	bne	.L47
+	bne	.L49
 	ldrd	r0, [r4, #24]
 	strh	r3, [r4, #68]	@ movhi
 	ldr	r3, [r4, #4]
 	strd	r0, [r4, #48]
 	cmp	r3, #0
-	beq	.L47
+	beq	.L49
 	ldr	r1, [r4, #8]
 	mov	r0, r4
 	blx	r3
-	b	.L47
-.L45:
+	b	.L49
+.L47:
 	str	r2, [r4, #20]
 	movs	r3, #3
-	b	.L74
-.L25:
+	b	.L76
+.L27:
 	cmp	r1, #0
-	bne	.L35
+	bne	.L37
 	ldr	r3, [r4, #20]
 	cmp	r3, #330
-	bcs	.L49
+	bcs	.L51
 	rsb	r3, r3, #330
 	cmp	r3, #149
-	bhi	.L35
-.L50:
+	bhi	.L37
+.L52:
 	cmp	r2, #660
 	ite	cc
 	rsbcc	r2, r2, #660
 	subcs	r2, r2, #660
 	cmp	r2, #149
-	bhi	.L35
+	bhi	.L37
 	movs	r1, #0
-.L73:
+.L75:
 	add	r0, r4, #16
 	bl	subghz_protocol_blocks_add_bit
 	movs	r3, #2
-	b	.L74
-.L49:
+	b	.L76
+.L51:
 	sub	r1, r3, #330
 	cmp	r1, #149
-	bls	.L50
+	bls	.L52
 	cmp	r3, #660
 	ite	cc
 	rsbcc	r3, r3, #660
 	subcs	r3, r3, #660
 	cmp	r3, #149
-	bhi	.L35
+	bhi	.L37
 	cmp	r2, #330
 	ite	cc
 	rsbcc	r2, r2, #330
 	subcs	r2, r2, #330
 	cmp	r2, #149
-	bhi	.L35
+	bhi	.L37
 	movs	r1, #1
-	b	.L73
+	b	.L75
 	.size	subghz_protocol_decoder_nero_sketch_feed, .-subghz_protocol_decoder_nero_sketch_feed
 	.section	.rodata.subghz_protocol_decoder_nero_sketch_get_string.str1.1,"aMS",%progbits,1
-.LC1:
+.LC0:
 	.ascii	"%s %dbit\015\012Key:0x%lX%08lX\015\012Yek:0x%lX%08l"
 	.ascii	"X\015\012\000"
 	.section	.text.subghz_protocol_decoder_nero_sketch_get_string,"ax",%progbits
@@ -271,7 +267,7 @@ subghz_protocol_decoder_nero_sketch_get_string:
 	bl	subghz_protocol_blocks_reverse_key
 	strd	r6, r7, [sp]
 	strd	r1, r0, [sp, #8]
-	ldr	r1, .L81
+	ldr	r1, .L84
 	ldrh	r3, [r4, #68]
 	ldr	r2, [r4, #40]
 	mov	r0, r5
@@ -279,125 +275,41 @@ subghz_protocol_decoder_nero_sketch_get_string:
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L82:
-	.align	2
-.L81:
-	.word	.LC1
-	.size	subghz_protocol_decoder_nero_sketch_get_string, .-subghz_protocol_decoder_nero_sketch_get_string
-	.section	.rodata.subghz_protocol_encoder_nero_sketch_deserialize.str1.1,"aMS",%progbits,1
-.LC2:
-	.ascii	"Repeat\000"
-.LC3:
-	.ascii	"Size upload exceeds allocated encoder buffer.\000"
-.LC4:
-	.ascii	"SubGhzProtocolNeroSketch\000"
-	.section	.text.subghz_protocol_encoder_nero_sketch_deserialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_nero_sketch_deserialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_nero_sketch_deserialize, %function
-subghz_protocol_encoder_nero_sketch_deserialize:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, lr}
-	movs	r2, #40
-	mov	r4, r0
-	adds	r0, r0, #24
-	mov	r6, r1
-	bl	subghz_block_generic_deserialize_check_count_bit
-	mov	r5, r0
-	cbnz	r0, .L83
-	ldr	r1, .L92
-	movs	r3, #1
-	add	r2, r4, #8
-	mov	r0, r6
-	bl	flipper_format_read_uint32
-	ldrh	r3, [r4, #52]
-	ldr	r0, [r4, #16]
-	add	r2, r3, #49
-	cmp	r0, r2, lsl #1
-	lsl	r1, r2, #1
-	bcs	.L85
-	ldr	r2, .L92+4
-	ldr	r1, .L92+8
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r5, #11
-.L83:
-	mov	r0, r5
-	pop	{r4, r5, r6, r7, r8, pc}
 .L85:
-	ldr	r2, [r4, #20]
-	ldr	r7, .L92+12
-	ldr	r0, .L92+16
-	str	r1, [r4, #16]
-	add	r6, r2, #376
-	mov	r1, r2
-.L86:
-	strd	r7, r0, [r1]
-	adds	r1, r1, #8
-	cmp	r1, r6
-	bne	.L86
-	ldr	r1, .L92+20
-	uxtb	r3, r3
-	strd	r1, r0, [r2, #376]
-	add	r7, r2, #384
-	subs	r0, r3, #1
-.L87:
-	adds	r1, r0, #1
-	add	ip, r7, #4
-	bne	.L89
-	lsls	r3, r3, #1
-	add	r1, r3, #96
-	ldr	r0, .L92+24
-	str	r0, [r2, r1, lsl #2]
-	adds	r3, r3, #97
-	ldr	r1, .L92+16
-	str	r1, [r2, r3, lsl #2]
-	movs	r3, #1
-	strb	r3, [r4, #4]
-	b	.L83
-.L89:
-	ldrd	r1, r8, [r4, #32]
-	rsb	lr, r0, #32
-	sub	r6, r0, #32
-	lsrs	r1, r1, r0
-	lsl	lr, r8, lr
-	lsr	r6, r8, r6
-	orr	r1, r1, lr
-	orrs	r1, r1, r6
-	lsls	r6, r1, #31
-	ittee	pl
-	movpl	r6, #330
-	movpl	r1, #660
-	movmi	r6, #660
-	movmi	r1, #330
-	orr	r6, r6, #-2147483648
-	orr	r1, r1, #1073741824
-	str	r6, [r7], #8
-	subs	r0, r0, #1
-	str	r1, [ip]
-	b	.L87
-.L93:
 	.align	2
-.L92:
-	.word	.LC2
-	.word	.LC3
-	.word	.LC4
-	.word	-2147483318
-	.word	1073742154
-	.word	-2147482328
-	.word	-2147482658
-	.size	subghz_protocol_encoder_nero_sketch_deserialize, .-subghz_protocol_encoder_nero_sketch_deserialize
+.L84:
+	.word	.LC0
+	.size	subghz_protocol_decoder_nero_sketch_get_string, .-subghz_protocol_decoder_nero_sketch_get_string
+	.section	.rodata.subghz_protocol_nero_sketch_pwm,"a"
+	.align	1
+	.type	subghz_protocol_nero_sketch_pwm, %object
+	.size	subghz_protocol_nero_sketch_pwm, 26
+subghz_protocol_nero_sketch_pwm:
+	.short	330
+	.short	660
+	.short	660
+	.short	330
+	.byte	1
+	.space	1
+	.byte	40
+	.byte	2
+	.byte	2
+	.byte	47
+	.space	4
+	.short	1320
+	.short	330
+	.short	990
+	.short	330
 	.global	subghz_protocol_nero_sketch
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC1:
+	.ascii	"Nero Sketch\000"
 	.section	.rodata.subghz_protocol_nero_sketch,"a"
 	.align	2
 	.type	subghz_protocol_nero_sketch, %object
 	.size	subghz_protocol_nero_sketch, 20
 subghz_protocol_nero_sketch:
-	.word	.LC0
+	.word	.LC1
 	.byte	1
 	.space	1
 	.short	938

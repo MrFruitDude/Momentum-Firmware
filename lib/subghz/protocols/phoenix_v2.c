@@ -4,6 +4,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #include "../blocks/custom_btn_i.h"
@@ -41,6 +42,9 @@ typedef enum {
     Phoenix_V2DecoderStepCheckDuration,
 } Phoenix_V2DecoderStep;
 
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderPhoenix_V2);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderPhoenix_V2);
+
 const SubGhzProtocolDecoder subghz_protocol_phoenix_v2_decoder = {
     .alloc = subghz_protocol_decoder_phoenix_v2_alloc,
     .free = subghz_protocol_decoder_phoenix_v2_free,
@@ -77,16 +81,8 @@ const SubGhzProtocol subghz_protocol_phoenix_v2 = {
 
 void* subghz_protocol_encoder_phoenix_v2_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderPhoenix_V2* instance = malloc(sizeof(SubGhzProtocolEncoderPhoenix_V2));
-
-    instance->base.protocol = &subghz_protocol_phoenix_v2;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 128;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_phoenix_v2, sizeof(SubGhzProtocolEncoderPhoenix_V2), 128, 3);
 }
 
 void subghz_protocol_encoder_phoenix_v2_free(void* context) {
@@ -232,6 +228,21 @@ static uint8_t subghz_protocol_phoenix_v2_get_btn_code(void) {
     return btn;
 }
 
+static const SubGhzBlockPwm subghz_protocol_phoenix_v2_pwm = {
+    .bits =
+        {
+            .pulse =
+                {{subghz_protocol_phoenix_v2_const.te_long,
+                  subghz_protocol_phoenix_v2_const.te_short},
+                 {subghz_protocol_phoenix_v2_const.te_short,
+                  subghz_protocol_phoenix_v2_const.te_long}},
+        },
+    .head = 2,
+    .edge =
+        {subghz_protocol_phoenix_v2_const.te_short * 60,
+         subghz_protocol_phoenix_v2_const.te_short * 6},
+};
+
 /**
  * Generating an upload from data.
  * @param instance Pointer to a SubGhzProtocolEncoderPhoenix_V2 instance
@@ -240,15 +251,6 @@ static uint8_t subghz_protocol_phoenix_v2_get_btn_code(void) {
 static bool
     subghz_protocol_encoder_phoenix_v2_get_upload(SubGhzProtocolEncoderPhoenix_V2* instance) {
     furi_assert(instance);
-    size_t index = 0;
-    size_t size_upload = (instance->generic.data_count_bit * 2) + 2;
-    if(size_upload > instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
-        return false;
-    } else {
-        instance->encoder.size_upload = size_upload;
-    }
-
     uint8_t btn = instance->generic.btn;
 
     // Save original button for later use
@@ -272,36 +274,12 @@ static bool
 
     if(v2_phoenix_counter_mode == 0 || bypass) {
         // Check for OFEX (overflow experimental) mode
-        if(furi_hal_subghz_get_rolling_counter_mult() != -0x7FFFFFFF || bypass) {
-            bypass = false;
-            // standart counter mode. PULL data from subghz_block_generic_global variables
-            if(!subghz_block_generic_global_counter_override_get(&instance->generic.cnt)) {
-                // if counter_override_get return FALSE then counter was not changed and we increase counter by standart mult value
-                if((instance->generic.cnt + furi_hal_subghz_get_rolling_counter_mult()) > 0xFFFF) {
-                    instance->generic.cnt = 0;
-                } else {
-                    instance->generic.cnt += furi_hal_subghz_get_rolling_counter_mult();
-                }
-            }
-        } else {
-            if((instance->generic.cnt + 0x1) > 0xFFFF) {
-                instance->generic.cnt = 0;
-            } else if(instance->generic.cnt >= 0x1 && instance->generic.cnt != 0xFFFE) {
-                instance->generic.cnt = 0xFFFE;
-            } else {
-                instance->generic.cnt++;
-            }
-        }
+        subghz_block_counter_next(&instance->generic.cnt, 0, 0xFFFF, bypass);
+        bypass = false;
     } else if(v2_phoenix_counter_mode == 1) {
         // Mode 1 (ofex like)
         // 0000 / 0001 / FFFE / FFFF
-        if((instance->generic.cnt + 0x1) > 0xFFFF) {
-            instance->generic.cnt = 0;
-        } else if(instance->generic.cnt >= 0x1 && instance->generic.cnt != 0xFFFE) {
-            instance->generic.cnt = 0xFFFE;
-        } else {
-            instance->generic.cnt++;
-        }
+        subghz_block_counter_jump(&instance->generic.cnt, 0, 0xFFFF);
     } else {
         // Mode 2 (0 to 4)
         // 0x0000 / 0x0001 / 0x0002 / 0x0003 / 0x0004
@@ -324,28 +302,7 @@ static bool
         instance->generic.data_count_bit + 4);
 
     //Send header
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_phoenix_v2_const.te_short * 60);
-    //Send start bit
-    instance->encoder.upload[index++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_phoenix_v2_const.te_short * 6);
-    //Send key data
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(!bit_read(instance->generic.data, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_phoenix_v2_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_phoenix_v2_const.te_short);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_phoenix_v2_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_phoenix_v2_const.te_long);
-        }
-    }
-    return true;
+    return subghz_block_encoder_upload(instance, &subghz_protocol_phoenix_v2_pwm, 1);
 }
 
 SubGhzProtocolStatus
@@ -354,28 +311,14 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderPhoenix_V2* instance = context;
     SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
     do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_phoenix_v2_const.min_count_bit_for_found);
+        ret = subghz_block_encoder_deserialize(
+            instance, flipper_format, subghz_protocol_phoenix_v2_const.min_count_bit_for_found);
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-
-        uint32_t tmp_counter_mode;
-        if(flipper_format_read_uint32(flipper_format, "CounterMode", &tmp_counter_mode, 1)) {
-            v2_phoenix_counter_mode = (uint8_t)tmp_counter_mode;
-        } else {
-            v2_phoenix_counter_mode = 0;
-        }
+        // Read counter mode
+        if(!subghz_block_read_counter_mode(flipper_format, &v2_phoenix_counter_mode)) break;
 
         subghz_protocol_phoenix_v2_check_remote_controller(&instance->generic);
 
@@ -384,21 +327,8 @@ SubGhzProtocolStatus
             break;
         }
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
+        if(!subghz_block_encoder_save(instance, flipper_format)) break;
 
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> i * 8) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to add Key");
-            break;
-        }
-
-        instance->encoder.is_running = true;
     } while(false);
 
     return ret;
@@ -429,10 +359,8 @@ LevelDuration subghz_protocol_encoder_phoenix_v2_yield(void* context) {
 
 void* subghz_protocol_decoder_phoenix_v2_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderPhoenix_V2* instance = malloc(sizeof(SubGhzProtocolDecoderPhoenix_V2));
-    instance->base.protocol = &subghz_protocol_phoenix_v2;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_phoenix_v2, sizeof(SubGhzProtocolDecoderPhoenix_V2));
 }
 
 void subghz_protocol_decoder_phoenix_v2_free(void* context) {
@@ -645,16 +573,8 @@ SubGhzProtocolStatus
         flipper_format,
         subghz_protocol_phoenix_v2_const.min_count_bit_for_found);
 
-    if(!flipper_format_rewind(flipper_format)) {
-        FURI_LOG_E(TAG, "Rewind error");
+    if(!subghz_block_read_counter_mode(flipper_format, &v2_phoenix_counter_mode)) {
         return SubGhzProtocolStatusError;
-    }
-
-    uint32_t tmp_counter_mode;
-    if(flipper_format_read_uint32(flipper_format, "CounterMode", &tmp_counter_mode, 1)) {
-        v2_phoenix_counter_mode = (uint8_t)tmp_counter_mode;
-    } else {
-        v2_phoenix_counter_mode = 0;
     }
     return ret;
 }

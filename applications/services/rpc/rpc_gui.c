@@ -455,6 +455,16 @@ static void rpc_active_session_icon_draw_callback(Canvas* canvas, void* context)
     canvas_draw_icon(canvas, 0, 0, rpc_gui->icon);
 }
 
+static const RpcHandlerItem rpc_gui_handlers[] = {
+    {rpc_system_gui_start_screen_stream_process, PB_Main_gui_start_screen_stream_request_tag},
+    {rpc_system_gui_stop_screen_stream_process, PB_Main_gui_stop_screen_stream_request_tag},
+    {rpc_system_gui_send_input_event_request_process, PB_Main_gui_send_input_event_request_tag},
+    {rpc_system_gui_send_ascii_event_request_process, PB_Main_gui_send_ascii_event_request_tag},
+    {rpc_system_gui_start_virtual_display_process, PB_Main_gui_start_virtual_display_request_tag},
+    {rpc_system_gui_stop_virtual_display_process, PB_Main_gui_stop_virtual_display_request_tag},
+    {rpc_system_gui_virtual_display_frame_process, PB_Main_gui_screen_frame_tag},
+};
+
 void* rpc_system_gui_alloc(RpcSession* session) {
     furi_assert(session);
 
@@ -475,32 +485,7 @@ void* rpc_system_gui_alloc(RpcSession* session) {
             rpc_gui->gui, rpc_gui->rpc_session_active_viewport, GuiLayerStatusBarLeft);
     }
 
-    RpcHandler rpc_handler = {
-        .message_handler = NULL,
-        .decode_submessage = NULL,
-        .context = rpc_gui,
-    };
-
-    rpc_handler.message_handler = rpc_system_gui_start_screen_stream_process;
-    rpc_add_handler(session, PB_Main_gui_start_screen_stream_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_gui_stop_screen_stream_process;
-    rpc_add_handler(session, PB_Main_gui_stop_screen_stream_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_gui_send_input_event_request_process;
-    rpc_add_handler(session, PB_Main_gui_send_input_event_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_gui_send_ascii_event_request_process;
-    rpc_add_handler(session, PB_Main_gui_send_ascii_event_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_gui_start_virtual_display_process;
-    rpc_add_handler(session, PB_Main_gui_start_virtual_display_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_gui_stop_virtual_display_process;
-    rpc_add_handler(session, PB_Main_gui_stop_virtual_display_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_gui_virtual_display_frame_process;
-    rpc_add_handler(session, PB_Main_gui_screen_frame_tag, &rpc_handler);
+    rpc_add_handlers(session, rpc_gui, rpc_gui_handlers, COUNT_OF(rpc_gui_handlers));
 
     return rpc_gui;
 }

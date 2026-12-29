@@ -112,6 +112,92 @@ static void subghz_keystore_mess_with_iv(uint8_t* iv) {
                  : "r0", "r1", "r2", "r3", "memory");
 }
 
+// Two characters for each byte, the result can be in the same place as the text
+static void subghz_keystore_from_hex(const char* text, uint8_t* data, size_t text_size) {
+    for(size_t i = 0; i < text_size / 2; i++) {
+        uint8_t hi_nibble = 0;
+        uint8_t lo_nibble = 0;
+        hex_char_to_hex_nibble(text[i * 2], &hi_nibble);
+        hex_char_to_hex_nibble(text[i * 2 + 1], &lo_nibble);
+        data[i] = (hi_nibble << 4) | lo_nibble;
+    }
+}
+
+// In place, from the end because the text is longer
+static void subghz_keystore_to_hex(char* line, size_t size) {
+    while(size--) {
+        uint8_t value = line[size];
+        line[size * 2 + 1] = "0123456789ABCDEF"[value & 0xF];
+        line[size * 2] = "0123456789ABCDEF"[value >> 4];
+    }
+}
+
+static bool subghz_keystore_open_file(
+    FlipperFormat* flipper_format,
+    const char* file_name,
+    const char* type,
+    uint32_t* encryption) {
+    bool result = false;
+    uint32_t version;
+    FuriString* filetype = furi_string_alloc();
+
+    do {
+        if(!flipper_format_file_open_existing(flipper_format, file_name)) {
+            FURI_LOG_E(TAG, "Unable to open file for read: %s", file_name);
+            break;
+        }
+        if(!flipper_format_read_header(flipper_format, filetype, &version)) {
+            FURI_LOG_E(TAG, "Missing or incorrect header");
+            break;
+        }
+        if(!flipper_format_read_uint32(flipper_format, "Encryption", encryption, 1)) {
+            FURI_LOG_E(TAG, "Missing encryption type");
+            break;
+        }
+        if(strcmp(furi_string_get_cstr(filetype), type) != 0 ||
+           version != SUBGHZ_KEYSTORE_FILE_VERSION) {
+            FURI_LOG_E(TAG, "Type or version mismatch");
+            break;
+        }
+        result = true;
+    } while(0);
+
+    furi_string_free(filetype);
+
+    return result;
+}
+
+static bool subghz_keystore_create_file(
+    FlipperFormat* flipper_format,
+    const char* file_name,
+    const char* type,
+    const uint8_t* iv) {
+    if(!flipper_format_file_open_always(flipper_format, file_name)) {
+        FURI_LOG_E(TAG, "Unable to open file for write: %s", file_name);
+        return false;
+    }
+    if(!flipper_format_write_header_cstr(flipper_format, type, SUBGHZ_KEYSTORE_FILE_VERSION)) {
+        FURI_LOG_E(TAG, "Unable to add header");
+        return false;
+    }
+    uint32_t encryption = SubGhzKeystoreEncryptionAES256;
+    if(!flipper_format_write_uint32(flipper_format, "Encryption", &encryption, 1)) {
+        FURI_LOG_E(TAG, "Unable to add Encryption");
+        return false;
+    }
+    if(!flipper_format_write_hex(flipper_format, "IV", iv, 16)) {
+        FURI_LOG_E(TAG, "Unable to add IV");
+        return false;
+    }
+    return true;
+}
+
+static bool subghz_keystore_load_key(const uint8_t* iv) {
+    bool result = furi_hal_crypto_enclave_load_key(SUBGHZ_KEYSTORE_FILE_ENCRYPTION_KEY_SLOT, iv);
+    if(!result) FURI_LOG_E(TAG, "Unable to load encryption key");
+    return result;
+}
+
 static bool subghz_keystore_read_file(SubGhzKeystore* instance, Stream* stream, uint8_t* iv) {
     bool result = true;
     uint8_t buffer[FILE_BUFFER_SIZE];
@@ -139,13 +225,8 @@ static bool subghz_keystore_read_file(SubGhzKeystore* instance, Stream* stream, 
                         size_t len = strlen(encrypted_line);
                         if(len % 32 == 0) {
                             // Inplace hex to bin conversion
-                            for(size_t i = 0; i < len; i += 2) {
-                                uint8_t hi_nibble = 0;
-                                uint8_t lo_nibble = 0;
-                                hex_char_to_hex_nibble(encrypted_line[i], &hi_nibble);
-                                hex_char_to_hex_nibble(encrypted_line[i + 1], &lo_nibble);
-                                encrypted_line[i / 2] = (hi_nibble << 4) | lo_nibble;
-                            }
+                            subghz_keystore_from_hex(
+                                encrypted_line, (uint8_t*)encrypted_line, len);
                             len /= 2;
 
                             if(furi_hal_crypto_decrypt(
@@ -194,11 +275,7 @@ bool subghz_keystore_load(SubGhzKeystore* instance, const char* file_name) {
     furi_assert(instance);
     bool result = false;
     uint8_t iv[16];
-    uint32_t version;
     uint32_t encryption;
-
-    FuriString* filetype;
-    filetype = furi_string_alloc();
 
     FURI_LOG_I(TAG, "Loading keystore %s", file_name);
 
@@ -206,24 +283,9 @@ bool subghz_keystore_load(SubGhzKeystore* instance, const char* file_name) {
 
     FlipperFormat* flipper_format = flipper_format_file_alloc(storage);
     do {
-        if(!flipper_format_file_open_existing(flipper_format, file_name)) {
-            FURI_LOG_E(TAG, "Unable to open file for read: %s", file_name);
+        if(!subghz_keystore_open_file(
+               flipper_format, file_name, SUBGHZ_KEYSTORE_FILE_TYPE, &encryption))
             break;
-        }
-        if(!flipper_format_read_header(flipper_format, filetype, &version)) {
-            FURI_LOG_E(TAG, "Missing or incorrect header");
-            break;
-        }
-        if(!flipper_format_read_uint32(flipper_format, "Encryption", (uint32_t*)&encryption, 1)) {
-            FURI_LOG_E(TAG, "Missing encryption type");
-            break;
-        }
-
-        if(strcmp(furi_string_get_cstr(filetype), SUBGHZ_KEYSTORE_FILE_TYPE) != 0 ||
-           version != SUBGHZ_KEYSTORE_FILE_VERSION) {
-            FURI_LOG_E(TAG, "Type or version mismatch");
-            break;
-        }
 
         Stream* stream = flipper_format_get_raw_stream(flipper_format);
         if(encryption == SubGhzKeystoreEncryptionNone) {
@@ -244,8 +306,6 @@ bool subghz_keystore_load(SubGhzKeystore* instance, const char* file_name) {
 
     furi_record_close(RECORD_STORAGE);
 
-    furi_string_free(filetype);
-
     return result;
 }
 
@@ -259,31 +319,12 @@ bool subghz_keystore_save(SubGhzKeystore* instance, const char* file_name, uint8
 
     FlipperFormat* flipper_format = flipper_format_file_alloc(storage);
     do {
-        if(!flipper_format_file_open_always(flipper_format, file_name)) {
-            FURI_LOG_E(TAG, "Unable to open file for write: %s", file_name);
+        if(!subghz_keystore_create_file(flipper_format, file_name, SUBGHZ_KEYSTORE_FILE_TYPE, iv))
             break;
-        }
-        if(!flipper_format_write_header_cstr(
-               flipper_format, SUBGHZ_KEYSTORE_FILE_TYPE, SUBGHZ_KEYSTORE_FILE_VERSION)) {
-            FURI_LOG_E(TAG, "Unable to add header");
-            break;
-        }
-        uint32_t encryption = SubGhzKeystoreEncryptionAES256;
-        if(!flipper_format_write_uint32(flipper_format, "Encryption", &encryption, 1)) {
-            FURI_LOG_E(TAG, "Unable to add Encryption");
-            break;
-        }
-        if(!flipper_format_write_hex(flipper_format, "IV", iv, 16)) {
-            FURI_LOG_E(TAG, "Unable to add IV");
-            break;
-        }
 
         subghz_keystore_mess_with_iv(iv);
 
-        if(!furi_hal_crypto_enclave_load_key(SUBGHZ_KEYSTORE_FILE_ENCRYPTION_KEY_SLOT, iv)) {
-            FURI_LOG_E(TAG, "Unable to load encryption key");
-            break;
-        }
+        if(!subghz_keystore_load_key(iv)) break;
 
         Stream* stream = flipper_format_get_raw_stream(flipper_format);
         size_t encrypted_line_count = 0;
@@ -315,13 +356,7 @@ bool subghz_keystore_save(SubGhzKeystore* instance, const char* file_name, uint8
                     break;
                 }
                 // HEX Encode encrypted line
-                const char xx[] = "0123456789ABCDEF";
-                for(int i = 0; i < len; i++) {
-                    size_t cursor = len - i - 1;
-                    size_t hex_cursor = len * 2 - i * 2 - 1;
-                    encrypted_line[hex_cursor] = xx[encrypted_line[cursor] & 0xF];
-                    encrypted_line[hex_cursor - 1] = xx[(encrypted_line[cursor] >> 4) & 0xF];
-                }
+                subghz_keystore_to_hex(encrypted_line, len);
                 stream_write_cstring(stream, encrypted_line);
                 stream_write_char(stream, '\n');
                 encrypted_line_count++;
@@ -354,10 +389,7 @@ bool subghz_keystore_raw_encrypted_save(
     const char* output_file_name,
     uint8_t* iv) {
     bool encrypted = false;
-    uint32_t version;
     uint32_t encryption;
-    FuriString* filetype;
-    filetype = furi_string_alloc();
 
     Storage* storage = furi_record_open(RECORD_STORAGE);
 
@@ -365,25 +397,9 @@ bool subghz_keystore_raw_encrypted_save(
 
     FlipperFormat* input_flipper_format = flipper_format_file_alloc(storage);
     do {
-        if(!flipper_format_file_open_existing(input_flipper_format, input_file_name)) {
-            FURI_LOG_E(TAG, "Unable to open file for read: %s", input_file_name);
+        if(!subghz_keystore_open_file(
+               input_flipper_format, input_file_name, SUBGHZ_KEYSTORE_FILE_RAW_TYPE, &encryption))
             break;
-        }
-        if(!flipper_format_read_header(input_flipper_format, filetype, &version)) {
-            FURI_LOG_E(TAG, "Missing or incorrect header");
-            break;
-        }
-        if(!flipper_format_read_uint32(
-               input_flipper_format, "Encryption", (uint32_t*)&encryption, 1)) {
-            FURI_LOG_E(TAG, "Missing encryption type");
-            break;
-        }
-
-        if(strcmp(furi_string_get_cstr(filetype), SUBGHZ_KEYSTORE_FILE_RAW_TYPE) != 0 ||
-           version != SUBGHZ_KEYSTORE_FILE_VERSION) {
-            FURI_LOG_E(TAG, "Type or version mismatch");
-            break;
-        }
 
         if(encryption != SubGhzKeystoreEncryptionNone) {
             FURI_LOG_E(TAG, "Already encryption");
@@ -393,26 +409,9 @@ bool subghz_keystore_raw_encrypted_save(
 
         FlipperFormat* output_flipper_format = flipper_format_file_alloc(storage);
 
-        if(!flipper_format_file_open_always(output_flipper_format, output_file_name)) {
-            FURI_LOG_E(TAG, "Unable to open file for write: %s", output_file_name);
+        if(!subghz_keystore_create_file(
+               output_flipper_format, output_file_name, SUBGHZ_KEYSTORE_FILE_RAW_TYPE, iv))
             break;
-        }
-        if(!flipper_format_write_header_cstr(
-               output_flipper_format,
-               furi_string_get_cstr(filetype),
-               SUBGHZ_KEYSTORE_FILE_VERSION)) {
-            FURI_LOG_E(TAG, "Unable to add header");
-            break;
-        }
-        uint32_t encryption = SubGhzKeystoreEncryptionAES256;
-        if(!flipper_format_write_uint32(output_flipper_format, "Encryption", &encryption, 1)) {
-            FURI_LOG_E(TAG, "Unable to add Encryption");
-            break;
-        }
-        if(!flipper_format_write_hex(output_flipper_format, "IV", iv, 16)) {
-            FURI_LOG_E(TAG, "Unable to add IV");
-            break;
-        }
 
         if(!flipper_format_write_string_cstr(output_flipper_format, "Encrypt_data", "RAW")) {
             FURI_LOG_E(TAG, "Unable to add Encrypt_data");
@@ -421,10 +420,7 @@ bool subghz_keystore_raw_encrypted_save(
 
         subghz_keystore_mess_with_iv(iv);
 
-        if(!furi_hal_crypto_enclave_load_key(SUBGHZ_KEYSTORE_FILE_ENCRYPTION_KEY_SLOT, iv)) {
-            FURI_LOG_E(TAG, "Unable to load encryption key");
-            break;
-        }
+        if(!subghz_keystore_load_key(iv)) break;
 
         Stream* output_stream = flipper_format_get_raw_stream(output_flipper_format);
         uint8_t buffer[FILE_BUFFER_SIZE];
@@ -443,13 +439,7 @@ bool subghz_keystore_raw_encrypted_save(
                 break;
             }
 
-            for(uint16_t i = 0; i < FILE_BUFFER_SIZE - 1; i += 2) {
-                uint8_t hi_nibble = 0;
-                uint8_t lo_nibble = 0;
-                hex_char_to_hex_nibble(buffer[i], &hi_nibble);
-                hex_char_to_hex_nibble(buffer[i + 1], &lo_nibble);
-                buffer[i / 2] = (hi_nibble << 4) | lo_nibble;
-            }
+            subghz_keystore_from_hex((char*)buffer, buffer, FILE_BUFFER_SIZE);
 
             memset(encrypted_line, 0, SUBGHZ_KEYSTORE_FILE_ENCRYPTED_LINE_SIZE);
             // Form encrypted line
@@ -461,13 +451,7 @@ bool subghz_keystore_raw_encrypted_save(
             }
 
             // HEX Encode encrypted line
-            const char xx[] = "0123456789ABCDEF";
-            for(size_t i = 0; i < FILE_BUFFER_SIZE / 2; i++) {
-                size_t cursor = FILE_BUFFER_SIZE / 2 - i - 1;
-                size_t hex_cursor = FILE_BUFFER_SIZE - i * 2 - 1;
-                encrypted_line[hex_cursor] = xx[encrypted_line[cursor] & 0xF];
-                encrypted_line[hex_cursor - 1] = xx[(encrypted_line[cursor] >> 4) & 0xF];
-            }
+            subghz_keystore_to_hex(encrypted_line, FILE_BUFFER_SIZE / 2);
             stream_write_cstring(output_stream, encrypted_line);
 
         } while(true);
@@ -493,7 +477,6 @@ bool subghz_keystore_raw_encrypted_save(
 bool subghz_keystore_raw_get_data(const char* file_name, size_t offset, uint8_t* data, size_t len) {
     bool result = false;
     uint8_t iv[16];
-    uint32_t version;
     uint32_t encryption;
 
     FuriString* str_temp;
@@ -504,24 +487,9 @@ bool subghz_keystore_raw_get_data(const char* file_name, size_t offset, uint8_t*
 
     FlipperFormat* flipper_format = flipper_format_file_alloc(storage);
     do {
-        if(!flipper_format_file_open_existing(flipper_format, file_name)) {
-            FURI_LOG_E(TAG, "Unable to open file for read: %s", file_name);
+        if(!subghz_keystore_open_file(
+               flipper_format, file_name, SUBGHZ_KEYSTORE_FILE_RAW_TYPE, &encryption))
             break;
-        }
-        if(!flipper_format_read_header(flipper_format, str_temp, &version)) {
-            FURI_LOG_E(TAG, "Missing or incorrect header");
-            break;
-        }
-        if(!flipper_format_read_uint32(flipper_format, "Encryption", (uint32_t*)&encryption, 1)) {
-            FURI_LOG_E(TAG, "Missing encryption type");
-            break;
-        }
-
-        if(strcmp(furi_string_get_cstr(str_temp), SUBGHZ_KEYSTORE_FILE_RAW_TYPE) != 0 ||
-           version != SUBGHZ_KEYSTORE_FILE_VERSION) {
-            FURI_LOG_E(TAG, "Type or version mismatch");
-            break;
-        }
 
         Stream* stream = flipper_format_get_raw_stream(flipper_format);
         if(encryption != SubGhzKeystoreEncryptionAES256) {
@@ -567,31 +535,16 @@ bool subghz_keystore_raw_get_data(const char* file_name, size_t offset, uint8_t*
             stream_seek(stream, ((offset / 16) - 1) * 32, StreamOffsetFromCurrent);
             ret = stream_read(stream, buffer, 32);
             furi_assert(ret == 32);
-            for(uint16_t i = 0; i < ret - 1; i += 2) {
-                uint8_t hi_nibble = 0;
-                uint8_t lo_nibble = 0;
-                hex_char_to_hex_nibble(buffer[i], &hi_nibble);
-                hex_char_to_hex_nibble(buffer[i + 1], &lo_nibble);
-                iv[i / 2] = (hi_nibble << 4) | lo_nibble;
-            }
+            subghz_keystore_from_hex((char*)buffer, iv, ret);
         }
 
-        if(!furi_hal_crypto_enclave_load_key(SUBGHZ_KEYSTORE_FILE_ENCRYPTION_KEY_SLOT, iv)) {
-            FURI_LOG_E(TAG, "Unable to load encryption key");
-            break;
-        }
+        if(!subghz_keystore_load_key(iv)) break;
 
         do {
             memset(buffer, 0, bufer_size);
             ret = stream_read(stream, buffer, bufer_size);
             furi_assert(ret == bufer_size);
-            for(uint16_t i = 0; i < ret - 1; i += 2) {
-                uint8_t hi_nibble = 0;
-                uint8_t lo_nibble = 0;
-                hex_char_to_hex_nibble(buffer[i], &hi_nibble);
-                hex_char_to_hex_nibble(buffer[i + 1], &lo_nibble);
-                buffer[i / 2] = (hi_nibble << 4) | lo_nibble;
-            }
+            subghz_keystore_from_hex((char*)buffer, buffer, ret);
 
             memset(decrypted_line, 0, SUBGHZ_KEYSTORE_FILE_DECRYPTED_LINE_SIZE);
 

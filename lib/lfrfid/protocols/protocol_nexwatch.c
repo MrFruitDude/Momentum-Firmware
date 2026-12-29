@@ -1,7 +1,7 @@
 #include <furi.h>
 #include <toolbox/protocols/protocol.h>
 #include <bit_lib/bit_lib.h>
-#include "lfrfid_protocols.h"
+#include "lfrfid_protocols_i.h"
 
 #define NEXWATCH_PREAMBLE_BIT_SIZE  (8)
 #define NEXWATCH_PREAMBLE_DATA_SIZE (1)
@@ -314,20 +314,13 @@ void protocol_nexwatch_render_brief_data(ProtocolNexwatch* protocol, FuriString*
 }
 
 bool protocol_nexwatch_write_data(ProtocolNexwatch* protocol, void* data) {
-    LFRFIDWriteRequest* request = (LFRFIDWriteRequest*)data;
-    bool result = false;
-
     protocol_nexwatch_encoder_start(protocol);
-    if(request->write_type == LFRFIDWriteTypeT5577) {
-        request->t5577.block[0] = LFRFID_T5577_MODULATION_PSK1 | LFRFID_T5577_BITRATE_RF_32 |
-                                  (3 << LFRFID_T5577_MAXBLOCK_SHIFT);
-        request->t5577.block[1] = bit_lib_get_bits_32(protocol->encoded_data, 0, 32);
-        request->t5577.block[2] = bit_lib_get_bits_32(protocol->encoded_data, 32, 32);
-        request->t5577.block[3] = bit_lib_get_bits_32(protocol->encoded_data, 64, 32);
-        request->t5577.blocks_to_write = 4;
-        result = true;
-    }
-    return result;
+    return lfrfid_protocol_write(
+        data,
+        LFRFID_T5577_MODULATION_PSK1 | LFRFID_T5577_BITRATE_RF_32 |
+            (3 << LFRFID_T5577_MAXBLOCK_SHIFT),
+        0,
+        protocol->encoded_data);
 }
 
 const ProtocolBase protocol_nexwatch = {

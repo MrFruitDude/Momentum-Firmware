@@ -5,158 +5,88 @@
 #include <core/check.h>
 #include <core/common_defines.h>
 
+#include "nec/infrared_protocol_nec_i.h"
 #include "nec/infrared_protocol_nec.h"
+#include "samsung/infrared_protocol_samsung_i.h"
 #include "samsung/infrared_protocol_samsung.h"
+#include "rc5/infrared_protocol_rc5_i.h"
 #include "rc5/infrared_protocol_rc5.h"
+#include "rc6/infrared_protocol_rc6_i.h"
 #include "rc6/infrared_protocol_rc6.h"
+#include "sirc/infrared_protocol_sirc_i.h"
 #include "sirc/infrared_protocol_sirc.h"
+#include "kaseikyo/infrared_protocol_kaseikyo_i.h"
 #include "kaseikyo/infrared_protocol_kaseikyo.h"
+#include "rca/infrared_protocol_rca_i.h"
 #include "rca/infrared_protocol_rca.h"
+#include "pioneer/infrared_protocol_pioneer_i.h"
 #include "pioneer/infrared_protocol_pioneer.h"
 
 typedef struct {
-    InfraredAlloc alloc;
-    InfraredDecode decode;
-    InfraredDecoderReset reset;
-    InfraredFree free;
-    InfraredDecoderCheckReady check_ready;
-} InfraredDecoders;
-
-typedef struct {
-    InfraredAlloc alloc;
-    InfraredEncode encode;
-    InfraredEncoderReset reset;
-    InfraredFree free;
-} InfraredEncoders;
-
-struct InfraredDecoderHandler {
-    void** ctx;
-};
-
-struct InfraredEncoderHandler {
-    void* handler;
-    const InfraredEncoders* encoder;
-};
-
-typedef struct {
-    InfraredEncoders encoder;
-    InfraredDecoders decoder;
+    const InfraredCommonProtocolSpec* spec;
+    InfraredEncoderReset encoder_reset;
+    InfraredCommonEncode encode;
     InfraredGetProtocolVariant get_protocol_variant;
 } InfraredEncoderDecoder;
 
 static const InfraredEncoderDecoder infrared_encoder_decoder[] = {
     {
-        .decoder =
-            {.alloc = infrared_decoder_nec_alloc,
-             .decode = infrared_decoder_nec_decode,
-             .reset = infrared_decoder_nec_reset,
-             .check_ready = infrared_decoder_nec_check_ready,
-             .free = infrared_decoder_nec_free},
-        .encoder =
-            {.alloc = infrared_encoder_nec_alloc,
-             .encode = infrared_encoder_nec_encode,
-             .reset = infrared_encoder_nec_reset,
-             .free = infrared_encoder_nec_free},
+        .spec = &infrared_protocol_nec,
+        .encoder_reset = infrared_encoder_nec_reset,
+        .encode = infrared_common_encode,
         .get_protocol_variant = infrared_protocol_nec_get_variant,
     },
     {
-        .decoder =
-            {.alloc = infrared_decoder_samsung32_alloc,
-             .decode = infrared_decoder_samsung32_decode,
-             .reset = infrared_decoder_samsung32_reset,
-             .check_ready = infrared_decoder_samsung32_check_ready,
-             .free = infrared_decoder_samsung32_free},
-        .encoder =
-            {.alloc = infrared_encoder_samsung32_alloc,
-             .encode = infrared_encoder_samsung32_encode,
-             .reset = infrared_encoder_samsung32_reset,
-             .free = infrared_encoder_samsung32_free},
+        .spec = &infrared_protocol_samsung32,
+        .encoder_reset = infrared_encoder_samsung32_reset,
+        .encode = infrared_common_encode,
         .get_protocol_variant = infrared_protocol_samsung32_get_variant,
     },
     {
-        .decoder =
-            {.alloc = infrared_decoder_rc5_alloc,
-             .decode = infrared_decoder_rc5_decode,
-             .reset = infrared_decoder_rc5_reset,
-             .check_ready = infrared_decoder_rc5_check_ready,
-             .free = infrared_decoder_rc5_free},
-        .encoder =
-            {.alloc = infrared_encoder_rc5_alloc,
-             .encode = infrared_encoder_rc5_encode,
-             .reset = infrared_encoder_rc5_reset,
-             .free = infrared_encoder_rc5_free},
+        .spec = &infrared_protocol_rc5,
+        .encoder_reset = infrared_encoder_rc5_reset,
+        .encode = infrared_common_encode,
         .get_protocol_variant = infrared_protocol_rc5_get_variant,
     },
     {
-        .decoder =
-            {.alloc = infrared_decoder_rc6_alloc,
-             .decode = infrared_decoder_rc6_decode,
-             .reset = infrared_decoder_rc6_reset,
-             .check_ready = infrared_decoder_rc6_check_ready,
-             .free = infrared_decoder_rc6_free},
-        .encoder =
-            {.alloc = infrared_encoder_rc6_alloc,
-             .encode = infrared_encoder_rc6_encode,
-             .reset = infrared_encoder_rc6_reset,
-             .free = infrared_encoder_rc6_free},
+        .spec = &infrared_protocol_rc6,
+        .encoder_reset = infrared_encoder_rc6_reset,
+        .encode = infrared_common_encode,
         .get_protocol_variant = infrared_protocol_rc6_get_variant,
     },
     {
-        .decoder =
-            {.alloc = infrared_decoder_sirc_alloc,
-             .decode = infrared_decoder_sirc_decode,
-             .reset = infrared_decoder_sirc_reset,
-             .check_ready = infrared_decoder_sirc_check_ready,
-             .free = infrared_decoder_sirc_free},
-        .encoder =
-            {.alloc = infrared_encoder_sirc_alloc,
-             .encode = infrared_encoder_sirc_encode,
-             .reset = infrared_encoder_sirc_reset,
-             .free = infrared_encoder_sirc_free},
+        .spec = &infrared_protocol_sirc,
+        .encoder_reset = infrared_encoder_sirc_reset,
+        .encode = infrared_encoder_sirc_encode,
         .get_protocol_variant = infrared_protocol_sirc_get_variant,
     },
     {
-        .decoder =
-            {.alloc = infrared_decoder_pioneer_alloc,
-             .decode = infrared_decoder_pioneer_decode,
-             .reset = infrared_decoder_pioneer_reset,
-             .check_ready = infrared_decoder_pioneer_check_ready,
-             .free = infrared_decoder_pioneer_free},
-        .encoder =
-            {.alloc = infrared_encoder_pioneer_alloc,
-             .encode = infrared_encoder_pioneer_encode,
-             .reset = infrared_encoder_pioneer_reset,
-             .free = infrared_encoder_pioneer_free},
+        .spec = &infrared_protocol_pioneer,
+        .encoder_reset = infrared_encoder_pioneer_reset,
+        .encode = infrared_encoder_pioneer_encode,
         .get_protocol_variant = infrared_protocol_pioneer_get_variant,
     },
     {
-        .decoder =
-            {.alloc = infrared_decoder_kaseikyo_alloc,
-             .decode = infrared_decoder_kaseikyo_decode,
-             .reset = infrared_decoder_kaseikyo_reset,
-             .check_ready = infrared_decoder_kaseikyo_check_ready,
-             .free = infrared_decoder_kaseikyo_free},
-        .encoder =
-            {.alloc = infrared_encoder_kaseikyo_alloc,
-             .encode = infrared_encoder_kaseikyo_encode,
-             .reset = infrared_encoder_kaseikyo_reset,
-             .free = infrared_encoder_kaseikyo_free},
+        .spec = &infrared_protocol_kaseikyo,
+        .encoder_reset = infrared_encoder_kaseikyo_reset,
+        .encode = infrared_common_encode,
         .get_protocol_variant = infrared_protocol_kaseikyo_get_variant,
     },
     {
-        .decoder =
-            {.alloc = infrared_decoder_rca_alloc,
-             .decode = infrared_decoder_rca_decode,
-             .reset = infrared_decoder_rca_reset,
-             .check_ready = infrared_decoder_rca_check_ready,
-             .free = infrared_decoder_rca_free},
-        .encoder =
-            {.alloc = infrared_encoder_rca_alloc,
-             .encode = infrared_encoder_rca_encode,
-             .reset = infrared_encoder_rca_reset,
-             .free = infrared_encoder_rca_free},
+        .spec = &infrared_protocol_rca,
+        .encoder_reset = infrared_encoder_rca_reset,
+        .encode = infrared_common_encode,
         .get_protocol_variant = infrared_protocol_rca_get_variant,
     },
+};
+
+struct InfraredDecoderHandler {
+    InfraredCommonDecoder* ctx[COUNT_OF(infrared_encoder_decoder)];
+};
+
+struct InfraredEncoderHandler {
+    InfraredCommonEncoder* handler;
+    const InfraredEncoderDecoder* encoder;
 };
 
 static int infrared_find_index_by_protocol(InfraredProtocol protocol);
@@ -166,16 +96,12 @@ const InfraredMessage*
     infrared_decode(InfraredDecoderHandler* handler, bool level, uint32_t duration) {
     furi_check(handler);
 
-    InfraredMessage* message = NULL;
     InfraredMessage* result = NULL;
 
+    // Every decoder needs every timing, the first one with a message wins
     for(size_t i = 0; i < COUNT_OF(infrared_encoder_decoder); ++i) {
-        if(infrared_encoder_decoder[i].decoder.decode) {
-            message = infrared_encoder_decoder[i].decoder.decode(handler->ctx[i], level, duration);
-            if(!result && message) {
-                result = message;
-            }
-        }
+        InfraredMessage* message = infrared_common_decode(handler->ctx[i], level, duration);
+        if(!result) result = message;
     }
 
     return result;
@@ -183,12 +109,9 @@ const InfraredMessage*
 
 InfraredDecoderHandler* infrared_alloc_decoder(void) {
     InfraredDecoderHandler* handler = malloc(sizeof(InfraredDecoderHandler));
-    handler->ctx = malloc(sizeof(void*) * COUNT_OF(infrared_encoder_decoder));
 
     for(size_t i = 0; i < COUNT_OF(infrared_encoder_decoder); ++i) {
-        handler->ctx[i] = 0;
-        if(infrared_encoder_decoder[i].decoder.alloc)
-            handler->ctx[i] = infrared_encoder_decoder[i].decoder.alloc();
+        handler->ctx[i] = infrared_common_decoder_alloc(infrared_encoder_decoder[i].spec);
     }
 
     infrared_reset_decoder(handler);
@@ -197,14 +120,11 @@ InfraredDecoderHandler* infrared_alloc_decoder(void) {
 
 void infrared_free_decoder(InfraredDecoderHandler* handler) {
     furi_check(handler);
-    furi_check(handler->ctx);
 
     for(size_t i = 0; i < COUNT_OF(infrared_encoder_decoder); ++i) {
-        if(infrared_encoder_decoder[i].decoder.free)
-            infrared_encoder_decoder[i].decoder.free(handler->ctx[i]);
+        infrared_common_decoder_free(handler->ctx[i]);
     }
 
-    free(handler->ctx);
     free(handler);
 }
 
@@ -212,24 +132,18 @@ void infrared_reset_decoder(InfraredDecoderHandler* handler) {
     furi_check(handler);
 
     for(size_t i = 0; i < COUNT_OF(infrared_encoder_decoder); ++i) {
-        if(infrared_encoder_decoder[i].decoder.reset)
-            infrared_encoder_decoder[i].decoder.reset(handler->ctx[i]);
+        infrared_common_decoder_reset(handler->ctx[i]);
     }
 }
 
 const InfraredMessage* infrared_check_decoder_ready(InfraredDecoderHandler* handler) {
     furi_check(handler);
 
-    InfraredMessage* message = NULL;
     InfraredMessage* result = NULL;
 
     for(size_t i = 0; i < COUNT_OF(infrared_encoder_decoder); ++i) {
-        if(infrared_encoder_decoder[i].decoder.check_ready) {
-            message = infrared_encoder_decoder[i].decoder.check_ready(handler->ctx[i]);
-            if(!result && message) {
-                result = message;
-            }
-        }
+        InfraredMessage* message = infrared_common_decoder_check_ready(handler->ctx[i]);
+        if(!result) result = message;
     }
 
     return result;
@@ -244,14 +158,8 @@ InfraredEncoderHandler* infrared_alloc_encoder(void) {
 
 void infrared_free_encoder(InfraredEncoderHandler* handler) {
     furi_check(handler);
-    const InfraredEncoders* encoder = handler->encoder;
 
-    if(encoder || handler->handler) {
-        furi_check(encoder);
-        furi_check(handler->handler);
-        furi_check(encoder->free);
-        encoder->free(handler->handler);
-    }
+    if(handler->handler) infrared_common_encoder_free(handler->handler);
 
     free(handler);
 }
@@ -272,22 +180,16 @@ void infrared_reset_encoder(InfraredEncoderHandler* handler, const InfraredMessa
     int index = infrared_find_index_by_protocol(message->protocol);
     furi_check(index >= 0);
 
-    const InfraredEncoders* required_encoder = &infrared_encoder_decoder[index].encoder;
-    furi_check(required_encoder);
-    furi_check(required_encoder->reset);
-    furi_check(required_encoder->alloc);
+    const InfraredEncoderDecoder* required_encoder = &infrared_encoder_decoder[index];
 
     /* Realloc encoder if different protocol set */
     if(required_encoder != handler->encoder) {
-        if(handler->handler != NULL) {
-            furi_check(handler->encoder->free);
-            handler->encoder->free(handler->handler);
-        }
+        if(handler->handler) infrared_common_encoder_free(handler->handler);
         handler->encoder = required_encoder;
-        handler->handler = handler->encoder->alloc();
+        handler->handler = infrared_common_encoder_alloc(required_encoder->spec);
     }
 
-    handler->encoder->reset(handler->handler, message);
+    required_encoder->encoder_reset(handler->handler, message);
 }
 
 InfraredStatus infrared_encode(InfraredEncoderHandler* handler, uint32_t* duration, bool* level) {
@@ -295,9 +197,8 @@ InfraredStatus infrared_encode(InfraredEncoderHandler* handler, uint32_t* durati
     furi_check(duration);
     furi_check(level);
 
-    const InfraredEncoders* encoder = handler->encoder;
+    const InfraredEncoderDecoder* encoder = handler->encoder;
     furi_check(encoder);
-    furi_check(encoder->encode);
 
     InfraredStatus status = encoder->encode(handler->handler, duration, level);
     furi_check(status != InfraredStatusError);

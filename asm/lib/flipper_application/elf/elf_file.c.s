@@ -1,5 +1,5 @@
 @ Main firmware build of lib/flipper_application/elf/elf_file.c
-@ hand-written: -
+@ hand-written: address_cache_get elf_relocate_symbol
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -107,6 +107,92 @@ elf_file_call_section_list:
 .L11:
 	pop	{r3, r4, r5, pc}
 	.size	elf_file_call_section_list, .-elf_file_call_section_list
+	.section	.text.elf_read_string_from_offset,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	elf_read_string_from_offset, %function
+elf_read_string_from_offset:
+	@ args = 0, pretend = 0, frame = 40
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, r6, r7, lr}
+	sub	sp, sp, #44
+	movs	r3, #0
+	strb	r3, [sp, #36]
+	mov	r5, r0
+	mov	r7, r2
+	ldr	r0, [r0, #104]
+	movs	r3, #32
+	add	r2, sp, #4
+	bl	storage_file_read_at
+	mov	r4, r0
+	cbz	r0, .L23
+.L25:
+	add	r1, sp, #4
+	mov	r0, r7
+	bl	furi_string_cat_str
+	add	r0, sp, #4
+	bl	strlen
+	cmp	r0, #32
+	mov	r6, r0
+	bne	.L26
+	ldr	r0, [r5, #104]
+	bl	storage_file_get_error
+	cbnz	r0, .L23
+	cbz	r4, .L23
+	ldr	r0, [r5, #104]
+	mov	r2, r6
+	add	r1, sp, #4
+	bl	storage_file_read
+	mov	r4, r0
+	b	.L25
+.L23:
+	movs	r0, #0
+.L24:
+	add	sp, sp, #44
+	@ sp needed
+	pop	{r4, r5, r6, r7, pc}
+.L26:
+	movs	r0, #1
+	b	.L24
+	.size	elf_read_string_from_offset, .-elf_read_string_from_offset
+	.section	.text.elf_read_section,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	elf_read_section, %function
+elf_read_section:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, r6, lr}
+	mov	r4, r0
+	ldr	r0, [r0, #4]
+	mov	r5, r3
+	movs	r3, #40
+	mla	r1, r3, r1, r0
+	ldr	r0, [r4, #104]
+	mov	r6, r2
+	bl	storage_file_read_at
+	cmp	r0, #40
+	bne	.L35
+	ldr	r3, [r6]
+	cbz	r3, .L36
+	ldr	r1, [r4, #8]
+	mov	r2, r5
+	mov	r0, r4
+	add	r1, r1, r3
+	pop	{r4, r5, r6, lr}
+	b	elf_read_string_from_offset
+.L35:
+	movs	r0, #0
+.L34:
+	pop	{r4, r5, r6, pc}
+.L36:
+	movs	r0, #1
+	b	.L34
+	.size	elf_read_section, .-elf_read_section
 	.section	.text.str_prefix,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -148,220 +234,71 @@ elf_load_section_data:
 	push	{r3, r4, r5, r6, r7, lr}
 	ldr	r7, [r2, #20]
 	mov	r6, r0
-	mov	r5, r1
-	mov	r4, r2
-	cbnz	r7, .L24
-.L27:
+	mov	r4, r1
+	mov	r5, r2
+	cbnz	r7, .L39
+.L42:
 	movs	r0, #0
-.L25:
+.L40:
 	pop	{r3, r4, r5, r6, r7, pc}
-.L24:
+.L39:
 	bl	furi_kernel_lock
 	bl	memmgr_heap_get_max_free_block
 	add	r7, r7, #1024
 	cmp	r0, r7
-	bcs	.L26
+	bcs	.L41
 	bl	furi_kernel_unlock
 	movs	r0, #2
-	ldr	r2, .L33
-	ldr	r1, .L33+4
+	ldr	r2, .L49
+	ldr	r1, .L49+4
 	bl	furi_log_print_format
 	movs	r0, #1
-	b	.L25
-.L26:
-	ldr	r1, [r4, #32]
-	ldr	r0, [r4, #20]
+	b	.L40
+.L41:
+	ldr	r1, [r5, #32]
+	ldr	r0, [r5, #20]
 	bl	aligned_malloc
-	ldr	r3, [r4, #20]
-	str	r3, [r5, #4]
-	str	r0, [r5]
+	ldr	r3, [r5, #20]
+	str	r3, [r4, #4]
+	str	r0, [r4]
 	bl	furi_kernel_unlock
-	ldr	r3, [r4, #4]
+	ldr	r3, [r5, #4]
 	cmp	r3, #8
-	beq	.L27
-	ldr	r1, [r4, #16]
+	beq	.L42
+	ldr	r3, [r4, #4]
 	ldr	r0, [r6, #104]
-	movs	r2, #1
-	bl	storage_file_seek
-	cbnz	r0, .L28
-.L29:
+	ldr	r1, [r5, #16]
+	cmp	r3, #65536
+	bcs	.L43
+	ldr	r2, [r4]
+	uxth	r3, r3
+	bl	storage_file_read_at
+.L44:
+	ldr	r3, [r4, #4]
+	cmp	r3, r0
+	beq	.L42
 	movs	r0, #2
-	ldr	r2, .L33+8
-	ldr	r1, .L33+4
+	ldr	r2, .L49+8
+	ldr	r1, .L49+4
 	bl	furi_log_print_format
 	movs	r0, #2
-	b	.L25
-.L28:
-	ldr	r2, [r4, #20]
-	ldr	r1, [r5]
+	b	.L40
+.L43:
+	movs	r2, #1
+	bl	storage_file_seek
+	cmp	r0, #0
+	beq	.L44
+	ldrd	r1, r2, [r4]
 	ldr	r0, [r6, #104]
 	bl	storage_file_read
-	ldr	r3, [r4, #20]
-	cmp	r0, r3
-	beq	.L27
-	b	.L29
-.L34:
+	b	.L44
+.L50:
 	.align	2
-.L33:
+.L49:
 	.word	.LC0
 	.word	.LC1
 	.word	.LC2
 	.size	elf_load_section_data, .-elf_load_section_data
-	.set	ELFSectionDict_array_list_pair_resize, AddressCache_array_list_pair_resize
-	.section	.text.AddressCache_array_list_pair_resize,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	AddressCache_array_list_pair_resize, %function
-AddressCache_array_list_pair_resize:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	ldr	r3, [r0]
-	cmp	r3, r1
-	push	{r4, r5, r6, r7, r8, lr}
-	mov	r4, r0
-	mov	r5, r1
-	bhi	.L66
-	bcs	.L53
-	ldr	r3, [r0, #4]
-	cmp	r1, r3
-	bls	.L60
-	cmp	r1, #1073741824
-	bcc	.L61
-.L62:
-	bl	abort
-.L58:
-	ldr	r3, [r4, #8]
-	ldr	r0, [r3, r6, lsl #2]
-	str	r7, [r3, r6, lsl #2]
-.L56:
-	cbnz	r0, .L57
-	adds	r6, r6, #1
-.L54:
-	ldr	r3, [r4]
-	cmp	r3, r6
-	bhi	.L58
-.L65:
-	str	r5, [r4]
-.L53:
-	pop	{r4, r5, r6, r7, r8, pc}
-.L57:
-	ldr	r8, [r0]
-	bl	free
-	mov	r0, r8
-	b	.L56
-.L66:
-	mov	r6, r1
-	movs	r7, #0
-	b	.L54
-.L61:
-	ldr	r0, [r0, #8]
-	lsls	r1, r1, #2
-	bl	realloc
-	cmp	r0, #0
-	beq	.L62
-	strd	r5, r0, [r4, #4]
-.L60:
-	ldr	r3, [r4]
-	movs	r2, #0
-.L63:
-	cmp	r5, r3
-	bls	.L65
-	ldr	r1, [r4, #8]
-	str	r2, [r1, r3, lsl #2]
-	adds	r3, r3, #1
-	b	.L63
-	.size	AddressCache_array_list_pair_resize, .-AddressCache_array_list_pair_resize
-	.section	.text.elf_read_string_from_offset,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	elf_read_string_from_offset, %function
-elf_read_string_from_offset:
-	@ args = 0, pretend = 0, frame = 40
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, lr}
-	mov	r5, r0
-	sub	sp, sp, #44
-	ldr	r0, [r0, #104]
-	mov	r7, r2
-	movs	r2, #1
-	bl	storage_file_seek
-	mov	r4, r0
-	cbz	r0, .L72
-	movs	r3, #0
-	strb	r3, [sp, #36]
-.L74:
-	movs	r2, #32
-	add	r1, sp, #4
-	ldr	r0, [r5, #104]
-	bl	storage_file_read
-	add	r1, sp, #4
-	mov	r6, r0
-	mov	r0, r7
-	bl	furi_string_cat_str
-	add	r0, sp, #4
-	bl	strlen
-	cmp	r0, #32
-	bne	.L72
-	ldr	r0, [r5, #104]
-	bl	storage_file_get_error
-	cbnz	r0, .L75
-	cmp	r6, #0
-	bne	.L74
-.L75:
-	movs	r4, #0
-.L72:
-	mov	r0, r4
-	add	sp, sp, #44
-	@ sp needed
-	pop	{r4, r5, r6, r7, pc}
-	.size	elf_read_string_from_offset, .-elf_read_string_from_offset
-	.section	.text.elf_read_section,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	elf_read_section, %function
-elf_read_section:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, lr}
-	mov	r7, r3
-	ldr	r3, [r0, #4]
-	mov	r8, #40
-	mov	r4, r0
-	mov	r6, r2
-	ldr	r0, [r0, #104]
-	movs	r2, #1
-	mla	r1, r8, r1, r3
-	bl	storage_file_seek
-	mov	r5, r0
-	cbnz	r0, .L81
-.L83:
-	movs	r5, #0
-.L82:
-	mov	r0, r5
-	pop	{r4, r5, r6, r7, r8, pc}
-.L81:
-	ldr	r0, [r4, #104]
-	mov	r2, r8
-	mov	r1, r6
-	bl	storage_file_read
-	cmp	r0, #40
-	bne	.L83
-	ldr	r3, [r6]
-	cmp	r3, #0
-	beq	.L82
-	ldr	r1, [r4, #8]
-	mov	r2, r7
-	mov	r0, r4
-	add	r1, r1, r3
-	pop	{r4, r5, r6, r7, r8, lr}
-	b	elf_read_string_from_offset
-	.size	elf_read_section, .-elf_read_section
 	.section	.text.elf_read_symbol,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -381,14 +318,23 @@ elf_read_symbol:
 	bl	storage_file_tell
 	ldr	r1, [r4, #16]
 	mov	r7, r0
-	movs	r2, #1
+	movs	r3, #16
 	ldr	r0, [r4, #104]
+	mov	r2, r5
 	add	r1, r1, r8, lsl #4
-	bl	storage_file_seek
-	cbnz	r0, .L88
-.L90:
-	movs	r5, #0
-.L89:
+	bl	storage_file_read_at
+	cmp	r0, #16
+	bne	.L54
+	ldr	r3, [r5]
+	cbz	r3, .L53
+	ldr	r1, [r4, #20]
+	mov	r2, r6
+	add	r1, r1, r3
+	mov	r0, r4
+	bl	elf_read_string_from_offset
+.L55:
+	mov	r5, r0
+.L52:
 	ldr	r0, [r4, #104]
 	movs	r2, #1
 	mov	r1, r7
@@ -397,31 +343,83 @@ elf_read_symbol:
 	add	sp, sp, #40
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L88:
-	ldr	r0, [r4, #104]
-	movs	r2, #16
-	mov	r1, r5
-	bl	storage_file_read
-	cmp	r0, #16
-	bne	.L90
-	ldr	r3, [r5]
-	cbz	r3, .L91
-	ldr	r1, [r4, #20]
-	mov	r2, r6
-	add	r1, r1, r3
-	mov	r0, r4
-	bl	elf_read_string_from_offset
-.L92:
-	mov	r5, r0
-	b	.L89
-.L91:
+.L53:
 	ldrh	r1, [r5, #14]
 	mov	r3, r6
 	mov	r2, sp
 	mov	r0, r4
 	bl	elf_read_section
-	b	.L92
+	b	.L55
+.L54:
+	movs	r5, #0
+	b	.L52
 	.size	elf_read_symbol, .-elf_read_symbol
+	.set	ELFSectionDict_array_list_pair_resize, AddressCache_array_list_pair_resize
+	.section	.text.AddressCache_array_list_pair_resize,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	AddressCache_array_list_pair_resize, %function
+AddressCache_array_list_pair_resize:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	ldr	r3, [r0]
+	cmp	r3, r1
+	push	{r4, r5, r6, r7, r8, lr}
+	mov	r4, r0
+	mov	r5, r1
+	bhi	.L87
+	bcs	.L74
+	ldr	r3, [r0, #4]
+	cmp	r1, r3
+	bls	.L81
+	cmp	r1, #1073741824
+	bcc	.L82
+.L83:
+	bl	abort
+.L79:
+	ldr	r3, [r4, #8]
+	ldr	r0, [r3, r6, lsl #2]
+	str	r7, [r3, r6, lsl #2]
+.L77:
+	cbnz	r0, .L78
+	adds	r6, r6, #1
+.L75:
+	ldr	r3, [r4]
+	cmp	r3, r6
+	bhi	.L79
+.L86:
+	str	r5, [r4]
+.L74:
+	pop	{r4, r5, r6, r7, r8, pc}
+.L78:
+	ldr	r8, [r0]
+	bl	free
+	mov	r0, r8
+	b	.L77
+.L87:
+	mov	r6, r1
+	movs	r7, #0
+	b	.L75
+.L82:
+	ldr	r0, [r0, #8]
+	lsls	r1, r1, #2
+	bl	realloc
+	cmp	r0, #0
+	beq	.L83
+	strd	r5, r0, [r4, #4]
+.L81:
+	ldr	r3, [r4]
+	movs	r2, #0
+.L84:
+	cmp	r5, r3
+	bls	.L86
+	ldr	r1, [r4, #8]
+	str	r2, [r1, r3, lsl #2]
+	adds	r3, r3, #1
+	b	.L84
+	.size	AddressCache_array_list_pair_resize, .-AddressCache_array_list_pair_resize
 	.section	.rodata.elf_section_search_start.str1.1,"aMS",%progbits,1
 .LC3:
 	.ascii	".fapassets\000"
@@ -439,26 +437,26 @@ elf_section_search_start:
 	push	{r3, r4, r5, lr}
 	mov	r5, r1
 	mov	r4, r0
-	ldr	r1, .L97
+	ldr	r1, .L96
 	mov	r0, r5
 	bl	strcmp
-	cbnz	r0, .L94
+	cbnz	r0, .L93
 	add	r0, r4, #134
-.L93:
+.L92:
 	pop	{r3, r4, r5, pc}
-.L94:
-	ldr	r1, .L97+4
+.L93:
+	ldr	r1, .L96+4
 	mov	r0, r5
 	bl	strcmp
-	cbnz	r0, .L96
+	cbnz	r0, .L95
 	add	r0, r4, #136
-	b	.L93
-.L96:
+	b	.L92
+.L95:
 	movs	r0, #0
-	b	.L93
-.L98:
-	.align	2
+	b	.L92
 .L97:
+	.align	2
+.L96:
 	.word	.LC3
 	.word	.LC4
 	.size	elf_section_search_start, .-elf_section_search_start
@@ -473,15 +471,15 @@ m_core_hash.constprop.0:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
 	ldr	r3, [r0]
-	ldr	r0, .L100
+	ldr	r0, .L99
 	eors	r0, r0, r3
-	ldr	r3, .L100+4
+	ldr	r3, .L99+4
 	muls	r0, r3, r0
 	eor	r0, r0, r0, lsr #16
 	bx	lr
-.L101:
-	.align	2
 .L100:
+	.align	2
+.L99:
 	.word	-2128831035
 	.word	709607
 	.size	m_core_hash.constprop.0, .-m_core_hash.constprop.0
@@ -492,357 +490,374 @@ m_core_hash.constprop.0:
 	.thumb_func
 	.type	AddressCache_set_at, %function
 AddressCache_set_at:
-	@ args = 0, pretend = 0, frame = 8
+	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	mov	r6, r0
-	add	r0, sp, #4
-	str	r1, [sp, #4]
-	bl	m_core_hash.constprop.0
-	ldr	r7, [r6, #12]
-	ldr	r10, [r6, #20]
-	add	r9, r7, #-1
-	and	r9, r9, r0
+	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	mov	r8, r0
+	sub	sp, sp, #20
+	add	r0, sp, #12
+	str	r1, [sp, #12]
 	mov	r5, r2
-	ldr	fp, [r10, r9, lsl #2]
-	mov	r8, r1
+	bl	m_core_hash.constprop.0
+	ldr	r9, [r8, #12]
+	ldr	r10, [r8, #20]
+	ldr	r7, [sp, #12]
+	add	r6, r9, #-1
+	ands	r6, r6, r0
+	ldr	fp, [r10, r6, lsl #2]
 	mov	r4, fp
-.L103:
-	cbnz	r4, .L106
+.L102:
+	cbnz	r4, .L105
 	movs	r0, #12
 	bl	malloc
-	cbnz	r0, .L107
-.L109:
+	cbnz	r0, .L106
+.L108:
 	bl	abort
-.L106:
+.L105:
 	ldr	r3, [r4, #4]
-	cmp	r3, r8
-	bne	.L104
+	cmp	r3, r7
+	bne	.L103
 	str	r5, [r4, #8]
-.L102:
-	add	sp, sp, #12
+.L101:
+	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L104:
+.L103:
 	ldr	r4, [r4]
-	b	.L103
-.L107:
-	ldr	r3, [r6]
-	ldr	r2, [r6, #8]
+	b	.L102
+.L106:
+	ldr	r3, [r8]
+	ldr	r2, [r8, #8]
 	str	fp, [r0]
 	adds	r3, r3, #1
 	cmp	r3, r2
-	str	r0, [r10, r9, lsl #2]
-	strd	r8, r5, [r0, #4]
-	str	r3, [r6]
-	bls	.L102
-	cmp	r7, r7, lsl #1
-	lsl	r5, r7, #1
-	bcs	.L109
-	mov	r1, r5
-	add	r0, r6, #12
+	str	r0, [r10, r6, lsl #2]
+	strd	r7, r5, [r0, #4]
+	str	r3, [r8]
+	bls	.L101
+	cmp	r9, r9, lsl #1
+	lsl	r6, r9, #1
+	bcs	.L108
+	mov	r1, r6
+	add	r0, r8, #12
 	bl	AddressCache_array_list_pair_resize
-	lsl	r8, r7, #2
-	mov	r9, r8
-	add	fp, r5, #-1
-.L110:
-	cmp	r7, r4
-	bne	.L117
-	cmp	r5, #16
-	ite	hi
-	lsrhi	r5, r5, #2
-	movls	r5, #0
-	movs	r3, #3
-	str	r5, [r6, #4]
-	udiv	r3, r8, r3
-	str	r3, [r6, #8]
-	b	.L102
-.L117:
-	ldr	r1, [r6, #20]
-	ldr	r2, [r1, r4, lsl #2]
-	add	r3, r1, r4, lsl #2
+	lsl	r10, r9, #2
+	subs	r3, r6, #1
+	mov	fp, r10
 	str	r3, [sp]
-	cbnz	r2, .L111
+.L109:
+	cmp	r9, r4
+	bne	.L116
+	cmp	r6, #16
+	ite	hi
+	lsrhi	r6, r6, #2
+	movls	r6, #0
+	movs	r3, #3
+	str	r6, [r8, #4]
+	udiv	r3, r10, r3
+	str	r3, [r8, #8]
+	b	.L101
 .L116:
-	adds	r4, r4, #1
-	add	r9, r9, #4
-	b	.L110
-.L111:
-	add	r1, r1, r9
-	mov	r10, #0
+	ldr	r7, [r8, #20]
+	ldr	r5, [r7, r4, lsl #2]
+	add	r1, r7, r4, lsl #2
+	cbnz	r5, .L110
 .L115:
-	adds	r0, r2, #4
-	bl	m_core_hash.constprop.0
-	and	r0, fp, r0
-	cmp	r7, r0
-	mov	r3, r2
-	ldr	r2, [r2]
-	bhi	.L119
-	cmp	r10, #0
-	bne	.L113
-	ldr	r0, [sp]
-	str	r2, [r0]
+	adds	r4, r4, #1
+	add	fp, fp, #4
+	b	.L109
+.L110:
+	add	r7, r7, fp
+	movs	r3, #0
 .L114:
-	ldr	r0, [r1]
-	str	r0, [r3]
-	str	r3, [r1]
-.L112:
-	cmp	r2, #0
-	bne	.L115
-	b	.L116
+	adds	r0, r5, #4
+	strd	r3, r1, [sp, #4]
+	bl	m_core_hash.constprop.0
+	ldr	r3, [sp]
+	ldr	r1, [sp, #8]
+	ands	r0, r0, r3
+	cmp	r9, r0
+	mov	r2, r5
+	ldr	r5, [r5]
+	bhi	.L118
+	ldr	r3, [sp, #4]
+	cbnz	r3, .L112
+	str	r5, [r1]
 .L113:
-	str	r2, [r10]
-	b	.L114
-.L119:
-	mov	r10, r3
-	b	.L112
+	ldr	r0, [r7]
+	str	r0, [r2]
+	str	r2, [r7]
+.L111:
+	cmp	r5, #0
+	bne	.L114
+	b	.L115
+.L112:
+	str	r5, [r3]
+	b	.L113
+.L118:
+	mov	r3, r2
+	b	.L111
 	.size	AddressCache_set_at, .-AddressCache_set_at
+@ static bool address_cache_get(AddressCache_t cache, int symEntry, Elf32_Addr* symAddr)
+@
+@ cache: +12 number of buckets (a power of 2), +20 the buckets. Item: +0 next, +4 key, +8 address.
+@ The hash of the key has to be the same as in m-core.h (M_HASH_INIT, M_HASH_UP, M_HASH_FINAL).
 	.section	.text.address_cache_get,"ax",%progbits
-	.align	1
+	.align	2
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	address_cache_get, %function
+
 address_cache_get:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, lr}
-	mov	r4, r0
-	add	r0, sp, #4
-	str	r1, [sp, #4]
-	bl	m_core_hash.constprop.0
-	ldr	r3, [r4, #12]
-	subs	r3, r3, #1
-	ands	r3, r3, r0
-	ldr	r0, [r4, #20]
+	movw	r3, #0x9dc5
+	movt	r3, #0x811c
+	eors	r3, r3, r1
+	movw	r12, #0xd3e7
+	movt	r12, #0x000a
+	mul	r3, r3, r12
+	eor	r3, r3, r3, lsr #16		@ hash
+	ldr	r12, [r0, #12]
+	ldr	r0, [r0, #20]
+	sub	r12, r12, #1
+	and	r3, r3, r12
 	ldr	r0, [r0, r3, lsl #2]
-.L123:
-	cbz	r0, .L125
+1:	cbz	r0, 3f				@ end of the list: false
 	ldr	r3, [r0, #4]
-	cmp	r1, r3
-	bne	.L124
+	cmp	r3, r1
+	bne	2f
 	ldr	r3, [r0, #8]
 	str	r3, [r2]
 	movs	r0, #1
-.L125:
-	add	sp, sp, #8
-	@ sp needed
-	pop	{r4, pc}
-.L124:
-	ldr	r0, [r0]
-	b	.L123
+	bx	lr
+2:	ldr	r0, [r0]
+	b	1b
+3:	bx	lr
 	.size	address_cache_get, .-address_cache_get
-	.section	.rodata.elf_relocate_symbol.str1.1,"aMS",%progbits,1
-.LC5:
-	.ascii	"  Undefined relocation %d\000"
-	.section	.text.elf_relocate_symbol,"ax",%progbits
+	.section	.text.elf_get_trampoline,"ax",%progbits
 	.align	1
 	.syntax unified
 	.thumb
 	.thumb_func
-	.type	elf_relocate_symbol, %function
-elf_relocate_symbol:
-	@ args = 0, pretend = 0, frame = 24
+	.type	elf_get_trampoline, %function
+elf_get_trampoline:
+	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	cmp	r2, #28
-	sub	sp, sp, #28
-	mov	r9, r0
-	mov	r4, r1
-	mov	r6, r2
-	mov	fp, r3
-	beq	.L128
-	bgt	.L129
-	cmp	r2, #3
-	beq	.L130
-	cmp	r2, #10
-	beq	.L128
-	cmp	r2, #2
-.L170:
-	bne	.L132
-	ldr	r3, [r4]
-	add	r3, r3, fp
-.L172:
-	str	r3, [r4]
-.L135:
-	movs	r0, #1
-.L134:
-	add	sp, sp, #28
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L129:
-	cmp	r2, #48
-	bgt	.L132
-	cmp	r2, #46
-	bgt	.L133
-	cmp	r2, #30
-	beq	.L128
-	cmp	r2, #38
-	b	.L170
-.L130:
-	subs	r1, r3, r1
-	ldr	r3, [r4]
-	add	r3, r3, r1
-	b	.L172
-.L128:
-	ldrh	r8, [r4]
-	ldrh	r7, [r4, #2]
-	asr	r3, r8, #10
-	lsls	r2, r3, #24
-	ubfx	r0, r7, #0, #11
-	and	r2, r2, #16777216
-	orr	r2, r2, r0, lsl #1
-	ubfx	r0, r8, #0, #10
-	orr	r2, r2, r0, lsl #12
-	eor	r0, r3, r7, lsr #13
-	eor	r5, r3, r7, lsr #11
-	mvns	r0, r0
-	lsls	r0, r0, #23
-	mvns	r5, r5
-	and	r0, r0, #8388608
-	lsls	r5, r5, #22
-	orrs	r2, r2, r0
-	and	r5, r5, #4194304
-	orrs	r5, r5, r2
-	lsls	r3, r2, #7
-	it	mi
-	addmi	r5, r5, #-33554432
-	sub	r2, fp, r4
-	ands	r3, fp, #1
-	add	r2, r2, r5
-	str	r3, [sp, #4]
-	beq	.L137
-	cmp	r2, #16777216
-	bge	.L148
-	cmp	r2, #-16777216
-	mov	r10, #4096
-	bge	.L140
-.L138:
-	add	r3, r9, #76
-	add	r2, sp, #20
-	mov	r1, fp
-	mov	r0, r3
-	str	r3, [sp, #8]
+	push	{r0, r1, r2, r4, r5, r6, r7, lr}
+	add	r6, r0, #76
+	mov	r7, r0
+	add	r2, sp, #4
+	mov	r0, r6
+	mov	r5, r1
 	bl	address_cache_get
-	cbnz	r0, .L141
-	ldr	r2, [r9, #100]
-	cbz	r2, .L142
-	ldr	r0, [r2, #4]
-	cmp	r0, #32
-	bne	.L143
-.L142:
+	cbnz	r0, .L127
+	ldr	r4, [r7, #100]
+	cbz	r4, .L128
+	ldr	r3, [r4, #4]
+	cmp	r3, #32
+	bne	.L129
+.L128:
 	mov	r0, #264
-	str	r2, [sp, #12]
 	bl	malloc
-	ldr	r2, [sp, #12]
-	str	r2, [r0]
-	str	r0, [r9, #100]
-	mov	r2, r0
-.L143:
-	ldr	r0, [r2, #4]
-	ldr	r1, .L174
-	adds	r3, r0, #1
-	add	r0, r2, r0, lsl #3
-	str	r3, [r2, #4]
-	strd	r1, fp, [r0, #8]
-	add	r2, r2, r3, lsl #3
-	ldr	r0, [sp, #8]
-	str	r2, [sp, #20]
-	mov	r1, fp
+	str	r4, [r0]
+	str	r0, [r7, #100]
+	mov	r4, r0
+.L129:
+	ldr	r3, [r4, #4]
+	ldr	r1, .L133
+	adds	r2, r3, #1
+	add	r3, r4, r3, lsl #3
+	str	r2, [r4, #4]
+	mov	r0, r6
+	strd	r1, r5, [r3, #8]
+	add	r2, r4, r2, lsl #3
+	mov	r1, r5
+	str	r2, [sp, #4]
 	bl	AddressCache_set_at
-.L141:
-	ldr	r2, [sp, #20]
-	ldr	r3, [sp, #4]
-	subs	r2, r2, r4
-	add	r2, r2, r5
-	cbnz	r3, .L140
-	cmp	r6, #10
-	beq	.L173
-.L140:
-	asrs	r0, r2, #24
-	lsls	r5, r0, #10
-	ubfx	r1, r2, #12, #10
-	and	r8, r8, #63488
-	and	r5, r5, #1024
-	orr	r1, r1, r8
-	orrs	r1, r1, r5
-	strh	r1, [r4]	@ movhi
-	eor	r1, r0, r2, asr #23
-	mvns	r1, r1
-	and	r7, r7, #49152
-	eor	r0, r0, r2, asr #22
-	lsls	r1, r1, #13
-	ubfx	r5, r2, #1, #11
-	orr	r7, r7, r10
-	mvns	r0, r0
-	and	r1, r1, #8192
-	orr	r3, r5, r7
-	lsls	r0, r0, #11
-	orrs	r3, r3, r1
-	and	r0, r0, #2048
-	orrs	r3, r3, r0
-.L171:
-	strh	r3, [r4, #2]	@ movhi
-	b	.L135
-.L137:
-	cmp	r6, #10
-	bne	.L148
-	ands	r3, fp, #2
-	bne	.L149
-.L173:
-	adds	r2, r2, #3
-	bic	r2, r2, #3
-	mov	r10, r3
-	b	.L140
-.L148:
-	mov	r10, #4096
-	b	.L138
-.L149:
-	ldr	r10, [sp, #4]
-	b	.L138
-.L133:
-	ldrh	r2, [r1]
-	ldrb	r3, [r1, #2]	@ zero_extendqisi2
-	ldrh	r0, [r1, #2]
-	and	r5, r2, #15
-	orr	r3, r3, r5, lsl #12
-	ubfx	r5, r2, #10, #1
-	orr	r3, r3, r5, lsl #11
-	ubfx	r5, r0, #12, #3
-	orr	r3, r3, r5, lsl #8
-	add	r3, r3, fp
-	cmp	r6, #48
-	ite	eq
-	lsreq	r3, r3, #16
-	uxthne	r3, r3
-	bic	r2, r2, #1032
-	lsrs	r1, r3, #1
-	bic	r2, r2, #7
-	orr	r2, r2, r3, lsr #12
-	and	r1, r1, #1024
-	orrs	r2, r2, r1
-	strh	r2, [r4]	@ movhi
-	and	r0, r0, #36608
-	lsls	r2, r3, #4
-	uxtb	r3, r3
-	and	r2, r2, #28672
-	orrs	r0, r0, r3
-	orr	r3, r2, r0
-	b	.L171
-.L132:
-	movs	r0, #2
-	ldr	r2, .L174+4
-	ldr	r1, .L174+8
-	mov	r3, r6
-	bl	furi_log_print_format
-	movs	r0, #0
-	b	.L134
-.L175:
+.L127:
+	ldr	r0, [sp, #4]
+	add	sp, sp, #12
+	@ sp needed
+	pop	{r4, r5, r6, r7, pc}
+.L134:
 	.align	2
-.L174:
+.L133:
 	.word	-268371745
-	.word	.LC5
-	.word	.LC1
+	.size	elf_get_trampoline, .-elf_get_trampoline
+	.section	.rodata.elf_relocate_symbol.str1.1,"aMS",%progbits,1
+.LC5:
+	.ascii	"  Undefined relocation %d\000"
+@ static bool elf_relocate_symbol(ELFFile* elf, Elf32_Addr relAddr, ELFRelocationTarget* target)
+@
+@ target: +0 type, +4 address of the symbol, +8 its trampoline (0: not known yet)
+@ Runs once for every place in an app that uses a symbol, several thousand times for a big app.
+@ The places may be at addresses that are not a multiple of 4: only LDR, STR, LDRH and STRH are used on them.
+@ Halfwords of a jump: hi = 11110 S imm10, lo = 1x J1 x J2 imm11, with I1 = not(J1 ^ S), I2 = not(J2 ^ S)
+@ and distance = S:I1:I2:imm10:imm11:0, sign-extended.
+	.section	.text.elf_relocate_symbol,"ax",%progbits
+	.align	3
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	elf_relocate_symbol, %function
+
+elf_relocate_symbol:
+	ldr	r3, [r2]			@ type
+	cmp	r3, #2				@ R_ARM_ABS32
+	bne	1f
+.Labs:	ldr	r3, [r2, #4]
+	ldr	r0, [r1]
+	add	r0, r0, r3
+	str	r0, [r1]
+	movs	r0, #1
+	bx	lr
+
+1:	cmp	r3, #10				@ R_ARM_THM_PC22 (bl)
+	it	ne
+	cmpne	r3, #30				@ R_ARM_THM_JUMP24 (b.w)
+	it	ne
+	cmpne	r3, #28				@ R_ARM_CALL
+	bne	.Lother
+
+	@ r0 elf (until the trampoline is known), r1 place, r2 target, r3 hi, r4 lo, r5 distance in the
+	@ instruction, r6 address of the symbol
+	push	{r3, r4, r5, r6, r7, lr}
+	ldrh	r3, [r1]
+	ldrh	r4, [r1, #2]
+	ldr	r6, [r2, #4]
+	ubfx	r5, r4, #0, #11			@ imm11
+	bfi	r5, r3, #11, #10		@ imm10
+	sbfx	r7, r3, #10, #1			@ all bits S
+	bfi	r5, r7, #23, #9			@ S and the sign
+	eor	r7, r7, r4
+	mvns	r7, r7				@ bit 13: I1, bit 11: I2
+	ubfx	r12, r7, #11, #1
+	bfi	r5, r12, #21, #1
+	ubfx	r12, r7, #13, #1
+	bfi	r5, r12, #22, #1
+	lsls	r5, r5, #1
+	subs	r5, r5, r1			@ from here on: distance - place
+	lsls	r7, r6, #31			@ Thumb code?
+	beq	.Leven
+
+	adds	r7, r5, r6
+	sbfx	r12, r7, #0, #25		@ in reach (-0x1000000 to 0xffffff)?
+	cmp	r12, r7
+	bne	.Lfar
+.Lbl:	mov	r12, #1				@ stays bl or b.w
+
+	@ r7 new distance, r12 bit 12 of lo
+.Lstore:
+	ubfx	r0, r7, #12, #10
+	bfi	r3, r0, #0, #10			@ imm10
+	sbfx	r0, r7, #24, #1			@ all bits S
+	bfi	r3, r0, #10, #1			@ S
+	strh	r3, [r1]
+	eors	r0, r0, r7
+	mvns	r0, r0				@ bit 23: J1, bit 22: J2
+	lsrs	r7, r7, #1
+	bfi	r4, r7, #0, #11			@ imm11
+	lsrs	r0, r0, #22
+	bfi	r4, r0, #11, #1			@ J2
+	bfi	r4, r12, #12, #1
+	lsrs	r0, r0, #1
+	bfi	r4, r0, #13, #1			@ J1
+	strh	r4, [r1, #2]
+	movs	r0, #1
+	pop	{r3, r4, r5, r6, r7, pc}
+
+.Lfar:	ldr	r7, [r2, #8]
+	cbz	r7, .Lget
+.Ljump:	add	r7, r7, r5			@ go to the trampoline instead
+	b	.Lbl
+
+	@ Code that is not Thumb: only a bl can be changed to reach it (blx)
+.Leven:	ldr	r7, [r2]
+	cmp	r7, #10
+	bne	.Lfar
+	mov	r7, r6
+	tst	r6, #2				@ not even a multiple of 4?
+	beq	2f
+	ldr	r7, [r2, #8]
+	cbz	r7, .Lget
+2:	add	r7, r7, r5
+	adds	r7, r7, #3			@ blx counts from a multiple of 4
+	bic	r7, r7, #3
+	mov	r12, #0				@ bl -> blx
+	b	.Lstore
+
+	@ First place that needs the trampoline. r7 and the stack slot of r3 keep the arguments, so that
+	@ no more stack is needed here. hi is still in memory
+.Lget:	str	r2, [sp]
+	mov	r7, r1
+	mov	r1, r6
+	bl	elf_get_trampoline
+	ldr	r2, [sp]
+	mov	r1, r7
+	mov	r7, r0
+	str	r7, [r2, #8]
+	ldrh	r3, [r1]
+	lsls	r0, r6, #31
+	bne	.Ljump
+	ldr	r0, [r2]
+	cmp	r0, #10
+	bne	.Ljump
+	b	2b
+
+.Lother:
+	cmp	r3, #38				@ R_ARM_TARGET1
+	beq	.Labs
+	cmp	r3, #3				@ R_ARM_REL32
+	bne	3f
+	ldr	r3, [r2, #4]
+	ldr	r0, [r1]
+	subs	r3, r3, r1
+	add	r0, r0, r3
+	str	r0, [r1]
+	movs	r0, #1
+	bx	lr
+
+3:	sub	r0, r3, #47			@ 0: R_ARM_THM_MOVW_ABS_NC, 1: R_ARM_THM_MOVT_ABS
+	cmp	r0, #1
+	bhi	.Lbad
+	@ hi = 11110 i 10x100 imm4, lo = 0 imm3 Rd imm8, value = imm4:i:imm3:imm8
+	push	{r4, lr}
+	ldrh	r3, [r1]
+	ldrh	r4, [r1, #2]
+	lsls	r0, r0, #4			@ 0 or 16
+	uxtb	r12, r4				@ imm8
+	ubfx	lr, r4, #12, #3
+	bfi	r12, lr, #8, #3			@ imm3
+	ubfx	lr, r3, #10, #1
+	bfi	r12, lr, #11, #1		@ i
+	bfi	r12, r3, #12, #4		@ imm4
+	ldr	r2, [r2, #4]
+	add	r2, r2, r12
+	lsrs	r2, r2, r0			@ the half that belongs into this instruction
+	ubfx	r0, r2, #12, #4
+	bfi	r3, r0, #0, #4
+	ubfx	r0, r2, #11, #1
+	bfi	r3, r0, #10, #1
+	strh	r3, [r1]
+	bfi	r4, r2, #0, #8
+	ubfx	r0, r2, #8, #3
+	bfi	r4, r0, #12, #3
+	strh	r4, [r1, #2]
+	movs	r0, #1
+	pop	{r4, pc}
+
+.Lbad:	push	{r4, lr}
+	movs	r0, #2				@ error
+	adr	r1, .Ltag
+	adr	r2, .Ltext
+	bl	furi_log_print_format		@ r3: type
+	movs	r0, #0
+	pop	{r4, pc}
+	.align	2
+.Ltag:	.asciz	"Elf"
+	.align	2
+.Ltext:	.asciz	"  Undefined relocation %d"
+	.align	1
 	.size	elf_relocate_symbol, .-elf_relocate_symbol
 	.section	.text.AddressCache_array_list_pair_clear,"ax",%progbits
 	.align	1
@@ -857,29 +872,29 @@ AddressCache_array_list_pair_clear:
 	movs	r5, #0
 	mov	r4, r0
 	mov	r6, r5
-.L177:
+.L191:
 	ldr	r3, [r4]
 	ldr	r0, [r4, #8]
 	cmp	r5, r3
-	bcc	.L180
+	bcc	.L194
 	str	r6, [r4]
 	bl	free
 	movs	r3, #1
 	strd	r3, r6, [r4, #4]
 	pop	{r3, r4, r5, r6, r7, pc}
-.L180:
+.L194:
 	ldr	r3, [r0, r5, lsl #2]
 	str	r6, [r0, r5, lsl #2]
-.L178:
-	cbnz	r3, .L179
+.L192:
+	cbnz	r3, .L193
 	adds	r5, r5, #1
-	b	.L177
-.L179:
+	b	.L191
+.L193:
 	ldr	r7, [r3]
 	mov	r0, r3
 	bl	free
 	mov	r3, r7
-	b	.L178
+	b	.L192
 	.size	AddressCache_array_list_pair_clear, .-AddressCache_array_list_pair_clear
 	.section	.text.ELFSectionDict_it,"ax",%progbits
 	.align	1
@@ -898,21 +913,21 @@ ELFSectionDict_it:
 	movs	r3, #0
 	strd	r3, r4, [r0, #8]
 	str	r3, [r0]
-.L182:
+.L196:
 	ldr	r3, [r0, #12]
-	cbz	r3, .L184
-.L181:
+	cbz	r3, .L198
+.L195:
 	pop	{r4, pc}
-.L184:
+.L198:
 	ldr	r3, [r0]
 	ldr	r4, [r1, #12]
 	adds	r3, r3, #1
 	cmp	r4, r3
 	str	r3, [r0]
-	bls	.L181
+	bls	.L195
 	ldr	r3, [r2, r3, lsl #2]
 	str	r3, [r0, #12]
-	b	.L182
+	b	.L196
 	.size	ELFSectionDict_it, .-ELFSectionDict_it
 	.section	.text.ELFSectionDict_get,"ax",%progbits
 	.align	1
@@ -933,19 +948,19 @@ ELFSectionDict_get:
 	subs	r3, r3, #1
 	ands	r3, r3, r0
 	ldr	r4, [r2, r3, lsl #2]
-.L187:
-	cbz	r4, .L186
+.L201:
+	cbz	r4, .L200
 	ldr	r0, [r4, #4]
 	mov	r1, r5
 	bl	strcmp
-	cbnz	r0, .L188
+	cbnz	r0, .L202
 	adds	r4, r4, #8
-.L186:
+.L200:
 	mov	r0, r4
 	pop	{r3, r4, r5, pc}
-.L188:
+.L202:
 	ldr	r4, [r4]
-	b	.L187
+	b	.L201
 	.size	ELFSectionDict_get, .-ELFSectionDict_get
 	.section	.text.elf_file_get_or_put_section,"ax",%progbits
 	.align	1
@@ -965,7 +980,7 @@ elf_file_get_or_put_section:
 	bl	ELFSectionDict_get
 	mov	r4, r0
 	cmp	r0, #0
-	bne	.L191
+	bne	.L205
 	ldr	r0, [sp, #4]
 	bl	strdup
 	movs	r2, #24
@@ -981,23 +996,23 @@ elf_file_get_or_put_section:
 	and	r8, r8, r0
 	ldr	fp, [r10, r8, lsl #2]
 	mov	r4, fp
-.L193:
-	cbnz	r4, .L197
+.L207:
+	cbnz	r4, .L211
 	movs	r0, #32
 	bl	malloc
 	mov	ip, r0
-	cbnz	r0, .L198
-.L200:
+	cbnz	r0, .L212
+.L214:
 	bl	abort
-.L197:
+.L211:
 	ldr	r0, [r4, #4]
 	mov	r1, r7
 	bl	strcmp
-	cbnz	r0, .L194
+	cbnz	r0, .L208
 	add	r2, sp, #24
 	adds	r4, r4, #8
 	add	r5, sp, #48
-.L195:
+.L209:
 	mov	r3, r2
 	ldmia	r3!, {r0, r1}
 	cmp	r3, r5
@@ -1005,18 +1020,18 @@ elf_file_get_or_put_section:
 	str	r1, [r4, #4]	@ unaligned
 	mov	r2, r3
 	add	r4, r4, #8
-	bne	.L195
-.L196:
+	bne	.L209
+.L210:
 	ldr	r1, [sp, #4]
 	mov	r0, r9
 	add	sp, sp, #76
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	b	ELFSectionDict_get
-.L194:
+.L208:
 	ldr	r4, [r4]
-	b	.L193
-.L198:
+	b	.L207
+.L212:
 	add	lr, sp, #24
 	str	fp, [r0]
 	str	r0, [r10, r8, lsl #2]
@@ -1037,10 +1052,10 @@ elf_file_get_or_put_section:
 	cmp	r3, r2
 	stm	r7, {r0, r1}
 	str	r3, [r5, #28]
-	bls	.L196
+	bls	.L210
 	cmp	r6, r6, lsl #1
 	lsl	r8, r6, #1
-	bcs	.L200
+	bcs	.L214
 	mov	r1, r8
 	add	r0, r5, #40
 	bl	ELFSectionDict_array_list_pair_resize
@@ -1048,9 +1063,9 @@ elf_file_get_or_put_section:
 	add	r2, r8, #-1
 	mov	r3, fp
 	str	r2, [sp, #12]
-.L201:
+.L215:
 	cmp	r6, r4
-	bne	.L209
+	bne	.L223
 	cmp	r8, #16
 	mov	r3, #3
 	udiv	r3, fp, r3
@@ -1059,21 +1074,21 @@ elf_file_get_or_put_section:
 	lsrhi	r3, r8, #2
 	movls	r3, #0
 	str	r3, [r5, #32]
-	b	.L196
-.L209:
+	b	.L210
+.L223:
 	ldr	r2, [r5, #48]
 	ldr	r7, [r2, r4, lsl #2]
 	add	r1, r2, r4, lsl #2
 	str	r1, [sp, #8]
-	cbnz	r7, .L202
-.L208:
+	cbnz	r7, .L216
+.L222:
 	adds	r4, r4, #1
 	adds	r3, r3, #4
-	b	.L201
-.L202:
+	b	.L215
+.L216:
 	add	r10, r2, r3
 	movs	r2, #0
-.L207:
+.L221:
 	ldr	r0, [r7, #4]
 	strd	r2, r3, [sp, #16]
 	bl	m_core_cstr_hash
@@ -1082,27 +1097,27 @@ elf_file_get_or_put_section:
 	ands	r0, r0, r3
 	cmp	r6, r0
 	ldr	r3, [sp, #20]
-	bhi	.L203
+	bhi	.L217
 	ldr	r2, [sp, #16]
-	cbnz	r2, .L204
+	cbnz	r2, .L218
 	ldr	r0, [sp, #8]
 	str	r1, [r0]
-.L205:
+.L219:
 	ldr	r0, [r10]
 	str	r0, [r7]
 	str	r7, [r10]
-.L214:
+.L228:
 	mov	r7, r1
 	cmp	r1, #0
-	bne	.L207
-	b	.L208
-.L204:
+	bne	.L221
+	b	.L222
+.L218:
 	str	r1, [r2]
-	b	.L205
-.L203:
+	b	.L219
+.L217:
 	mov	r2, r7
-	b	.L214
-.L191:
+	b	.L228
+.L205:
 	add	sp, sp, #76
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
@@ -1157,83 +1172,83 @@ elf_file_free:
 	ldrb	r3, [r0, #132]	@ zero_extendqisi2
 	sub	sp, sp, #20
 	mov	r4, r0
-	cbz	r3, .L217
-	ldr	r1, .L241
-	ldr	r2, .L241+4
+	cbz	r3, .L231
+	ldr	r1, .L255
+	ldr	r2, .L255+4
 	movs	r0, #3
 	bl	furi_log_print_format
 	ldr	r0, [r4, #128]
 	movs	r1, #1
 	bl	elf_file_call_section_list
-.L217:
+.L231:
 	add	r1, r4, #28
 	mov	r0, sp
 	bl	ELFSectionDict_it
-.L218:
+.L232:
 	ldr	r5, [sp, #12]
-	cbnz	r5, .L220
+	cbnz	r5, .L234
 	mov	r6, r5
-.L221:
+.L235:
 	ldr	r3, [r4, #40]
 	ldr	r0, [r4, #48]
 	cmp	r5, r3
-	bcc	.L224
+	bcc	.L238
 	str	r6, [r4, #40]
 	bl	free
 	movs	r3, #1
 	strd	r3, r6, [r4, #44]
-.L225:
+.L239:
 	ldr	r0, [r4, #100]
-	cbnz	r0, .L226
+	cbnz	r0, .L240
 	ldr	r0, [r4, #116]
-	cbz	r0, .L227
+	cbz	r0, .L241
 	bl	free
-.L227:
+.L241:
 	ldr	r0, [r4, #104]
-	cbz	r0, .L228
+	cbz	r0, .L242
 	bl	storage_file_free
-.L228:
+.L242:
 	mov	r0, r4
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, lr}
 	b	free
-.L220:
+.L234:
 	ldr	r0, [r5, #8]
 	bl	aligned_free
 	ldr	r3, [r5, #24]
-	cbz	r3, .L219
+	cbz	r3, .L233
 	ldr	r0, [r3]
 	bl	aligned_free
 	ldr	r0, [r5, #24]
 	bl	free
-.L219:
+.L233:
 	ldr	r0, [r5, #4]
 	bl	free
 	mov	r0, sp
 	bl	ELFSectionDict_next
-	b	.L218
-.L224:
+	b	.L232
+.L238:
 	ldr	r3, [r0, r5, lsl #2]
 	str	r6, [r0, r5, lsl #2]
-.L222:
-	cbnz	r3, .L223
+.L236:
+	cbnz	r3, .L237
 	adds	r5, r5, #1
-	b	.L221
-.L223:
+	b	.L235
+.L237:
 	ldr	r7, [r3]
 	mov	r0, r3
 	bl	free
 	mov	r3, r7
-	b	.L222
-.L226:
+	b	.L236
+.L240:
 	ldr	r3, [r0]
 	str	r3, [r4, #100]
 	bl	free
-	b	.L225
-.L242:
+	b	.L239
+.L256:
 	.align	2
-.L241:
+.L255:
 	.word	.LC1
 	.word	.LC6
 	.size	elf_file_free, .-elf_file_free
@@ -1254,27 +1269,27 @@ elf_file_open:
 	mov	r2, r3
 	ldr	r0, [r0, #104]
 	bl	storage_file_open
-	cbnz	r0, .L244
-.L246:
+	cbnz	r0, .L258
+.L260:
 	movs	r5, #0
-.L245:
+.L259:
 	mov	r0, r5
 	add	sp, sp, #96
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L244:
+.L258:
 	ldr	r0, [r4, #104]
 	movs	r2, #1
 	movs	r1, #0
 	bl	storage_file_seek
 	cmp	r0, #0
-	beq	.L246
+	beq	.L260
 	ldr	r0, [r4, #104]
 	movs	r2, #52
 	add	r1, sp, #44
 	bl	storage_file_read
 	cmp	r0, #52
-	bne	.L246
+	bne	.L260
 	ldrh	r1, [sp, #94]
 	ldr	r3, [sp, #76]
 	ldr	r0, [r4, #104]
@@ -1284,13 +1299,13 @@ elf_file_open:
 	bl	storage_file_seek
 	mov	r5, r0
 	cmp	r0, #0
-	beq	.L246
+	beq	.L260
 	ldr	r0, [r4, #104]
 	mov	r2, r6
 	add	r1, sp, #4
 	bl	storage_file_read
 	cmp	r0, r6
-	bne	.L246
+	bne	.L260
 	ldr	r3, [sp, #68]
 	str	r3, [r4, #24]
 	ldrh	r3, [sp, #92]
@@ -1299,7 +1314,7 @@ elf_file_open:
 	str	r3, [r4, #4]
 	ldr	r3, [sp, #20]
 	str	r3, [r4, #8]
-	b	.L245
+	b	.L259
 	.size	elf_file_open, .-elf_file_open
 	.section	.rodata.elf_file_load_section_table.str1.1,"aMS",%progbits,1
 .LC7:
@@ -1342,15 +1357,15 @@ elf_file_load_section_table:
 	sub	sp, sp, #44
 	mov	r4, r0
 	bl	furi_string_alloc
-	ldr	r10, .L300+48
-	ldr	fp, .L300+52
+	ldr	r10, .L314+48
+	ldr	fp, .L314+52
 	mov	r8, r0
 	mov	r9, #1
 	movs	r5, #0
-.L254:
+.L268:
 	ldr	r3, [r4]
 	cmp	r3, r9
-	bls	.L279
+	bls	.L293
 	mov	r0, r8
 	bl	furi_string_reset
 	mov	r3, r8
@@ -1359,38 +1374,38 @@ elf_file_load_section_table:
 	mov	r0, r4
 	bl	elf_read_section
 	cmp	r0, #0
-	beq	.L255
+	beq	.L269
 	mov	r0, r8
 	bl	furi_string_get_cstr
 	mov	r1, r0
 	mov	r0, r4
 	bl	elf_section_search_start
-	cbz	r0, .L256
+	cbz	r0, .L270
 	ldrh	r3, [r0]
-	cbnz	r3, .L256
+	cbnz	r3, .L270
 	strh	r9, [r0]	@ movhi
-.L256:
+.L270:
 	mov	r0, r8
 	bl	furi_string_get_cstr
-	ldr	r1, .L300
+	ldr	r1, .L314
 	mov	r6, r0
 	bl	str_prefix
-	cbnz	r0, .L273
+	cbnz	r0, .L287
 	mov	r1, r10
 	mov	r0, r6
 	bl	str_prefix
-	cbnz	r0, .L273
+	cbnz	r0, .L287
 	mov	r1, fp
 	mov	r0, r6
 	bl	str_prefix
-	cbz	r0, .L258
-.L273:
+	cbz	r0, .L272
+.L287:
 	orr	r5, r5, #1
-	b	.L259
-.L258:
+	b	.L273
+.L272:
 	ldr	r3, [sp, #8]
 	lsls	r1, r3, #30
-	bpl	.L260
+	bpl	.L274
 	mov	r1, r6
 	mov	r0, r4
 	bl	elf_file_get_or_put_section
@@ -1398,36 +1413,36 @@ elf_file_load_section_table:
 	strh	r9, [r0, #20]	@ movhi
 	cmp	r3, #16
 	mov	r1, r0
-	bne	.L261
+	bne	.L275
 	str	r0, [r4, #120]
-.L262:
+.L276:
 	mov	r2, sp
 	mov	r0, r4
 	bl	elf_load_section_data
 	mov	r7, r0
 	cmp	r0, #0
-	bne	.L270
+	bne	.L284
 	orr	r5, r5, #2
-.L259:
+.L273:
 	add	r9, r9, #1
-	b	.L254
-.L261:
+	b	.L268
+.L275:
 	cmp	r3, #14
-	bne	.L263
+	bne	.L277
 	str	r0, [r4, #124]
-	b	.L262
-.L263:
+	b	.L276
+.L277:
 	cmp	r3, #15
 	it	eq
 	streq	r0, [r4, #128]
-	b	.L262
-.L260:
+	b	.L276
+.L274:
 	lsls	r2, r3, #25
-	bpl	.L266
-	ldr	r1, .L300+4
+	bpl	.L280
+	ldr	r1, .L314+4
 	mov	r0, r6
 	bl	str_prefix
-	cbz	r0, .L267
+	cbz	r0, .L281
 	adds	r1, r6, #4
 	mov	r0, r4
 	bl	elf_file_get_or_put_section
@@ -1437,26 +1452,26 @@ elf_file_load_section_table:
 	ldr	r3, [sp, #16]
 	str	r3, [r0, #12]
 	orr	r5, r5, #4
-	b	.L259
-.L267:
-	ldr	r2, .L300+8
-	ldr	r1, .L300+12
+	b	.L273
+.L281:
+	ldr	r2, .L314+8
+	ldr	r1, .L314+12
 	mov	r3, r6
 	movs	r0, #2
 	bl	furi_log_print_format
-.L268:
-	ldr	r2, .L300+16
-	ldr	r1, .L300+12
+.L282:
+	ldr	r2, .L314+16
+	ldr	r1, .L314+12
 	movs	r0, #2
 	bl	furi_log_print_format
 	mov	r0, r8
 	bl	furi_string_free
-	b	.L284
-.L266:
-	ldr	r1, .L300+20
+	b	.L298
+.L280:
+	ldr	r1, .L314+20
 	mov	r0, r6
 	bl	str_prefix
-	cbz	r0, .L269
+	cbz	r0, .L283
 	adds	r6, r6, #9
 	mov	r1, r6
 	mov	r0, r4
@@ -1470,55 +1485,55 @@ elf_file_load_section_table:
 	mov	r0, r4
 	bl	elf_load_section_data
 	mov	r7, r0
-	cbnz	r0, .L270
+	cbnz	r0, .L284
 	orr	r5, r5, #64
-	b	.L259
-.L270:
-	ldr	r2, .L300+24
-	ldr	r1, .L300+12
+	b	.L273
+.L284:
+	ldr	r2, .L314+24
+	ldr	r1, .L314+12
 	mov	r3, r6
 	movs	r0, #2
 	bl	furi_log_print_format
 	cmp	r7, #1
-	bne	.L275
+	bne	.L289
 	movs	r0, #2
-	ldr	r2, .L300+28
-	ldr	r1, .L300+12
+	ldr	r2, .L314+28
+	ldr	r1, .L314+12
 	bl	furi_log_print_format
 	mov	r0, r8
 	bl	furi_string_free
-.L298:
+.L312:
 	mov	r0, r7
 	add	sp, sp, #44
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L269:
-	ldr	r1, .L300+32
+.L283:
+	ldr	r1, .L314+32
 	mov	r0, r6
 	bl	strcmp
-	cbnz	r0, .L271
+	cbnz	r0, .L285
 	ldr	r3, [sp, #16]
 	str	r3, [r4, #16]
 	ldr	r3, [sp, #20]
 	lsrs	r3, r3, #4
 	str	r3, [r4, #12]
 	orr	r5, r5, #8
-	b	.L259
-.L271:
-	ldr	r1, .L300+36
+	b	.L273
+.L285:
+	ldr	r1, .L314+36
 	mov	r0, r6
 	bl	strcmp
-	cbnz	r0, .L272
+	cbnz	r0, .L286
 	ldr	r3, [sp, #16]
 	str	r3, [r4, #20]
 	orr	r5, r5, #16
-	b	.L259
-.L272:
-	ldr	r1, .L300+40
+	b	.L273
+.L286:
+	ldr	r1, .L314+40
 	mov	r0, r6
 	bl	strcmp
 	cmp	r0, #0
-	bne	.L273
+	bne	.L287
 	ldr	r0, [sp, #20]
 	str	r0, [r4, #112]
 	bl	malloc
@@ -1528,55 +1543,55 @@ elf_file_load_section_table:
 	ldr	r0, [r4, #104]
 	bl	storage_file_seek
 	cmp	r0, #0
-	beq	.L268
+	beq	.L282
 	ldr	r2, [sp, #20]
 	ldr	r1, [r4, #116]
 	ldr	r0, [r4, #104]
 	bl	storage_file_read
 	ldr	r3, [sp, #20]
 	cmp	r0, r3
-	bne	.L268
+	bne	.L282
 	orr	r5, r5, #32
-	b	.L259
-.L275:
+	b	.L273
+.L289:
 	cmp	r7, #2
-	beq	.L268
+	beq	.L282
 	mov	r0, r8
 	bl	furi_string_free
-.L278:
-	ldr	r2, .L300+44
-	ldr	r1, .L300+12
+.L292:
+	ldr	r2, .L314+44
+	ldr	r1, .L314+12
 	movs	r0, #2
 	bl	furi_log_print_format
-.L284:
+.L298:
 	movs	r7, #0
-	b	.L298
-.L255:
+	b	.L312
+.L269:
 	mov	r5, r0
-.L279:
+.L293:
 	mov	r0, r8
 	bl	furi_string_free
 	and	r3, r5, #24
 	cmp	r3, #24
-	beq	.L285
+	beq	.L299
 	lsls	r3, r5, #25
-	bpl	.L278
-.L285:
+	bpl	.L292
+.L299:
 	ldrh	r3, [r4, #134]
-	cbnz	r3, .L282
+	cbnz	r3, .L296
 	ldr	r3, [r4]
 	strh	r3, [r4, #134]	@ movhi
-.L282:
+.L296:
 	ldrh	r3, [r4, #136]
-	cbnz	r3, .L283
+	cbnz	r3, .L297
 	ldr	r3, [r4]
 	strh	r3, [r4, #136]	@ movhi
-.L283:
+.L297:
 	movs	r7, #2
-	b	.L298
-.L301:
+	b	.L312
+.L315:
 	.align	2
-.L300:
+.L314:
 	.word	.LC7
 	.word	.LC11
 	.word	.LC12
@@ -1613,15 +1628,15 @@ elf_process_section:
 	mov	r5, r0
 	mov	r0, r6
 	bl	elf_section_search_start
-	cbz	r0, .L310
+	cbz	r0, .L324
 	ldrh	r4, [r0]
 	cmp	r4, #0
 	it	eq
 	moveq	r4, #1
-.L307:
+.L321:
 	ldr	r3, [r6]
 	cmp	r3, r4
-	bls	.L309
+	bls	.L323
 	mov	r0, r5
 	bl	furi_string_reset
 	mov	r3, r5
@@ -1629,34 +1644,34 @@ elf_process_section:
 	mov	r1, r4
 	mov	r0, r6
 	bl	elf_read_section
-	cbnz	r0, .L304
-.L309:
+	cbnz	r0, .L318
+.L323:
 	movs	r4, #0
-.L305:
+.L319:
 	mov	r0, r5
 	bl	furi_string_free
 	mov	r0, r4
 	add	sp, sp, #44
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, pc}
-.L304:
+.L318:
 	mov	r1, r7
 	mov	r0, r5
 	bl	furi_string_cmp_str
-	cbz	r0, .L306
+	cbz	r0, .L320
 	adds	r4, r4, #1
-	b	.L307
-.L310:
+	b	.L321
+.L324:
 	movs	r4, #1
-	b	.L307
-.L306:
+	b	.L321
+.L320:
 	ldrd	r1, r2, [sp, #16]
 	ldr	r0, [r6, #104]
 	mov	r3, r9
 	blx	r8
 	adds	r4, r0, #1
 	uxtb	r4, r4
-	b	.L305
+	b	.L319
 	.size	elf_process_section, .-elf_process_section
 	.section	.rodata.elf_file_load_sections.str1.1,"aMS",%progbits,1
 .LC20:
@@ -1694,24 +1709,24 @@ elf_file_load_sections:
 	ldr	r3, [r0, #104]
 	sub	sp, sp, #116
 	mov	r4, r0
-	cbnz	r3, .L313
+	cbnz	r3, .L327
 	mov	ip, #2
 	.syntax unified
-	sukima2153:
+	sukima2206:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L313:
+.L327:
 	add	r3, r0, #52
 	movs	r5, #0
-	str	r3, [sp, #24]
+	str	r3, [sp, #36]
 	add	r3, r0, #64
 	strd	r5, r5, [r0, #64]
 	str	r5, [r0, #52]
 	str	r5, [r0, #72]
 	movs	r1, #16
 	mov	r0, r3
-	str	r3, [sp, #32]
+	str	r3, [sp, #44]
 	movs	r6, #10
 	bl	AddressCache_array_list_pair_resize
 	add	r3, r4, #88
@@ -1722,327 +1737,304 @@ elf_file_load_sections:
 	str	r6, [r4, #60]
 	str	r5, [r4, #76]
 	str	r5, [r4, #96]
-	str	r3, [sp, #28]
+	str	r3, [sp, #40]
 	bl	AddressCache_array_list_pair_resize
 	add	r3, r4, #28
 	strd	r5, r6, [r4, #80]
 	mov	r1, r3
 	add	r0, sp, #64
-	str	r3, [sp, #12]
+	str	r3, [sp, #16]
 	bl	ELFSectionDict_it
-	str	r5, [sp, #16]
-.L314:
-	ldr	r6, [sp, #76]
-	cmp	r6, #0
-	bne	.L358
-	ldr	r3, [sp, #16]
-	cbnz	r3, .L359
-	ldr	r1, .L384
-	ldr	r0, [sp, #12]
+	str	r5, [sp, #24]
+.L328:
+	ldr	r5, [sp, #76]
+	cmp	r5, #0
+	bne	.L379
+	ldr	r3, [sp, #24]
+	cbnz	r3, .L380
+	ldr	r1, .L409
+	ldr	r0, [sp, #16]
 	bl	ELFSectionDict_get
 	cmp	r0, #0
-	bne	.L360
-	ldr	r2, .L384+4
-	ldr	r1, .L384+8
+	bne	.L381
+	ldr	r2, .L409+4
+	ldr	r1, .L409+8
 	movs	r0, #2
 	bl	furi_log_print_format
 	movs	r3, #1
-	str	r3, [sp, #16]
-.L359:
-	ldr	r0, [sp, #32]
+	str	r3, [sp, #24]
+.L380:
+	ldr	r0, [sp, #44]
 	bl	AddressCache_array_list_pair_clear
-	ldr	r0, [sp, #28]
+	ldr	r0, [sp, #40]
 	bl	AddressCache_array_list_pair_clear
-	ldr	r1, [sp, #12]
+	ldr	r1, [sp, #16]
 	add	r0, sp, #64
 	bl	ELFSectionDict_it
 	movs	r6, #0
-.L361:
+.L382:
 	ldr	r5, [sp, #76]
 	cmp	r5, #0
-	bne	.L362
+	bne	.L383
 	movs	r0, #4
-	ldr	r2, .L384+12
-	ldr	r1, .L384+8
+	ldr	r2, .L409+12
+	ldr	r1, .L409+8
 	mov	r3, r6
 	bl	furi_log_print_format
 	ldr	r0, [r4, #104]
-	cbz	r0, .L363
+	cbz	r0, .L384
 	bl	storage_file_free
 	str	r5, [r4, #104]
-.L363:
-	ldr	r0, [sp, #16]
+.L384:
+	ldr	r0, [sp, #24]
 	add	sp, sp, #116
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L358:
-	ldr	r7, [r6, #24]
+.L379:
+	ldr	r7, [r5, #24]
 	cmp	r7, #0
-	beq	.L315
-	ldr	r5, [r7]
-	ldrb	r3, [r5]	@ zero_extendqisi2
-	cmp	r3, #1
-	beq	.L316
-	ldr	r2, .L384+16
-	ldr	r1, .L384+8
+	beq	.L329
+	ldr	r3, [r7]
+	ldrb	r2, [r3]	@ zero_extendqisi2
+	cmp	r2, #1
+	beq	.L330
+	mov	r3, r2
+	ldr	r1, .L409+8
+	ldr	r2, .L409+16
 	movs	r0, #2
 	bl	furi_log_print_format
-.L317:
-	ldr	r3, [r6, #4]
-	ldr	r2, .L384+20
-	ldr	r1, .L384+8
+.L331:
+	ldr	r3, [r5, #4]
+	ldr	r2, .L409+20
+	ldr	r1, .L409+8
 	movs	r0, #2
 	bl	furi_log_print_format
 	movs	r3, #2
-	str	r3, [sp, #16]
-	b	.L357
-.L316:
-	ldr	r2, [r5, #1]
-	str	r2, [sp, #40]
-	movs	r2, #0
-	adds	r5, r5, #5
-	str	r2, [sp, #20]
-	mov	fp, r3
-.L318:
-	ldr	r3, [sp, #40]
-	ldr	r2, [sp, #20]
-	cmp	r3, r2
-	bne	.L335
-	ldr	r3, [r6, #24]
+	str	r3, [sp, #24]
+	b	.L378
+.L330:
+	ldr	r1, [r3, #1]
+	str	r1, [sp, #20]
+	add	fp, r3, #5
+	mov	r3, #-1
+	strd	r3, r2, [sp, #28]
+	movs	r6, #0
+.L332:
+	ldr	r3, [sp, #20]
+	cbnz	r3, .L356
+	ldr	r3, [r5, #24]
 	ldr	r0, [r3]
 	bl	aligned_free
-	ldr	r0, [r6, #24]
+	ldr	r0, [r5, #24]
 	bl	free
-	movs	r3, #0
-	str	r3, [r6, #24]
-.L336:
-	cmp	fp, #0
-	beq	.L317
+	ldr	r3, [sp, #20]
+	str	r3, [r5, #24]
 .L357:
+	ldr	r3, [sp, #32]
+	cmp	r3, #0
+	beq	.L331
+.L378:
 	add	r0, sp, #64
 	bl	ELFSectionDict_next
-	b	.L314
-.L335:
-	ldrb	r9, [r5]	@ zero_extendqisi2
-	ldr	r10, [r5, #1]
-	ldr	r7, [r5, #5]
-	lsrs	r3, r9, #7
-	bne	.L319
+	b	.L328
+.L356:
+	ldrb	r9, [fp]	@ zero_extendqisi2
+	ldr	r8, [fp, #1]
+	ldr	r10, [fp, #5]
+	lsrs	r2, r9, #7
+	bne	.L333
 	ldr	r0, [r4, #108]
-	str	r3, [sp, #96]
+	str	r2, [sp, #96]
+	add	r3, fp, #9
+	str	r3, [sp, #12]
 	add	r2, sp, #96
 	ldr	r3, [r0, #4]
-	mov	r1, r10
-	add	r8, r5, #9
+	mov	r1, r8
 	blx	r3
-	cbz	r0, .L327
+	cmp	r0, #0
+	beq	.L406
 	ldr	r3, [sp, #96]
-	b	.L324
-.L319:
-	ldr	r3, [r5, #9]
-	ldr	r1, [sp, #12]
-	str	r3, [sp, #36]
+	mov	r7, r10
+	b	.L342
+.L333:
+	add	r3, fp, #13
+	str	r3, [sp, #12]
+	ldr	r3, [sp, #28]
+	ldr	r7, [fp, #9]
+	cmp	r8, r3
+	beq	.L336
+	ldr	r1, [sp, #16]
 	add	r0, sp, #96
-	add	r8, r5, #13
 	bl	ELFSectionDict_it
-.L322:
-	ldr	r3, [sp, #108]
-	cbnz	r3, .L325
-	ldr	r7, [sp, #36]
-.L326:
-	add	r5, r7, r7, lsl #1
-	and	r9, r9, #127
-	add	r5, r5, r8
-.L328:
-	cmp	r5, r8
-	beq	.L333
-	ldr	r1, [r8], #3
-	ldr	r0, [r6, #8]
-	str	r3, [sp, #36]
-	bic	r1, r1, #-16777216
-	add	r1, r1, r0
-	mov	r2, r9
-	mov	r0, r4
-	bl	elf_relocate_symbol
-	ldr	r3, [sp, #36]
-	b	.L328
-.L325:
-	ldrh	r2, [r3, #28]
-	cmp	r10, r2
-	bne	.L323
-	ldr	r3, [r3, #8]
-	add	r3, r3, r7
-	ldr	r7, [sp, #36]
-.L324:
+.L337:
+	ldr	r6, [sp, #108]
+	cbnz	r6, .L340
+	str	r8, [sp, #28]
+.L385:
+	mov	r3, r6
+	b	.L341
+.L340:
+	ldrh	r3, [r6, #28]
+	cmp	r8, r3
+	bne	.L338
+	adds	r6, r6, #8
+	str	r8, [sp, #28]
+.L339:
+	ldr	r3, [r6]
+	add	r3, r3, r10
+.L342:
 	adds	r1, r3, #1
-	bne	.L326
-.L327:
-	bl	furi_string_alloc
-	mov	r9, r0
-	bl	furi_string_alloc
-	mov	fp, #0
-	mov	r5, r0
-.L329:
-	ldr	r3, [r4, #12]
-	cmp	fp, r3
-	mov	r0, r5
-	bcc	.L332
-	bl	furi_string_free
-	ldr	r2, .L384+24
-	ldr	r1, .L384+8
-	mov	r3, r10
-	movs	r0, #2
-	bl	furi_log_print_format
-	b	.L331
-.L323:
+	beq	.L343
+.L341:
+	and	r9, r9, #127
+	strd	r9, r3, [sp, #96]
+	ldr	r3, [sp, #12]
+	movs	r2, #0
+	add	r7, r7, r7, lsl #1
+	str	r2, [sp, #104]
+	add	fp, r3, r7
+.L349:
+	ldr	r3, [sp, #12]
+	cmp	r3, fp
+	beq	.L348
+	ldr	r3, [sp, #12]
+	ldr	r10, [r5, #8]
+	ldr	r7, [r3], #3
+	str	r3, [sp, #12]
+	bic	r7, r7, #-16777216
+	cmp	r9, #2
+	add	r8, r10, r7
+	bne	.L350
+	ldr	r2, [r10, r7]
+	ldr	r1, [sp, #100]
+	add	r2, r2, r1
+.L407:
+	str	r2, [r10, r7]
+	b	.L349
+.L338:
 	add	r0, sp, #96
 	bl	ELFSectionDict_next
-	b	.L322
-.L332:
+	b	.L337
+.L336:
+	cmp	r6, #0
+	bne	.L339
+	b	.L385
+.L406:
+	mov	r7, r10
+.L343:
+	bl	furi_string_alloc
+	mov	r10, r0
+	bl	furi_string_alloc
+	mov	fp, #0
+	mov	r9, r0
+.L344:
+	ldr	r3, [r4, #12]
+	cmp	fp, r3
+	mov	r0, r9
+	bcc	.L347
+	bl	furi_string_free
+	ldr	r2, .L409+24
+	ldr	r1, .L409+8
+	mov	r3, r8
+	movs	r0, #2
+	bl	furi_log_print_format
+	b	.L346
+.L347:
 	bl	furi_string_reset
-	mov	r3, r5
+	mov	r3, r9
 	add	r2, sp, #96
 	mov	r1, fp
 	mov	r0, r4
 	bl	elf_read_symbol
-	cbz	r0, .L330
-	mov	r0, r5
+	cbz	r0, .L345
+	mov	r0, r9
 	bl	furi_string_get_cstr
 	bl	elf_symbolname_hash
-	cmp	r10, r0
-	bne	.L330
-	mov	r1, r5
-	mov	r0, r9
+	cmp	r8, r0
+	bne	.L345
+	mov	r1, r9
+	mov	r0, r10
 	bl	furi_string_set
-	mov	r0, r5
-	bl	furi_string_free
 	mov	r0, r9
+	bl	furi_string_free
+	mov	r0, r10
 	bl	furi_string_get_cstr
-	ldr	r2, .L384+28
-	ldr	r1, .L384+8
-	str	r10, [sp]
+	ldr	r2, .L409+28
+	ldr	r1, .L409+8
+	str	r8, [sp]
 	mov	r3, r0
 	movs	r0, #2
 	bl	furi_log_print_format
-.L331:
-	mov	r0, r9
-	bl	furi_string_free
-	add	r7, r7, r7, lsl #1
-	add	r5, r8, r7
-	mov	fp, #0
-.L333:
-	ldr	r3, [sp, #20]
-	adds	r3, r3, #1
-	str	r3, [sp, #20]
-	b	.L318
-.L330:
-	add	fp, fp, #1
-	b	.L329
-.L315:
-	ldr	r3, [r6, #16]
-	str	r3, [sp, #20]
-	cmp	r3, #0
-	beq	.L357
-	ldr	r3, [r6, #8]
-	cmp	r3, #0
-	beq	.L317
-	ldr	r1, [r6, #20]
-	ldr	r0, [r4, #104]
-	movs	r2, #1
-	bl	storage_file_seek
-	bl	furi_string_alloc
-	mov	r9, #1
-	mov	r5, r0
-	mov	fp, #30
-.L354:
-	udiv	r3, r7, fp
-	mls	r3, fp, r3, r7
-	cbnz	r3, .L339
-	movs	r0, #1
-	bl	furi_delay_tick
-.L339:
-	ldr	r0, [r4, #104]
-	movs	r2, #8
-	add	r1, sp, #56
-	bl	storage_file_read
-	cmp	r0, #8
-	beq	.L340
-	ldr	r2, .L384+32
-.L383:
-	ldr	r1, .L384+8
-	movs	r0, #2
-	bl	furi_log_print_format
-	mov	r0, r5
-	bl	furi_string_free
-	b	.L317
-.L340:
-	ldr	r3, [sp, #60]
-	str	r3, [sp, #36]
-	lsr	r8, r3, #8
-	ldr	r3, [r6, #8]
-	str	r3, [sp, #40]
-	ldr	r0, [sp, #24]
-	ldr	r3, [sp, #56]
-	str	r3, [sp, #44]
-	add	r2, sp, #52
-	mov	r1, r8
-	bl	address_cache_get
-	cbnz	r0, .L342
-	mov	r0, r5
-	bl	furi_string_reset
-	mov	r3, r5
-	add	r2, sp, #80
-	mov	r1, r8
-	mov	r0, r4
-	bl	elf_read_symbol
-	cbnz	r0, .L343
-	ldr	r2, .L384+36
-	b	.L383
-.L343:
-	mov	r0, r5
-	bl	furi_string_get_cstr
-	ldrh	r10, [sp, #94]
-	cmp	r10, #0
-	bne	.L344
-	str	r10, [sp, #96]
-	bl	elf_symbolname_hash
-	mov	r1, r0
-	ldr	r0, [r4, #108]
-	add	r2, sp, #96
-	ldr	r3, [r0, #4]
-	blx	r3
-	cmp	r0, #0
-	beq	.L347
-	ldr	r2, [sp, #96]
 .L346:
-	ldr	r0, [sp, #24]
-	str	r2, [sp, #52]
+	mov	r0, r10
+	bl	furi_string_free
+	ldr	r2, [sp, #12]
+	add	r3, r7, r7, lsl #1
+	add	r2, r2, r3
+	movs	r3, #0
+	mov	fp, r2
+	str	r3, [sp, #32]
+.L348:
+	ldr	r3, [sp, #20]
+	subs	r3, r3, #1
+	str	r3, [sp, #20]
+	b	.L332
+.L345:
+	add	fp, fp, #1
+	b	.L344
+.L350:
+	cmp	r9, #10
+	bne	.L352
+	ldr	r2, [r10, r7]
+	mvn	r3, #67584
+	cmp	r2, r3
+	bne	.L352
+	ldr	r1, [sp, #100]
+	lsls	r2, r1, #31
+	bpl	.L352
+	subs	r2, r1, #4
+	sub	r2, r2, r8
+	sbfx	r0, r2, #0, #25
+	cmp	r2, r0
+	beq	.L353
+	ldr	r2, [sp, #104]
+	cbnz	r2, .L354
+	mov	r0, r4
+	bl	elf_get_trampoline
+	str	r0, [sp, #104]
+.L354:
+	ldr	r0, [sp, #104]
+	subs	r0, r0, #4
+	sub	r0, r0, r8
+.L353:
+	sbfx	r1, r0, #24, #1
+	eors	r1, r1, r0
+	mvns	r1, r1
+	lsls	r2, r1, #5
+	ubfx	ip, r0, #12, #10
+	and	r2, r2, #134217728
+	orr	r2, r2, ip
+	ldr	r3, .L409+32
+	lsr	ip, r0, #14
+	and	ip, ip, #1024
+	orr	r2, r2, ip
+	and	r0, r3, r0, lsl #15
+	lsls	r1, r1, #6
+	orrs	r2, r2, r0
+	and	r1, r1, #536870912
+	orrs	r2, r2, r1
+	orr	r2, r2, #-805306368
+	orr	r2, r2, #61440
+	b	.L407
+.L352:
+	add	r2, sp, #96
 	mov	r1, r8
-	bl	AddressCache_set_at
-.L342:
-	ldr	r3, [sp, #52]
-	adds	r2, r3, #1
-	beq	.L351
-	ldrd	r1, r0, [sp, #40]
-	ldrb	r2, [sp, #36]	@ zero_extendqisi2
-	add	r1, r1, r0
 	mov	r0, r4
 	bl	elf_relocate_symbol
-	cbnz	r0, .L352
-.L353:
-	mov	r9, #0
-.L352:
-	ldr	r3, [sp, #20]
-	adds	r7, r7, #1
-	cmp	r3, r7
-	bne	.L354
-	mov	r0, r5
-	bl	furi_string_free
-	mov	fp, r9
-	b	.L336
-.L385:
+	b	.L349
+.L410:
 	.align	2
-.L384:
+.L409:
 	.word	.LC27
 	.word	.LC28
 	.word	.LC1
@@ -2051,56 +2043,164 @@ elf_file_load_sections:
 	.word	.LC26
 	.word	.LC22
 	.word	.LC21
-	.word	.LC23
-	.word	.LC24
-.L344:
-	ldr	r1, [sp, #12]
+	.word	134152192
+.L329:
+	ldr	r3, [r5, #16]
+	str	r3, [sp, #12]
+	cmp	r3, #0
+	beq	.L378
+	ldr	r3, [r5, #8]
+	cmp	r3, #0
+	beq	.L331
+	ldr	r1, [r5, #20]
+	ldr	r0, [r4, #104]
+	movs	r2, #1
+	bl	storage_file_seek
+	bl	furi_string_alloc
+	mov	r8, #1
+	mov	r6, r0
+	mov	fp, #30
+.L375:
+	udiv	r3, r7, fp
+	mls	r3, fp, r3, r7
+	cbnz	r3, .L360
+	movs	r0, #1
+	bl	furi_delay_tick
+.L360:
+	ldr	r0, [r4, #104]
+	movs	r2, #8
+	add	r1, sp, #56
+	bl	storage_file_read
+	cmp	r0, #8
+	beq	.L361
+	ldr	r2, .L411
+.L408:
+	ldr	r1, .L411+4
+	movs	r0, #2
+	bl	furi_log_print_format
+	mov	r0, r6
+	bl	furi_string_free
+	b	.L331
+.L361:
+	ldr	r3, [sp, #60]
+	str	r3, [sp, #20]
+	lsr	r10, r3, #8
+	ldr	r3, [r5, #8]
+	str	r3, [sp, #28]
+	ldr	r0, [sp, #36]
+	ldr	r3, [sp, #56]
+	str	r3, [sp, #32]
+	add	r2, sp, #52
+	mov	r1, r10
+	bl	address_cache_get
+	cbnz	r0, .L363
+	mov	r0, r6
+	bl	furi_string_reset
+	mov	r3, r6
+	add	r2, sp, #80
+	mov	r1, r10
+	mov	r0, r4
+	bl	elf_read_symbol
+	cbnz	r0, .L364
+	ldr	r2, .L411+8
+	b	.L408
+.L364:
+	mov	r0, r6
+	bl	furi_string_get_cstr
+	ldrh	r9, [sp, #94]
+	cmp	r9, #0
+	bne	.L365
+	str	r9, [sp, #96]
+	bl	elf_symbolname_hash
+	mov	r1, r0
+	ldr	r0, [r4, #108]
+	add	r2, sp, #96
+	ldr	r3, [r0, #4]
+	blx	r3
+	cbz	r0, .L368
+	ldr	r2, [sp, #96]
+.L367:
+	ldr	r0, [sp, #36]
+	str	r2, [sp, #52]
+	mov	r1, r10
+	bl	AddressCache_set_at
+.L363:
+	ldr	r2, [sp, #52]
+	adds	r3, r2, #1
+	beq	.L372
+	movs	r3, #0
+	str	r3, [sp, #104]
+	ldrb	r3, [sp, #20]	@ zero_extendqisi2
+	strd	r3, r2, [sp, #96]
+	ldrd	r1, r3, [sp, #28]
+	add	r2, sp, #96
+	add	r1, r1, r3
+	mov	r0, r4
+	bl	elf_relocate_symbol
+	cmp	r0, #0
+	it	eq
+	moveq	r8, #0
+.L374:
+	ldr	r3, [sp, #12]
+	adds	r7, r7, #1
+	cmp	r3, r7
+	bne	.L375
+	mov	r0, r6
+	bl	furi_string_free
+	and	r3, r8, #1
+	str	r3, [sp, #32]
+	b	.L357
+.L365:
+	ldr	r1, [sp, #16]
 	add	r0, sp, #96
 	bl	ELFSectionDict_it
-.L348:
+.L369:
 	ldr	r3, [sp, #108]
-	cbnz	r3, .L350
-.L347:
+	cbnz	r3, .L371
+.L368:
 	mov	r2, #-1
-	b	.L346
-.L350:
+	b	.L367
+.L371:
 	ldrh	r1, [r3, #28]
-	cmp	r1, r10
-	bne	.L349
+	cmp	r1, r9
+	bne	.L370
 	ldr	r2, [r3, #8]
 	ldr	r3, [sp, #84]
 	add	r2, r2, r3
-	b	.L346
-.L349:
+	b	.L367
+.L370:
 	add	r0, sp, #96
 	bl	ELFSectionDict_next
-	b	.L348
-.L351:
-	mov	r0, r5
+	b	.L369
+.L372:
+	mov	r0, r6
 	bl	furi_string_get_cstr
-	ldr	r2, .L386
-	ldr	r1, .L386+4
+	ldr	r2, .L411+12
+	ldr	r1, .L411+4
 	mov	r3, r0
 	movs	r0, #2
 	bl	furi_log_print_format
-	b	.L353
-.L360:
+	mov	r8, #0
+	b	.L374
+.L381:
 	ldr	r3, [r0]
 	ldr	r2, [r4, #24]
 	add	r3, r3, r2
 	str	r3, [r4, #24]
-	b	.L359
-.L362:
+	b	.L380
+.L383:
 	ldr	r3, [r5, #12]
 	add	r0, sp, #64
 	add	r6, r6, r3
 	bl	ELFSectionDict_next
-	b	.L361
-.L387:
+	b	.L382
+.L412:
 	.align	2
-.L386:
-	.word	.LC25
+.L411:
+	.word	.LC23
 	.word	.LC1
+	.word	.LC24
+	.word	.LC25
 	.size	elf_file_load_sections, .-elf_file_load_sections
 	.section	.text.elf_file_call_init,"ax",%progbits
 	.align	1
@@ -2115,14 +2215,14 @@ elf_file_call_init:
 	push	{r3, r4, r5, lr}
 	ldrb	r5, [r0, #132]	@ zero_extendqisi2
 	mov	r4, r0
-	cbz	r5, .L389
+	cbz	r5, .L414
 	mov	ip, #2
 	.syntax unified
-	sukima2710:
+	sukima2877:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L389:
+.L414:
 	ldr	r0, [r0, #120]
 	mov	r1, r5
 	bl	elf_file_call_section_list
@@ -2159,14 +2259,14 @@ elf_file_get_entry_point:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
 	ldrb	r3, [r0, #132]	@ zero_extendqisi2
-	cbnz	r3, .L392
+	cbnz	r3, .L417
 	mov	ip, #2
 	.syntax unified
-	sukima2750:
+	sukima2917:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L392:
+.L417:
 	ldr	r0, [r0, #24]
 	pop	{r3, pc}
 	.size	elf_file_get_entry_point, .-elf_file_get_entry_point
@@ -2183,14 +2283,14 @@ elf_file_call_fini:
 	ldrb	r3, [r0, #132]	@ zero_extendqisi2
 	push	{r4, lr}
 	mov	r4, r0
-	cbnz	r3, .L394
+	cbnz	r3, .L419
 	mov	ip, #2
 	.syntax unified
-	sukima2773:
+	sukima2940:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L394:
+.L419:
 	ldr	r0, [r0, #128]
 	movs	r1, #1
 	bl	elf_file_call_section_list
@@ -2241,24 +2341,24 @@ elf_file_init_debug_info:
 	mov	r0, sp
 	bl	ELFSectionDict_it
 	movs	r4, #0
-.L397:
+.L422:
 	ldr	r3, [sp, #12]
-	cbnz	r3, .L399
+	cbnz	r3, .L424
 	add	sp, sp, #16
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L399:
+.L424:
 	ldr	r2, [r3, #8]
-	cbz	r2, .L398
+	cbz	r2, .L423
 	add	r1, r6, r4, lsl #3
 	ldr	r3, [r3, #4]
 	str	r2, [r1, #4]
 	str	r3, [r6, r4, lsl #3]
 	adds	r4, r4, #1
-.L398:
+.L423:
 	mov	r0, sp
 	bl	ELFSectionDict_next
-	b	.L397
+	b	.L422
 	.size	elf_file_init_debug_info, .-elf_file_init_debug_info
 	.section	.text.elf_file_clear_debug_info,"ax",%progbits
 	.align	1
@@ -2276,10 +2376,10 @@ elf_file_clear_debug_info:
 	str	r5, [r0, #8]	@ unaligned
 	str	r5, [r0, #12]	@ unaligned
 	ldr	r0, [r0, #4]
-	cbz	r0, .L404
+	cbz	r0, .L429
 	bl	free
 	str	r5, [r4, #4]
-.L404:
+.L429:
 	str	r5, [r4]
 	pop	{r3, r4, r5, pc}
 	.size	elf_file_clear_debug_info, .-elf_file_clear_debug_info

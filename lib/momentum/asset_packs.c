@@ -146,6 +146,7 @@ static void load_font(Font font, const char* name, FuriString* path, File* file)
         uint8_t* swap = malloc(size);
 
         if(size > U8G2_FONT_DATA_STRUCT_SIZE && storage_file_read(file, swap, size) == size) {
+            swap[1] &= 0x7F; // Only the fonts of the firmware may have the mark of column fonts
             asset_packs->fonts[font] = swap;
             CanvasFontParameters* params = malloc(sizeof(CanvasFontParameters));
             // See lib/u8g2/u8g2_font.c

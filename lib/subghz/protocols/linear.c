@@ -4,16 +4,10 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolLinear"
-
-#define DIP_PATTERN "%c%c%c%c%c%c%c%c%c%c"
-#define DATA_TO_DIP(dip)                                                                    \
-    (dip & 0x0200 ? '1' : '0'), (dip & 0x0100 ? '1' : '0'), (dip & 0x0080 ? '1' : '0'),     \
-        (dip & 0x0040 ? '1' : '0'), (dip & 0x0020 ? '1' : '0'), (dip & 0x0010 ? '1' : '0'), \
-        (dip & 0x0008 ? '1' : '0'), (dip & 0x0004 ? '1' : '0'), (dip & 0x0002 ? '1' : '0'), \
-        (dip & 0x0001 ? '1' : '0')
 
 static const SubGhzBlockConst subghz_protocol_linear_const = {
     .te_short = 500,
@@ -41,6 +35,27 @@ typedef enum {
     LinearDecoderStepSaveDuration,
     LinearDecoderStepCheckDuration,
 } LinearDecoderStep;
+
+static const SubGhzBlockPwm subghz_protocol_linear_pwm = {
+    .bits =
+        {
+            .pulse =
+                {
+                    {subghz_protocol_linear_const.te_short, subghz_protocol_linear_const.te_long},
+                    {subghz_protocol_linear_const.te_long, subghz_protocol_linear_const.te_short},
+                },
+            .level = true,
+        },
+    .count_bit = subghz_protocol_linear_const.min_count_bit_for_found,
+    .last =
+        {
+            subghz_protocol_linear_const.te_short * 44,
+            subghz_protocol_linear_const.te_short * 42,
+        },
+};
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderLinear);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderLinear);
 
 const SubGhzProtocolDecoder subghz_protocol_linear_decoder = {
     .alloc = subghz_protocol_decoder_linear_alloc,
@@ -78,16 +93,9 @@ const SubGhzProtocol subghz_protocol_linear = {
 
 void* subghz_protocol_encoder_linear_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderLinear* instance = malloc(sizeof(SubGhzProtocolEncoderLinear));
-
-    instance->base.protocol = &subghz_protocol_linear;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 28; //max 10bit*2 + 2 (start, stop)
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    //max 10bit*2 + 2 (start, stop)
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_linear, sizeof(SubGhzProtocolEncoderLinear), 28, 3);
 }
 
 void subghz_protocol_encoder_linear_free(void* context) {
@@ -97,83 +105,11 @@ void subghz_protocol_encoder_linear_free(void* context) {
     free(instance);
 }
 
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderLinear instance
- * @return true On success
- */
-static bool subghz_protocol_encoder_linear_get_upload(SubGhzProtocolEncoderLinear* instance) {
-    furi_assert(instance);
-    size_t index = 0;
-    size_t size_upload = (instance->generic.data_count_bit * 2);
-    if(size_upload > instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
-        return false;
-    } else {
-        instance->encoder.size_upload = size_upload;
-    }
-
-    //Send key data
-    for(uint8_t i = instance->generic.data_count_bit; i > 1; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_linear_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_linear_const.te_short);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_linear_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_linear_const.te_long);
-        }
-    }
-    //Send end bit
-    if(bit_read(instance->generic.data, 0)) {
-        //send bit 1
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_linear_const.te_long);
-        //Send gap
-        instance->encoder.upload[index++] =
-            level_duration_make(false, (uint32_t)subghz_protocol_linear_const.te_short * 42);
-    } else {
-        //send bit 0
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_linear_const.te_short);
-        //Send gap
-        instance->encoder.upload[index++] =
-            level_duration_make(false, (uint32_t)subghz_protocol_linear_const.te_short * 44);
-    }
-
-    return true;
-}
-
 SubGhzProtocolStatus
     subghz_protocol_encoder_linear_deserialize(void* context, FlipperFormat* flipper_format) {
     furi_assert(context);
-    SubGhzProtocolEncoderLinear* instance = context;
-    SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
-    do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_linear_const.min_count_bit_for_found);
-        if(ret != SubGhzProtocolStatusOk) {
-            break;
-        }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
-
-        if(!subghz_protocol_encoder_linear_get_upload(instance)) {
-            ret = SubGhzProtocolStatusErrorEncoderGetUpload;
-            break;
-        }
-        instance->encoder.is_running = true;
-    } while(false);
-
-    return ret;
+    return subghz_block_encoder_deserialize_pwm(
+        context, flipper_format, &subghz_protocol_linear_pwm);
 }
 
 void subghz_protocol_encoder_linear_stop(void* context) {
@@ -201,10 +137,8 @@ LevelDuration subghz_protocol_encoder_linear_yield(void* context) {
 
 void* subghz_protocol_decoder_linear_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderLinear* instance = malloc(sizeof(SubGhzProtocolDecoderLinear));
-    instance->base.protocol = &subghz_protocol_linear;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_linear, sizeof(SubGhzProtocolDecoderLinear));
 }
 
 void subghz_protocol_decoder_linear_free(void* context) {
@@ -337,11 +271,10 @@ void subghz_protocol_decoder_linear_get_string(void* context, FuriString* output
         output,
         "%s %dbit\r\n"
         "Key:0x%03lX\r\n"
-        "Yek:0x%03lX\r\n"
-        "DIP:" DIP_PATTERN "\r\n",
+        "Yek:0x%03lX\r\n",
         instance->generic.protocol_name,
         instance->generic.data_count_bit,
         code_found_lo,
-        code_found_reverse_lo,
-        DATA_TO_DIP(code_found_lo));
+        code_found_reverse_lo);
+    subghz_block_cat_dip(output, code_found_lo, "DIP:jihgfedcba\r\n");
 }

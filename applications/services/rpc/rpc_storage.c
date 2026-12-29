@@ -737,6 +737,22 @@ static void rpc_system_storage_tar_extract_process(const PB_Main* request, void*
     rpc_send_and_release_empty(session, request->command_id, status);
 }
 
+static const RpcHandlerItem rpc_storage_handlers[] = {
+    {rpc_system_storage_info_process, PB_Main_storage_info_request_tag},
+    {rpc_system_storage_timestamp_process, PB_Main_storage_timestamp_request_tag},
+    {rpc_system_storage_stat_process, PB_Main_storage_stat_request_tag},
+    {rpc_system_storage_list_process, PB_Main_storage_list_request_tag},
+    {rpc_system_storage_read_process, PB_Main_storage_read_request_tag},
+    {rpc_system_storage_write_process, PB_Main_storage_write_request_tag},
+    {rpc_system_storage_delete_process, PB_Main_storage_delete_request_tag},
+    {rpc_system_storage_mkdir_process, PB_Main_storage_mkdir_request_tag},
+    {rpc_system_storage_md5sum_process, PB_Main_storage_md5sum_request_tag},
+    {rpc_system_storage_rename_process, PB_Main_storage_rename_request_tag},
+    {rpc_system_storage_backup_create_process, PB_Main_storage_backup_create_request_tag},
+    {rpc_system_storage_backup_restore_process, PB_Main_storage_backup_restore_request_tag},
+    {rpc_system_storage_tar_extract_process, PB_Main_storage_tar_extract_request_tag},
+};
+
 void* rpc_system_storage_alloc(RpcSession* session) {
     furi_assert(session);
 
@@ -745,50 +761,7 @@ void* rpc_system_storage_alloc(RpcSession* session) {
     rpc_storage->session = session;
     rpc_storage->state = RpcStorageStateIdle;
 
-    RpcHandler rpc_handler = {
-        .message_handler = NULL,
-        .decode_submessage = NULL,
-        .context = rpc_storage,
-    };
-
-    rpc_handler.message_handler = rpc_system_storage_info_process;
-    rpc_add_handler(session, PB_Main_storage_info_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_storage_timestamp_process;
-    rpc_add_handler(session, PB_Main_storage_timestamp_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_storage_stat_process;
-    rpc_add_handler(session, PB_Main_storage_stat_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_storage_list_process;
-    rpc_add_handler(session, PB_Main_storage_list_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_storage_read_process;
-    rpc_add_handler(session, PB_Main_storage_read_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_storage_write_process;
-    rpc_add_handler(session, PB_Main_storage_write_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_storage_delete_process;
-    rpc_add_handler(session, PB_Main_storage_delete_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_storage_mkdir_process;
-    rpc_add_handler(session, PB_Main_storage_mkdir_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_storage_md5sum_process;
-    rpc_add_handler(session, PB_Main_storage_md5sum_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_storage_rename_process;
-    rpc_add_handler(session, PB_Main_storage_rename_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_storage_backup_create_process;
-    rpc_add_handler(session, PB_Main_storage_backup_create_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_storage_backup_restore_process;
-    rpc_add_handler(session, PB_Main_storage_backup_restore_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_storage_tar_extract_process;
-    rpc_add_handler(session, PB_Main_storage_tar_extract_request_tag, &rpc_handler);
+    rpc_add_handlers(session, rpc_storage, rpc_storage_handlers, COUNT_OF(rpc_storage_handlers));
 
     return rpc_storage;
 }

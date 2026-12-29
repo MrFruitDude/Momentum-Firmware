@@ -27,6 +27,17 @@ struct Storage {
     FuriPubSub* pubsub;
 };
 
+/** Same as storage_file_seek() from the start and storage_file_read(), but with one request to the
+ * storage service instead of two.
+ *
+ * @param      file    pointer to the file instance
+ * @param      offset  position to read from
+ * @param      buff    pointer to the buffer to be filled
+ * @param      size    number of bytes to read, 1 to 65535
+ * @return     number of bytes read, 0 if the position could not be set
+ */
+uint16_t storage_file_read_at(File* file, uint32_t offset, void* buff, uint16_t size);
+
 #ifdef __cplusplus
 }
 #endif

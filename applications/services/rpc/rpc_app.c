@@ -438,44 +438,25 @@ void rpc_system_app_exchange_data(RpcAppSystem* rpc_app, const uint8_t* data, si
     free(request);
 }
 
+static const RpcHandlerItem rpc_app_handlers[] = {
+    {rpc_system_app_start_process, PB_Main_app_start_request_tag},
+    {rpc_system_app_lock_status_process, PB_Main_app_lock_status_request_tag},
+    {rpc_system_app_exit_request, PB_Main_app_exit_request_tag},
+    {rpc_system_app_load_file, PB_Main_app_load_file_request_tag},
+    {rpc_system_app_button_press, PB_Main_app_button_press_request_tag},
+    {rpc_system_app_button_release, PB_Main_app_button_release_request_tag},
+    {rpc_system_app_button_press_release, PB_Main_app_button_press_release_request_tag},
+    {rpc_system_app_get_error_process, PB_Main_app_get_error_request_tag},
+    {rpc_system_app_data_exchange_process, PB_Main_app_data_exchange_request_tag},
+};
+
 void* rpc_system_app_alloc(RpcSession* session) {
     furi_assert(session);
 
     RpcAppSystem* rpc_app = malloc(sizeof(RpcAppSystem));
     rpc_app->session = session;
 
-    RpcHandler rpc_handler = {
-        .message_handler = NULL,
-        .decode_submessage = NULL,
-        .context = rpc_app,
-    };
-
-    rpc_handler.message_handler = rpc_system_app_start_process;
-    rpc_add_handler(session, PB_Main_app_start_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_app_lock_status_process;
-    rpc_add_handler(session, PB_Main_app_lock_status_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_app_exit_request;
-    rpc_add_handler(session, PB_Main_app_exit_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_app_load_file;
-    rpc_add_handler(session, PB_Main_app_load_file_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_app_button_press;
-    rpc_add_handler(session, PB_Main_app_button_press_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_app_button_release;
-    rpc_add_handler(session, PB_Main_app_button_release_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_app_button_press_release;
-    rpc_add_handler(session, PB_Main_app_button_press_release_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_app_get_error_process;
-    rpc_add_handler(session, PB_Main_app_get_error_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_app_data_exchange_process;
-    rpc_add_handler(session, PB_Main_app_data_exchange_request_tag, &rpc_handler);
+    rpc_add_handlers(session, rpc_app, rpc_app_handlers, COUNT_OF(rpc_app_handlers));
 
     return rpc_app;
 }

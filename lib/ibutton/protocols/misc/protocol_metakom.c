@@ -84,18 +84,8 @@ static void protocol_metakom_decoder_start(ProtocolMetakom* proto) {
 }
 
 static bool metakom_parity_check(uint8_t data) {
-    uint8_t ones_count = 0;
-    bool result;
-
-    for(uint8_t i = 0; i < 8; i++) {
-        if((data >> i) & 0b00000001) {
-            ones_count++;
-        }
-    }
-
-    result = (ones_count % 2 == 0);
-
-    return result;
+    // bit n of 0x6996 is the parity of n
+    return !((0x6996 >> ((data ^ (data >> 4)) & 0x0F)) & 1);
 }
 
 static bool metakom_process_bit(
@@ -129,113 +119,73 @@ static bool metakom_process_bit(
 static bool protocol_metakom_decoder_feed(ProtocolMetakom* proto, bool level, uint32_t duration) {
     ProtocolMetakomDecoder* metakom = &proto->decoder;
 
-    bool ready = false;
-
     uint32_t high_time = 0;
     uint32_t low_time = 0;
 
-    switch(metakom->state) {
-    case METAKOM_WAIT_PERIOD_SYNC:
-        if(metakom_process_bit(metakom, level, duration, &high_time, &low_time)) {
-            metakom->period_sample_data[metakom->period_sample_index] = high_time + low_time;
-            metakom->period_sample_index++;
+    if(!metakom_process_bit(metakom, level, duration, &high_time, &low_time)) return false;
 
-            if(metakom->period_sample_index == METAKOM_PERIOD_SAMPLE_COUNT) {
-                for(uint8_t i = 0; i < METAKOM_PERIOD_SAMPLE_COUNT; i++) {
-                    metakom->period_time += metakom->period_sample_data[i];
-                };
-                metakom->period_time /= METAKOM_PERIOD_SAMPLE_COUNT;
+    if(metakom->state == METAKOM_WAIT_PERIOD_SYNC) {
+        metakom->period_sample_data[metakom->period_sample_index] = high_time + low_time;
+        metakom->period_sample_index++;
 
-                metakom->state = METAKOM_WAIT_START_BIT;
-            }
+        if(metakom->period_sample_index == METAKOM_PERIOD_SAMPLE_COUNT) {
+            for(size_t i = 0; i < METAKOM_PERIOD_SAMPLE_COUNT; i++) {
+                metakom->period_time += metakom->period_sample_data[i];
+            };
+            metakom->period_time /= METAKOM_PERIOD_SAMPLE_COUNT;
+
+            metakom->state = METAKOM_WAIT_START_BIT;
         }
-
-        break;
-    case METAKOM_WAIT_START_BIT:
-        if(metakom_process_bit(metakom, level, duration, &high_time, &low_time)) {
-            metakom->tmp_counter++;
-            if(high_time > metakom->period_time) {
-                metakom->tmp_counter = 0;
-                metakom->state = METAKOM_WAIT_START_WORD;
-            }
-
-            if(metakom->tmp_counter > 40) {
-                protocol_metakom_decoder_start(proto);
-            }
-        }
-
-        break;
-    case METAKOM_WAIT_START_WORD:
-        if(metakom_process_bit(metakom, level, duration, &high_time, &low_time)) {
-            if(low_time < (metakom->period_time / 2)) {
-                metakom->tmp_data = (metakom->tmp_data << 1) | 0b0;
-            } else {
-                metakom->tmp_data = (metakom->tmp_data << 1) | 0b1;
-            }
-            metakom->tmp_counter++;
-
-            if(metakom->tmp_counter == 3) {
-                if(metakom->tmp_data == 0b010) {
-                    metakom->tmp_counter = 0;
-                    metakom->tmp_data = 0;
-                    metakom->state = METAKOM_READ_WORD;
-                } else {
-                    protocol_metakom_decoder_start(proto);
-                }
-            }
-        }
-        break;
-    case METAKOM_READ_WORD:
-        if(metakom_process_bit(metakom, level, duration, &high_time, &low_time)) {
-            if(low_time < (metakom->period_time / 2)) {
-                metakom->tmp_data = (metakom->tmp_data << 1) | 0b0;
-            } else {
-                metakom->tmp_data = (metakom->tmp_data << 1) | 0b1;
-            }
-            metakom->tmp_counter++;
-
-            if(metakom->tmp_counter == 8) {
-                if(metakom_parity_check(metakom->tmp_data)) {
-                    proto->data = (proto->data << 8) | metakom->tmp_data;
-                    metakom->key_data_index++;
-                    metakom->tmp_data = 0;
-                    metakom->tmp_counter = 0;
-
-                    if(metakom->key_data_index == 4) {
-                        // check for stop bit
-                        if(high_time > metakom->period_time) {
-                            metakom->state = METAKOM_READ_STOP_WORD;
-                        } else {
-                            protocol_metakom_decoder_start(proto);
-                        }
-                    }
-                } else {
-                    protocol_metakom_decoder_start(proto);
-                }
-            }
-        }
-        break;
-    case METAKOM_READ_STOP_WORD:
-        if(metakom_process_bit(metakom, level, duration, &high_time, &low_time)) {
-            if(low_time < (metakom->period_time / 2)) {
-                metakom->tmp_data = (metakom->tmp_data << 1) | 0b0;
-            } else {
-                metakom->tmp_data = (metakom->tmp_data << 1) | 0b1;
-            }
-            metakom->tmp_counter++;
-
-            if(metakom->tmp_counter == 3) {
-                if(metakom->tmp_data == 0b010) {
-                    ready = true;
-                } else {
-                    protocol_metakom_decoder_start(proto);
-                }
-            }
-        }
-        break;
+        return false;
     }
 
-    return ready;
+    metakom->tmp_counter++;
+
+    if(metakom->state == METAKOM_WAIT_START_BIT) {
+        if(high_time > metakom->period_time) {
+            metakom->tmp_counter = 0;
+            metakom->state = METAKOM_WAIT_START_WORD;
+        } else if(metakom->tmp_counter > 40) {
+            protocol_metakom_decoder_start(proto);
+        }
+        return false;
+    }
+
+    // all words: the length of the low part is the bit
+    metakom->tmp_data = (metakom->tmp_data << 1) | (low_time >= (metakom->period_time / 2));
+
+    if(metakom->state == METAKOM_READ_WORD) {
+        if(metakom->tmp_counter != 8) return false;
+
+        if(metakom_parity_check(metakom->tmp_data)) {
+            proto->data = (proto->data << 8) | metakom->tmp_data;
+            metakom->key_data_index++;
+            metakom->tmp_data = 0;
+            metakom->tmp_counter = 0;
+
+            if(metakom->key_data_index != 4) return false;
+            // check for stop bit
+            if(high_time > metakom->period_time) {
+                metakom->state = METAKOM_READ_STOP_WORD;
+                return false;
+            }
+        }
+    } else {
+        // start word or stop word
+        if(metakom->tmp_counter != 3) return false;
+
+        if(metakom->tmp_data == 0b010) {
+            if(metakom->state == METAKOM_READ_STOP_WORD) return true;
+
+            metakom->tmp_counter = 0;
+            metakom->tmp_data = 0;
+            metakom->state = METAKOM_READ_WORD;
+            return false;
+        }
+    }
+
+    protocol_metakom_decoder_start(proto);
+    return false;
 }
 
 static bool protocol_metakom_encoder_start(ProtocolMetakom* proto) {

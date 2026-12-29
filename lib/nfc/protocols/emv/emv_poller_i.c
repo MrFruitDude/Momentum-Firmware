@@ -77,86 +77,171 @@ static void emv_trace(EmvPoller* instance, const char* message) {
     }
 }
 
+typedef enum {
+    EmvTagActionCopy, // log argument: length
+    EmvTagActionValue, // copy, log argument: first byte
+    EmvTagActionText, // copy and end with 0, log argument: the text
+    EmvTagActionHex, // copy, all bytes are logged
+    EmvTagActionDate, // 3 bytes, year first
+    EmvTagActionWord, // 2 bytes, high byte first
+} EmvTagAction;
+
+typedef struct {
+    const char* log;
+    uint16_t tag;
+    uint16_t offset;
+    uint16_t size_offset; // Place for the length, 0 for none
+    uint8_t action;
+    uint8_t limit; // The length must be below, 0 for no check
+} EmvTagItem;
+
+#define EMV_OFFSET(member) offsetof(EmvApplication, member)
+
+// Tags that only store their value
+static const EmvTagItem emv_tag_items[] = {
+    {"found EMV_TAG_LOG_FMT %X: len %d",
+     EMV_TAG_LOG_FMT,
+     EMV_OFFSET(log_fmt),
+     EMV_OFFSET(log_fmt_len),
+     EmvTagActionCopy,
+     sizeof(((EmvApplication*)0)->log_fmt)},
+    {"found EMV_TAG_GPO_FMT1 %X: ",
+     EMV_TAG_GPO_FMT1,
+     EMV_OFFSET(afl.data),
+     EMV_OFFSET(afl.size),
+     EmvTagActionCopy,
+     sizeof(((APDU*)0)->data)},
+    {"found EMV_TAG_AID %X: ",
+     EMV_TAG_AID,
+     EMV_OFFSET(aid),
+     EMV_OFFSET(aid_len),
+     EmvTagActionHex,
+     0},
+    {"found EMV_TAG_APP_PRIORITY %X: %d",
+     EMV_TAG_PRIORITY,
+     EMV_OFFSET(priority),
+     0,
+     EmvTagActionValue,
+     0},
+    {"found EMV_TAG_APPL_INTERCHANGE_PROFILE %x: ",
+     EMV_TAG_APPL_INTERCHANGE_PROFILE,
+     EMV_OFFSET(application_interchange_profile),
+     0,
+     EmvTagActionHex,
+     0},
+    {"found EMV_TAG_APPL_LABEL %x: %s",
+     EMV_TAG_APPL_LABEL,
+     EMV_OFFSET(application_label),
+     0,
+     EmvTagActionText,
+     0},
+    {"found EMV_TAG_APPL_NAME %x: %s",
+     EMV_TAG_APPL_NAME,
+     EMV_OFFSET(application_name),
+     0,
+     EmvTagActionText,
+     sizeof(((EmvApplication*)0)->application_name)},
+    {"found EMV_TAG_APPL_ISSUE %x:",
+     EMV_TAG_APPL_EFFECTIVE,
+     EMV_OFFSET(effective_day),
+     0,
+     EmvTagActionDate,
+     0},
+    {"found EMV_TAG_PDOL %x (len=%d)",
+     EMV_TAG_PDOL,
+     EMV_OFFSET(pdol.data),
+     EMV_OFFSET(pdol.size),
+     EmvTagActionCopy,
+     0},
+    {"found EMV_TAG_AFL %x (len=%d)",
+     EMV_TAG_AFL,
+     EMV_OFFSET(afl.data),
+     EMV_OFFSET(afl.size),
+     EmvTagActionCopy,
+     0},
+    {"found EMV_TAG_PAN %x", EMV_TAG_PAN, EMV_OFFSET(pan), EMV_OFFSET(pan_len), EmvTagActionCopy, 0},
+    {"found EMV_TAG_EXP_DATE %x", EMV_TAG_EXP_DATE, EMV_OFFSET(exp_day), 0, EmvTagActionDate, 0},
+    {"found EMV_TAG_CURRENCY_CODE %x",
+     EMV_TAG_CURRENCY_CODE,
+     EMV_OFFSET(currency_code),
+     0,
+     EmvTagActionWord,
+     0},
+    {"found EMV_TAG_COUNTRY_CODE %x",
+     EMV_TAG_COUNTRY_CODE,
+     EMV_OFFSET(country_code),
+     0,
+     EmvTagActionWord,
+     0},
+    {NULL, EMV_TAG_LAST_ONLINE_ATC, EMV_OFFSET(last_online_atc), 0, EmvTagActionWord, 0},
+    {NULL, EMV_TAG_ATC, EMV_OFFSET(transaction_counter), 0, EmvTagActionWord, 0},
+    // From here on the values belong to the active transaction
+    {NULL, EMV_TAG_ATC, EMV_OFFSET(trans[0].atc), 0, EmvTagActionWord, 0},
+    {NULL, EMV_TAG_LOG_AMOUNT, EMV_OFFSET(trans[0].amount), 0, EmvTagActionCopy, 0},
+    {NULL, EMV_TAG_LOG_COUNTRY, EMV_OFFSET(trans[0].country), 0, EmvTagActionWord, 0},
+    {NULL, EMV_TAG_LOG_CURRENCY, EMV_OFFSET(trans[0].currency), 0, EmvTagActionWord, 0},
+    {NULL, EMV_TAG_LOG_DATE, EMV_OFFSET(trans[0].date), 0, EmvTagActionCopy, 0},
+    {NULL, EMV_TAG_LOG_TIME, EMV_OFFSET(trans[0].time), 0, EmvTagActionCopy, 0},
+};
+
+static bool emv_store_tag(const uint8_t* buff, uint16_t tag, uint8_t tlen, EmvApplication* app) {
+    const EmvTagItem* item = emv_tag_items;
+    // The counter of a transaction has the same tag as the one of the card
+    while(item->tag != tag || (tag == EMV_TAG_ATC && app->saving_trans_list &&
+                               item->offset == EMV_OFFSET(transaction_counter))) {
+        if(++item == &emv_tag_items[COUNT_OF(emv_tag_items)]) return false;
+    }
+
+    uint8_t* data = (uint8_t*)app + item->offset;
+    if(item->offset >= EMV_OFFSET(trans) && item->offset < EMV_OFFSET(trans[1])) {
+        data += app->active_tr * sizeof(Transaction);
+    }
+    if(tag == EMV_TAG_GPO_FMT1) {
+        // skip AIP
+        buff += 2;
+        tlen -= 2;
+    }
+    // Cards must not send more than this, don't let one write into the members behind it
+    if(tag == EMV_TAG_AID && tlen > sizeof(app->aid)) return false;
+    furi_check(!item->limit || tlen < item->limit);
+    furi_check(tag != EMV_TAG_APPL_INTERCHANGE_PROFILE || tlen == 2);
+
+    if(item->action == EmvTagActionDate) {
+        data[2] = buff[0];
+        data[1] = buff[1];
+        data[0] = buff[2];
+    } else if(item->action == EmvTagActionWord) {
+        *(uint16_t*)data = buff[0] << 8 | buff[1];
+    } else {
+        memcpy(data, buff, tlen);
+    }
+    if(item->size_offset) ((uint8_t*)app)[item->size_offset] = tlen;
+
+    uint32_t log_value = tlen;
+    if(item->action == EmvTagActionText) {
+        data[tlen] = '\0';
+        log_value = (uint32_t)data;
+    } else if(item->action == EmvTagActionValue) {
+        log_value = *data;
+    }
+    if(item->log) furi_log_print_format(FuriLogLevelTrace, TAG, item->log, tag, log_value);
+    if(item->action == EmvTagActionHex) {
+        for(size_t x = 0; x < tlen; x++) {
+            FURI_LOG_RAW_T("%02X ", data[x]);
+        }
+        FURI_LOG_RAW_T("\r\n");
+    }
+    return true;
+}
+
 static bool
     emv_decode_tlv_tag(const uint8_t* buff, uint16_t tag, uint8_t tlen, EmvApplication* app) {
+    if(emv_store_tag(buff, tag, tlen, app)) return true;
+
     uint8_t i = 0;
     bool success = false;
 
     switch(tag) {
-    case EMV_TAG_LOG_FMT:
-        furi_check(tlen < sizeof(app->log_fmt));
-        memcpy(app->log_fmt, &buff[i], tlen);
-        app->log_fmt_len = tlen;
-        success = true;
-        FURI_LOG_T(TAG, "found EMV_TAG_LOG_FMT %X: len %d", tag, tlen);
-        break;
-    case EMV_TAG_GPO_FMT1:
-        // skip AIP
-        i += 2;
-        tlen -= 2;
-        furi_check(tlen < sizeof(app->afl.data));
-        memcpy(app->afl.data, &buff[i], tlen);
-        app->afl.size = tlen;
-        success = true;
-        FURI_LOG_T(TAG, "found EMV_TAG_GPO_FMT1 %X: ", tag);
-        break;
-    case EMV_TAG_AID:
-        app->aid_len = tlen;
-        memcpy(app->aid, &buff[i], tlen);
-        success = true;
-        FURI_LOG_T(TAG, "found EMV_TAG_AID %X: ", tag);
-        for(size_t x = 0; x < tlen; x++) {
-            FURI_LOG_RAW_T("%02X ", app->aid[x]);
-        }
-        FURI_LOG_RAW_T("\r\n");
-        break;
-    case EMV_TAG_PRIORITY:
-        memcpy(&app->priority, &buff[i], tlen);
-        success = true;
-        FURI_LOG_T(TAG, "found EMV_TAG_APP_PRIORITY %X: %d", tag, app->priority);
-        break;
-    case EMV_TAG_APPL_INTERCHANGE_PROFILE:
-        furi_check(tlen == 2);
-        memcpy(app->application_interchange_profile, &buff[i], tlen);
-        success = true;
-        FURI_LOG_T(TAG, "found EMV_TAG_APPL_INTERCHANGE_PROFILE %x: ", tag);
-        for(size_t x = 0; x < tlen; x++) {
-            FURI_LOG_RAW_T("%02X ", app->application_interchange_profile[x]);
-        }
-        FURI_LOG_RAW_T("\r\n");
-        break;
-    case EMV_TAG_APPL_LABEL:
-        memcpy(app->application_label, &buff[i], tlen);
-        app->application_label[tlen] = '\0';
-        success = true;
-        FURI_LOG_T(TAG, "found EMV_TAG_APPL_LABEL %x: %s", tag, app->application_label);
-        break;
-    case EMV_TAG_APPL_NAME:
-        furi_check(tlen < sizeof(app->application_name));
-        memcpy(app->application_name, &buff[i], tlen);
-        app->application_name[tlen] = '\0';
-        success = true;
-        FURI_LOG_T(TAG, "found EMV_TAG_APPL_NAME %x: %s", tag, app->application_name);
-        break;
-    case EMV_TAG_APPL_EFFECTIVE:
-        app->effective_year = buff[i];
-        app->effective_month = buff[i + 1];
-        app->effective_day = buff[i + 2];
-        success = true;
-        FURI_LOG_T(TAG, "found EMV_TAG_APPL_ISSUE %x:", tag);
-        break;
-    case EMV_TAG_PDOL:
-        memcpy(app->pdol.data, &buff[i], tlen);
-        app->pdol.size = tlen;
-        success = true;
-        FURI_LOG_T(TAG, "found EMV_TAG_PDOL %x (len=%d)", tag, tlen);
-        break;
-    case EMV_TAG_AFL:
-        memcpy(app->afl.data, &buff[i], tlen);
-        app->afl.size = tlen;
-        success = true;
-        FURI_LOG_T(TAG, "found EMV_TAG_AFL %x (len=%d)", tag, tlen);
-        break;
     // Tracks data https://murdoch.is/papers/defcon20emvdecode.pdf
     case EMV_TAG_TRACK_1_EQUIV: {
         // Contain PAN and expire date
@@ -215,29 +300,6 @@ static bool
         FURI_LOG_T(TAG, "found EMV_TAG_CARDHOLDER_NAME %x: %s", tag, app->cardholder_name);
         break;
     }
-    case EMV_TAG_PAN:
-        memcpy(app->pan, &buff[i], tlen);
-        app->pan_len = tlen;
-        success = true;
-        FURI_LOG_T(TAG, "found EMV_TAG_PAN %x", tag);
-        break;
-    case EMV_TAG_EXP_DATE:
-        app->exp_year = buff[i];
-        app->exp_month = buff[i + 1];
-        app->exp_day = buff[i + 2];
-        success = true;
-        FURI_LOG_T(TAG, "found EMV_TAG_EXP_DATE %x", tag);
-        break;
-    case EMV_TAG_CURRENCY_CODE:
-        app->currency_code = (buff[i] << 8 | buff[i + 1]);
-        success = true;
-        FURI_LOG_T(TAG, "found EMV_TAG_CURRENCY_CODE %x", tag);
-        break;
-    case EMV_TAG_COUNTRY_CODE:
-        app->country_code = (buff[i] << 8 | buff[i + 1]);
-        success = true;
-        FURI_LOG_T(TAG, "found EMV_TAG_COUNTRY_CODE %x", tag);
-        break;
     case EMV_TAG_LOG_ENTRY:
         app->log_sfi = buff[i];
         app->log_records = buff[i + 1];
@@ -248,37 +310,6 @@ static bool
             tag,
             app->log_sfi,
             app->log_records);
-        break;
-    case EMV_TAG_LAST_ONLINE_ATC:
-        app->last_online_atc = (buff[i] << 8 | buff[i + 1]);
-        success = true;
-        break;
-    case EMV_TAG_ATC:
-        if(app->saving_trans_list)
-            app->trans[app->active_tr].atc = (buff[i] << 8 | buff[i + 1]);
-        else
-            app->transaction_counter = (buff[i] << 8 | buff[i + 1]);
-        success = true;
-        break;
-    case EMV_TAG_LOG_AMOUNT:
-        memcpy(&app->trans[app->active_tr].amount, &buff[i], tlen);
-        success = true;
-        break;
-    case EMV_TAG_LOG_COUNTRY:
-        app->trans[app->active_tr].country = (buff[i] << 8 | buff[i + 1]);
-        success = true;
-        break;
-    case EMV_TAG_LOG_CURRENCY:
-        app->trans[app->active_tr].currency = (buff[i] << 8 | buff[i + 1]);
-        success = true;
-        break;
-    case EMV_TAG_LOG_DATE:
-        memcpy(&app->trans[app->active_tr].date, &buff[i], tlen);
-        success = true;
-        break;
-    case EMV_TAG_LOG_TIME:
-        memcpy(&app->trans[app->active_tr].time, &buff[i], tlen);
-        success = true;
         break;
     case EMV_TAG_PIN_TRY_COUNTER:
         app->pin_try_counter = buff[i];

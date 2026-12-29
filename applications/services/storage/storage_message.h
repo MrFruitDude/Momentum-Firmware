@@ -19,6 +19,7 @@ typedef struct {
     File* file;
     void* buff;
     uint16_t bytes_to_read;
+    uint32_t offset; // only for StorageCommandFileReadAt
 } SADataFRead;
 
 typedef struct {
@@ -193,6 +194,7 @@ typedef enum {
     StorageCommandVirtualMount,
     StorageCommandVirtualUnmount,
     StorageCommandVirtualQuit,
+    StorageCommandFileReadAt,
 } StorageCommand;
 
 typedef struct {

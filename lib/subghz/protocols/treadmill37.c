@@ -3,6 +3,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolTreadmill37"
@@ -33,6 +34,29 @@ typedef enum {
     Treadmill37DecoderStepSaveDuration,
     Treadmill37DecoderStepCheckDuration,
 } Treadmill37DecoderStep;
+
+static const SubGhzBlockPwm subghz_protocol_treadmill37_pwm = {
+    .bits =
+        {
+            .pulse =
+                {
+                    {subghz_protocol_treadmill37_const.te_short,
+                     subghz_protocol_treadmill37_const.te_long},
+                    {subghz_protocol_treadmill37_const.te_long,
+                     subghz_protocol_treadmill37_const.te_short},
+                },
+            .level = true,
+        },
+    .count_bit = subghz_protocol_treadmill37_const.min_count_bit_for_found,
+    .last =
+        {
+            subghz_protocol_treadmill37_const.te_short * 20,
+            subghz_protocol_treadmill37_const.te_short * 20,
+        },
+};
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderTreadmill37);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderTreadmill37);
 
 const SubGhzProtocolDecoder subghz_protocol_treadmill37_decoder = {
     .alloc = subghz_protocol_decoder_treadmill37_alloc,
@@ -70,16 +94,8 @@ const SubGhzProtocol subghz_protocol_treadmill37 = {
 
 void* subghz_protocol_encoder_treadmill37_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderTreadmill37* instance = malloc(sizeof(SubGhzProtocolEncoderTreadmill37));
-
-    instance->base.protocol = &subghz_protocol_treadmill37;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 128;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_treadmill37, sizeof(SubGhzProtocolEncoderTreadmill37), 128, 3);
 }
 
 void subghz_protocol_encoder_treadmill37_free(void* context) {
@@ -87,48 +103,6 @@ void subghz_protocol_encoder_treadmill37_free(void* context) {
     SubGhzProtocolEncoderTreadmill37* instance = context;
     free(instance->encoder.upload);
     free(instance);
-}
-
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderTreadmill37 instance
- */
-static void
-    subghz_protocol_encoder_treadmill37_get_upload(SubGhzProtocolEncoderTreadmill37* instance) {
-    furi_assert(instance);
-    size_t index = 0;
-
-    // Send key and GAP
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            // Send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_treadmill37_const.te_long);
-            if(i == 1) {
-                //Send gap if bit was last
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_treadmill37_const.te_short * 20);
-            } else {
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_treadmill37_const.te_short);
-            }
-        } else {
-            // Send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_treadmill37_const.te_short);
-            if(i == 1) {
-                //Send gap if bit was last
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_treadmill37_const.te_short * 20);
-            } else {
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_treadmill37_const.te_long);
-            }
-        }
-    }
-
-    instance->encoder.size_upload = index;
-    return;
 }
 
 /** 
@@ -143,26 +117,8 @@ static void subghz_protocol_treadmill37_check_remote_controller(SubGhzBlockGener
 SubGhzProtocolStatus
     subghz_protocol_encoder_treadmill37_deserialize(void* context, FlipperFormat* flipper_format) {
     furi_assert(context);
-    SubGhzProtocolEncoderTreadmill37* instance = context;
-    SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
-    do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_treadmill37_const.min_count_bit_for_found);
-        if(ret != SubGhzProtocolStatusOk) {
-            break;
-        }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
-
-        subghz_protocol_treadmill37_check_remote_controller(&instance->generic);
-        subghz_protocol_encoder_treadmill37_get_upload(instance);
-        instance->encoder.is_running = true;
-    } while(false);
-
-    return ret;
+    return subghz_block_encoder_deserialize_pwm(
+        context, flipper_format, &subghz_protocol_treadmill37_pwm);
 }
 
 void subghz_protocol_encoder_treadmill37_stop(void* context) {
@@ -190,10 +146,8 @@ LevelDuration subghz_protocol_encoder_treadmill37_yield(void* context) {
 
 void* subghz_protocol_decoder_treadmill37_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderTreadmill37* instance = malloc(sizeof(SubGhzProtocolDecoderTreadmill37));
-    instance->base.protocol = &subghz_protocol_treadmill37;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_treadmill37, sizeof(SubGhzProtocolDecoderTreadmill37));
 }
 
 void subghz_protocol_decoder_treadmill37_free(void* context) {

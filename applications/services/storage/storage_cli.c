@@ -22,6 +22,20 @@ static void storage_cli_print_error(FS_Error error) {
     printf("Storage error: %s\r\n", storage_error_get_desc(error));
 }
 
+static void storage_cli_print_result(FS_Error error) {
+    if(error != FSE_OK) {
+        storage_cli_print_error(error);
+    }
+}
+
+static void storage_cli_print_item(const FileInfo* fileinfo, const char* name) {
+    if(file_info_is_dir(fileinfo)) {
+        printf("\t[D] %s\r\n", name);
+    } else {
+        printf("\t[F] %s %lub\r\n", name, (uint32_t)(fileinfo->size));
+    }
+}
+
 static void storage_cli_info(PipeSide* pipe, FuriString* path, FuriString* args) {
     UNUSED(pipe);
     UNUSED(args);
@@ -118,11 +132,7 @@ static void storage_cli_list(PipeSide* pipe, FuriString* path, FuriString* args)
 
             while(storage_dir_read(file, &fileinfo, name, MAX_NAME_LENGTH)) {
                 read_done = true;
-                if(file_info_is_dir(&fileinfo)) {
-                    printf("\t[D] %s\r\n", name);
-                } else {
-                    printf("\t[F] %s %lub\r\n", name, (uint32_t)(fileinfo.size));
-                }
+                storage_cli_print_item(&fileinfo, name);
             }
 
             if(!read_done) {
@@ -157,14 +167,7 @@ static void storage_cli_tree(PipeSide* pipe, FuriString* path, FuriString* args)
 
             while(dir_walk_read(dir_walk, name, &fileinfo) == DirWalkOK) {
                 read_done = true;
-                if(file_info_is_dir(&fileinfo)) {
-                    printf("\t[D] %s\r\n", furi_string_get_cstr(name));
-                } else {
-                    printf(
-                        "\t[F] %s %lub\r\n",
-                        furi_string_get_cstr(name),
-                        (uint32_t)(fileinfo.size));
-                }
+                storage_cli_print_item(&fileinfo, furi_string_get_cstr(name));
             }
 
             if(!read_done) {
@@ -403,91 +406,54 @@ static void storage_cli_timestamp(PipeSide* pipe, FuriString* path, FuriString* 
     furi_record_close(RECORD_STORAGE);
 }
 
-static void storage_cli_copy(PipeSide* pipe, FuriString* old_path, FuriString* args) {
-    UNUSED(pipe);
+typedef FS_Error (
+    *StorageCliTwoPaths)(Storage* storage, const char* old_path, const char* new_path);
+
+static void
+    storage_cli_two_paths(FuriString* old_path, FuriString* args, StorageCliTwoPaths function) {
     Storage* api = furi_record_open(RECORD_STORAGE);
-    FuriString* new_path;
-    new_path = furi_string_alloc();
+    FuriString* new_path = furi_string_alloc();
 
     if(!args_read_probably_quoted_string_and_trim(args, new_path)) {
         storage_cli_print_usage();
     } else {
-        FS_Error error = storage_common_copy(
-            api, furi_string_get_cstr(old_path), furi_string_get_cstr(new_path));
-
-        if(error != FSE_OK) {
-            storage_cli_print_error(error);
-        }
+        storage_cli_print_result(
+            function(api, furi_string_get_cstr(old_path), furi_string_get_cstr(new_path)));
     }
 
     furi_string_free(new_path);
     furi_record_close(RECORD_STORAGE);
+}
+
+static void storage_cli_copy(PipeSide* pipe, FuriString* old_path, FuriString* args) {
+    UNUSED(pipe);
+    storage_cli_two_paths(old_path, args, storage_common_copy);
 }
 
 static void storage_cli_remove(PipeSide* pipe, FuriString* path, FuriString* args) {
     UNUSED(pipe);
     UNUSED(args);
     Storage* api = furi_record_open(RECORD_STORAGE);
-    FS_Error error = storage_common_remove(api, furi_string_get_cstr(path));
-
-    if(error != FSE_OK) {
-        storage_cli_print_error(error);
-    }
+    storage_cli_print_result(storage_common_remove(api, furi_string_get_cstr(path)));
 
     furi_record_close(RECORD_STORAGE);
 }
 
 static void storage_cli_rename(PipeSide* pipe, FuriString* old_path, FuriString* args) {
     UNUSED(pipe);
-    Storage* api = furi_record_open(RECORD_STORAGE);
-    FuriString* new_path;
-    new_path = furi_string_alloc();
-
-    if(!args_read_probably_quoted_string_and_trim(args, new_path)) {
-        storage_cli_print_usage();
-    } else {
-        FS_Error error = storage_common_rename_safe(
-            api, furi_string_get_cstr(old_path), furi_string_get_cstr(new_path));
-
-        if(error != FSE_OK) {
-            storage_cli_print_error(error);
-        }
-    }
-
-    furi_string_free(new_path);
-    furi_record_close(RECORD_STORAGE);
+    storage_cli_two_paths(old_path, args, storage_common_rename_safe);
 }
 
 static void storage_cli_migrate(PipeSide* pipe, FuriString* old_path, FuriString* args) {
     UNUSED(pipe);
-    Storage* api = furi_record_open(RECORD_STORAGE);
-    FuriString* new_path;
-    new_path = furi_string_alloc();
-
-    if(!args_read_probably_quoted_string_and_trim(args, new_path)) {
-        storage_cli_print_usage();
-    } else {
-        FS_Error error = storage_common_migrate(
-            api, furi_string_get_cstr(old_path), furi_string_get_cstr(new_path));
-
-        if(error != FSE_OK) {
-            storage_cli_print_error(error);
-        }
-    }
-
-    furi_string_free(new_path);
-    furi_record_close(RECORD_STORAGE);
+    storage_cli_two_paths(old_path, args, storage_common_migrate);
 }
 
 static void storage_cli_mkdir(PipeSide* pipe, FuriString* path, FuriString* args) {
     UNUSED(pipe);
     UNUSED(args);
     Storage* api = furi_record_open(RECORD_STORAGE);
-    FS_Error error = storage_common_mkdir(api, furi_string_get_cstr(path));
-
-    if(error != FSE_OK) {
-        storage_cli_print_error(error);
-    }
+    storage_cli_print_result(storage_common_mkdir(api, furi_string_get_cstr(path)));
 
     furi_record_close(RECORD_STORAGE);
 }

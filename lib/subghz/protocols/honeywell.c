@@ -1,11 +1,11 @@
 #include "honeywell.h"
 
 #include <lib/toolbox/manchester_decoder.h>
-#include <lib/toolbox/manchester_encoder.h>
 #include "../blocks/const.h"
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 // Created by HTotoo 2023-10-30
@@ -40,16 +40,20 @@ static const SubGhzBlockConst subghz_protocol_honeywell_const = {
 
 struct SubGhzProtocolDecoderHoneywell {
     SubGhzProtocolDecoderBase base;
-    SubGhzBlockGeneric generic;
     SubGhzBlockDecoder decoder;
+    SubGhzBlockGeneric generic;
     ManchesterState manchester_saved_state;
 };
 
 struct SubGhzProtocolEncoderHoneywell {
     SubGhzProtocolEncoderBase base;
-    SubGhzBlockGeneric generic;
     SubGhzProtocolBlockEncoder encoder;
+    SubGhzBlockGeneric generic;
 };
+
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderHoneywell);
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderHoneywell);
 
 const SubGhzProtocolDecoder subghz_protocol_honeywell_decoder = {
     .alloc = subghz_protocol_decoder_honeywell_alloc,
@@ -87,23 +91,15 @@ static void subghz_protocol_decoder_honeywell_addbit(void* context, bool data);
 
 void* subghz_protocol_decoder_honeywell_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderHoneywell* instance = malloc(sizeof(SubGhzProtocolDecoderHoneywell));
-    instance->base.protocol = &subghz_protocol_honeywell;
-    instance->generic.protocol_name = instance->base.protocol->name;
+    SubGhzProtocolDecoderHoneywell* instance = subghz_block_decoder_alloc(
+        &subghz_protocol_honeywell, sizeof(SubGhzProtocolDecoderHoneywell));
     return instance;
 }
 
 void* subghz_protocol_encoder_honeywell_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderHoneywell* instance = malloc(sizeof(SubGhzProtocolEncoderHoneywell));
-
-    instance->base.protocol = &subghz_protocol_honeywell;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 4;
-    instance->encoder.size_upload = 64 * 2 + 10;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
+    SubGhzProtocolEncoderHoneywell* instance = subghz_block_encoder_alloc(
+        &subghz_protocol_honeywell, sizeof(SubGhzProtocolEncoderHoneywell), 64 * 2 + 10, 4);
     return instance;
 }
 
@@ -141,64 +137,19 @@ uint16_t subghz_protocol_honeywell_crc16(
     return remainder;
 }
 
-static LevelDuration
-    subghz_protocol_encoder_honeywell_add_duration_to_upload(ManchesterEncoderResult result) {
-    LevelDuration data = {.duration = 0, .level = 0};
-    switch(result) {
-    case ManchesterEncoderResultShortLow:
-        data.duration = subghz_protocol_honeywell_const.te_short;
-        data.level = false;
-        break;
-    case ManchesterEncoderResultLongLow:
-        data.duration = subghz_protocol_honeywell_const.te_long;
-        data.level = false;
-        break;
-    case ManchesterEncoderResultLongHigh:
-        data.duration = subghz_protocol_honeywell_const.te_long;
-        data.level = true;
-        break;
-    case ManchesterEncoderResultShortHigh:
-        data.duration = subghz_protocol_honeywell_const.te_short;
-        data.level = true;
-        break;
-
-    default:
-        furi_crash("SubGhz: ManchesterEncoderResult is incorrect.");
-        break;
-    }
-    return level_duration_make(data.level, data.duration);
-}
-
 static void
     subghz_protocol_encoder_honeywell_get_upload(SubGhzProtocolEncoderHoneywell* instance) {
     furi_assert(instance);
-    size_t index = 0;
-
-    ManchesterEncoderState enc_state;
-    manchester_encoder_reset(&enc_state);
-    ManchesterEncoderResult result;
-
-    for(uint8_t i = 63; i > 0; i--) {
-        if(!manchester_encoder_advance(
-               &enc_state, bit_read(instance->generic.data, i - 1), &result)) {
-            instance->encoder.upload[index++] =
-                subghz_protocol_encoder_honeywell_add_duration_to_upload(result);
-            manchester_encoder_advance(
-                &enc_state, bit_read(instance->generic.data, i - 1), &result);
-        }
-        instance->encoder.upload[index++] =
-            subghz_protocol_encoder_honeywell_add_duration_to_upload(result);
+    LevelDuration* upload = instance->encoder.upload;
+    upload = subghz_block_upload_manchester(
+        upload, 0, instance->generic.data, 63, subghz_protocol_honeywell_const.te_short);
+    // A long pulse is a bit shorter than two short ones
+    for(LevelDuration* pulse = instance->encoder.upload; pulse < upload; pulse++) {
+        if(pulse->duration != subghz_protocol_honeywell_const.te_short)
+            pulse->duration = subghz_protocol_honeywell_const.te_long;
     }
-    instance->encoder.upload[index] = subghz_protocol_encoder_honeywell_add_duration_to_upload(
-        manchester_encoder_finish(&enc_state));
-    if(level_duration_get_level(instance->encoder.upload[index])) {
-        index++;
-    }
-    //Send delay
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_honeywell_const.te_long * 300);
-
-    instance->encoder.size_upload = index;
+    upload = subghz_block_upload_pause(upload, subghz_protocol_honeywell_const.te_long * 300);
+    instance->encoder.size_upload = upload - instance->encoder.upload;
 }
 
 SubGhzProtocolStatus
@@ -207,15 +158,10 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderHoneywell* instance = context;
     SubGhzProtocolStatus res = SubGhzProtocolStatusError;
     do {
-        if(SubGhzProtocolStatusOk !=
-           subghz_block_generic_deserialize(&instance->generic, flipper_format)) {
-            FURI_LOG_E(TAG, "Deserialize error");
+        if(subghz_block_encoder_deserialize(instance, flipper_format, 0) !=
+           SubGhzProtocolStatusOk) {
             break;
         }
-
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
 
         subghz_protocol_encoder_honeywell_get_upload(instance);
 

@@ -92,37 +92,22 @@ protocol_keri_encoder_start:
 protocol_keri_write_data:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
+	push	{r4, r5, r6, lr}
 	ldrb	r3, [r0, #52]	@ zero_extendqisi2
-	mov	r4, r1
 	orn	r3, r3, #127
+	mov	r5, r1
+	mov	r4, r0
 	strb	r3, [r0, #52]
-	mov	r5, r0
 	bl	protocol_keri_encoder_start
-	ldrb	r1, [r4]	@ zero_extendqisi2
-	cbnz	r1, .L15
-	ldr	r3, .L16
-	str	r3, [r4, #4]
-	movs	r2, #32
+	mov	r3, r4
 	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #8]
-	mov	r1, r2
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r3, #3
-	str	r0, [r4, #12]
-	str	r3, [r4, #36]
-	movs	r0, #1
-.L14:
-	pop	{r3, r4, r5, pc}
+	ldr	r1, .L14
+	pop	{r4, r5, r6, lr}
+	movs	r2, #0
+	b	lfrfid_protocol_write
 .L15:
-	movs	r0, #0
-	b	.L14
-.L17:
 	.align	2
-.L16:
+.L14:
 	.word	1614680128
 	.size	protocol_keri_write_data, .-protocol_keri_write_data
 	.section	.rodata.protocol_keri_render_data_internal.str1.1,"aMS",%progbits,1
@@ -147,13 +132,13 @@ protocol_keri_render_data_internal:
 	movs	r1, #0
 	movs	r2, #32
 	bl	bit_lib_get_bits_32
-	ldr	r3, .L30
+	ldr	r3, .L28
 	add	r4, sp, #8
 	mov	ip, r0
 	bic	r2, r0, #-2147483648
 	add	lr, r3, #32
 	mov	r8, r4
-.L19:
+.L17:
 	ldr	r0, [r3]	@ unaligned
 	ldr	r1, [r3, #4]	@ unaligned
 	mov	r5, r4
@@ -161,12 +146,12 @@ protocol_keri_render_data_internal:
 	adds	r3, r3, #8
 	cmp	r3, lr
 	mov	r4, r5
-	bne	.L19
-	ldr	r3, .L30+4
+	bne	.L17
+	ldr	r3, .L28+4
 	add	r4, sp, #40
 	add	r9, r3, #32
 	mov	lr, r4
-.L20:
+.L18:
 	ldr	r0, [r3]	@ unaligned
 	ldr	r1, [r3, #4]	@ unaligned
 	mov	r5, r4
@@ -174,12 +159,12 @@ protocol_keri_render_data_internal:
 	adds	r3, r3, #8
 	cmp	r3, r9
 	mov	r4, r5
-	bne	.L20
+	bne	.L18
 	movs	r4, #0
 	mov	r0, r8
 	mov	r1, r4
 	mov	r3, r4
-.L23:
+.L21:
 	ldrb	r9, [r0], #1	@ zero_extendqisi2
 	lsr	r5, ip, r4
 	cmp	r9, #31
@@ -196,22 +181,22 @@ protocol_keri_render_data_internal:
 	it	ls
 	orrls	r3, r3, r5
 	cmp	r4, #32
-	bne	.L23
+	bne	.L21
 	str	r1, [sp]
-	cbz	r7, .L24
-	ldr	r1, .L30+8
-.L29:
+	cbz	r7, .L22
+	ldr	r1, .L28+8
+.L27:
 	mov	r0, r6
 	bl	furi_string_printf
 	add	sp, sp, #76
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, pc}
-.L24:
-	ldr	r1, .L30+12
-	b	.L29
-.L31:
+.L22:
+	ldr	r1, .L28+12
+	b	.L27
+.L29:
 	.align	2
-.L30:
+.L28:
 	.word	.LANCHOR0
 	.word	.LANCHOR0+32
 	.word	.LC2
@@ -259,43 +244,43 @@ protocol_keri_decoder_feed_internal:
 	push	{r3, r4, r5, r6, r7, lr}
 	mov	r7, r0
 	mov	r4, r2
-	bcc	.L35
-.L41:
+	bcc	.L33
+.L39:
 	movs	r0, #0
-.L36:
+.L34:
 	pop	{r3, r4, r5, r6, r7, pc}
-.L35:
+.L33:
 	movs	r6, #0
 	movs	r3, #255
 	udiv	r5, r1, r3
-.L37:
+.L35:
 	cmp	r6, r5
-	beq	.L41
+	beq	.L39
 	mov	r2, r7
 	movs	r1, #13
 	mov	r0, r4
 	bl	bit_lib_push_bit
 	ldr	r3, [r4]
 	cmp	r3, #224
-	beq	.L38
-.L39:
+	beq	.L36
+.L37:
 	adds	r6, r6, #1
-	b	.L37
-.L38:
+	b	.L35
+.L36:
 	movs	r1, #32
 	mov	r0, r4
 	bl	bit_lib_get_bit
 	cmp	r0, #0
-	beq	.L39
+	beq	.L37
 	ldr	r3, [r4, #8]
 	cmp	r3, #224
-	bne	.L39
+	bne	.L37
 	movs	r1, #96
 	mov	r0, r4
 	bl	bit_lib_get_bit
 	cmp	r0, #0
-	bne	.L36
-	b	.L39
+	bne	.L34
+	b	.L37
 	.size	protocol_keri_decoder_feed_internal, .-protocol_keri_decoder_feed_internal
 	.section	.text.protocol_keri_decoder_feed,"ax",%progbits
 	.align	1
@@ -312,66 +297,66 @@ protocol_keri_decoder_feed:
 	mov	r5, r0
 	mov	r6, r1
 	mov	r4, r2
-	bls	.L46
+	bls	.L44
 	mov	r2, r0
 	mov	r1, r4
 	mov	r0, r6
 	bl	protocol_keri_decoder_feed_internal
-	cbz	r0, .L47
+	cbz	r0, .L45
 	mov	r1, r5
 	add	r0, r5, #52
-.L62:
+.L60:
 	bl	protocol_keri_decoder_save
 	movs	r0, #1
-.L61:
+.L59:
 	pop	{r3, r4, r5, r6, r7, pc}
-.L47:
+.L45:
 	add	r7, r5, #13
 	mov	r2, r7
 	mov	r1, r4
 	eor	r0, r6, #1
 	bl	protocol_keri_decoder_feed_internal
-	cbz	r0, .L49
-.L63:
+	cbz	r0, .L47
+.L61:
 	mov	r1, r7
 	add	r0, r5, #52
-	b	.L62
-.L46:
+	b	.L60
+.L44:
 	cmp	r2, #63
-	bhi	.L51
-.L55:
-	movs	r0, #0
-	b	.L61
-.L51:
-	cbz	r1, .L52
-.L56:
-	adds	r4, r4, #120
+	bhi	.L49
 .L53:
+	movs	r0, #0
+	b	.L59
+.L49:
+	cbz	r1, .L50
+.L54:
+	adds	r4, r4, #120
+.L51:
 	add	r7, r5, #26
 	mov	r2, r7
 	mov	r1, r4
 	mov	r0, r6
 	bl	protocol_keri_decoder_feed_internal
 	cmp	r0, #0
-	bne	.L63
+	bne	.L61
 	add	r7, r5, #39
 	mov	r2, r7
 	mov	r1, r4
 	eor	r0, r6, #1
 	bl	protocol_keri_decoder_feed_internal
 	cmp	r0, #0
-	beq	.L55
-	b	.L63
-.L52:
+	beq	.L53
+	b	.L61
+.L50:
 	cmp	r2, #120
-	bls	.L53
-.L57:
+	bls	.L51
+.L55:
 	subs	r4, r4, #120
-	b	.L53
-.L49:
+	b	.L51
+.L47:
 	cmp	r6, #0
-	bne	.L56
-	b	.L57
+	bne	.L54
+	b	.L55
 	.size	protocol_keri_decoder_feed, .-protocol_keri_decoder_feed
 	.global	protocol_keri
 	.section	.rodata.str1.1,"aMS",%progbits,1

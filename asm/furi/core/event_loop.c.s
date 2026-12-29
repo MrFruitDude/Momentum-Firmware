@@ -1,5 +1,5 @@
 @ Main firmware build of furi/core/event_loop.c
-@ hand-written: -
+@ hand-written: furi_event_loop_link_notify
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -130,22 +130,23 @@ FuriEventLoopTree_get.isra.0:
 	push	{r4, r5, lr}
 	sub	sp, sp, #140
 	mov	r2, r1
+	mov	r4, r1
 	mov	r1, r0
 	mov	r0, sp
 	bl	FuriEventLoopTree_search_for_leaf.isra.0
 	ldr	r3, [r0]
-	mov	r4, r0
-	rsbs	r1, r3, #0
+	mov	r1, r0
+	rsbs	r2, r3, #0
 	movs	r3, #0
 .L17:
-	cmp	r3, r1
+	cmp	r3, r2
 	blt	.L20
 .L21:
 	movs	r0, #0
 	b	.L16
 .L20:
-	ldr	r5, [r4, #4]!
-	cmp	r2, r5
+	ldr	r5, [r1, #4]!
+	cmp	r4, r5
 	bcc	.L21
 	bne	.L19
 	adds	r3, r3, #7
@@ -216,7 +217,7 @@ furi_event_loop_object_subscribe:
 	mov	ip, #2
 .L55:
 	.syntax unified
-	sukima220:
+	sukima221:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -503,7 +504,7 @@ furi_event_loop_free:
 .L80:
 	mov	ip, #2
 	.syntax unified
-	sukima565:
+	sukima566:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -613,7 +614,7 @@ furi_event_loop_stop:
 	cbnz	r0, .L84
 	mov	ip, #2
 	.syntax unified
-	sukima707:
+	sukima708:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -660,7 +661,7 @@ furi_event_loop_pend_callback:
 .L96:
 	mov	ip, #2
 	.syntax unified
-	sukima755:
+	sukima756:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -833,7 +834,7 @@ furi_event_loop_subscribe_thread_flags:
 .L117:
 	mov	ip, #2
 	.syntax unified
-	sukima949:
+	sukima950:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -863,7 +864,7 @@ furi_event_loop_unsubscribe_thread_flags:
 .L121:
 	mov	ip, #2
 	.syntax unified
-	sukima978:
+	sukima979:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -894,7 +895,7 @@ furi_event_loop_unsubscribe:
 	mov	ip, #2
 .L169:
 	.syntax unified
-	sukima1008:
+	sukima1009:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -1287,7 +1288,7 @@ furi_event_loop_run:
 	mov	ip, #2
 .L197:
 	.syntax unified
-	sukima1489:
+	sukima1490:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -1504,7 +1505,7 @@ furi_event_loop_is_subscribed:
 .L232:
 	mov	ip, #2
 	.syntax unified
-	sukima1770:
+	sukima1771:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -1575,43 +1576,52 @@ furi_event_loop_thread_flag_callback:
 	bl	xTaskGenericNotify
 	b	.L233
 	.size	furi_event_loop_thread_flag_callback, .-furi_event_loop_thread_flag_callback
+@ void furi_event_loop_link_notify(FuriEventLoopLink* instance, FuriEventLoopEvent event)
+@
+@ Nearly every call finds nobody listening, and then there is nothing to do.
+@ That is checked with one read, without the critical section: a pointer is
+@ read in one piece, so the answer is one the locked version could give too.
+@ If somebody listens, the pointer is read again inside the critical section.
+@
+@ The locked version leaves the interrupt mask as it was, except when a thread
+@ has raised BASEPRI on its own. That case always takes the locked way.
 	.section	.text.furi_event_loop_link_notify,"ax",%progbits
-	.align	1
+	.align	3
 	.global	furi_event_loop_link_notify
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	furi_event_loop_link_notify, %function
 furi_event_loop_link_notify:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, r5, r6, lr}
-	mov	r6, sp
-	mov	r4, r1
+	lsls	r3, r1, #31		@ N = FuriEventLoopEventIn, C = FuriEventLoopEventOut
+	bpl	2f
+	ldr	r3, [r0]		@ item_in
+	mrs	r2, basepri
+	orrs	r3, r3, r2
+	bne	3f
+	bx	lr
+2:	bcc	3f			@ neither of them: crashes below
+	ldr	r3, [r0, #4]		@ item_out
+	mrs	r2, basepri
+	orrs	r3, r3, r2
+	bne	3f
+	bx	lr
+
+3:	push	{r0, r1, r4, r5, r6, lr}	@ the first two are room for the critical info
 	mov	r5, r0
-	mov	r0, r6
+	mov	r4, r1
+	mov	r0, sp
 	bl	__furi_critical_enter
 	lsls	r3, r4, #31
-	bpl	.L240
-	ldr	r0, [r5]
-.L251:
-	cbz	r0, .L241
+	bpl	5f
+	ldr	r0, [r5]		@ item_in
+4:	cbz	r0, 6f
 	bl	furi_event_loop_item_notify
-.L241:
-	ldm	r6, {r0, r1}
-	add	sp, sp, #8
-	@ sp needed
-	pop	{r4, r5, r6, lr}
+6:	pop	{r0, r1, r4, r5, r6, lr}
 	b	__furi_critical_exit
-.L240:
-	ands	ip, r4, #2
-	beq	.L242
-	ldr	r0, [r5, #4]
-	b	.L251
-.L242:
-	.syntax unified
-	sukima1889:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
+5:	ands	ip, r4, #2
+	beq	7f
+	ldr	r0, [r5, #4]		@ item_out
+	b	4b
+7:	bl	__furi_crash_implementation	@ ip = 0: no message
 	.size	furi_event_loop_link_notify, .-furi_event_loop_link_notify

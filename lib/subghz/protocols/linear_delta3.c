@@ -4,15 +4,10 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolLinearDelta3"
-
-#define DIP_PATTERN "%c%c%c%c%c%c%c%c"
-#define DATA_TO_DIP(dip)                                                                    \
-    (dip & 0x0080 ? '0' : '1'), (dip & 0x0040 ? '0' : '1'), (dip & 0x0020 ? '0' : '1'),     \
-        (dip & 0x0010 ? '0' : '1'), (dip & 0x0008 ? '0' : '1'), (dip & 0x0004 ? '0' : '1'), \
-        (dip & 0x0002 ? '0' : '1'), (dip & 0x0001 ? '0' : '1')
 
 static const SubGhzBlockConst subghz_protocol_linear_delta3_const = {
     .te_short = 500,
@@ -42,6 +37,29 @@ typedef enum {
     LinearDecoderStepSaveDuration,
     LinearDecoderStepCheckDuration,
 } LinearDecoderStep;
+
+static const SubGhzBlockPwm subghz_protocol_linear_delta3_pwm = {
+    .bits =
+        {
+            .pulse =
+                {
+                    {subghz_protocol_linear_delta3_const.te_long,
+                     subghz_protocol_linear_delta3_const.te_long},
+                    {subghz_protocol_linear_delta3_const.te_short,
+                     subghz_protocol_linear_delta3_const.te_short * 7},
+                },
+            .level = true,
+        },
+    .count_bit = subghz_protocol_linear_delta3_const.min_count_bit_for_found,
+    .last =
+        {
+            subghz_protocol_linear_delta3_const.te_short * 70,
+            subghz_protocol_linear_delta3_const.te_short * 73,
+        },
+};
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderLinearDelta3);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderLinearDelta3);
 
 const SubGhzProtocolDecoder subghz_protocol_linear_delta3_decoder = {
     .alloc = subghz_protocol_decoder_linear_delta3_alloc,
@@ -79,17 +97,8 @@ const SubGhzProtocol subghz_protocol_linear_delta3 = {
 
 void* subghz_protocol_encoder_linear_delta3_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderLinearDelta3* instance =
-        malloc(sizeof(SubGhzProtocolEncoderLinearDelta3));
-
-    instance->base.protocol = &subghz_protocol_linear_delta3;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 16;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_linear_delta3, sizeof(SubGhzProtocolEncoderLinearDelta3), 16, 3);
 }
 
 void subghz_protocol_encoder_linear_delta3_free(void* context) {
@@ -99,85 +108,12 @@ void subghz_protocol_encoder_linear_delta3_free(void* context) {
     free(instance);
 }
 
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderLinearDelta3 instance
- * @return true On success
- */
-static bool
-    subghz_protocol_encoder_linear_delta3_get_upload(SubGhzProtocolEncoderLinearDelta3* instance) {
-    furi_assert(instance);
-    size_t index = 0;
-    size_t size_upload = (instance->generic.data_count_bit * 2);
-    if(size_upload > instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
-        return false;
-    } else {
-        instance->encoder.size_upload = size_upload;
-    }
-
-    //Send key data
-    for(uint8_t i = instance->generic.data_count_bit; i > 1; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_linear_delta3_const.te_short);
-            instance->encoder.upload[index++] = level_duration_make(
-                false, (uint32_t)subghz_protocol_linear_delta3_const.te_short * 7);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_linear_delta3_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_linear_delta3_const.te_long);
-        }
-    }
-    //Send end bit
-    if(bit_read(instance->generic.data, 0)) {
-        //send bit 1
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_linear_delta3_const.te_short);
-        //Send PT_GUARD
-        instance->encoder.upload[index] = level_duration_make(
-            false, (uint32_t)subghz_protocol_linear_delta3_const.te_short * 73);
-    } else {
-        //send bit 0
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_linear_delta3_const.te_long);
-        //Send PT_GUARD
-        instance->encoder.upload[index] = level_duration_make(
-            false, (uint32_t)subghz_protocol_linear_delta3_const.te_short * 70);
-    }
-
-    return true;
-}
-
 SubGhzProtocolStatus subghz_protocol_encoder_linear_delta3_deserialize(
     void* context,
     FlipperFormat* flipper_format) {
     furi_assert(context);
-    SubGhzProtocolEncoderLinearDelta3* instance = context;
-    SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
-    do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_linear_delta3_const.min_count_bit_for_found);
-        if(ret != SubGhzProtocolStatusOk) {
-            break;
-        }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
-
-        if(!subghz_protocol_encoder_linear_delta3_get_upload(instance)) {
-            ret = SubGhzProtocolStatusErrorEncoderGetUpload;
-            break;
-        }
-        instance->encoder.is_running = true;
-    } while(false);
-
-    return ret;
+    return subghz_block_encoder_deserialize_pwm(
+        context, flipper_format, &subghz_protocol_linear_delta3_pwm);
 }
 
 void subghz_protocol_encoder_linear_delta3_stop(void* context) {
@@ -205,11 +141,8 @@ LevelDuration subghz_protocol_encoder_linear_delta3_yield(void* context) {
 
 void* subghz_protocol_decoder_linear_delta3_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderLinearDelta3* instance =
-        malloc(sizeof(SubGhzProtocolDecoderLinearDelta3));
-    instance->base.protocol = &subghz_protocol_linear_delta3;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_linear_delta3, sizeof(SubGhzProtocolDecoderLinearDelta3));
 }
 
 void subghz_protocol_decoder_linear_delta3_free(void* context) {
@@ -342,10 +275,9 @@ void subghz_protocol_decoder_linear_delta3_get_string(void* context, FuriString*
     furi_string_cat_printf(
         output,
         "%s %dbit\r\n"
-        "Key:0x%lX\r\n"
-        "DIP:" DIP_PATTERN "\r\n",
+        "Key:0x%lX\r\n",
         instance->generic.protocol_name,
         instance->generic.data_count_bit,
-        data,
-        DATA_TO_DIP(data));
+        data);
+    subghz_block_cat_dip(output, ~data, "DIP:hgfedcba\r\n");
 }

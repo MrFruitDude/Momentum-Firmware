@@ -1,5 +1,5 @@
 @ Main firmware build of lib/lfrfid/protocols/protocol_em4100.c
-@ hand-written: -
+@ hand-written: protocol_em4100_decoder_feed
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -400,66 +400,37 @@ protocol_em4100_get_em4305_bitrate:
 	.thumb_func
 	.type	protocol_em4100_write_data, %function
 protocol_em4100_write_data:
-	@ args = 0, pretend = 0, frame = 0
+	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
-	mov	r5, r0
-	mov	r4, r1
+	push	{r0, r1, r4, r5, r6, lr}
+	mov	r4, r0
+	mov	r5, r1
 	bl	protocol_em4100_encoder_start
-	mov	r1, r5
-	add	r0, r5, #8
+	mov	r1, r4
+	add	r0, r4, #8
 	bl	em4100_decode.constprop.0
-	mov	r0, r5
+	mov	r0, r4
 	bl	protocol_em4100_encoder_start
-	ldrb	r3, [r4]	@ zero_extendqisi2
-	cbnz	r3, .L51
-	mov	r0, r5
+	ldr	r3, [r4, #8]
+	ldr	r2, [r4, #12]
+	rev	r3, r3
+	rev	r2, r2
+	mov	r0, r4
+	strd	r2, r3, [sp]
 	bl	protocol_em4100_get_t5577_bitrate
-	ldrd	r3, r2, [r5, #8]
-	orr	r0, r0, #32768
-	strd	r2, r3, [r4, #8]
-	orr	r0, r0, #64
-	movs	r3, #3
-	str	r0, [r4, #4]
-	str	r3, [r4, #36]
-.L52:
-	movs	r0, #1
-.L53:
-	pop	{r3, r4, r5, r6, r7, pc}
-.L51:
-	cmp	r3, #1
-	bne	.L55
-	mov	r0, r5
+	mov	r6, r0
+	mov	r0, r4
 	bl	protocol_em4100_get_em4305_bitrate
-	ldrd	ip, r7, [r5, #8]
-	orr	r0, r0, #98304
-	orr	r0, r0, #64
-	movs	r2, #0
-	str	r0, [r4, #20]
-	mov	r3, r2
-	mov	r0, r2
-.L54:
-	rsb	r6, r2, #32
-	sub	r5, r2, #32
-	lsr	r1, ip, r2
-	lsl	r6, r7, r6
-	orrs	r1, r1, r6
-	lsr	r5, r7, r5
-	adds	r3, r3, r3
-	orr	r1, r1, r5
-	add	r2, r2, #1
-	adcs	r0, r0, r0
-	and	r1, r1, #1
-	cmp	r2, #64
-	orr	r3, r3, r1
-	bne	.L54
-	strd	r3, r0, [r4, #24]
-	movs	r3, #112
-	strh	r3, [r4, #68]	@ movhi
-	b	.L52
-.L55:
-	movs	r0, #0
-	b	.L53
+	orr	r1, r6, #32768
+	orr	r2, r0, #98304
+	mov	r3, sp
+	orr	r2, r2, #64
+	orr	r1, r1, #64
+	mov	r0, r5
+	bl	lfrfid_protocol_write
+	add	sp, sp, #8
+	@ sp needed
+	pop	{r4, r5, r6, pc}
 	.size	protocol_em4100_write_data, .-protocol_em4100_write_data
 	.section	.text.protocol_em4100_get_short_time_low,"ax",%progbits
 	.align	1
@@ -473,10 +444,10 @@ protocol_em4100_get_short_time_low:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
 	bl	protocol_em4100_get_time_divisor
-	mvn	r2, #99
 	mov	r3, #256
-	sdiv	r2, r2, r0
+	mvn	r2, #99
 	udiv	r3, r3, r0
+	sdiv	r2, r2, r0
 	adds	r0, r3, r2
 	uxth	r0, r0
 	pop	{r3, pc}
@@ -493,8 +464,8 @@ protocol_em4100_get_short_time_high:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
 	bl	protocol_em4100_get_time_divisor
-	mov	r2, #256
 	movs	r3, #100
+	mov	r2, #256
 	udiv	r2, r2, r0
 	udiv	r0, r3, r0
 	add	r0, r0, r2
@@ -512,10 +483,10 @@ protocol_em4100_get_long_time_low:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
 	bl	protocol_em4100_get_time_divisor
-	mvn	r2, #99
 	mov	r3, #512
-	sdiv	r2, r2, r0
+	mvn	r2, #99
 	udiv	r3, r3, r0
+	sdiv	r2, r2, r0
 	adds	r0, r3, r2
 	uxth	r0, r0
 	pop	{r3, pc}
@@ -532,137 +503,124 @@ protocol_em4100_get_long_time_high:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
 	bl	protocol_em4100_get_time_divisor
-	mov	r2, #512
 	movs	r3, #100
+	mov	r2, #512
 	udiv	r2, r2, r0
 	udiv	r0, r3, r0
 	add	r0, r0, r2
 	pop	{r3, pc}
 	.size	protocol_em4100_get_long_time_high, .-protocol_em4100_get_long_time_high
+@ bool protocol_em4100_decoder_feed(ProtocolEM4100* proto, bool level, uint32_t duration)
+@
+@ Three decoders use this for every pulse: for 64, 32 and 16 clocks per bit. In C the
+@ limits are divided by 1, 2 or 4. All of them can be divided by 4, so it is the same
+@ to multiply the duration and compare with the limits for 64 clocks:
+@ short is 157 to 355 us, long is 413 to 611 us.
+@ manchester_advance, em4100_can_be_decoded and em4100_decode are part of this version.
+@
+@ ProtocolEM4100: 0 data[5], 8 encoded_data, 16 encoded_epilogue, 26 decoder_manchester_state,
+@ 27 clock_per_bit
 	.section	.text.protocol_em4100_decoder_feed,"ax",%progbits
-	.align	1
+	.align	3
 	.global	protocol_em4100_decoder_feed
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	protocol_em4100_decoder_feed, %function
 protocol_em4100_decoder_feed:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, r5, r6, r7, r8, lr}
-	mov	r5, r2
-	mov	r4, r0
-	bl	protocol_em4100_get_short_time_low
-	cmp	r0, r5
-	bcs	.L62
-	mov	r0, r4
-	bl	protocol_em4100_get_short_time_high
-	cmp	r0, r5
-	bls	.L62
-	eor	r1, r1, #1
-	lsls	r1, r1, #1
-	uxtb	r1, r1
-.L63:
-	ldrb	r0, [r4, #26]	@ zero_extendqisi2
-	add	r3, sp, #7
-	add	r2, r4, #26
-	bl	manchester_advance
-	mov	r5, r0
-	cbnz	r0, .L65
-.L74:
-	movs	r5, #0
-.L79:
-	mov	r0, r5
-	add	sp, sp, #8
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, pc}
-.L62:
-	mov	r0, r4
-	bl	protocol_em4100_get_long_time_low
-	cmp	r0, r5
-	bcs	.L74
-	mov	r0, r4
-	bl	protocol_em4100_get_long_time_high
-	cmp	r0, r5
-	bls	.L74
-	cmp	r1, #0
-	ite	ne
-	movne	r1, #4
-	moveq	r1, #6
-	b	.L63
-.L65:
-	ldrd	r1, r0, [r4, #8]
-	ldrd	r2, r3, [r4, #16]
-	adds	r1, r1, r1
-	ldrb	r6, [sp, #7]	@ zero_extendqisi2
-	adcs	r0, r0, r0
-	adds	r2, r2, r2
-	orr	r1, r1, r3, lsr #31
-	orr	r2, r2, r6
-	adcs	r3, r3, r3
-	strd	r2, r3, [r4, #16]
-	lsrs	r3, r3, #23
-	lsls	r3, r3, #23
-	cmn	r3, #8388608
-	strd	r1, r0, [r4, #8]
-	bne	.L74
-	lsrs	r2, r0, #23
-	and	r6, r1, #1
-	lsls	r2, r2, #23
-	cmp	r2, r3
+	ldrb	r3, [r0, #27]
+	cmp	r2, #612		@ too long for all three, so the shifts can't overflow
+	bhs	.Lem_no
+	cmp	r3, #32
 	it	eq
-	cmpeq	r6, #0
-	bne	.L74
-	movs	r6, #50
-.L68:
-	mov	r2, r6
-	movs	r7, #0
-	add	r8, r6, #5
-.L69:
-	rsb	lr, r2, #32
-	sub	ip, r2, #32
-	lsr	r3, r1, r2
-	lsl	lr, r0, lr
-	orr	r3, r3, lr
-	lsr	ip, r0, ip
-	orr	r3, r3, ip
-	and	r3, r3, #1
-	adds	r2, r2, #1
-	add	r7, r7, r3
-	cmp	r8, r2
-	uxtb	r7, r7
-	bne	.L69
-	lsls	r2, r7, #31
-	bmi	.L74
-	subs	r6, r6, #5
-	bne	.L68
-	movs	r6, #4
-.L70:
-	mov	r2, r6
-	movs	r7, #0
-	add	r8, r6, #55
-.L71:
-	rsb	lr, r2, #32
-	sub	ip, r2, #32
-	lsr	r3, r1, r2
-	lsl	lr, r0, lr
-	orr	r3, r3, lr
-	lsr	ip, r0, ip
-	orr	r3, r3, ip
-	and	r3, r3, #1
-	adds	r2, r2, #5
-	add	r7, r7, r3
-	cmp	r8, r2
-	uxtb	r7, r7
-	bne	.L71
-	lsls	r3, r7, #31
-	bmi	.L74
-	subs	r6, r6, #1
-	bne	.L70
-	mov	r1, r4
-	add	r0, r4, #8
-	bl	em4100_decode.constprop.0
-	b	.L79
+	lsleq	r2, r2, #1
+	cmp	r3, #16
+	it	eq
+	lsleq	r2, r2, #2
+	eor	r1, r1, #1
+	sub	r3, r2, #157
+	lsls	r1, r1, #1		@ event: short low 0, short high 2, long + 4
+	cmp	r3, #355 - 157
+	bls	1f
+	subw	r3, r2, #413
+	cmp	r3, #611 - 413
+	bhi	.Lem_no
+	adds	r1, r1, #4
+
+1:	ldrb	r3, [r0, #26]		@ same as manchester_advance
+	movw	r12, #0x9101
+	movt	r12, #0xFB9B
+	add	r1, r1, r3, lsl #3
+	lsr	r1, r12, r1
+	and	r1, r1, #3
+	cmp	r1, r3
+	it	eq
+	moveq	r1, #1
+	strb	r1, [r0, #26]
+	beq	.Lem_no
+	subs	r1, r1, #1		@ Mid1 = 0: bit 1, Mid0 = 1: bit 0, others: no bit
+	cmp	r1, #1
+	bhi	.Lem_no
+
+	push	{r4, r5}
+	eor	r1, r1, #1
+	ldrd	r4, r5, [r0, #8]	@ encoded_data
+	ldrd	r2, r3, [r0, #16]	@ encoded_epilogue
+	adds	r4, r4, r4
+	adc	r5, r5, r5
+	orr	r4, r4, r3, lsr #31
+	adds	r2, r2, r2
+	adc	r3, r3, r3
+	orr	r2, r2, r1
+	strd	r4, r5, [r0, #8]
+	strd	r2, r3, [r0, #16]
+	asrs	r1, r3, #23		@ both must start with nine 1 bits
+	adds	r1, r1, #1
+	bne	2f
+	asrs	r1, r5, #23
+	adds	r1, r1, #1
+	bne	2f
+	lsls	r1, r4, #31		@ stop bit is 0
+	beq	3f
+2:	pop	{r4, r5}
+.Lem_no:
+	movs	r0, #0
+	bx	lr
+
+	@ 11 groups of 5 bits from the lowest bit on: a row of 4 column parities and the
+	@ stop bit, then 10 rows of 4 data bits and their parity
+	@ r1 group     r2 bit n = parity of n     r3 all groups xor     r12 rows left
+3:	movw	r2, #0x6996
+	movt	r2, #0x9669
+	and	r3, r4, #31
+	mov	r12, #10
+4:	lsrs	r4, r4, #5
+	orr	r4, r4, r5, lsl #27
+	lsrs	r5, r5, #5
+	and	r1, r4, #31
+	eors	r3, r3, r1
+	lsr	r1, r2, r1
+	lsls	r1, r1, #31
+	bmi	2b
+	subs	r12, r12, #1
+	bne	4b
+	tst	r3, #0x1E
+	bne	2b
+
+	ldrd	r4, r5, [r0, #8]	@ two rows are one byte, the last byte is lowest
+	mov	r12, #4
+5:	ubfx	r1, r4, #6, #4
+	ubfx	r2, r4, #11, #4
+	orr	r1, r1, r2, lsl #4
+	strb	r1, [r0, r12]
+	lsrs	r4, r4, #10
+	orr	r4, r4, r5, lsl #22
+	lsrs	r5, r5, #10
+	subs	r12, r12, #1
+	bpl	5b
+	pop	{r4, r5}
+	movs	r0, #1
+	bx	lr
 	.size	protocol_em4100_decoder_feed, .-protocol_em4100_decoder_feed
 	.global	protocol_em4100_16
 	.section	.rodata.str1.1,"aMS",%progbits,1

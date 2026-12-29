@@ -3,6 +3,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolKeyFinder"
@@ -35,6 +36,9 @@ typedef enum {
     KeyFinderDecoderStepCheckDuration,
     KeyFinderDecoderStepFinish,
 } KeyFinderDecoderStep;
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderKeyFinder);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderKeyFinder);
 
 const SubGhzProtocolDecoder subghz_protocol_keyfinder_decoder = {
     .alloc = subghz_protocol_decoder_keyfinder_alloc,
@@ -70,16 +74,8 @@ const SubGhzProtocol subghz_protocol_keyfinder = {
 
 void* subghz_protocol_encoder_keyfinder_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderKeyFinder* instance = malloc(sizeof(SubGhzProtocolEncoderKeyFinder));
-
-    instance->base.protocol = &subghz_protocol_keyfinder;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 5;
-    instance->encoder.size_upload = 60;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_keyfinder, sizeof(SubGhzProtocolEncoderKeyFinder), 60, 5);
 }
 
 void subghz_protocol_encoder_keyfinder_free(void* context) {
@@ -89,6 +85,13 @@ void subghz_protocol_encoder_keyfinder_free(void* context) {
     free(instance);
 }
 
+static const SubGhzBlockPwmBits subghz_protocol_keyfinder_bits = {
+    .pulse =
+        {{subghz_protocol_keyfinder_const.te_long, subghz_protocol_keyfinder_const.te_short},
+         {subghz_protocol_keyfinder_const.te_short, subghz_protocol_keyfinder_const.te_long}},
+    .level = true,
+};
+
 /**
  * Generating an upload from data.
  * @param instance Pointer to a SubGhzProtocolEncoderKeyFinder instance
@@ -96,39 +99,16 @@ void subghz_protocol_encoder_keyfinder_free(void* context) {
 static void
     subghz_protocol_encoder_keyfinder_get_upload(SubGhzProtocolEncoderKeyFinder* instance) {
     furi_assert(instance);
-    size_t index = 0;
-
-    // Send key data 24 bit first
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            // Send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_keyfinder_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_keyfinder_const.te_long);
-
-        } else {
-            // Send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_keyfinder_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_keyfinder_const.te_short);
-        }
-    }
-    // End bits (3 times then 1 more with gap 4k us)
-    for(uint8_t i = 0; i < 3; i++) {
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_keyfinder_const.te_short);
-        instance->encoder.upload[index++] =
-            level_duration_make(false, (uint32_t)subghz_protocol_keyfinder_const.te_short);
-    }
-    instance->encoder.upload[index++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_keyfinder_const.te_short);
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_keyfinder_const.te_short * 10);
-
-    instance->encoder.size_upload = index;
-    return;
+    LevelDuration* upload = instance->encoder.upload;
+    upload = subghz_block_upload_bits(
+        upload,
+        &subghz_protocol_keyfinder_bits,
+        instance->generic.data,
+        instance->generic.data_count_bit,
+        1);
+    upload = subghz_block_upload_pairs(upload, 4, subghz_protocol_keyfinder_const.te_short);
+    upload[-1].duration = subghz_protocol_keyfinder_const.te_short * 10;
+    instance->encoder.size_upload = upload - instance->encoder.upload;
 }
 
 /** 
@@ -146,16 +126,11 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderKeyFinder* instance = context;
     SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
     do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_keyfinder_const.min_count_bit_for_found);
+        ret = subghz_block_encoder_deserialize(
+            instance, flipper_format, subghz_protocol_keyfinder_const.min_count_bit_for_found);
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
 
         subghz_protocol_keyfinder_check_remote_controller(&instance->generic);
         subghz_protocol_encoder_keyfinder_get_upload(instance);
@@ -190,10 +165,8 @@ LevelDuration subghz_protocol_encoder_keyfinder_yield(void* context) {
 
 void* subghz_protocol_decoder_keyfinder_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderKeyFinder* instance = malloc(sizeof(SubGhzProtocolDecoderKeyFinder));
-    instance->base.protocol = &subghz_protocol_keyfinder;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_keyfinder, sizeof(SubGhzProtocolDecoderKeyFinder));
 }
 
 void subghz_protocol_decoder_keyfinder_free(void* context) {

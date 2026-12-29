@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"secplus_v2.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_secplus_v2_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"Security+ 2.0\000"
 	.section	.text.subghz_protocol_encoder_secplus_v2_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_secplus_v2_alloc
@@ -30,59 +27,21 @@
 subghz_protocol_encoder_secplus_v2_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #80
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L15
 	movs	r3, #3
-	str	r3, [r0, #8]
-	mov	r3, #256
-	mov	r4, r0
-	str	r3, [r0, #16]
-	mov	r0, #1024
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	mov	r2, #256
+	movs	r1, #80
+	b	subghz_block_encoder_alloc
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_secplus_v2
-	.word	.LC0
 	.size	subghz_protocol_encoder_secplus_v2_alloc, .-subghz_protocol_encoder_secplus_v2_alloc
-	.section	.text.subghz_protocol_decoder_secplus_v2_alloc,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_secplus_v2_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_secplus_v2_alloc, %function
-subghz_protocol_decoder_secplus_v2_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #104
-	bl	malloc
-	ldr	r2, .L18
-	str	r2, [r0]
-	ldr	r2, .L18+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L19:
-	.align	2
-.L18:
-	.word	subghz_protocol_secplus_v2
-	.word	.LC0
-	.size	subghz_protocol_decoder_secplus_v2_alloc, .-subghz_protocol_decoder_secplus_v2_alloc
 	.section	.rodata.subghz_protocol_secplus_v2_mix_invet.str1.1,"aMS",%progbits,1
-.LC1:
+.LC0:
 	.ascii	"Invert FAIL\000"
-.LC2:
+.LC1:
 	.ascii	"SubGhzProtocoSecPlusV2\000"
 	.section	.text.subghz_protocol_secplus_v2_mix_invet,"ax",%progbits
 	.align	1
@@ -95,80 +54,80 @@ subghz_protocol_secplus_v2_mix_invet:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
 	cmp	r0, #10
-	bhi	.L23
+	bhi	.L20
 	tbb	[pc, r0]
-.L25:
-	.byte	(.L32-.L25)/2
-	.byte	(.L35-.L25)/2
-	.byte	(.L36-.L25)/2
-	.byte	(.L23-.L25)/2
-	.byte	(.L29-.L25)/2
-	.byte	(.L24-.L25)/2
-	.byte	(.L37-.L25)/2
-	.byte	(.L23-.L25)/2
-	.byte	(.L27-.L25)/2
-	.byte	(.L26-.L25)/2
-	.byte	(.L24-.L25)/2
+.L22:
+	.byte	(.L29-.L22)/2
+	.byte	(.L32-.L22)/2
+	.byte	(.L33-.L22)/2
+	.byte	(.L20-.L22)/2
+	.byte	(.L26-.L22)/2
+	.byte	(.L21-.L22)/2
+	.byte	(.L34-.L22)/2
+	.byte	(.L20-.L22)/2
+	.byte	(.L24-.L22)/2
+	.byte	(.L23-.L22)/2
+	.byte	(.L21-.L22)/2
 	.p2align 1
-.L32:
-	ldrh	r3, [r1]
-	mvns	r3, r3
-	ubfx	r3, r3, #0, #10
-	strh	r3, [r1]	@ movhi
-.L35:
-	ldrh	r3, [r1, #2]
-	mvns	r3, r3
-	ubfx	r3, r3, #0, #10
-	strh	r3, [r1, #2]	@ movhi
-.L26:
-	movs	r0, #1
-.L33:
-	pop	{r3, pc}
 .L29:
 	ldrh	r3, [r1]
 	mvns	r3, r3
 	ubfx	r3, r3, #0, #10
 	strh	r3, [r1]	@ movhi
-.L37:
+.L32:
 	ldrh	r3, [r1, #2]
 	mvns	r3, r3
 	ubfx	r3, r3, #0, #10
 	strh	r3, [r1, #2]	@ movhi
-.L36:
+.L23:
+	movs	r0, #1
+.L30:
+	pop	{r3, pc}
+.L26:
+	ldrh	r3, [r1]
+	mvns	r3, r3
+	ubfx	r3, r3, #0, #10
+	strh	r3, [r1]	@ movhi
+.L34:
+	ldrh	r3, [r1, #2]
+	mvns	r3, r3
+	ubfx	r3, r3, #0, #10
+	strh	r3, [r1, #2]	@ movhi
+.L33:
 	ldrh	r3, [r1, #4]
 	mvns	r3, r3
 	ubfx	r3, r3, #0, #10
 	strh	r3, [r1, #4]	@ movhi
-	b	.L26
+	b	.L23
+.L21:
+	ldrh	r3, [r1]
+	mvns	r3, r3
+	ubfx	r3, r3, #0, #10
+	strh	r3, [r1]	@ movhi
+	b	.L33
 .L24:
 	ldrh	r3, [r1]
 	mvns	r3, r3
 	ubfx	r3, r3, #0, #10
 	strh	r3, [r1]	@ movhi
-	b	.L36
-.L27:
-	ldrh	r3, [r1]
-	mvns	r3, r3
-	ubfx	r3, r3, #0, #10
-	strh	r3, [r1]	@ movhi
-	b	.L26
-.L23:
+	b	.L23
+.L20:
 	movs	r0, #2
-	ldr	r2, .L38
-	ldr	r1, .L38+4
+	ldr	r2, .L35
+	ldr	r1, .L35+4
 	bl	furi_log_print_format
 	movs	r0, #0
-	b	.L33
-.L39:
+	b	.L30
+.L36:
 	.align	2
-.L38:
+.L35:
+	.word	.LC0
 	.word	.LC1
-	.word	.LC2
 	.size	subghz_protocol_secplus_v2_mix_invet, .-subghz_protocol_secplus_v2_mix_invet
 	.section	.rodata.subghz_protocol_secplus_v2_decode_half.str1.1,"aMS",%progbits,1
-.LC3:
+.LC2:
 	.ascii	"Order FAIL\000"
-.LC4:
+.LC3:
 	.ascii	"Roll_Array FAIL\000"
 	.section	.text.subghz_protocol_secplus_v2_decode_half,"ax",%progbits
 	.align	1
@@ -190,7 +149,7 @@ subghz_protocol_secplus_v2_decode_half:
 	mov	lr, r2
 	mov	ip, r2
 	movs	r1, #29
-.L41:
+.L38:
 	rsb	r9, r1, #32
 	sub	r6, r1, #32
 	lsr	r3, r0, r1
@@ -225,7 +184,7 @@ subghz_protocol_secplus_v2_decode_half:
 	subs	r1, r1, #3
 	uxth	r2, r6
 	adds	r6, r1, #1
-	bne	.L41
+	bne	.L38
 	mov	r1, sp
 	mov	r0, r5
 	strh	ip, [sp]	@ movhi
@@ -233,99 +192,99 @@ subghz_protocol_secplus_v2_decode_half:
 	strh	r2, [sp, #4]	@ movhi
 	bl	subghz_protocol_secplus_v2_mix_invet
 	cmp	r0, #0
-	beq	.L42
+	beq	.L39
 	ubfx	r1, r4, #2, #4
 	ldrh	r2, [sp]
 	ldrh	r3, [sp, #2]
 	ldrh	r4, [sp, #4]
 	cmp	r1, #10
-	bhi	.L43
+	bhi	.L40
 	tbb	[pc, r1]
-.L45:
-	.byte	(.L50-.L45)/2
-	.byte	(.L49-.L45)/2
-	.byte	(.L44-.L45)/2
-	.byte	(.L43-.L45)/2
-	.byte	(.L47-.L45)/2
-	.byte	(.L48-.L45)/2
-	.byte	(.L46-.L45)/2
-	.byte	(.L43-.L45)/2
-	.byte	(.L47-.L45)/2
-	.byte	(.L46-.L45)/2
-	.byte	(.L44-.L45)/2
+.L42:
+	.byte	(.L47-.L42)/2
+	.byte	(.L46-.L42)/2
+	.byte	(.L41-.L42)/2
+	.byte	(.L40-.L42)/2
+	.byte	(.L44-.L42)/2
+	.byte	(.L45-.L42)/2
+	.byte	(.L43-.L42)/2
+	.byte	(.L40-.L42)/2
+	.byte	(.L44-.L42)/2
+	.byte	(.L43-.L42)/2
+	.byte	(.L41-.L42)/2
 	.p2align 1
-.L46:
+.L43:
 	strh	r2, [sp, #4]	@ movhi
-.L72:
+.L69:
 	strh	r4, [sp]	@ movhi
-.L44:
+.L41:
 	orr	r5, r5, r1, lsl #4
 	movs	r3, #0
 	lsrs	r1, r1, #2
-	b	.L51
-.L47:
+	b	.L48
+.L44:
 	strh	r2, [sp, #2]	@ movhi
 	strh	r3, [sp, #4]	@ movhi
-	b	.L72
-.L49:
+	b	.L69
+.L46:
 	strh	r3, [sp]	@ movhi
 	movs	r3, #0
 	strh	r2, [sp, #4]	@ movhi
 	strh	r4, [sp, #2]	@ movhi
 	orr	r5, r5, #16
 	mov	r1, r3
-.L51:
+.L48:
 	mov	r4, r7
 	movs	r6, #1
 	strb	r1, [r4], #1
 	mvn	lr, #1
-.L54:
+.L51:
 	mul	r2, lr, r6
 	adds	r6, r6, #1
 	cmp	r6, #5
 	add	r1, r2, #6
-	bne	.L55
+	bne	.L52
 	ldrh	r1, [sp, #4]
 	ubfx	r3, r1, #8, #2
 	cmp	r3, #3
 	strb	r3, [r4]
-	beq	.L53
+	beq	.L50
 	adds	r7, r7, #5
 	movs	r3, #8
-.L56:
+.L53:
 	subs	r3, r3, #2
 	adds	r2, r3, #2
-	bne	.L57
+	bne	.L54
 	ldrh	r2, [sp]
 	ldrh	r3, [sp, #2]
 	orr	r3, r3, r2, lsl #10
 	str	r3, [r8]
-	b	.L52
-.L50:
+	b	.L49
+.L47:
 	strh	r3, [sp, #4]	@ movhi
 	strh	r4, [sp, #2]	@ movhi
 	movs	r3, #0
-	b	.L51
-.L48:
+	b	.L48
+.L45:
 	strh	r3, [sp]	@ movhi
 	strh	r2, [sp, #2]	@ movhi
 	orr	r5, r5, #80
 	movs	r3, #0
 	movs	r1, #1
-	b	.L51
-.L43:
-	ldr	r2, .L73
-.L71:
-	ldr	r1, .L73+4
+	b	.L48
+.L40:
+	ldr	r2, .L70
+.L68:
+	ldr	r1, .L70+4
 	movs	r0, #2
 	bl	furi_log_print_format
-.L42:
+.L39:
 	movs	r0, #0
-.L52:
+.L49:
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, pc}
-.L55:
+.L52:
 	rsb	ip, r1, #32
 	subs	r2, r2, #26
 	lsr	r1, r5, r1
@@ -336,23 +295,23 @@ subghz_protocol_secplus_v2_decode_half:
 	and	r1, r1, #3
 	cmp	r1, #3
 	strb	r1, [r4], #1
-	bne	.L54
-.L53:
-	ldr	r2, .L73+8
-	b	.L71
-.L57:
+	bne	.L51
+.L50:
+	ldr	r2, .L70+8
+	b	.L68
+.L54:
 	asr	r2, r1, r3
 	and	r2, r2, #3
 	cmp	r2, #3
 	strb	r2, [r7], #1
-	bne	.L56
-	b	.L53
-.L74:
+	bne	.L53
+	b	.L50
+.L71:
 	.align	2
-.L73:
-	.word	.LC3
+.L70:
 	.word	.LC2
-	.word	.LC4
+	.word	.LC1
+	.word	.LC3
 	.size	subghz_protocol_secplus_v2_decode_half, .-subghz_protocol_secplus_v2_decode_half
 	.section	.text.subghz_protocol_secplus_v2_encode_half,"ax",%progbits
 	.align	1
@@ -387,42 +346,42 @@ subghz_protocol_secplus_v2_encode_half:
 	uxtb	r4, r4
 	strh	r3, [sp, #4]	@ movhi
 	cmp	r5, #10
-	bhi	.L76
+	bhi	.L73
 	tbb	[pc, r5]
-.L78:
-	.byte	(.L83-.L78)/2
-	.byte	(.L82-.L78)/2
-	.byte	(.L77-.L78)/2
-	.byte	(.L76-.L78)/2
-	.byte	(.L80-.L78)/2
-	.byte	(.L81-.L78)/2
-	.byte	(.L79-.L78)/2
-	.byte	(.L76-.L78)/2
-	.byte	(.L80-.L78)/2
-	.byte	(.L79-.L78)/2
-	.byte	(.L77-.L78)/2
+.L75:
+	.byte	(.L80-.L75)/2
+	.byte	(.L79-.L75)/2
+	.byte	(.L74-.L75)/2
+	.byte	(.L73-.L75)/2
+	.byte	(.L77-.L75)/2
+	.byte	(.L78-.L75)/2
+	.byte	(.L76-.L75)/2
+	.byte	(.L73-.L75)/2
+	.byte	(.L77-.L75)/2
+	.byte	(.L76-.L75)/2
+	.byte	(.L74-.L75)/2
 	.p2align 1
-.L80:
+.L77:
 	mov	r2, r3
 	mov	r3, r1
 	mov	r1, r6
-.L92:
+.L89:
 	mov	r6, r2
-.L82:
+.L79:
 	strh	r1, [sp, #4]	@ movhi
 	mov	r0, r4
 	mov	r1, sp
 	strh	r3, [sp]	@ movhi
 	strh	r6, [sp, #2]	@ movhi
 	bl	subghz_protocol_secplus_v2_mix_invet
-	cbz	r0, .L84
+	cbz	r0, .L81
 	movs	r0, #0
 	ldrh	ip, [sp]
 	ldrh	r7, [sp, #2]
 	ldrh	r6, [sp, #4]
 	movs	r1, #9
 	mov	r3, r0
-.L87:
+.L84:
 	lsls	r2, r3, #3
 	asr	lr, r7, r1
 	asr	r3, ip, r1
@@ -438,51 +397,51 @@ subghz_protocol_secplus_v2_encode_half:
 	subs	r1, r1, #1
 	orr	r0, r3, r0, lsl #3
 	mov	r3, r2
-	bcs	.L87
+	bcs	.L84
 	lsrs	r1, r4, #2
 	orr	r1, r1, r5, lsl #2
 	orr	r0, r0, r4, lsl #30
 	orrs	r1, r1, r2
-	b	.L75
-.L83:
+	b	.L72
+.L80:
 	mov	r2, r3
 	mov	r3, r6
-	b	.L92
-.L81:
+	b	.L89
+.L78:
 	mov	r2, r3
 	mov	r3, r1
-.L91:
+.L88:
 	mov	r1, r2
-	b	.L82
-.L77:
+	b	.L79
+.L74:
 	mov	r2, r3
 	mov	r3, r6
-.L90:
+.L87:
 	mov	r6, r1
-	b	.L91
-.L76:
-	ldr	r2, .L93
-	ldr	r1, .L93+4
+	b	.L88
+.L73:
+	ldr	r2, .L90
+	ldr	r1, .L90+4
 	movs	r0, #2
 	bl	furi_log_print_format
-.L84:
+.L81:
 	movs	r0, #0
 	mov	r1, r0
-.L75:
+.L72:
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L79:
+.L76:
 	mov	r2, r6
-	b	.L90
-.L94:
+	b	.L87
+.L91:
 	.align	2
-.L93:
-	.word	.LC3
+.L90:
 	.word	.LC2
+	.word	.LC1
 	.size	subghz_protocol_secplus_v2_encode_half, .-subghz_protocol_secplus_v2_encode_half
 	.section	.rodata.subghz_protocol_secplus_v2_remote_controller.str1.1,"aMS",%progbits,1
-.LC5:
+.LC4:
 	.ascii	"Rolling FAIL\000"
 	.section	.text.subghz_protocol_secplus_v2_remote_controller,"ax",%progbits
 	.align	1
@@ -514,12 +473,12 @@ subghz_protocol_secplus_v2_remote_controller:
 	mov	r1, r6
 	bl	subghz_protocol_secplus_v2_decode_half
 	cmp	r0, #0
-	beq	.L99
+	beq	.L96
 	ldrd	r0, [r5, #8]
 	add	r3, sp, #8
 	add	r2, sp, #24
 	bl	subghz_protocol_secplus_v2_decode_half
-	cbz	r0, .L99
+	cbz	r0, .L96
 	ldrb	r3, [sp, #32]	@ zero_extendqisi2
 	strb	r3, [sp, #36]
 	ldrb	r3, [sp, #20]	@ zero_extendqisi2
@@ -542,25 +501,25 @@ subghz_protocol_secplus_v2_remote_controller:
 	strh	r3, [sp, #52]	@ movhi
 	mov	r0, r4
 	add	r3, sp, #36
-.L97:
+.L94:
 	ldrb	r2, [r3], #1	@ zero_extendqisi2
 	adds	r4, r4, #1
 	add	r0, r0, r0, lsl #1
 	cmp	r4, #18
 	add	r0, r0, r2
-	bne	.L97
+	bne	.L94
 	cmp	r0, #268435456
-	bcc	.L98
-	ldr	r2, .L109
-	ldr	r1, .L109+4
+	bcc	.L95
+	ldr	r2, .L106
+	ldr	r1, .L106+4
 	movs	r0, #2
 	bl	furi_log_print_format
-.L99:
+.L96:
 	movs	r3, #0
 	str	r3, [r5, #32]
 	strb	r3, [r5, #30]
-	b	.L100
-.L98:
+	b	.L97
+.L95:
 	movs	r2, #28
 	movs	r1, #0
 	bl	subghz_protocol_blocks_reverse_key
@@ -570,26 +529,26 @@ subghz_protocol_secplus_v2_remote_controller:
 	strb	r3, [r5, #30]
 	ldr	r3, [sp, #8]
 	orr	r3, r3, r2, lsl #20
-.L100:
+.L97:
 	str	r3, [r5, #24]
 	bl	subghz_custom_btn_get_original
-	cbnz	r0, .L101
+	cbnz	r0, .L98
 	ldrb	r0, [r5, #30]	@ zero_extendqisi2
 	bl	subghz_custom_btn_set_original
-.L101:
+.L98:
 	movs	r0, #4
 	add	sp, sp, #60
 	@ sp needed
 	pop	{r4, r5, r6, r7, lr}
 	b	subghz_custom_btn_set_max
-.L110:
+.L107:
 	.align	2
-.L109:
-	.word	.LC5
-	.word	.LC2
+.L106:
+	.word	.LC4
+	.word	.LC1
 	.size	subghz_protocol_secplus_v2_remote_controller, .-subghz_protocol_secplus_v2_remote_controller
 	.section	.rodata.subghz_protocol_secplus_v2_encode.str1.1,"aMS",%progbits,1
-.LC6:
+.LC5:
 	.ascii	"Button sucessfully changed to 0x%X\000"
 	.section	.text.subghz_protocol_secplus_v2_encode,"ax",%progbits
 	.align	1
@@ -604,92 +563,76 @@ subghz_protocol_secplus_v2_encode:
 	sub	sp, sp, #52
 	mov	r4, r0
 	bl	subghz_custom_btn_get_original
-	cbnz	r0, .L112
+	cbnz	r0, .L109
 	ldrb	r0, [r4, #54]	@ zero_extendqisi2
 	bl	subghz_custom_btn_set_original
-.L112:
+.L109:
 	bl	subghz_custom_btn_get
 	mov	r5, r0
 	bl	subghz_custom_btn_get_original
 	mov	r3, r0
-	cbz	r5, .L113
+	cbz	r5, .L110
 	subs	r5, r5, #1
 	cmp	r5, #3
-	bhi	.L113
+	bhi	.L110
 	tbb	[pc, r5]
-.L115:
-	.byte	(.L118-.L115)/2
-	.byte	(.L117-.L115)/2
-	.byte	(.L116-.L115)/2
-	.byte	(.L114-.L115)/2
+.L112:
+	.byte	(.L115-.L112)/2
+	.byte	(.L114-.L112)/2
+	.byte	(.L113-.L112)/2
+	.byte	(.L111-.L112)/2
 	.p2align 1
-.L118:
+.L115:
 	cmp	r0, #128
-	beq	.L142
-	bhi	.L119
+	beq	.L133
+	bhi	.L116
 	and	r2, r0, #239
 	cmp	r2, #104
-.L156:
+.L147:
 	it	eq
 	moveq	r3, #128
-.L113:
+.L110:
 	mov	r0, r4
 	strb	r3, [r0, #54]!
 	bl	subghz_block_generic_global_button_override_get
-	cbz	r0, .L124
+	cbz	r0, .L121
 	ldrb	r3, [r4, #54]	@ zero_extendqisi2
-	ldr	r2, .L157
-	ldr	r1, .L157+4
+	ldr	r2, .L148
+	ldr	r1, .L148+4
 	movs	r0, #5
 	bl	furi_log_print_format
-.L124:
-	ldr	r6, [r4, #48]
+.L121:
+	ldr	r5, [r4, #48]
 	ldrb	r3, [r4, #54]	@ zero_extendqisi2
-	movs	r5, #0
-	lsrs	r7, r6, #20
+	movs	r6, #0
+	lsrs	r7, r5, #20
 	movs	r2, #14
-	mov	r1, r5
+	mov	r1, r6
 	add	r0, sp, #32
 	orr	r7, r7, r3, lsl #12
-	str	r5, [sp, #28]
+	str	r6, [sp, #28]
 	bl	memset
-	strd	r5, r5, [sp, #4]
-	strd	r5, r5, [sp, #16]
-	strb	r5, [sp, #12]
-	strb	r5, [sp, #24]
-	bl	furi_hal_subghz_get_rolling_counter_mult
-	ldr	r3, .L157+8
-	cmp	r0, r3
-	ubfx	r6, r6, #0, #20
-	beq	.L125
+	mov	r3, r6
+	mvn	r2, #-268435456
+	mov	r1, #240123904
 	add	r0, r4, #56
-	bl	subghz_block_generic_global_counter_override_get
-	cmp	r0, #0
-	bne	.L126
-	ldr	r5, [r4, #56]
-	bl	furi_hal_subghz_get_rolling_counter_mult
-	add	r0, r0, r5
-	cmp	r0, #268435456
-	bcc	.L127
-.L129:
-	mov	r3, #240123904
-	str	r3, [r4, #56]
-.L128:
+	bl	subghz_block_counter_next
 	ldr	r0, [r4, #56]
 	movs	r2, #28
-	movs	r1, #0
+	mov	r1, r6
 	bl	subghz_protocol_blocks_reverse_key
+	ubfx	r5, r5, #0, #20
 	movs	r3, #17
 	add	r1, sp, #28
 	mov	ip, #3
-.L131:
+.L122:
 	udiv	r2, r0, ip
-	add	r5, r2, r2, lsl #1
-	subs	r0, r0, r5
+	add	r6, r2, r2, lsl #1
+	subs	r0, r0, r6
 	strb	r0, [r3, r1]
 	subs	r3, r3, #1
 	mov	r0, r2
-	bcs	.L131
+	bcs	.L122
 	ldrb	r3, [sp, #28]	@ zero_extendqisi2
 	strb	r3, [sp, #24]
 	ldrb	r3, [sp, #29]	@ zero_extendqisi2
@@ -715,7 +658,7 @@ subghz_protocol_secplus_v2_encode:
 	bl	subghz_protocol_secplus_v2_encode_half
 	orr	r1, r1, #15360
 	strd	r0, r1, [r4, #72]
-	mov	r1, r6
+	mov	r1, r5
 	add	r0, sp, #16
 	bl	subghz_protocol_secplus_v2_encode_half
 	orr	r1, r1, #15616
@@ -723,109 +666,193 @@ subghz_protocol_secplus_v2_encode:
 	add	sp, sp, #52
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L119:
-	cmp	r0, #129
-	beq	.L134
-	cmp	r0, #226
-	b	.L156
-.L117:
-	cmp	r0, #129
-	beq	.L142
-	bhi	.L120
-	and	r2, r0, #239
-	cmp	r2, #104
-	beq	.L137
-	cmp	r0, #128
-.L155:
-	it	eq
-	moveq	r3, #129
-	b	.L113
-.L120:
-	cmp	r0, #226
-	b	.L155
 .L116:
 	cmp	r0, #129
-	bhi	.L121
+	beq	.L125
+	cmp	r0, #226
+	b	.L147
+.L114:
+	cmp	r0, #129
+	beq	.L133
+	bhi	.L117
+	and	r2, r0, #239
+	cmp	r2, #104
+	beq	.L128
+	cmp	r0, #128
+.L146:
+	it	eq
+	moveq	r3, #129
+	b	.L110
+.L117:
+	cmp	r0, #226
+	b	.L146
+.L113:
+	cmp	r0, #129
+	bhi	.L118
 	cmp	r0, #103
-	bls	.L113
-	ldr	r2, .L157+12
+	bls	.L110
+	ldr	r2, .L148+8
 	sub	r1, r0, #104
 	uxtb	r1, r1
 	lsrs	r2, r2, r1
 	tst	r2, #1
 	it	ne
 	movne	r3, #226
-	b	.L113
-.L121:
+	b	.L110
+.L118:
 	cmp	r0, #226
 	it	eq
 	moveq	r3, #104
-	b	.L113
-.L114:
+	b	.L110
+.L111:
 	cmp	r0, #120
-	beq	.L142
-	bhi	.L122
+	beq	.L133
+	bhi	.L119
 	cmp	r0, #104
-.L154:
+.L145:
 	it	eq
 	moveq	r3, #120
-	b	.L113
-.L122:
+	b	.L110
+.L119:
 	cmp	r0, #129
-	bhi	.L123
+	bhi	.L120
 	tst	r0, #128
 	it	ne
 	movne	r3, #120
-	b	.L113
-.L123:
+	b	.L110
+.L120:
 	cmp	r0, #226
-	b	.L154
-.L134:
-	movs	r3, #128
-	b	.L113
-.L137:
-	movs	r3, #129
-	b	.L113
-.L142:
-	movs	r3, #104
-	b	.L113
-.L127:
-	bl	furi_hal_subghz_get_rolling_counter_mult
-	ldr	r3, [r4, #56]
-	add	r3, r3, r0
-	str	r3, [r4, #56]
-.L126:
-	ldr	r3, [r4, #56]
-	cmp	r3, #240123904
-	bcc	.L129
-	b	.L128
+	b	.L145
 .L125:
-	ldr	r3, [r4, #56]
-	adds	r2, r3, #1
-	cmp	r2, #268435456
-	bcs	.L129
-	cmp	r3, #240123904
-	bcc	.L130
-	ldr	r1, .L157+16
-	cmp	r3, r1
-	beq	.L130
-	str	r1, [r4, #56]
-	b	.L128
-.L130:
-	str	r2, [r4, #56]
-	b	.L128
-.L158:
+	movs	r3, #128
+	b	.L110
+.L128:
+	movs	r3, #129
+	b	.L110
+.L133:
+	movs	r3, #104
+	b	.L110
+.L149:
 	.align	2
-.L157:
-	.word	.LC6
-	.word	.LC2
-	.word	-2147483647
+.L148:
+	.word	.LC5
+	.word	.LC1
 	.word	50397185
-	.word	268435454
 	.size	subghz_protocol_secplus_v2_encode, .-subghz_protocol_secplus_v2_encode
-	.section	.rodata.subghz_protocol_decoder_secplus_v2_serialize.str1.1,"aMS",%progbits,1
-.LC7:
+	.section	.rodata.subghz_protocol_encoder_secplus_v2_deserialize.str1.1,"aMS",%progbits,1
+.LC6:
 	.ascii	"Secplus_packet_1\000"
+.LC7:
+	.ascii	"Key\000"
+	.section	.text.subghz_protocol_encoder_secplus_v2_deserialize,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_encoder_secplus_v2_deserialize
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_encoder_secplus_v2_deserialize, %function
+subghz_protocol_encoder_secplus_v2_deserialize:
+	@ args = 0, pretend = 0, frame = 8
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r2, r3, r4, r5, r6, r7, r8, lr}
+	add	r8, r0, #24
+	mov	r4, r0
+	movs	r2, #62
+	mov	r0, r8
+	mov	r6, r1
+	bl	subghz_block_generic_deserialize_check_count_bit
+	mov	r5, r0
+	cmp	r0, #0
+	bne	.L150
+	movs	r3, #8
+	strd	r0, r0, [sp, #8]
+	ldr	r1, .L161
+	add	r2, sp, r3
+	mov	r0, r6
+	bl	flipper_format_read_hex
+	cbnz	r0, .L152
+	ldr	r2, .L161
+	ldr	r1, .L161+4
+	movs	r0, #2
+	bl	furi_log_print_format
+.L153:
+	mvn	r5, #9
+	b	.L150
+.L152:
+	ldrd	r2, r3, [r4, #72]
+	add	r0, sp, #8
+	mov	r1, r5
+	mov	r7, r5
+.L154:
+	adds	r1, r1, #1
+	ldrb	ip, [r0], #1	@ zero_extendqisi2
+	uxtb	r1, r1
+	lsls	r3, r3, #8
+	cmp	r1, #8
+	orr	r3, r3, r2, lsr #24
+	orr	r2, ip, r2, lsl #8
+	bne	.L154
+	strd	r2, r3, [r4, #72]
+	mov	r0, r8
+	bl	subghz_protocol_secplus_v2_remote_controller
+	mov	r0, r4
+	bl	subghz_protocol_secplus_v2_encode
+	mov	r8, #250
+	mov	r1, r6
+	mov	r0, r4
+	bl	subghz_block_encoder_read_repeat
+	str	r8, [sp, #4]
+	ldrb	r3, [r4, #52]	@ zero_extendqisi2
+	str	r3, [sp]
+	ldrd	r2, [r4, #72]
+	movs	r1, #0
+	ldr	r0, [r4, #20]
+	bl	subghz_block_upload_manchester
+	ldr	r1, .L161+8
+	bl	subghz_block_upload_pause
+	str	r8, [sp, #4]
+	ldrb	r3, [r4, #52]	@ zero_extendqisi2
+	str	r3, [sp]
+	ldrd	r2, [r4, #32]
+	movs	r1, #0
+	bl	subghz_block_upload_manchester
+	ldr	r1, .L161+8
+	bl	subghz_block_upload_pause
+	ldr	r3, [r4, #20]
+	ldr	r1, .L161+12
+	subs	r0, r0, r3
+	asrs	r0, r0, #2
+	str	r0, [r4, #16]
+	ldrd	r2, [r4, #32]
+	mov	r0, r6
+	bl	subghz_block_update_hex64
+	cbz	r0, .L156
+	ldrd	r2, [r4, #72]
+	ldr	r1, .L161
+	mov	r0, r6
+	bl	subghz_block_update_hex64
+	cmp	r0, #0
+	beq	.L153
+	movs	r3, #1
+	str	r7, [r4, #12]
+	strb	r3, [r4, #4]
+.L150:
+	mov	r0, r5
+	add	sp, sp, #16
+	@ sp needed
+	pop	{r4, r5, r6, r7, r8, pc}
+.L156:
+	mvn	r5, #7
+	b	.L150
+.L162:
+	.align	2
+.L161:
+	.word	.LC6
+	.word	.LC1
+	.word	68000
+	.word	.LC7
+	.size	subghz_protocol_encoder_secplus_v2_deserialize, .-subghz_protocol_encoder_secplus_v2_deserialize
+	.section	.rodata.subghz_protocol_decoder_secplus_v2_serialize.str1.1,"aMS",%progbits,1
 .LC8:
 	.ascii	"Unable to add Secplus_packet_1\000"
 	.section	.text.subghz_protocol_decoder_secplus_v2_serialize,"ax",%progbits
@@ -848,7 +875,7 @@ subghz_protocol_decoder_secplus_v2_serialize:
 	ldrd	ip, r7, [r5, #96]
 	mov	r4, r0
 	add	r5, sp, #8
-.L160:
+.L164:
 	rsb	r0, r3, #32
 	sub	r1, r3, #32
 	lsr	r2, ip, r3
@@ -859,31 +886,50 @@ subghz_protocol_decoder_secplus_v2_serialize:
 	orrs	r2, r2, r1
 	cmp	r3, #64
 	strb	r2, [r5, #-1]!
-	bne	.L160
-	cbnz	r4, .L159
-	ldr	r1, .L163
+	bne	.L164
+	cbnz	r4, .L163
+	ldr	r1, .L167
 	movs	r3, #8
 	mov	r2, sp
 	mov	r0, r6
 	bl	flipper_format_write_hex
-	cbnz	r0, .L159
-	ldr	r2, .L163+4
-	ldr	r1, .L163+8
+	cbnz	r0, .L163
+	ldr	r2, .L167+4
+	ldr	r1, .L167+8
 	movs	r0, #2
 	bl	furi_log_print_format
 	mvn	r4, #9
-.L159:
+.L163:
 	mov	r0, r4
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L164:
+.L168:
 	.align	2
-.L163:
-	.word	.LC7
+.L167:
+	.word	.LC6
 	.word	.LC8
-	.word	.LC2
+	.word	.LC1
 	.size	subghz_protocol_decoder_secplus_v2_serialize, .-subghz_protocol_decoder_secplus_v2_serialize
+	.section	.text.subghz_protocol_decoder_secplus_v2_alloc,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_decoder_secplus_v2_alloc
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_decoder_secplus_v2_alloc, %function
+subghz_protocol_decoder_secplus_v2_alloc:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	ldr	r0, .L170
+	movs	r1, #104
+	b	subghz_block_decoder_alloc
+.L171:
+	.align	2
+.L170:
+	.word	subghz_protocol_secplus_v2
+	.size	subghz_protocol_decoder_secplus_v2_alloc, .-subghz_protocol_decoder_secplus_v2_alloc
 	.section	.rodata.subghz_protocol_decoder_secplus_v2_deserialize.str1.1,"aMS",%progbits,1
 .LC9:
 	.ascii	"Rewind error\000"
@@ -906,36 +952,36 @@ subghz_protocol_decoder_secplus_v2_deserialize:
 	mov	r6, r1
 	bl	subghz_block_generic_deserialize_check_count_bit
 	mov	r4, r0
-	cbnz	r0, .L166
+	cbnz	r0, .L173
 	mov	r0, r6
 	bl	flipper_format_rewind
-	cbnz	r0, .L168
-	ldr	r2, .L175
-.L174:
-	ldr	r1, .L175+4
+	cbnz	r0, .L175
+	ldr	r2, .L182
+.L181:
+	ldr	r1, .L182+4
 	movs	r0, #2
 	bl	furi_log_print_format
 	mvn	r4, #9
-.L166:
+.L173:
 	mov	r0, r4
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L168:
-	ldr	r1, .L175+8
+.L175:
+	ldr	r1, .L182+8
 	movs	r3, #8
 	mov	r2, sp
 	mov	r0, r6
 	strd	r4, r4, [sp]
 	bl	flipper_format_read_hex
-	cbnz	r0, .L170
-	ldr	r2, .L175+12
-	b	.L174
-.L170:
+	cbnz	r0, .L177
+	ldr	r2, .L182+12
+	b	.L181
+.L177:
 	ldrd	r0, r3, [r5, #96]
 	mov	r1, sp
 	mov	r2, r4
-.L171:
+.L178:
 	adds	r2, r2, #1
 	ldrb	r6, [r1], #1	@ zero_extendqisi2
 	uxtb	r2, r2
@@ -943,15 +989,15 @@ subghz_protocol_decoder_secplus_v2_deserialize:
 	cmp	r2, #8
 	orr	r3, r3, r0, lsr #24
 	orr	r0, r6, r0, lsl #8
-	bne	.L171
+	bne	.L178
 	strd	r0, r3, [r5, #96]
-	b	.L166
-.L176:
+	b	.L173
+.L183:
 	.align	2
-.L175:
+.L182:
 	.word	.LC9
-	.word	.LC2
-	.word	.LC7
+	.word	.LC1
+	.word	.LC6
 	.word	.LC10
 	.size	subghz_protocol_decoder_secplus_v2_deserialize, .-subghz_protocol_decoder_secplus_v2_deserialize
 	.section	.rodata.subghz_protocol_decoder_secplus_v2_get_string.str1.1,"aMS",%progbits,1
@@ -976,7 +1022,7 @@ subghz_protocol_decoder_secplus_v2_get_string:
 	adds	r0, r0, #40
 	mov	r5, r1
 	bl	subghz_protocol_secplus_v2_remote_controller
-	ldr	r3, .L178
+	ldr	r3, .L185
 	ldr	r1, [r4, #72]
 	str	r1, [r3]
 	movs	r2, #1
@@ -994,7 +1040,7 @@ subghz_protocol_decoder_secplus_v2_get_string:
 	str	r3, [sp]
 	strd	r0, r6, [sp, #4]
 	strd	r7, r2, [sp, #12]
-	ldr	r1, .L178+4
+	ldr	r1, .L185+4
 	ldrh	r3, [r4, #68]
 	ldr	r2, [r4, #40]
 	mov	r0, r5
@@ -1002,316 +1048,12 @@ subghz_protocol_decoder_secplus_v2_get_string:
 	add	sp, sp, #36
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L179:
+.L186:
 	.align	2
-.L178:
+.L185:
 	.word	subghz_block_generic_global
 	.word	.LC11
 	.size	subghz_protocol_decoder_secplus_v2_get_string, .-subghz_protocol_decoder_secplus_v2_get_string
-	.section	.rodata.subghz_protocol_encoder_secplus_v2_add_duration_to_upload.str1.1,"aMS",%progbits,1
-.LC12:
-	.ascii	"SubGhz: ManchesterEncoderResult is incorrect.\000"
-	.section	.text.subghz_protocol_encoder_secplus_v2_add_duration_to_upload,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_secplus_v2_add_duration_to_upload, %function
-subghz_protocol_encoder_secplus_v2_add_duration_to_upload:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	cmp	r0, #3
-	push	{r3, lr}
-	bls	.L185
-	ldr	ip, .L186+8
-	.syntax unified
-	sukima1280:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L185:
-	ldr	r2, .L186
-	ldr	r3, .L186+4
-	ldrb	r2, [r2, r0]	@ zero_extendqisi2
-	ldrh	r3, [r3, r0, lsl #1]
-	cmp	r2, #0
-	ite	eq
-	moveq	r0, #1
-	movne	r0, #2
-	orr	r0, r3, r0, lsl #30
-	pop	{r3, pc}
-.L187:
-	.align	2
-.L186:
-	.word	CSWTCH.60
-	.word	CSWTCH.59
-	.word	.LC12
-	.size	subghz_protocol_encoder_secplus_v2_add_duration_to_upload, .-subghz_protocol_encoder_secplus_v2_add_duration_to_upload
-	.section	.rodata.subghz_protocol_encoder_secplus_v2_deserialize.str1.1,"aMS",%progbits,1
-.LC13:
-	.ascii	"Repeat\000"
-.LC14:
-	.ascii	"Key\000"
-.LC15:
-	.ascii	"Unable to add Key\000"
-	.section	.text.subghz_protocol_encoder_secplus_v2_deserialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_secplus_v2_deserialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_secplus_v2_deserialize, %function
-subghz_protocol_encoder_secplus_v2_deserialize:
-	@ args = 0, pretend = 0, frame = 24
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	add	r5, r0, #24
-	sub	sp, sp, #28
-	mov	r4, r0
-	movs	r2, #62
-	mov	r0, r5
-	mov	r8, r1
-	bl	subghz_block_generic_deserialize_check_count_bit
-	mov	r6, r0
-	cmp	r0, #0
-	bne	.L188
-	strd	r0, r0, [sp, #16]
-	ldr	r1, .L214
-	movs	r3, #8
-	add	r2, sp, #16
-	mov	r0, r8
-	bl	flipper_format_read_hex
-	cbnz	r0, .L190
-	ldr	r2, .L214
-.L213:
-	ldr	r1, .L214+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r6, #9
-	b	.L188
-.L190:
-	ldrd	r2, r3, [r4, #72]
-	add	r0, sp, #16
-	mov	r1, r6
-.L192:
-	adds	r1, r1, #1
-	ldrb	r7, [r0], #1	@ zero_extendqisi2
-	uxtb	r1, r1
-	lsls	r3, r3, #8
-	cmp	r1, #8
-	orr	r3, r3, r2, lsr #24
-	orr	r2, r7, r2, lsl #8
-	bne	.L192
-	strd	r2, r3, [r4, #72]
-	mov	r0, r5
-	bl	subghz_protocol_secplus_v2_remote_controller
-	mov	r0, r4
-	bl	subghz_protocol_secplus_v2_encode
-	ldr	r1, .L214+8
-	movs	r3, #1
-	add	r2, r4, #8
-	mov	r0, r8
-	bl	flipper_format_read_uint32
-	add	r0, sp, #12
-	bl	manchester_encoder_reset
-	ldrb	r5, [r4, #52]	@ zero_extendqisi2
-	movs	r7, #0
-	subs	r5, r5, #1
-.L193:
-	adds	r2, r5, #1
-	add	r10, r7, #1
-	lsl	r9, r7, #2
-	bne	.L195
-	add	r0, sp, #12
-	bl	manchester_encoder_finish
-	bl	subghz_protocol_encoder_secplus_v2_add_duration_to_upload
-	ldr	r5, [r4, #20]
-	ldr	r9, .L214+24
-	str	r0, [r5, r7, lsl #2]
-	ubfx	r0, r0, #24, #8
-	and	r0, r0, #192
-	cmp	r0, #128
-	it	ne
-	movne	r10, r7
-	add	r0, sp, #12
-	str	r9, [r5, r10, lsl #2]
-	bl	manchester_encoder_reset
-	ldrb	r5, [r4, #52]	@ zero_extendqisi2
-	add	r7, r10, #1
-	subs	r5, r5, #1
-.L197:
-	adds	r3, r5, #1
-	add	r10, r7, #1
-	lsl	fp, r7, #2
-	bne	.L199
-	add	r0, sp, #12
-	bl	manchester_encoder_finish
-	bl	subghz_protocol_encoder_secplus_v2_add_duration_to_upload
-	ldr	r5, [r4, #20]
-	str	r0, [r5, r7, lsl #2]
-	ubfx	r0, r0, #24, #8
-	and	r3, r0, #192
-	cmp	r3, #128
-	it	ne
-	movne	r10, r7
-	ldrd	lr, ip, [r4, #32]
-	str	r9, [r5, r10, lsl #2]
-	add	r3, r10, #1
-	add	r5, sp, #24
-	str	r3, [r4, #16]
-	mov	r7, r5
-	movs	r3, #0
-.L201:
-	rsb	r0, r3, #32
-	sub	r1, r3, #32
-	lsr	r2, lr, r3
-	lsl	r0, ip, r0
-	orrs	r2, r2, r0
-	lsr	r1, ip, r1
-	adds	r3, r3, #8
-	orrs	r2, r2, r1
-	cmp	r3, #64
-	strb	r2, [r7, #-1]!
-	bne	.L201
-	ldr	r1, .L214+12
-	movs	r3, #8
-	add	r2, sp, #16
-	mov	r0, r8
-	bl	flipper_format_update_hex
-	cmp	r0, #0
-	bne	.L202
-	ldr	r2, .L214+16
-	ldr	r1, .L214+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r6, #7
-.L188:
-	mov	r0, r6
-	add	sp, sp, #28
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L195:
-	ldrd	r1, r0, [r4, #72]
-	rsb	r2, r5, #32
-	lsl	r2, r0, r2
-	sub	r3, r5, #32
-	lsrs	r1, r1, r5
-	lsr	r3, r0, r3
-	orrs	r1, r1, r2
-	orrs	r1, r1, r3
-	add	r2, sp, #11
-	and	r1, r1, #1
-	add	r0, sp, #12
-	bl	manchester_encoder_advance
-	rsb	fp, r5, #32
-	cbnz	r0, .L194
-	ldrb	r0, [sp, #11]	@ zero_extendqisi2
-	bl	subghz_protocol_encoder_secplus_v2_add_duration_to_upload
-	ldrd	r1, r2, [r4, #72]
-	ldr	r3, [r4, #20]
-	lsl	fp, r2, fp
-	str	r0, [r3, r9]
-	lsrs	r1, r1, r5
-	sub	r3, r5, #32
-	lsr	r3, r2, r3
-	orr	r1, r1, fp
-	orrs	r1, r1, r3
-	add	r2, sp, #11
-	and	r1, r1, #1
-	add	r0, sp, #12
-	bl	manchester_encoder_advance
-	mov	r7, r10
-.L194:
-	ldrb	r0, [sp, #11]	@ zero_extendqisi2
-	bl	subghz_protocol_encoder_secplus_v2_add_duration_to_upload
-	ldr	r3, [r4, #20]
-	add	r9, r7, #1
-	str	r0, [r3, r7, lsl #2]
-	subs	r5, r5, #1
-	mov	r7, r9
-	b	.L193
-.L199:
-	ldrd	r1, r0, [r4, #32]
-	rsb	r2, r5, #32
-	lsl	r2, r0, r2
-	sub	r3, r5, #32
-	lsrs	r1, r1, r5
-	lsr	r3, r0, r3
-	orrs	r1, r1, r2
-	orrs	r1, r1, r3
-	add	r2, sp, #11
-	and	r1, r1, #1
-	add	r0, sp, #12
-	bl	manchester_encoder_advance
-	rsb	r3, r5, #32
-	cbnz	r0, .L198
-	ldrb	r0, [sp, #11]	@ zero_extendqisi2
-	str	r3, [sp, #4]
-	bl	subghz_protocol_encoder_secplus_v2_add_duration_to_upload
-	ldr	r2, [r4, #20]
-	ldr	r3, [sp, #4]
-	str	r0, [r2, fp]
-	ldrd	r1, r0, [r4, #32]
-	sub	r2, r5, #32
-	lsl	r3, r0, r3
-	lsrs	r1, r1, r5
-	lsr	r2, r0, r2
-	orrs	r1, r1, r3
-	orrs	r1, r1, r2
-	and	r1, r1, #1
-	add	r2, sp, #11
-	add	r0, sp, #12
-	bl	manchester_encoder_advance
-	mov	r7, r10
-.L198:
-	ldrb	r0, [sp, #11]	@ zero_extendqisi2
-	bl	subghz_protocol_encoder_secplus_v2_add_duration_to_upload
-	ldr	r3, [r4, #20]
-	add	r10, r7, #1
-	str	r0, [r3, r7, lsl #2]
-	subs	r5, r5, #1
-	mov	r7, r10
-	b	.L197
-.L202:
-	ldrd	ip, r7, [r4, #72]
-	movs	r3, #0
-.L203:
-	rsb	r0, r3, #32
-	sub	r1, r3, #32
-	lsr	r2, ip, r3
-	lsl	r0, r7, r0
-	orrs	r2, r2, r0
-	lsr	r1, r7, r1
-	adds	r3, r3, #8
-	orrs	r2, r2, r1
-	cmp	r3, #64
-	strb	r2, [r5, #-1]!
-	bne	.L203
-	ldr	r1, .L214
-	movs	r3, #8
-	add	r2, sp, #16
-	mov	r0, r8
-	bl	flipper_format_update_hex
-	cbnz	r0, .L204
-	ldr	r2, .L214+20
-	b	.L213
-.L204:
-	movs	r3, #0
-	str	r3, [r4, #12]
-	movs	r3, #1
-	strb	r3, [r4, #4]
-	b	.L188
-.L215:
-	.align	2
-.L214:
-	.word	.LC7
-	.word	.LC2
-	.word	.LC13
-	.word	.LC14
-	.word	.LC15
-	.word	.LC8
-	.word	1073809824
-	.size	subghz_protocol_encoder_secplus_v2_deserialize, .-subghz_protocol_encoder_secplus_v2_deserialize
 	.section	.text.subghz_protocol_decoder_secplus_v2_feed,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_secplus_v2_feed
@@ -1325,16 +1067,16 @@ subghz_protocol_decoder_secplus_v2_feed:
 	ldr	r3, [r0, #16]
 	push	{r0, r1, r4, r5, r6, lr}
 	mov	r4, r0
-	cbz	r3, .L217
+	cbz	r3, .L188
 	cmp	r3, #1
-	beq	.L218
-.L216:
+	beq	.L189
+.L187:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L217:
+.L188:
 	cmp	r1, #0
-	bne	.L216
+	bne	.L187
 	movw	r3, #64999
 	cmp	r2, r3
 	itete	ls
@@ -1344,7 +1086,7 @@ subghz_protocol_decoder_secplus_v2_feed:
 	subhi	r2, r2, #232
 	movw	r3, #10999
 	cmp	r2, r3
-	bhi	.L216
+	bhi	.L187
 	movs	r3, #1
 	movs	r2, #0
 	str	r3, [r0, #16]
@@ -1353,7 +1095,7 @@ subghz_protocol_decoder_secplus_v2_feed:
 	strd	r2, [r0, #96]
 	movs	r5, #0
 	strb	r5, [r0, #32]
-.L248:
+.L219:
 	add	r6, r4, #88
 	mov	r3, r5
 	mov	r2, r6
@@ -1373,98 +1115,98 @@ subghz_protocol_decoder_secplus_v2_feed:
 	@ sp needed
 	pop	{r4, r5, r6, lr}
 	b	manchester_advance
-.L218:
+.L189:
 	cmp	r1, #0
-	bne	.L222
+	bne	.L193
 	cmp	r2, #249
-	bhi	.L223
+	bhi	.L194
 	rsb	r2, r2, #250
 	cmp	r2, #109
-	bls	.L224
-.L225:
+	bls	.L195
+.L196:
 	movs	r3, #0
 	str	r3, [r4, #16]
-	b	.L216
-.L223:
+	b	.L187
+.L194:
 	sub	r3, r2, #250
 	cmp	r3, #109
-	bls	.L224
+	bls	.L195
 	cmp	r2, #500
-	bcs	.L226
+	bcs	.L197
 	rsb	r2, r2, #500
 	cmp	r2, #109
-	bhi	.L225
-.L239:
+	bhi	.L196
+.L210:
 	movs	r1, #4
-	b	.L224
-.L226:
+	b	.L195
+.L197:
 	sub	r3, r2, #500
 	cmp	r3, #109
-	bls	.L239
+	bls	.L210
 	movw	r3, #1109
 	cmp	r2, r3
-	bls	.L225
+	bls	.L196
 	ldrb	r2, [r0, #32]	@ zero_extendqisi2
 	cmp	r2, #62
-	bne	.L228
+	bne	.L199
 	ldrd	r1, r3, [r0, #24]
 	strh	r2, [r0, #68]	@ movhi
 	bic	r2, r3, #49920
 	bic	r2, r2, #255
 	cmp	r2, #15360
 	strd	r1, r3, [r0, #48]
-	bne	.L228
+	bne	.L199
 	ands	r2, r3, #768
-	bne	.L230
+	bne	.L201
 	strd	r1, r3, [r0, #96]
-.L228:
+.L199:
 	movs	r2, #0
 	movs	r3, #0
 	movs	r5, #0
 	strd	r2, [r4, #24]
 	strb	r5, [r4, #32]
-	b	.L248
-.L230:
+	b	.L219
+.L201:
 	cmp	r2, #256
-	bne	.L228
+	bne	.L199
 	ldrd	r3, r2, [r0, #96]
 	orrs	r3, r3, r2
-	beq	.L228
+	beq	.L199
 	ldr	r3, [r0, #4]
-	cbz	r3, .L231
+	cbz	r3, .L202
 	ldr	r1, [r0, #8]
 	blx	r3
-.L231:
+.L202:
 	movs	r3, #0
 	str	r3, [r4, #16]
-	b	.L228
-.L222:
+	b	.L199
+.L193:
 	cmp	r2, #249
-	bhi	.L232
+	bhi	.L203
 	rsb	r2, r2, #250
 	cmp	r2, #109
-	bhi	.L225
-.L241:
+	bhi	.L196
+.L212:
 	movs	r1, #2
-	b	.L224
-.L232:
+	b	.L195
+.L203:
 	sub	r3, r2, #250
 	cmp	r3, #109
-	bls	.L241
+	bls	.L212
 	cmp	r2, #500
 	ite	cc
 	rsbcc	r2, r2, #500
 	subcs	r2, r2, #500
 	cmp	r2, #109
-	bhi	.L225
+	bhi	.L196
 	movs	r1, #6
-.L224:
+.L195:
 	ldrb	r0, [r4, #88]	@ zero_extendqisi2
 	add	r3, sp, #7
 	add	r2, r4, #88
 	bl	manchester_advance
 	cmp	r0, #0
-	beq	.L216
+	beq	.L187
 	ldrd	r3, r2, [r4, #24]
 	ldrb	r1, [sp, #7]	@ zero_extendqisi2
 	adds	r3, r3, r3
@@ -1474,7 +1216,7 @@ subghz_protocol_decoder_secplus_v2_feed:
 	ldrb	r3, [r4, #32]	@ zero_extendqisi2
 	adds	r3, r3, #1
 	strb	r3, [r4, #32]
-	b	.L216
+	b	.L187
 	.size	subghz_protocol_decoder_secplus_v2_feed, .-subghz_protocol_decoder_secplus_v2_feed
 	.section	.text.subghz_protocol_secplus_v2_create_data,"ax",%progbits
 	.align	1
@@ -1489,14 +1231,14 @@ subghz_protocol_secplus_v2_create_data:
 	push	{r0, r1, r2, r4, r5, r6, r7, lr}
 	mov	r6, r1
 	mov	r4, r0
-	cbnz	r0, .L250
+	cbnz	r0, .L221
 	mov	ip, #2
 	.syntax unified
-	sukima1854:
+	sukima1539:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L250:
+.L221:
 	str	r2, [r0, #48]
 	strb	r3, [r0, #54]
 	ldr	r2, [sp, #32]
@@ -1513,7 +1255,7 @@ subghz_protocol_secplus_v2_create_data:
 	ldrd	ip, r7, [r4, #72]
 	mov	r5, r0
 	add	r4, sp, #8
-.L251:
+.L222:
 	rsb	r0, r3, #32
 	sub	r1, r3, #32
 	lsr	r2, ip, r3
@@ -1524,56 +1266,42 @@ subghz_protocol_secplus_v2_create_data:
 	orrs	r2, r2, r1
 	cmp	r3, #64
 	strb	r2, [r4, #-1]!
-	bne	.L251
-	cbnz	r5, .L252
-	ldr	r1, .L254
+	bne	.L222
+	cbnz	r5, .L223
+	ldr	r1, .L225
 	movs	r3, #8
 	mov	r2, sp
 	mov	r0, r6
 	bl	flipper_format_write_hex
-	cbnz	r0, .L252
-	ldr	r2, .L254+4
-	ldr	r1, .L254+8
+	cbnz	r0, .L223
+	ldr	r2, .L225+4
+	ldr	r1, .L225+8
 	movs	r0, #2
 	bl	furi_log_print_format
 	mvn	r5, #9
-.L252:
+.L223:
 	clz	r0, r5
 	lsrs	r0, r0, #5
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L255:
+.L226:
 	.align	2
-.L254:
-	.word	.LC7
+.L225:
+	.word	.LC6
 	.word	.LC8
-	.word	.LC2
+	.word	.LC1
 	.size	subghz_protocol_secplus_v2_create_data, .-subghz_protocol_secplus_v2_create_data
-	.section	.rodata.CSWTCH.60,"a"
-	.type	CSWTCH.60, %object
-	.size	CSWTCH.60, 4
-CSWTCH.60:
-	.byte	0
-	.byte	0
-	.byte	1
-	.byte	1
-	.section	.rodata.CSWTCH.59,"a"
-	.align	1
-	.type	CSWTCH.59, %object
-	.size	CSWTCH.59, 8
-CSWTCH.59:
-	.short	250
-	.short	500
-	.short	500
-	.short	250
 	.global	subghz_protocol_secplus_v2
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC12:
+	.ascii	"Security+ 2.0\000"
 	.section	.rodata.subghz_protocol_secplus_v2,"a"
 	.align	2
 	.type	subghz_protocol_secplus_v2, %object
 	.size	subghz_protocol_secplus_v2, 20
 subghz_protocol_secplus_v2:
-	.word	.LC0
+	.word	.LC12
 	.byte	2
 	.space	1
 	.short	934

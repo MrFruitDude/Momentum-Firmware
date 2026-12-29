@@ -124,7 +124,7 @@ size_t canvas_current_font_height(const Canvas* canvas) {
     furi_check(canvas);
     size_t font_height = u8g2_GetMaxCharHeight(&canvas->fb);
 
-    if(canvas->fb.font == u8g2_font_haxrcorp4089_tr) {
+    if(canvas->fb.font == u8g2_font_haxrcorp4089_tr_columns) {
         font_height += 1;
     }
 
@@ -191,19 +191,19 @@ void canvas_set_font(Canvas* canvas, Font font) {
     }
     switch(font) {
     case FontPrimary:
-        u8g2_SetFont(&canvas->fb, u8g2_font_helvB08_tr);
+        u8g2_SetFont(&canvas->fb, u8g2_font_helvB08_tr_columns);
         break;
     case FontSecondary:
-        u8g2_SetFont(&canvas->fb, u8g2_font_haxrcorp4089_tr);
+        u8g2_SetFont(&canvas->fb, u8g2_font_haxrcorp4089_tr_columns);
         break;
     case FontKeyboard:
-        u8g2_SetFont(&canvas->fb, u8g2_font_profont11_mr);
+        u8g2_SetFont(&canvas->fb, u8g2_font_profont11_mr_columns);
         break;
     case FontBigNumbers:
-        u8g2_SetFont(&canvas->fb, u8g2_font_profont22_tn);
+        u8g2_SetFont(&canvas->fb, u8g2_font_profont22_tn_columns);
         break;
     case FontBatteryPercent:
-        u8g2_SetFont(&canvas->fb, u8g2_font_5x7_tr); //u8g2_font_micro_tr);
+        u8g2_SetFont(&canvas->fb, u8g2_font_5x7_tr_columns);
         break;
     default:
         furi_crash();
@@ -636,18 +636,51 @@ void canvas_draw_dot(Canvas* canvas, int32_t x, int32_t y) {
     u8g2_DrawPixel(&canvas->fb, x, y);
 }
 
+void canvas_draw_dots(Canvas* canvas, int32_t x, int32_t y, size_t length, bool vertical) {
+    u8g2_t* u8g2 = &canvas->fb;
+    const u8g2_uint_t x0 = x + canvas->offset_x;
+    const u8g2_uint_t y0 = y + canvas->offset_y;
+
+    if(u8g2->cb != U8G2_R0 || u8g2->draw_color > 1 || x0 < u8g2->user_x0 || y0 < u8g2->user_y0 ||
+       length > INT16_MAX || x0 + (vertical ? 1 : length) > u8g2->user_x1 ||
+       y0 + (vertical ? length : 1) > u8g2->user_y1) {
+        for(size_t i = 0; i < length; i += 2) {
+            canvas_draw_dot(canvas, x, y);
+            if(vertical) {
+                y += 2;
+            } else {
+                x += 2;
+            }
+        }
+        return;
+    }
+
+    // All of them are visible: straight into the frame buffer
+    uint8_t* dest = u8g2->tile_buf_ptr + (y0 / 8) * u8g2->pixel_buf_width + x0;
+    uint32_t mask = 1 << (y0 % 8);
+    for(int32_t left = length; left > 0; left -= 2) {
+        uint32_t bits = *dest | mask;
+        if(!u8g2->draw_color) bits ^= mask;
+        *dest = bits;
+        if(vertical) {
+            mask <<= 2;
+            if(mask > 0xFF) {
+                mask >>= 8;
+                dest += u8g2->pixel_buf_width;
+            }
+        } else {
+            dest += 2;
+        }
+    }
+}
+
 void canvas_draw_overlay(Canvas* canvas) {
     furi_check(canvas);
     uint8_t original = canvas->fb.draw_color;
     canvas_set_color(canvas, ColorWhite);
     for(size_t j = 0; j < canvas->height; j++) {
-        bool draw_pixel = (j % 2) == 0;
-        for(size_t i = 0; i < canvas->width; i += 2) {
-            size_t x = i + (draw_pixel ? 0 : 1);
-            if(x < canvas->width) {
-                canvas_draw_dot(canvas, x, j);
-            }
-        }
+        const size_t first = j % 2;
+        if(canvas->width) canvas_draw_dots(canvas, first, j, canvas->width - first, false);
     }
     canvas->fb.draw_color = original;
 }

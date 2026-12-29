@@ -55,7 +55,7 @@
 #include <stdlib.h>
 #include <toolbox/protocols/protocol.h>
 #include <toolbox/manchester_decoder.h>
-#include "lfrfid_protocols.h"
+#include "lfrfid_protocols_i.h"
 
 #define TAG "ELECTRA"
 
@@ -381,9 +381,6 @@ LevelDuration protocol_electra_encoder_yield(ProtocolElectra* proto) {
 }
 
 bool protocol_electra_write_data(ProtocolElectra* protocol, void* data) {
-    LFRFIDWriteRequest* request = (LFRFIDWriteRequest*)data;
-    bool result = false;
-
     // Correct protocol data by redecoding
     protocol_electra_encoder_start(protocol);
     electra_decode(
@@ -396,35 +393,16 @@ bool protocol_electra_write_data(ProtocolElectra* protocol, void* data) {
 
     protocol_electra_encoder_start(protocol);
 
-    if(request->write_type == LFRFIDWriteTypeT5577) {
-        request->t5577.block[0] =
-            (LFRFID_T5577_MODULATION_MANCHESTER | LFRFID_T5577_BITRATE_RF_64 |
-             (4 << LFRFID_T5577_MAXBLOCK_SHIFT));
-        request->t5577.block[1] = protocol->encoded_base_data >> 32;
-        request->t5577.block[2] = protocol->encoded_base_data & 0xFFFFFFFF;
-        request->t5577.block[3] = protocol->encoded_epilogue >> 32;
-        request->t5577.block[4] = protocol->encoded_epilogue & 0xFFFFFFFF;
-        request->t5577.blocks_to_write = 5;
-        result = true;
-    } else if(request->write_type == LFRFIDWriteTypeEM4305) {
-        request->em4305.word[4] =
-            (EM4x05_MODULATION_MANCHESTER | EM4x05_SET_BITRATE(64) | (8 << EM4x05_MAXBLOCK_SHIFT));
-        uint64_t encoded_data_reversed = 0;
-        uint64_t encoded_epilogue_reversed = 0;
-        for(uint8_t i = 0; i < 64; i++) {
-            encoded_data_reversed = (encoded_data_reversed << 1) |
-                                    ((protocol->encoded_base_data >> i) & 1);
-            encoded_epilogue_reversed = (encoded_epilogue_reversed << 1) |
-                                        ((protocol->encoded_epilogue >> i) & 1);
-        }
-        request->em4305.word[5] = encoded_data_reversed & 0xFFFFFFFF;
-        request->em4305.word[6] = encoded_data_reversed >> 32;
-        request->em4305.word[7] = encoded_epilogue_reversed & 0xFFFFFFFF;
-        request->em4305.word[8] = encoded_epilogue_reversed >> 32;
-        request->em4305.mask = 0x01F0;
-        result = true;
-    }
-    return result;
+    uint64_t encoded_data[] = {
+        __builtin_bswap64(protocol->encoded_base_data),
+        __builtin_bswap64(protocol->encoded_epilogue),
+    };
+    return lfrfid_protocol_write(
+        data,
+        LFRFID_T5577_MODULATION_MANCHESTER | LFRFID_T5577_BITRATE_RF_64 |
+            (4 << LFRFID_T5577_MAXBLOCK_SHIFT),
+        EM4x05_MODULATION_MANCHESTER | EM4x05_SET_BITRATE(64) | (8 << EM4x05_MAXBLOCK_SHIFT),
+        encoded_data);
 }
 
 void protocol_electra_render_data(ProtocolElectra* protocol, FuriString* result) {

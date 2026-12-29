@@ -1,7 +1,7 @@
 #include <furi.h>
 #include <toolbox/protocols/protocol.h>
 #include <toolbox/manchester_decoder.h>
-#include "lfrfid_protocols.h"
+#include "lfrfid_protocols_i.h"
 
 typedef uint64_t EM4100DecodedData;
 typedef uint64_t EM4100Epilogue;
@@ -331,9 +331,6 @@ LevelDuration protocol_em4100_encoder_yield(ProtocolEM4100* proto) {
 }
 
 bool protocol_em4100_write_data(ProtocolEM4100* protocol, void* data) {
-    LFRFIDWriteRequest* request = (LFRFIDWriteRequest*)data;
-    bool result = false;
-
     // Correct protocol data by redecoding
     protocol_em4100_encoder_start(protocol);
     em4100_decode(
@@ -344,29 +341,14 @@ bool protocol_em4100_write_data(ProtocolEM4100* protocol, void* data) {
 
     protocol_em4100_encoder_start(protocol);
 
-    if(request->write_type == LFRFIDWriteTypeT5577) {
-        request->t5577.block[0] =
-            (LFRFID_T5577_MODULATION_MANCHESTER | protocol_em4100_get_t5577_bitrate(protocol) |
-             (2 << LFRFID_T5577_MAXBLOCK_SHIFT));
-        request->t5577.block[1] = protocol->encoded_data >> 32;
-        request->t5577.block[2] = protocol->encoded_data;
-        request->t5577.blocks_to_write = 3;
-        result = true;
-    } else if(request->write_type == LFRFIDWriteTypeEM4305) {
-        request->em4305.word[4] =
-            (EM4x05_MODULATION_MANCHESTER | protocol_em4100_get_em4305_bitrate(protocol) |
-             (6 << EM4x05_MAXBLOCK_SHIFT));
-        uint64_t encoded_data_reversed = 0;
-        for(uint8_t i = 0; i < 64; i++) {
-            encoded_data_reversed = (encoded_data_reversed << 1) |
-                                    ((protocol->encoded_data >> i) & 1);
-        }
-        request->em4305.word[5] = encoded_data_reversed;
-        request->em4305.word[6] = encoded_data_reversed >> 32;
-        request->em4305.mask = 0x70;
-        result = true;
-    }
-    return result;
+    uint64_t encoded_data = __builtin_bswap64(protocol->encoded_data);
+    return lfrfid_protocol_write(
+        data,
+        LFRFID_T5577_MODULATION_MANCHESTER | protocol_em4100_get_t5577_bitrate(protocol) |
+            (2 << LFRFID_T5577_MAXBLOCK_SHIFT),
+        EM4x05_MODULATION_MANCHESTER | protocol_em4100_get_em4305_bitrate(protocol) |
+            (6 << EM4x05_MAXBLOCK_SHIFT),
+        &encoded_data);
 }
 
 void protocol_em4100_render_data(ProtocolEM4100* protocol, FuriString* result) {

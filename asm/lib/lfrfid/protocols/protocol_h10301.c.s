@@ -388,6 +388,7 @@ protocol_h10301_write_bit:
 	eor	r0, r0, #1
 	b	protocol_h10301_write_raw_bit
 	.size	protocol_h10301_write_bit, .-protocol_h10301_write_bit
+	.global	__paritysi2
 	.section	.text.protocol_h10301_encode,"ax",%progbits
 	.align	1
 	.global	protocol_h10301_encode
@@ -398,123 +399,106 @@ protocol_h10301_write_bit:
 protocol_h10301_encode:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, r7, r8, lr}
-	ldrb	r4, [r0, #1]	@ zero_extendqisi2
+	push	{r0, r1, r2, r3, r4, r5, r6, lr}
+	ldrb	r5, [r0, #1]	@ zero_extendqisi2
 	ldrb	r3, [r0]	@ zero_extendqisi2
-	movs	r5, #0
-	lsls	r4, r4, #8
-	orr	r4, r4, r3, lsl #16
-	strd	r5, r5, [sp, #8]
+	lsls	r5, r5, #8
+	orr	r5, r5, r3, lsl #16
 	ldrb	r3, [r0, #2]	@ zero_extendqisi2
-	mov	r6, r1
-	orrs	r4, r4, r3
-	movs	r3, #12
-.L68:
-	lsr	r2, r4, r3
-	lsls	r2, r2, #31
-	it	mi
-	addmi	r5, r5, #1
-	add	r3, r3, #1
-	it	mi
-	uxtbmi	r5, r5
-	cmp	r3, #24
-	bne	.L68
-	movs	r7, #0
-	mov	r8, #1
-.L70:
-	lsr	r3, r4, r7
-	lsls	r3, r3, #31
-	it	mi
-	addmi	r8, r8, #1
-	add	r7, r7, #1
-	it	mi
-	uxtbmi	r8, r8
-	cmp	r7, #12
-	bne	.L70
-	mov	r3, #486539264
+	movs	r4, #0
 	add	r2, sp, #4
+	mov	r0, r4
+	orrs	r5, r5, r3
+	mov	r6, r1
+	mov	r3, #486539264
 	movs	r1, #8
-	movs	r0, #0
 	str	r3, [sp, #4]
+	strd	r4, r4, [sp, #8]
 	bl	protocol_h10301_write_bit
+	mov	r0, r4
 	movs	r1, #10
-	movs	r0, #0
 	bl	protocol_h10301_write_bit
-	mov	r1, r7
-	movs	r0, #0
+	mov	r0, r4
+	movs	r1, #12
 	bl	protocol_h10301_write_bit
+	mov	r0, r4
 	movs	r1, #14
-	movs	r0, #0
 	bl	protocol_h10301_write_bit
+	mov	r0, r4
 	movs	r1, #16
-	movs	r0, #0
 	bl	protocol_h10301_write_bit
+	mov	r0, r4
 	movs	r1, #18
-	movs	r0, #0
 	bl	protocol_h10301_write_bit
 	movs	r1, #20
 	movs	r0, #1
 	bl	protocol_h10301_write_bit
+	mov	r0, r4
 	movs	r1, #22
-	movs	r0, #0
 	bl	protocol_h10301_write_bit
+	mov	r0, r4
 	movs	r1, #24
-	movs	r0, #0
 	bl	protocol_h10301_write_bit
+	mov	r0, r4
 	movs	r1, #26
-	movs	r0, #0
 	bl	protocol_h10301_write_bit
+	mov	r0, r4
 	movs	r1, #28
-	movs	r0, #0
 	bl	protocol_h10301_write_bit
+	mov	r0, r4
 	movs	r1, #30
-	movs	r0, #0
 	bl	protocol_h10301_write_bit
+	mov	r0, r4
 	movs	r1, #32
-	movs	r0, #0
 	bl	protocol_h10301_write_bit
+	mov	r0, r4
 	movs	r1, #34
-	movs	r0, #0
 	bl	protocol_h10301_write_bit
+	mov	r0, r4
 	movs	r1, #36
-	movs	r0, #0
 	bl	protocol_h10301_write_bit
+	mov	r0, r4
 	movs	r1, #38
-	movs	r0, #0
 	bl	protocol_h10301_write_bit
+	mov	r0, r4
 	movs	r1, #40
-	movs	r0, #0
 	bl	protocol_h10301_write_bit
 	movs	r1, #42
 	movs	r0, #1
 	bl	protocol_h10301_write_bit
-	and	r0, r5, #1
+	lsrs	r0, r5, #12
+	bl	__paritysi2
+	add	r2, sp, #4
 	movs	r1, #44
+	and	r0, r0, #1
 	bl	protocol_h10301_write_bit
-	movs	r5, #23
-.L71:
-	rsb	r1, r5, r5, lsl #7
+	movs	r4, #23
+.L67:
+	rsb	r1, r4, r4, lsl #7
 	lsls	r1, r1, #1
-	lsr	r0, r4, r5
+	lsr	r0, r5, r4
 	adds	r1, r1, #92
 	add	r2, sp, #4
 	and	r1, r1, #254
 	and	r0, r0, #1
 	bl	protocol_h10301_write_bit
-	subs	r5, r5, #1
-	bcs	.L71
-	and	r0, r8, #1
+	subs	r4, r4, #1
+	bcs	.L67
+	ubfx	r0, r5, #0, #12
+	bl	__paritysi2
+	eor	r0, r0, #1
+	add	r2, sp, #4
 	movs	r1, #94
+	and	r0, r0, #1
 	bl	protocol_h10301_write_bit
-	mov	r3, r2
-	ldmia	r3!, {r0, r1}
+	ldmia	r2!, {r0, r1}
 	str	r0, [r6]	@ unaligned
-	ldr	r0, [r3]
+	ldr	r0, [r2]
 	str	r1, [r6, #4]	@ unaligned
 	str	r0, [r6, #8]	@ unaligned
 	add	sp, sp, #16
 	@ sp needed
-	pop	{r4, r5, r6, r7, r8, pc}
+	pop	{r4, r5, r6, pc}
 	.size	protocol_h10301_encode, .-protocol_h10301_encode
 	.section	.text.protocol_h10301_encoder_start,"ax",%progbits
 	.align	1
@@ -545,38 +529,38 @@ protocol_h10301_encoder_start:
 	.thumb_func
 	.type	protocol_h10301_write_data, %function
 protocol_h10301_write_data:
-	@ args = 0, pretend = 0, frame = 0
+	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
-	mov	r5, r0
-	mov	r4, r1
+	push	{r4, r5, lr}
+	mov	r4, r0
+	sub	sp, sp, #20
+	mov	r5, r1
 	bl	protocol_h10301_encoder_start
-	add	r1, r5, #28
-	add	r0, r5, #16
+	add	r1, r4, #28
+	add	r0, r4, #16
 	bl	protocol_h10301_decode
-	mov	r0, r5
+	mov	r0, r4
 	bl	protocol_h10301_encoder_start
-	ldrb	r3, [r4]	@ zero_extendqisi2
-	cbnz	r3, .L84
-	ldr	r3, .L85
-	str	r3, [r4, #4]
-	ldr	r3, [r5, #16]
-	str	r3, [r4, #8]
-	ldr	r3, [r5, #20]
-	str	r3, [r4, #12]
-	ldr	r3, [r5, #24]
-	str	r3, [r4, #16]
-	movs	r3, #4
-	str	r3, [r4, #36]
-	movs	r0, #1
-.L83:
-	pop	{r3, r4, r5, pc}
-.L84:
-	movs	r0, #0
-	b	.L83
-.L86:
+	ldr	r3, [r4, #16]
+	ldr	r1, .L71
+	rev	r3, r3
+	str	r3, [sp, #4]
+	ldr	r3, [r4, #20]
+	rev	r3, r3
+	str	r3, [sp, #8]
+	ldr	r3, [r4, #24]
+	rev	r3, r3
+	str	r3, [sp, #12]
+	movs	r2, #0
+	add	r3, sp, #4
+	mov	r0, r5
+	bl	lfrfid_protocol_write
+	add	sp, sp, #20
+	@ sp needed
+	pop	{r4, r5, pc}
+.L72:
 	.align	2
-.L85:
+.L71:
 	.word	1077344
 	.size	protocol_h10301_write_data, .-protocol_h10301_write_data
 	.global	protocol_h10301

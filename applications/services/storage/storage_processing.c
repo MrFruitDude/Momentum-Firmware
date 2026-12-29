@@ -664,6 +664,13 @@ void storage_process_message_internal(Storage* app, StorageMessage* message) {
         message->return_data->bool_value =
             storage_process_file_close(app, message->data->fopen.file);
         break;
+    case StorageCommandFileReadAt:
+        if(!storage_process_file_seek(
+               app, message->data->fread.file, message->data->fread.offset, true)) {
+            message->return_data->uint16_value = 0;
+            break;
+        }
+        /* fallthrough */
     case StorageCommandFileRead:
         message->return_data->uint16_value = storage_process_file_read(
             app,

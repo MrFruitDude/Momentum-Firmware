@@ -1,10 +1,10 @@
 #include "came_twee.h"
 #include <lib/toolbox/manchester_decoder.h>
-#include <lib/toolbox/manchester_encoder.h>
 #include "../blocks/const.h"
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 /*
@@ -14,13 +14,6 @@
  */
 
 #define TAG "SubGhzProtocolCameTwee"
-
-#define DIP_PATTERN "%c%c%c%c%c%c%c%c%c%c"
-#define CNT_TO_DIP(dip)                                                                     \
-    (dip & 0x0200 ? '1' : '0'), (dip & 0x0100 ? '1' : '0'), (dip & 0x0080 ? '1' : '0'),     \
-        (dip & 0x0040 ? '1' : '0'), (dip & 0x0020 ? '1' : '0'), (dip & 0x0010 ? '1' : '0'), \
-        (dip & 0x0008 ? '1' : '0'), (dip & 0x0004 ? '1' : '0'), (dip & 0x0002 ? '1' : '0'), \
-        (dip & 0x0001 ? '1' : '0')
 
 /** 
  * Rainbow table Came Twee.
@@ -70,6 +63,9 @@ typedef enum {
     CameTweeDecoderStepDecoderData,
 } CameTweeDecoderStep;
 
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderCameTwee);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderCameTwee);
+
 const SubGhzProtocolDecoder subghz_protocol_came_twee_decoder = {
     .alloc = subghz_protocol_decoder_came_twee_alloc,
     .free = subghz_protocol_decoder_came_twee_free,
@@ -106,16 +102,9 @@ const SubGhzProtocol subghz_protocol_came_twee = {
 
 void* subghz_protocol_encoder_came_twee_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderCameTwee* instance = malloc(sizeof(SubGhzProtocolEncoderCameTwee));
-
-    instance->base.protocol = &subghz_protocol_came_twee;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 1;
-    instance->encoder.size_upload = 1536; // 1308
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    //1308
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_came_twee, sizeof(SubGhzProtocolEncoderCameTwee), 1536, 1);
 }
 
 void subghz_protocol_encoder_came_twee_free(void* context) {
@@ -125,70 +114,27 @@ void subghz_protocol_encoder_came_twee_free(void* context) {
     free(instance);
 }
 
-static LevelDuration
-    subghz_protocol_encoder_came_twee_add_duration_to_upload(ManchesterEncoderResult result) {
-    LevelDuration data = {.duration = 0, .level = 0};
-    switch(result) {
-    case ManchesterEncoderResultShortLow:
-        data.duration = subghz_protocol_came_twee_const.te_short;
-        data.level = false;
-        break;
-    case ManchesterEncoderResultLongLow:
-        data.duration = subghz_protocol_came_twee_const.te_long;
-        data.level = false;
-        break;
-    case ManchesterEncoderResultLongHigh:
-        data.duration = subghz_protocol_came_twee_const.te_long;
-        data.level = true;
-        break;
-    case ManchesterEncoderResultShortHigh:
-        data.duration = subghz_protocol_came_twee_const.te_short;
-        data.level = true;
-        break;
-
-    default:
-        furi_crash("SubGhz: ManchesterEncoderResult is incorrect.");
-        break;
-    }
-    return level_duration_make(data.level, data.duration);
-}
-
 /**
  * Generating an upload from data.
  * @param instance Pointer to a SubGhzProtocolEncoderCameTwee instance
  */
 static void subghz_protocol_encoder_came_twee_get_upload(SubGhzProtocolEncoderCameTwee* instance) {
     furi_assert(instance);
-    size_t index = 0;
-
-    ManchesterEncoderState enc_state;
-    manchester_encoder_reset(&enc_state);
-    ManchesterEncoderResult result;
-
+    LevelDuration* upload = instance->encoder.upload;
     uint64_t temp_parcel = 0x003FFF7200000000; //parcel mask
 
     for(int i = 14; i >= 0; i--) {
         temp_parcel = (temp_parcel & 0xFFFFFFFF00000000) |
                       (instance->generic.serial ^ came_twee_magic_numbers_xor[i]);
-
-        for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-            if(!manchester_encoder_advance(&enc_state, !bit_read(temp_parcel, i - 1), &result)) {
-                instance->encoder.upload[index++] =
-                    subghz_protocol_encoder_came_twee_add_duration_to_upload(result);
-                manchester_encoder_advance(&enc_state, !bit_read(temp_parcel, i - 1), &result);
-            }
-            instance->encoder.upload[index++] =
-                subghz_protocol_encoder_came_twee_add_duration_to_upload(result);
-        }
-        instance->encoder.upload[index] = subghz_protocol_encoder_came_twee_add_duration_to_upload(
-            manchester_encoder_finish(&enc_state));
-        if(level_duration_get_level(instance->encoder.upload[index])) {
-            index++;
-        }
-        instance->encoder.upload[index++] =
-            level_duration_make(false, (uint32_t)subghz_protocol_came_twee_const.te_long * 51);
+        upload = subghz_block_upload_manchester(
+            upload,
+            SubGhzBlockManchesterInvert,
+            temp_parcel,
+            instance->generic.data_count_bit,
+            subghz_protocol_came_twee_const.te_short);
+        upload = subghz_block_upload_pause(upload, subghz_protocol_came_twee_const.te_long * 51);
     }
-    instance->encoder.size_upload = index;
+    instance->encoder.size_upload = upload - instance->encoder.upload;
 }
 
 /** 
@@ -234,7 +180,10 @@ static void subghz_protocol_came_twee_remote_controller(SubGhzBlockGeneric* inst
     uint8_t cnt_parcel = (uint8_t)(instance->data & 0xF);
     uint32_t data = (uint32_t)(instance->data & 0x0FFFFFFFF);
 
-    data = (data ^ came_twee_magic_numbers_xor[cnt_parcel]);
+    // No parcel has the number 15, but a file can
+    if(cnt_parcel < COUNT_OF(came_twee_magic_numbers_xor)) {
+        data ^= came_twee_magic_numbers_xor[cnt_parcel];
+    }
     instance->serial = data;
     data /= 4;
     instance->btn = (data >> 4) & 0x0F;
@@ -249,16 +198,11 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderCameTwee* instance = context;
     SubGhzProtocolStatus res = SubGhzProtocolStatusError;
     do {
-        res = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_came_twee_const.min_count_bit_for_found);
+        res = subghz_block_encoder_deserialize(
+            instance, flipper_format, subghz_protocol_came_twee_const.min_count_bit_for_found);
         if(res != SubGhzProtocolStatusOk) {
             break;
         }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
 
         subghz_protocol_came_twee_remote_controller(&instance->generic);
         subghz_protocol_encoder_came_twee_get_upload(instance);
@@ -295,10 +239,8 @@ LevelDuration subghz_protocol_encoder_came_twee_yield(void* context) {
 
 void* subghz_protocol_decoder_came_twee_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderCameTwee* instance = malloc(sizeof(SubGhzProtocolDecoderCameTwee));
-    instance->base.protocol = &subghz_protocol_came_twee;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_came_twee, sizeof(SubGhzProtocolDecoderCameTwee));
 }
 
 void subghz_protocol_decoder_came_twee_free(void* context) {
@@ -460,12 +402,11 @@ void subghz_protocol_decoder_came_twee_get_string(void* context, FuriString* out
         output,
         "%s %db\r\n"
         "Key:0x%lX%08lX\r\n"
-        "Btn:%X\r\n"
-        "DIP:" DIP_PATTERN "\r\n",
+        "Btn:%X\r\n",
         instance->generic.protocol_name,
         instance->generic.data_count_bit,
         code_found_hi,
         code_found_lo,
-        instance->generic.btn,
-        CNT_TO_DIP(instance->generic.cnt));
+        instance->generic.btn);
+    subghz_block_cat_dip(output, instance->generic.cnt, "DIP:jihgfedcba\r\n");
 }

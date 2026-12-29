@@ -52,6 +52,23 @@ void animation_handler_select_manifest() {
     furi_string_free(anim_dir);
 }
 
+static bool animation_storage_read_manifest_values(
+    FlipperFormat* file,
+    StorageAnimationManifestInfo* manifest_info) {
+    uint32_t u32value;
+    if(!flipper_format_read_uint32(file, "Min butthurt", &u32value, 1)) return false;
+    manifest_info->min_butthurt = u32value;
+    if(!flipper_format_read_uint32(file, "Max butthurt", &u32value, 1)) return false;
+    manifest_info->max_butthurt = u32value;
+    if(!flipper_format_read_uint32(file, "Min level", &u32value, 1)) return false;
+    manifest_info->min_level = u32value;
+    if(!flipper_format_read_uint32(file, "Max level", &u32value, 1)) return false;
+    manifest_info->max_level = u32value;
+    if(!flipper_format_read_uint32(file, "Weight", &u32value, 1)) return false;
+    manifest_info->weight = u32value;
+    return true;
+}
+
 static bool animation_storage_load_single_manifest_info(
     StorageAnimationManifestInfo* manifest_info,
     const char* name) {
@@ -85,16 +102,7 @@ static bool animation_storage_load_single_manifest_info(
 
         manifest_info->name = strdup(furi_string_get_cstr(read_string));
 
-        if(!flipper_format_read_uint32(file, "Min butthurt", &u32value, 1)) break;
-        manifest_info->min_butthurt = u32value;
-        if(!flipper_format_read_uint32(file, "Max butthurt", &u32value, 1)) break;
-        manifest_info->max_butthurt = u32value;
-        if(!flipper_format_read_uint32(file, "Min level", &u32value, 1)) break;
-        manifest_info->min_level = u32value;
-        if(!flipper_format_read_uint32(file, "Max level", &u32value, 1)) break;
-        manifest_info->max_level = u32value;
-        if(!flipper_format_read_uint32(file, "Weight", &u32value, 1)) break;
-        manifest_info->weight = u32value;
+        if(!animation_storage_read_manifest_values(file, manifest_info)) break;
         result = true;
     } while(0);
 
@@ -139,16 +147,8 @@ void animation_storage_fill_animation_list(StorageAnimationList_t* animation_lis
             if(!flipper_format_read_string(file, "Name", read_string)) break;
             storage_animation->manifest_info.name = strdup(furi_string_get_cstr(read_string));
 
-            if(!flipper_format_read_uint32(file, "Min butthurt", &u32value, 1)) break;
-            storage_animation->manifest_info.min_butthurt = u32value;
-            if(!flipper_format_read_uint32(file, "Max butthurt", &u32value, 1)) break;
-            storage_animation->manifest_info.max_butthurt = u32value;
-            if(!flipper_format_read_uint32(file, "Min level", &u32value, 1)) break;
-            storage_animation->manifest_info.min_level = u32value;
-            if(!flipper_format_read_uint32(file, "Max level", &u32value, 1)) break;
-            storage_animation->manifest_info.max_level = u32value;
-            if(!flipper_format_read_uint32(file, "Weight", &u32value, 1)) break;
-            storage_animation->manifest_info.weight = u32value;
+            if(!animation_storage_read_manifest_values(file, &storage_animation->manifest_info))
+                break;
 
             StorageAnimationList_push_back(*animation_list, storage_animation);
         } while(1);

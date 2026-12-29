@@ -1,7 +1,8 @@
 @ void u8g2_DrawHVLine(u8g2_t*, uint16_t x, uint16_t y, uint16_t len, uint8_t dir)
 @
 @ Same clipping as the C version. Without display rotation it goes straight to
-@ the function that draws, instead of through two more calls.
+@ the function that draws, instead of through two more calls. The buffer holds the whole
+@ display and starts with its first line, see u8g2_DrawPixel.
 	.section	.text.u8g2_DrawHVLine,"ax",%progbits
 	.align	2
 	.global	u8g2_DrawHVLine
@@ -11,10 +12,7 @@
 	.type	u8g2_DrawHVLine, %function
 u8g2_DrawHVLine:
 	push	{r4, r5, r6}
-	ldrb	r5, [r0, #140]		@ is_page_clip_window_intersection
 	ldrb	r4, [sp, #12]		@ dir
-	cmp	r5, #0
-	beq	9f
 	cmp	r3, #0
 	beq	9f
 	cmp	r4, #1
@@ -49,12 +47,9 @@ u8g2_DrawHVLine:
 	ldr	r5, [r5, #8]		@ draw_l90
 	ldr	r6, =u8g2_draw_l90_r0
 	cmp	r5, r6
-	bne	8f
-	ldrh	r6, [r0, #62]		@ pixel_curr_row
-	ldr	r5, [r0, #44]		@ ll_hvline
-	subs	r2, r2, r6
-	uxth	r2, r2
-8:	mov	ip, r5
+	it	eq
+	ldreq	r5, =u8g2_ll_hvline_vertical_top_lsb
+	mov	ip, r5
 	pop	{r4, r5, r6}
 	bx	ip
 

@@ -3,6 +3,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolMarantec24"
@@ -33,6 +34,31 @@ typedef enum {
     Marantec24DecoderStepSaveDuration,
     Marantec24DecoderStepCheckDuration,
 } Marantec24DecoderStep;
+
+static const SubGhzBlockPwm subghz_protocol_marantec24_pwm = {
+    .bits =
+        {
+            .pulse =
+                {
+                    {subghz_protocol_marantec24_const.te_long,
+                     subghz_protocol_marantec24_const.te_short * 3},
+                    {subghz_protocol_marantec24_const.te_short,
+                     subghz_protocol_marantec24_const.te_long * 2},
+                },
+            .level = true,
+        },
+    .count_bit = subghz_protocol_marantec24_const.min_count_bit_for_found,
+    .last =
+        {
+            subghz_protocol_marantec24_const.te_long * 9 +
+                subghz_protocol_marantec24_const.te_short,
+            subghz_protocol_marantec24_const.te_long * 9 +
+                subghz_protocol_marantec24_const.te_short,
+        },
+};
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderMarantec24);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderMarantec24);
 
 const SubGhzProtocolDecoder subghz_protocol_marantec24_decoder = {
     .alloc = subghz_protocol_decoder_marantec24_alloc,
@@ -70,16 +96,8 @@ const SubGhzProtocol subghz_protocol_marantec24 = {
 
 void* subghz_protocol_encoder_marantec24_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderMarantec24* instance = malloc(sizeof(SubGhzProtocolEncoderMarantec24));
-
-    instance->base.protocol = &subghz_protocol_marantec24;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 256;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_marantec24, sizeof(SubGhzProtocolEncoderMarantec24), 256, 3);
 }
 
 void subghz_protocol_encoder_marantec24_free(void* context) {
@@ -87,52 +105,6 @@ void subghz_protocol_encoder_marantec24_free(void* context) {
     SubGhzProtocolEncoderMarantec24* instance = context;
     free(instance->encoder.upload);
     free(instance);
-}
-
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderMarantec24 instance
- */
-static void
-    subghz_protocol_encoder_marantec24_get_upload(SubGhzProtocolEncoderMarantec24* instance) {
-    furi_assert(instance);
-    size_t index = 0;
-
-    // Send key and GAP
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            // Send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_marantec24_const.te_short);
-            if(i == 1) {
-                //Send gap if bit was last
-                instance->encoder.upload[index++] = level_duration_make(
-                    false,
-                    (uint32_t)subghz_protocol_marantec24_const.te_long * 9 +
-                        subghz_protocol_marantec24_const.te_short);
-            } else {
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_marantec24_const.te_long * 2);
-            }
-        } else {
-            // Send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_marantec24_const.te_long);
-            if(i == 1) {
-                //Send gap if bit was last
-                instance->encoder.upload[index++] = level_duration_make(
-                    false,
-                    (uint32_t)subghz_protocol_marantec24_const.te_long * 9 +
-                        subghz_protocol_marantec24_const.te_short);
-            } else {
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_marantec24_const.te_short * 3);
-            }
-        }
-    }
-
-    instance->encoder.size_upload = index;
-    return;
 }
 
 /** 
@@ -147,26 +119,8 @@ static void subghz_protocol_marantec24_check_remote_controller(SubGhzBlockGeneri
 SubGhzProtocolStatus
     subghz_protocol_encoder_marantec24_deserialize(void* context, FlipperFormat* flipper_format) {
     furi_assert(context);
-    SubGhzProtocolEncoderMarantec24* instance = context;
-    SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
-    do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_marantec24_const.min_count_bit_for_found);
-        if(ret != SubGhzProtocolStatusOk) {
-            break;
-        }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
-
-        subghz_protocol_marantec24_check_remote_controller(&instance->generic);
-        subghz_protocol_encoder_marantec24_get_upload(instance);
-        instance->encoder.is_running = true;
-    } while(false);
-
-    return ret;
+    return subghz_block_encoder_deserialize_pwm(
+        context, flipper_format, &subghz_protocol_marantec24_pwm);
 }
 
 void subghz_protocol_encoder_marantec24_stop(void* context) {
@@ -194,10 +148,8 @@ LevelDuration subghz_protocol_encoder_marantec24_yield(void* context) {
 
 void* subghz_protocol_decoder_marantec24_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderMarantec24* instance = malloc(sizeof(SubGhzProtocolDecoderMarantec24));
-    instance->base.protocol = &subghz_protocol_marantec24;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_marantec24, sizeof(SubGhzProtocolDecoderMarantec24));
 }
 
 void subghz_protocol_decoder_marantec24_free(void* context) {

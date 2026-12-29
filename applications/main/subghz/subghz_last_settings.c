@@ -1,6 +1,7 @@
 #include "subghz_last_settings.h"
 #include "subghz_i.h"
 #include <flipper_format/flipper_format_i.h>
+#include <flipper_format/flipper_format_fields.h>
 
 #define TAG "SubGhzLastSettings"
 
@@ -39,6 +40,31 @@ void subghz_last_settings_free(SubGhzLastSettings* instance) {
     free(instance);
 }
 
+#define FIELD(key, type, member) FLIPPER_FORMAT_FIELD(SubGhzLastSettings, member, key, type, 1)
+
+// In the order of the file, only the TX power is not in the list
+static const FlipperFormatField subghz_last_settings_fields[] = {
+    FIELD(SUBGHZ_LAST_SETTING_FIELD_FREQUENCY, Uint32, frequency),
+    FIELD(SUBGHZ_LAST_SETTING_FIELD_PRESET, Uint32, preset_index),
+    FIELD(
+        SUBGHZ_LAST_SETTING_FIELD_FREQUENCY_ANALYZER_FEEDBACK_LEVEL,
+        Uint32,
+        frequency_analyzer_feedback_level),
+    FIELD(SUBGHZ_LAST_SETTING_FIELD_FREQUENCY_ANALYZER_TRIGGER, Float, frequency_analyzer_trigger),
+    FIELD(SUBGHZ_LAST_SETTING_FIELD_PROTOCOL_FILE_NAMES, Bool, protocol_file_names),
+    FIELD(SUBGHZ_LAST_SETTING_FIELD_HOPPING_ENABLE, Bool, enable_hopping),
+    FIELD(SUBGHZ_LAST_SETTING_FIELD_IGNORE_FILTER, Uint32, ignore_filter),
+    FIELD(SUBGHZ_LAST_SETTING_FIELD_FILTER, Uint32, filter),
+    FIELD(SUBGHZ_LAST_SETTING_FIELD_RSSI_THRESHOLD, Float, rssi),
+    FIELD(SUBGHZ_LAST_SETTING_FIELD_DELETE_OLD, Bool, delete_old_signals),
+    FIELD(SUBGHZ_LAST_SETTING_FIELD_GPS_BAUDRATE, Uint32, gps_baudrate),
+    FIELD(SUBGHZ_LAST_SETTING_FIELD_REMOVE_DUPLICATES, Bool, remove_duplicates),
+    FIELD(SUBGHZ_LAST_SETTING_FIELD_REPEATER, Uint32, repeater_state),
+    FIELD(SUBGHZ_LAST_SETTING_FIELD_ENABLE_SOUND, Bool, enable_sound),
+    FIELD(SUBGHZ_LAST_SETTING_FIELD_AUTOSAVE, Bool, autosave),
+    FIELD(SUBGHZ_LAST_SETTING_FIELD_HOPPING_THRESHOLD, Float, hopping_threshold),
+};
+
 void subghz_last_settings_load(SubGhzLastSettings* instance, size_t preset_count) {
     furi_assert(instance);
 
@@ -68,103 +94,11 @@ void subghz_last_settings_load(SubGhzLastSettings* instance, size_t preset_count
                 break;
             }
 
-            if(!flipper_format_read_uint32(
-                   fff_data_file, SUBGHZ_LAST_SETTING_FIELD_FREQUENCY, &instance->frequency, 1)) {
-                flipper_format_rewind(fff_data_file);
-            }
-            if(!flipper_format_read_uint32(
-                   fff_data_file, SUBGHZ_LAST_SETTING_FIELD_PRESET, &instance->preset_index, 1)) {
-                flipper_format_rewind(fff_data_file);
-            }
-            if(!flipper_format_read_uint32(
-                   fff_data_file,
-                   SUBGHZ_LAST_SETTING_FIELD_FREQUENCY_ANALYZER_FEEDBACK_LEVEL,
-                   &instance->frequency_analyzer_feedback_level,
-                   1)) {
-                flipper_format_rewind(fff_data_file);
-            }
-            if(!flipper_format_read_float(
-                   fff_data_file,
-                   SUBGHZ_LAST_SETTING_FIELD_FREQUENCY_ANALYZER_TRIGGER,
-                   &instance->frequency_analyzer_trigger,
-                   1)) {
-                flipper_format_rewind(fff_data_file);
-            }
-            if(!flipper_format_read_bool(
-                   fff_data_file,
-                   SUBGHZ_LAST_SETTING_FIELD_PROTOCOL_FILE_NAMES,
-                   &instance->protocol_file_names,
-                   1)) {
-                flipper_format_rewind(fff_data_file);
-            }
-            if(!flipper_format_read_bool(
-                   fff_data_file,
-                   SUBGHZ_LAST_SETTING_FIELD_HOPPING_ENABLE,
-                   &instance->enable_hopping,
-                   1)) {
-                flipper_format_rewind(fff_data_file);
-            }
-            if(!flipper_format_read_uint32(
-                   fff_data_file,
-                   SUBGHZ_LAST_SETTING_FIELD_IGNORE_FILTER,
-                   &instance->ignore_filter,
-                   1)) {
-                flipper_format_rewind(fff_data_file);
-            }
-            if(!flipper_format_read_uint32(
-                   fff_data_file, SUBGHZ_LAST_SETTING_FIELD_FILTER, &instance->filter, 1)) {
-                flipper_format_rewind(fff_data_file);
-            }
-            if(!flipper_format_read_float(
-                   fff_data_file, SUBGHZ_LAST_SETTING_FIELD_RSSI_THRESHOLD, &instance->rssi, 1)) {
-                flipper_format_rewind(fff_data_file);
-            }
-            if(!flipper_format_read_bool(
-                   fff_data_file,
-                   SUBGHZ_LAST_SETTING_FIELD_DELETE_OLD,
-                   &instance->delete_old_signals,
-                   1)) {
-                flipper_format_rewind(fff_data_file);
-            }
-
-            if(!flipper_format_read_uint32(
-                   fff_data_file,
-                   SUBGHZ_LAST_SETTING_FIELD_GPS_BAUDRATE,
-                   &instance->gps_baudrate,
-                   1)) {
-                flipper_format_rewind(fff_data_file);
-            }
-            if(!flipper_format_read_bool(
-                   fff_data_file,
-                   SUBGHZ_LAST_SETTING_FIELD_REMOVE_DUPLICATES,
-                   &instance->remove_duplicates,
-                   1)) {
-                flipper_format_rewind(fff_data_file);
-            }
-            if(!flipper_format_read_uint32(
-                   fff_data_file,
-                   SUBGHZ_LAST_SETTING_FIELD_REPEATER,
-                   &instance->repeater_state,
-                   1)) {
-                flipper_format_rewind(fff_data_file);
-            }
-            if(!flipper_format_read_bool(
-                   fff_data_file,
-                   SUBGHZ_LAST_SETTING_FIELD_ENABLE_SOUND,
-                   &instance->enable_sound,
-                   1)) {
-                flipper_format_rewind(fff_data_file);
-            }
-            if(!flipper_format_read_bool(
-                   fff_data_file, SUBGHZ_LAST_SETTING_FIELD_AUTOSAVE, &instance->autosave, 1)) {
-                flipper_format_rewind(fff_data_file);
-            }
-            if(!flipper_format_read_float(
-                   fff_data_file,
-                   SUBGHZ_LAST_SETTING_FIELD_HOPPING_THRESHOLD,
-                   &instance->hopping_threshold,
-                   1)) {
-                flipper_format_rewind(fff_data_file);
+            for(size_t i = 0; i < COUNT_OF(subghz_last_settings_fields); i++) {
+                const FlipperFormatField* field = &subghz_last_settings_fields[i];
+                if(!flipper_format_read_field(fff_data_file, field->key, field, instance)) {
+                    flipper_format_rewind(fff_data_file);
+                }
             }
             uint32_t tx_power = 0;
             if(!flipper_format_read_uint32(
@@ -200,86 +134,9 @@ static bool subghz_last_settings_write(SubGhzLastSettings* instance, FlipperForm
         if(!flipper_format_write_header_cstr(
                file, SUBGHZ_LAST_SETTING_FILE_TYPE, SUBGHZ_LAST_SETTING_FILE_VERSION))
             break;
-        if(!flipper_format_write_uint32(
-               file, SUBGHZ_LAST_SETTING_FIELD_FREQUENCY, &instance->frequency, 1)) {
+        if(!flipper_format_write_fields(
+               file, subghz_last_settings_fields, COUNT_OF(subghz_last_settings_fields), instance))
             break;
-        }
-        if(!flipper_format_write_uint32(
-               file, SUBGHZ_LAST_SETTING_FIELD_PRESET, &instance->preset_index, 1)) {
-            break;
-        }
-        if(!flipper_format_write_uint32(
-               file,
-               SUBGHZ_LAST_SETTING_FIELD_FREQUENCY_ANALYZER_FEEDBACK_LEVEL,
-               &instance->frequency_analyzer_feedback_level,
-               1)) {
-            break;
-        }
-        if(!flipper_format_write_float(
-               file,
-               SUBGHZ_LAST_SETTING_FIELD_FREQUENCY_ANALYZER_TRIGGER,
-               &instance->frequency_analyzer_trigger,
-               1)) {
-            break;
-        }
-        if(!flipper_format_write_bool(
-               file,
-               SUBGHZ_LAST_SETTING_FIELD_PROTOCOL_FILE_NAMES,
-               &instance->protocol_file_names,
-               1)) {
-            break;
-        }
-        if(!flipper_format_write_bool(
-               file, SUBGHZ_LAST_SETTING_FIELD_HOPPING_ENABLE, &instance->enable_hopping, 1)) {
-            break;
-        }
-        if(!flipper_format_write_uint32(
-               file, SUBGHZ_LAST_SETTING_FIELD_IGNORE_FILTER, &instance->ignore_filter, 1)) {
-            break;
-        }
-        if(!flipper_format_write_uint32(
-               file, SUBGHZ_LAST_SETTING_FIELD_FILTER, &instance->filter, 1)) {
-            break;
-        }
-        if(!flipper_format_write_float(
-               file, SUBGHZ_LAST_SETTING_FIELD_RSSI_THRESHOLD, &instance->rssi, 1)) {
-            break;
-        }
-        if(!flipper_format_write_bool(
-               file, SUBGHZ_LAST_SETTING_FIELD_DELETE_OLD, &instance->delete_old_signals, 1)) {
-            break;
-        }
-
-        if(!flipper_format_write_uint32(
-               file, SUBGHZ_LAST_SETTING_FIELD_GPS_BAUDRATE, &instance->gps_baudrate, 1)) {
-            break;
-        }
-        if(!flipper_format_write_bool(
-               file,
-               SUBGHZ_LAST_SETTING_FIELD_REMOVE_DUPLICATES,
-               &instance->remove_duplicates,
-               1)) {
-            break;
-        }
-        if(!flipper_format_write_uint32(
-               file, SUBGHZ_LAST_SETTING_FIELD_REPEATER, &instance->repeater_state, 1)) {
-            break;
-        }
-        if(!flipper_format_write_bool(
-               file, SUBGHZ_LAST_SETTING_FIELD_ENABLE_SOUND, &instance->enable_sound, 1)) {
-            break;
-        }
-        if(!flipper_format_write_bool(
-               file, SUBGHZ_LAST_SETTING_FIELD_AUTOSAVE, &instance->autosave, 1)) {
-            break;
-        }
-        if(!flipper_format_write_float(
-               file,
-               SUBGHZ_LAST_SETTING_FIELD_HOPPING_THRESHOLD,
-               &instance->hopping_threshold,
-               1)) {
-            break;
-        }
         uint32_t tx_power = instance->tx_power;
         if(!flipper_format_write_uint32(file, SUBGHZ_LAST_SETTING_FIELD_TX_POWER, &tx_power, 1)) {
             break;

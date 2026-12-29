@@ -3,6 +3,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #include "../blocks/custom_btn_i.h"
@@ -52,6 +53,10 @@ typedef enum {
 
 static uint8_t alutech_at4n_counter_mode = 0;
 
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderAlutech_at_4n);
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderAlutech_at_4n);
+
 const SubGhzProtocolDecoder subghz_protocol_alutech_at_4n_decoder = {
     .alloc = subghz_protocol_decoder_alutech_at_4n_alloc,
     .free = subghz_protocol_decoder_alutech_at_4n_free,
@@ -93,16 +98,8 @@ static void subghz_protocol_alutech_at_4n_remote_controller(
 
 void* subghz_protocol_encoder_alutech_at_4n_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderAlutech_at_4n* instance =
-        malloc(sizeof(SubGhzProtocolEncoderAlutech_at_4n));
-
-    instance->base.protocol = &subghz_protocol_alutech_at_4n;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 512;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
+    SubGhzProtocolEncoderAlutech_at_4n* instance = subghz_block_encoder_alloc(
+        &subghz_protocol_alutech_at_4n, sizeof(SubGhzProtocolEncoderAlutech_at_4n), 512, 3);
 
     instance->alutech_at_4n_rainbow_table_file_name =
         subghz_environment_get_alutech_at_4n_rainbow_table_file_name(environment);
@@ -303,37 +300,12 @@ static bool subghz_protocol_alutech_at_4n_gen_data(
 
     if((alutech_at4n_counter_mode == 0) || bypass) {
         // Check for OFEX (overflow experimental) mode
-        if((furi_hal_subghz_get_rolling_counter_mult() != -0x7FFFFFFF) || bypass) {
-            bypass = false;
-            // standart counter mode. PULL data from subghz_block_generic_global variables
-            if(!subghz_block_generic_global_counter_override_get(&instance->generic.cnt)) {
-                // if counter_override_get return FALSE then counter was not changed and we increase counter by standart mult value
-                if((instance->generic.cnt + furi_hal_subghz_get_rolling_counter_mult()) > 0xFFFF) {
-                    instance->generic.cnt = 0;
-                } else {
-                    instance->generic.cnt += furi_hal_subghz_get_rolling_counter_mult();
-                }
-            }
-        } else {
-            //OFFEX mode
-            if((instance->generic.cnt + 0x1) > 0xFFFF) {
-                instance->generic.cnt = 0;
-            } else if(instance->generic.cnt >= 0x1 && instance->generic.cnt != 0xFFFE) {
-                instance->generic.cnt = 0xFFFE;
-            } else {
-                instance->generic.cnt++;
-            }
-        }
+        subghz_block_counter_next(&instance->generic.cnt, 0, 0xFFFF, bypass);
+        bypass = false;
     } else if(alutech_at4n_counter_mode == 1) {
         // Mode 1
         // 0000 / 0001 / FFFE / FFFF
-        if((instance->generic.cnt + 0x1) > 0xFFFF) {
-            instance->generic.cnt = 0;
-        } else if(instance->generic.cnt >= 0x1 && instance->generic.cnt != 0xFFFE) {
-            instance->generic.cnt = 0xFFFE;
-        } else {
-            instance->generic.cnt++;
-        }
+        subghz_block_counter_jump(&instance->generic.cnt, 0, 0xFFFF);
     } else {
         // Mode 2
         // 0x0000 / 0x0001 / 0x0002 / 0x0003 / 0x0004 / 0x0005
@@ -392,6 +364,15 @@ bool subghz_protocol_alutech_at_4n_create_data(
  */
 static uint8_t subghz_protocol_alutech_at_4n_get_btn_code(void);
 
+static const SubGhzBlockPwmBits subghz_protocol_alutech_at_4n_bits = {
+    .pulse =
+        {{subghz_protocol_alutech_at_4n_const.te_long,
+          subghz_protocol_alutech_at_4n_const.te_short},
+         {subghz_protocol_alutech_at_4n_const.te_short,
+          subghz_protocol_alutech_at_4n_const.te_long}},
+    .level = true,
+};
+
 /**
  * Generating an upload from data.
  * @param instance Pointer to a SubGhzProtocolEncoderAlutech instance
@@ -420,62 +401,15 @@ static bool subghz_protocol_encoder_alutech_at_4n_get_upload(
         return false;
     }
 
-    size_t index = 0;
-    // Send preambula
-    for(uint8_t i = 0; i < 12; ++i) {
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_alutech_at_4n_const.te_short); // 1
-        instance->encoder.upload[index++] = level_duration_make(
-            false, (uint32_t)subghz_protocol_alutech_at_4n_const.te_short); // 0
-    }
-
-    instance->encoder.upload[index - 1].duration +=
-        (uint32_t)subghz_protocol_alutech_at_4n_const.te_short * 9;
-
-    // Send key data
-    for(uint8_t i = 64; i > 0; --i) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            //1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_alutech_at_4n_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_alutech_at_4n_const.te_long);
-        } else {
-            //0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_alutech_at_4n_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_alutech_at_4n_const.te_short);
-        }
-    }
-    // Send crc
-    for(uint8_t i = 8; i > 0; --i) {
-        if(bit_read(instance->crc, i - 1)) {
-            //1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_alutech_at_4n_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_alutech_at_4n_const.te_long);
-        } else {
-            //0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_alutech_at_4n_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_alutech_at_4n_const.te_short);
-        }
-    }
-    // Inter-frame silence
-    instance->encoder.upload[index - 1].duration +=
-        (uint32_t)subghz_protocol_alutech_at_4n_const.te_long * 20;
-
-    size_t size_upload = index;
-
-    if(size_upload > instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
-        return false;
-    } else {
-        instance->encoder.size_upload = size_upload;
-    }
+    LevelDuration* upload = instance->encoder.upload;
+    upload = subghz_block_upload_pairs(upload, 12, subghz_protocol_alutech_at_4n_const.te_short);
+    upload[-1].duration += subghz_protocol_alutech_at_4n_const.te_short * 9;
+    upload = subghz_block_upload_bits(
+        upload, &subghz_protocol_alutech_at_4n_bits, instance->generic.data, 64, 1);
+    upload =
+        subghz_block_upload_bits(upload, &subghz_protocol_alutech_at_4n_bits, instance->crc, 8, 1);
+    upload[-1].duration += subghz_protocol_alutech_at_4n_const.te_long * 20;
+    instance->encoder.size_upload = upload - instance->encoder.upload;
     return true;
 }
 
@@ -498,36 +432,18 @@ SubGhzProtocolStatus subghz_protocol_encoder_alutech_at_4n_deserialize(
         }
 
         // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
+        subghz_block_encoder_read_repeat(instance, flipper_format);
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-
-        uint32_t tmp_counter_mode;
-        if(flipper_format_read_uint32(flipper_format, "CounterMode", &tmp_counter_mode, 1)) {
-            alutech_at4n_counter_mode = (uint8_t)tmp_counter_mode;
-        } else {
-            alutech_at4n_counter_mode = 0;
-        }
+        // Read counter mode
+        if(!subghz_block_read_counter_mode(flipper_format, &alutech_at4n_counter_mode)) break;
 
         subghz_protocol_alutech_at_4n_remote_controller(
             &instance->generic, instance->crc, instance->alutech_at_4n_rainbow_table_file_name);
 
         subghz_protocol_encoder_alutech_at_4n_get_upload(instance, instance->generic.btn);
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> i * 8) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to add Key");
+        if(!subghz_block_rewind(flipper_format) ||
+           !subghz_block_update_hex64(flipper_format, "Key", instance->generic.data)) {
             break;
         }
         if(!flipper_format_rewind(flipper_format)) {
@@ -548,10 +464,8 @@ SubGhzProtocolStatus subghz_protocol_encoder_alutech_at_4n_deserialize(
 }
 
 void* subghz_protocol_decoder_alutech_at_4n_alloc(SubGhzEnvironment* environment) {
-    SubGhzProtocolDecoderAlutech_at_4n* instance =
-        malloc(sizeof(SubGhzProtocolDecoderAlutech_at_4n));
-    instance->base.protocol = &subghz_protocol_alutech_at_4n;
-    instance->generic.protocol_name = instance->base.protocol->name;
+    SubGhzProtocolDecoderAlutech_at_4n* instance = subghz_block_decoder_alloc(
+        &subghz_protocol_alutech_at_4n, sizeof(SubGhzProtocolDecoderAlutech_at_4n));
     instance->alutech_at_4n_rainbow_table_file_name =
         subghz_environment_get_alutech_at_4n_rainbow_table_file_name(environment);
     if(instance->alutech_at_4n_rainbow_table_file_name) {
@@ -784,17 +698,8 @@ SubGhzProtocolStatus subghz_protocol_decoder_alutech_at_4n_deserialize(
             ret = SubGhzProtocolStatusErrorParserOthers;
             break;
         }
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-
-        uint32_t tmp_counter_mode;
-        if(flipper_format_read_uint32(flipper_format, "CounterMode", &tmp_counter_mode, 1)) {
-            alutech_at4n_counter_mode = (uint8_t)tmp_counter_mode;
-        } else {
-            alutech_at4n_counter_mode = 0;
-        }
+        // Read counter mode
+        if(!subghz_block_read_counter_mode(flipper_format, &alutech_at4n_counter_mode)) break;
 
     } while(false);
     return ret;

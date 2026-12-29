@@ -248,8 +248,8 @@ protocol_insta_fob_encoder_yield:
 .L28:
 	.align	2
 .L27:
+	.word	CSWTCH.20
 	.word	CSWTCH.21
-	.word	CSWTCH.22
 	.size	protocol_insta_fob_encoder_yield, .-protocol_insta_fob_encoder_yield
 	.section	.rodata.protocol_insta_fob_get_encoded_data.str1.1,"aMS",%progbits,1
 .LC2:
@@ -522,68 +522,64 @@ protocol_insta_fob_render_brief_data:
 	.thumb_func
 	.type	protocol_insta_fob_write_data, %function
 protocol_insta_fob_write_data:
-	@ args = 0, pretend = 0, frame = 0
+	@ args = 0, pretend = 0, frame = 32
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, r5, r6, lr}
+	push	{r4, r5, r6, lr}
+	mov	r5, r0
+	sub	sp, sp, #40
+	movs	r6, #0
 	mov	r4, r1
-	mov	r6, r0
 	bl	protocol_insta_fob_encoder_start
-	ldrb	r5, [r4]	@ zero_extendqisi2
-	cbnz	r5, .L70
-	ldr	r3, .L71
-	str	r3, [r4, #4]
-	adds	r6, r6, #8
-	movs	r2, #32
-	mov	r1, r5
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	mov	r1, r2
-	str	r0, [r4, #8]
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r3, #8
-	strd	r0, r5, [r4, #12]
-	str	r3, [r4, #36]
-	strd	r5, r5, [r4, #20]
-	strd	r5, r5, [r4, #28]
-	str	r0, [sp, #4]
+	movs	r2, #24
+	mov	r1, r6
+	add	r0, sp, #16
+	bl	memset
+	ldr	r0, [r5, #8]	@ unaligned
+	ldr	r1, [r5, #12]	@ unaligned
+	add	r3, sp, #12
+	stmia	r3!, {r0, r1}
+	mov	r2, r6
+	ldr	r1, .L73
+	add	r3, sp, #12
+	mov	r0, r4
+	bl	lfrfid_protocol_write
+	mov	r5, r0
+	cbz	r0, .L69
+	ldr	r3, [r4, #12]
+	str	r3, [sp, #4]
 	ldr	r3, [r4, #8]
 	str	r3, [sp]
-	movs	r0, #5
 	ldr	r3, [r4, #4]
-	ldr	r2, .L71+4
-	ldr	r1, .L71+8
+	ldr	r2, .L73+4
+	ldr	r1, .L73+8
+	movs	r0, #5
 	bl	furi_log_print_format
-	movs	r0, #1
 .L69:
-	add	sp, sp, #8
+	mov	r0, r5
+	add	sp, sp, #40
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L70:
-	movs	r0, #0
-	b	.L69
-.L72:
+.L74:
 	.align	2
-.L71:
+.L73:
 	.word	557288
 	.word	.LC8
 	.word	.LC1
 	.size	protocol_insta_fob_write_data, .-protocol_insta_fob_write_data
-	.section	.rodata.CSWTCH.22,"a"
-	.type	CSWTCH.22, %object
-	.size	CSWTCH.22, 6
-CSWTCH.22:
+	.section	.rodata.CSWTCH.21,"a"
+	.type	CSWTCH.21, %object
+	.size	CSWTCH.21, 6
+CSWTCH.21:
 	.byte	16
 	.byte	16
 	.byte	50
 	.byte	16
 	.byte	16
 	.byte	16
-	.section	.rodata.CSWTCH.21,"a"
-	.type	CSWTCH.21, %object
-	.size	CSWTCH.21, 6
-CSWTCH.21:
+	.section	.rodata.CSWTCH.20,"a"
+	.type	CSWTCH.20, %object
+	.size	CSWTCH.20, 6
+CSWTCH.20:
 	.byte	1
 	.byte	0
 	.byte	1

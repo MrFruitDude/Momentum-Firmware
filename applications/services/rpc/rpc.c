@@ -477,6 +477,18 @@ void rpc_add_handler(RpcSession* session, pb_size_t message_tag, RpcHandler* han
     RpcHandlerDict_set_at(session->handlers, message_tag, *handler);
 }
 
+void rpc_add_handlers(
+    RpcSession* session,
+    void* context,
+    const RpcHandlerItem* items,
+    size_t count) {
+    RpcHandler rpc_handler = {.context = context};
+    for(size_t i = 0; i < count; i++) {
+        rpc_handler.message_handler = items[i].message_handler;
+        rpc_add_handler(session, items[i].message_tag, &rpc_handler);
+    }
+}
+
 void rpc_send(RpcSession* session, PB_Main* message) {
     furi_assert(session);
     furi_assert(message);

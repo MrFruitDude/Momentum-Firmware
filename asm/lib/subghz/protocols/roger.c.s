@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"roger.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_roger_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"Roger\000"
 	.section	.text.subghz_protocol_encoder_roger_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_roger_alloc
@@ -30,70 +27,17 @@
 subghz_protocol_encoder_roger_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L15
 	movs	r3, #3
-	str	r3, [r0, #8]
-	movs	r3, #128
-	mov	r4, r0
-	str	r3, [r0, #16]
-	mov	r0, #512
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	movs	r2, #128
+	movs	r1, #72
+	b	subghz_block_encoder_alloc
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_roger
-	.word	.LC0
 	.size	subghz_protocol_encoder_roger_alloc, .-subghz_protocol_encoder_roger_alloc
-	.section	.text.subghz_protocol_decoder_roger_alloc,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_roger_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_roger_alloc, %function
-subghz_protocol_decoder_roger_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #88
-	bl	malloc
-	ldr	r2, .L18
-	str	r2, [r0]
-	ldr	r2, .L18+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L19:
-	.align	2
-.L18:
-	.word	subghz_protocol_roger
-	.word	.LC0
-	.size	subghz_protocol_decoder_roger_alloc, .-subghz_protocol_decoder_roger_alloc
-	.section	.text.subghz_protocol_decoder_roger_deserialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_roger_deserialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_roger_deserialize, %function
-subghz_protocol_decoder_roger_deserialize:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r2, #28
-	adds	r0, r0, #40
-	b	subghz_block_generic_deserialize_check_count_bit
-	.size	subghz_protocol_decoder_roger_deserialize, .-subghz_protocol_decoder_roger_deserialize
 	.section	.text.subghz_protocol_roger_check_remote_controller,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -112,266 +56,33 @@ subghz_protocol_roger_check_remote_controller:
 	strb	r3, [r0, #30]
 	mov	r4, r0
 	bl	subghz_custom_btn_get_original
-	cbnz	r0, .L24
+	cbnz	r0, .L20
 	ldrb	r0, [r4, #30]	@ zero_extendqisi2
 	bl	subghz_custom_btn_set_original
-.L24:
+.L20:
 	pop	{r4, lr}
 	movs	r0, #3
 	b	subghz_custom_btn_set_max
 	.size	subghz_protocol_roger_check_remote_controller, .-subghz_protocol_roger_check_remote_controller
-	.section	.rodata.subghz_protocol_encoder_roger_deserialize.str1.1,"aMS",%progbits,1
-.LC1:
-	.ascii	"Repeat\000"
-.LC2:
-	.ascii	"Button sucessfully changed to 0x%X\000"
-.LC3:
-	.ascii	"SubGhzProtocolRoger\000"
-.LC4:
-	.ascii	"Key\000"
-.LC5:
-	.ascii	"Unable to add Key\000"
-	.section	.text.subghz_protocol_encoder_roger_deserialize,"ax",%progbits
+	.section	.text.subghz_protocol_decoder_roger_alloc,"ax",%progbits
 	.align	1
-	.global	subghz_protocol_encoder_roger_deserialize
+	.global	subghz_protocol_decoder_roger_alloc
 	.syntax unified
 	.thumb
 	.thumb_func
-	.type	subghz_protocol_encoder_roger_deserialize, %function
-subghz_protocol_encoder_roger_deserialize:
-	@ args = 0, pretend = 0, frame = 16
+	.type	subghz_protocol_decoder_roger_alloc, %function
+subghz_protocol_decoder_roger_alloc:
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	add	r5, r0, #24
-	sub	sp, sp, #20
-	mov	r4, r0
-	movs	r2, #28
-	mov	r0, r5
-	str	r1, [sp, #4]
-	bl	subghz_block_generic_deserialize_check_count_bit
-	mov	r6, r0
-	cmp	r0, #0
-	bne	.L25
-	movs	r3, #1
-	ldr	r1, .L65
-	ldr	r0, [sp, #4]
-	add	r2, r4, #8
-	bl	flipper_format_read_uint32
-	mov	r0, r5
-	bl	subghz_protocol_roger_check_remote_controller
-	ldrb	r3, [r4, #54]	@ zero_extendqisi2
-	strb	r3, [sp, #8]
-	bl	subghz_custom_btn_get_original
-	cbnz	r0, .L27
-	ldrb	r0, [sp, #8]	@ zero_extendqisi2
-	bl	subghz_custom_btn_set_original
-.L27:
-	bl	subghz_custom_btn_get
-	mov	r5, r0
-	bl	subghz_custom_btn_get_original
-	cbz	r5, .L28
-	cmp	r5, #1
-	bne	.L29
-	subs	r3, r0, #1
-	cmp	r3, #7
-	bhi	.L28
-	tbb	[pc, r3]
-.L31:
-	.byte	(.L32-.L31)/2
-	.byte	(.L48-.L31)/2
-	.byte	(.L28-.L31)/2
-	.byte	(.L48-.L31)/2
-	.byte	(.L28-.L31)/2
-	.byte	(.L28-.L31)/2
-	.byte	(.L28-.L31)/2
-	.byte	(.L48-.L31)/2
-	.p2align 1
-.L32:
-	movs	r0, #2
-.L28:
-	strb	r0, [sp, #8]
-	add	r0, sp, #8
-	bl	subghz_block_generic_global_button_override_get
-	cbz	r0, .L36
-	ldrb	r3, [sp, #8]	@ zero_extendqisi2
-	ldr	r2, .L65+4
-	ldr	r1, .L65+8
-	movs	r0, #5
-	bl	furi_log_print_format
-.L36:
-	ldrb	r3, [r4, #32]	@ zero_extendqisi2
-	ldrb	r2, [r4, #54]	@ zero_extendqisi2
-	cmp	r3, r2
-	bne	.L37
-	ldrb	r3, [sp, #8]	@ zero_extendqisi2
-	ldr	r2, [r4, #48]
-	movw	r1, #257
-	umull	r3, r1, r3, r1
-	orr	r3, r3, r2, lsl #12
-	lsrs	r2, r2, #20
-.L64:
-	strd	r3, r2, [r4, #32]
-.L38:
-	ldrb	r0, [r4, #52]	@ zero_extendqisi2
-	ldrd	r7, r1, [r4, #32]
-	mov	r3, r0
-	movs	r2, #0
-.L40:
-	cmp	r3, #0
-	bne	.L44
-	strd	r3, r3, [sp, #8]
-	lsls	r0, r0, #1
-	str	r0, [r4, #16]
-	add	ip, sp, #16
-.L45:
-	rsb	r5, r3, #32
-	sub	r0, r3, #32
-	lsr	r2, r7, r3
-	lsl	r5, r1, r5
-	orrs	r2, r2, r5
-	lsr	r0, r1, r0
-	adds	r3, r3, #8
-	orrs	r2, r2, r0
-	cmp	r3, #64
-	strb	r2, [ip, #-1]!
-	bne	.L45
-	movs	r3, #8
-	ldr	r1, .L65+12
-	ldr	r0, [sp, #4]
-	add	r2, sp, r3
-	bl	flipper_format_update_hex
-	cmp	r0, #0
-	bne	.L46
-	ldr	r2, .L65+16
-	ldr	r1, .L65+8
-	movs	r0, #2
-	bl	furi_log_print_format
-.L25:
-	mov	r0, r6
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L29:
-	cmp	r5, #2
-	bne	.L33
-	cmp	r0, #4
-	beq	.L32
-	bhi	.L34
-	subs	r3, r0, #1
-	uxtb	r3, r3
-	cmp	r3, #1
-	it	ls
-	movls	r0, #4
-	b	.L28
-.L34:
-	cmp	r0, #8
-	it	eq
-	moveq	r0, #4
-	b	.L28
-.L33:
-	cmp	r5, #3
-	bne	.L28
-	cmp	r0, #4
-	beq	.L51
-	bhi	.L35
-	subs	r3, r0, #1
-	uxtb	r3, r3
-	cmp	r3, #1
-	it	ls
-	movls	r0, #8
-	b	.L28
-.L35:
-	cmp	r0, #8
-	it	eq
-	moveq	r0, #2
-	b	.L28
-.L48:
-	movs	r0, #1
-	b	.L28
-.L51:
-	movs	r0, #8
-	b	.L28
-.L37:
-	cmp	r3, #35
-	bne	.L39
-	ldrb	r3, [sp, #8]	@ zero_extendqisi2
-	cmp	r3, #1
-	bne	.L38
-	ldr	r3, [r4, #48]
-	lsrs	r2, r3, #20
-	lsls	r3, r3, #12
-	orr	r3, r3, #288
-	b	.L64
-.L39:
-	cmp	r3, #32
-	bne	.L38
-	ldrb	r3, [sp, #8]	@ zero_extendqisi2
-	cmp	r3, #2
-	bne	.L38
-	ldr	r2, [r4, #48]
-	movw	r3, #547
-	lsrs	r1, r2, #20
-	orr	r3, r3, r2, lsl #12
-	strd	r3, r1, [r4, #32]
-	b	.L38
-.L41:
-	cmp	r3, #1
-	beq	.L54
-	mov	r5, #500
-	mov	r3, #1000
-.L43:
-	orr	r3, r3, #1073741824
-	orr	r5, r5, #-2147483648
-	str	r5, [fp]
-	str	r3, [lr, r10]
-	mov	r3, ip
-.L44:
-	add	ip, r3, #-1
-	rsb	r9, r3, #33
-	sub	r8, r3, #33
-	lsr	r5, r7, ip
-	lsl	r9, r1, r9
-	orr	r5, r5, r9
-	lsr	r8, r1, r8
-	ldr	lr, [r4, #20]
-	orr	r5, r5, r8
-	tst	r5, #1
-	add	fp, lr, r2
-	add	r10, r2, #4
-	uxtb	r3, r3
-	add	r2, r2, #8
-	beq	.L41
-	cmp	r3, #1
-	beq	.L53
-	mov	r5, #1000
-	mov	r3, #500
-	b	.L43
-.L53:
-	mov	r3, #1000
-.L42:
-	orr	r3, r3, #-2147483648
-	str	r3, [fp]
-	ldr	r3, .L65+20
-	str	r3, [lr, r10]
-	mov	r3, ip
-	b	.L40
-.L54:
-	mov	r3, #500
-	b	.L42
-.L46:
-	movs	r3, #1
-	strb	r3, [r4, #4]
-	b	.L25
-.L66:
+	@ link register save eliminated.
+	ldr	r0, .L22
+	movs	r1, #88
+	b	subghz_block_decoder_alloc
+.L23:
 	.align	2
-.L65:
-	.word	.LC1
-	.word	.LC2
-	.word	.LC3
-	.word	.LC4
-	.word	.LC5
-	.word	1073751324
-	.size	subghz_protocol_encoder_roger_deserialize, .-subghz_protocol_encoder_roger_deserialize
+.L22:
+	.word	subghz_protocol_roger
+	.size	subghz_protocol_decoder_roger_alloc, .-subghz_protocol_decoder_roger_alloc
 	.section	.text.subghz_protocol_decoder_roger_feed,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_roger_feed
@@ -387,11 +98,11 @@ subghz_protocol_decoder_roger_feed:
 	str	r2, [sp, #4]
 	cmp	r3, #1
 	mov	r4, r0
-	beq	.L68
+	beq	.L25
 	cmp	r3, #2
-	beq	.L69
-	cbnz	r3, .L67
-	cbnz	r1, .L67
+	beq	.L26
+	cbnz	r3, .L24
+	cbnz	r1, .L24
 	ldr	r2, [sp, #4]
 	movw	r3, #9499
 	cmp	r2, r3
@@ -403,45 +114,45 @@ subghz_protocol_decoder_roger_feed:
 	subhi	r3, r3, #28
 	movw	r2, #1349
 	cmp	r3, r2
-	bhi	.L67
+	bhi	.L24
 	movs	r3, #0
 	movs	r2, #0
 	strd	r2, [r0, #24]
 	movs	r3, #0
 	strb	r3, [r0, #32]
-.L101:
+.L58:
 	movs	r3, #1
-	b	.L99
-.L68:
-	cbz	r1, .L73
+	b	.L56
+.L25:
+	cbz	r1, .L30
 	ldr	r3, [sp, #4]
 	str	r3, [r0, #20]
 	movs	r3, #2
-.L99:
+.L56:
 	str	r3, [r4, #16]
-.L67:
+.L24:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, pc}
-.L73:
+.L30:
 	movs	r3, #0
-	b	.L99
-.L69:
+	b	.L56
+.L26:
 	cmp	r1, #0
-	bne	.L73
+	bne	.L30
 	ldr	r3, [r0, #20]
 	cmp	r3, #1000
-	bcs	.L74
+	bcs	.L31
 	rsb	r1, r3, #1000
 	cmp	r1, #270
-	bcc	.L75
-.L76:
+	bcc	.L32
+.L33:
 	cmp	r3, #500
 	ite	cc
 	rsbcc	r3, r3, #500
 	subcs	r3, r3, #500
 	cmp	r3, #270
-	bcs	.L77
+	bcs	.L34
 	ldr	r3, [sp, #4]
 	cmp	r3, #1000
 	ldr	r3, [sp, #4]
@@ -449,14 +160,14 @@ subghz_protocol_decoder_roger_feed:
 	rsbcc	r3, r3, #1000
 	subcs	r3, r3, #1000
 	cmp	r3, #270
-	bcs	.L77
+	bcs	.L34
 	movs	r1, #0
-	b	.L100
-.L74:
+	b	.L57
+.L31:
 	sub	r1, r3, #1000
 	cmp	r1, #270
-	bcs	.L77
-.L75:
+	bcs	.L34
+.L32:
 	ldr	r2, [sp, #4]
 	cmp	r2, #500
 	ldr	r2, [sp, #4]
@@ -464,13 +175,13 @@ subghz_protocol_decoder_roger_feed:
 	rsbcc	r2, r2, #500
 	subcs	r2, r2, #500
 	cmp	r2, #270
-	bcs	.L76
+	bcs	.L33
 	movs	r1, #1
-.L100:
+.L57:
 	add	r0, r4, #16
 	bl	subghz_protocol_blocks_add_bit
-	b	.L101
-.L77:
+	b	.L58
+.L34:
 	ldr	r2, [sp, #4]
 	movw	r3, #9499
 	cmp	r2, r3
@@ -482,45 +193,60 @@ subghz_protocol_decoder_roger_feed:
 	subhi	r3, r3, #28
 	movw	r2, #1349
 	cmp	r3, r2
-	bhi	.L73
+	bhi	.L30
 	cmp	r1, #270
-	bcs	.L86
+	bcs	.L43
 	movs	r1, #1
 	add	r0, r4, #16
 	bl	subghz_protocol_blocks_add_bit
-.L86:
+.L43:
 	ldr	r3, [r4, #20]
 	cmp	r3, #500
 	ite	cc
 	rsbcc	r3, r3, #500
 	subcs	r3, r3, #500
 	cmp	r3, #270
-	bcs	.L89
+	bcs	.L46
 	movs	r1, #0
 	add	r0, r4, #16
 	bl	subghz_protocol_blocks_add_bit
-.L89:
+.L46:
 	ldrb	r3, [r4, #32]	@ zero_extendqisi2
 	cmp	r3, #28
-	bne	.L91
+	bne	.L48
 	ldrd	r0, [r4, #24]
 	strh	r3, [r4, #68]	@ movhi
 	ldr	r3, [r4, #4]
 	strd	r0, [r4, #48]
-	cbz	r3, .L91
+	cbz	r3, .L48
 	ldr	r1, [r4, #8]
 	mov	r0, r4
 	blx	r3
-.L91:
+.L48:
 	movs	r3, #0
 	movs	r2, #0
 	strd	r2, [r4, #24]
 	movs	r3, #0
 	strb	r3, [r4, #32]
-	b	.L99
+	b	.L56
 	.size	subghz_protocol_decoder_roger_feed, .-subghz_protocol_decoder_roger_feed
+	.section	.text.subghz_protocol_decoder_roger_deserialize,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_decoder_roger_deserialize
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_decoder_roger_deserialize, %function
+subghz_protocol_decoder_roger_deserialize:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	movs	r2, #28
+	adds	r0, r0, #40
+	b	subghz_block_generic_deserialize_check_count_bit
+	.size	subghz_protocol_decoder_roger_deserialize, .-subghz_protocol_decoder_roger_deserialize
 	.section	.rodata.subghz_protocol_decoder_roger_get_string.str1.1,"aMS",%progbits,1
-.LC6:
+.LC0:
 	.ascii	"%s %db\015\012Key: 0x%07lX\015\012Serial: 0x%04lX\015"
 	.ascii	"\012End: 0x%02lX\015\012Btn: %01X\000"
 	.section	.text.subghz_protocol_decoder_roger_get_string,"ax",%progbits
@@ -539,7 +265,7 @@ subghz_protocol_decoder_roger_get_string:
 	adds	r0, r0, #40
 	mov	r5, r1
 	bl	subghz_protocol_roger_check_remote_controller
-	ldr	r3, .L105
+	ldr	r3, .L63
 	ldrb	r2, [r4, #70]	@ zero_extendqisi2
 	strb	r2, [r3, #11]
 	mov	r1, #260
@@ -554,25 +280,196 @@ subghz_protocol_decoder_roger_get_string:
 	str	r3, [sp]
 	ldrh	r3, [r4, #68]
 	ldr	r2, [r4, #40]
-	ldr	r1, .L105+4
+	ldr	r1, .L63+4
 	mov	r0, r5
 	bl	furi_string_cat_printf
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, pc}
-.L106:
+.L64:
 	.align	2
-.L105:
+.L63:
 	.word	subghz_block_generic_global
-	.word	.LC6
+	.word	.LC0
 	.size	subghz_protocol_decoder_roger_get_string, .-subghz_protocol_decoder_roger_get_string
+	.section	.rodata.subghz_protocol_encoder_roger_deserialize.str1.1,"aMS",%progbits,1
+.LC1:
+	.ascii	"Button sucessfully changed to 0x%X\000"
+.LC2:
+	.ascii	"SubGhzProtocolRoger\000"
+.LC3:
+	.ascii	"Key\000"
+	.section	.text.subghz_protocol_encoder_roger_deserialize,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_encoder_roger_deserialize
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_encoder_roger_deserialize, %function
+subghz_protocol_encoder_roger_deserialize:
+	@ args = 0, pretend = 0, frame = 8
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r2, r4, r5, r6, r7, lr}
+	movs	r2, #28
+	mov	r4, r0
+	mov	r7, r1
+	bl	subghz_block_encoder_deserialize
+	mov	r6, r0
+	cmp	r0, #0
+	bne	.L65
+	add	r0, r4, #24
+	bl	subghz_protocol_roger_check_remote_controller
+	ldrb	r3, [r4, #54]	@ zero_extendqisi2
+	strb	r3, [sp, #7]
+	bl	subghz_custom_btn_get_original
+	cbnz	r0, .L68
+	ldrb	r0, [sp, #7]	@ zero_extendqisi2
+	bl	subghz_custom_btn_set_original
+.L68:
+	bl	subghz_custom_btn_get
+	mov	r5, r0
+	bl	subghz_custom_btn_get_original
+	mov	r3, r0
+	cbz	r5, .L69
+	cmp	r5, #1
+	bne	.L70
+	subs	r2, r0, #1
+	cmp	r2, #7
+	bhi	.L69
+	tbb	[pc, r2]
+.L72:
+	.byte	(.L73-.L72)/2
+	.byte	(.L82-.L72)/2
+	.byte	(.L69-.L72)/2
+	.byte	(.L82-.L72)/2
+	.byte	(.L69-.L72)/2
+	.byte	(.L69-.L72)/2
+	.byte	(.L69-.L72)/2
+	.byte	(.L82-.L72)/2
+	.p2align 1
+.L73:
+	movs	r3, #2
+.L69:
+	add	r0, sp, #7
+	strb	r3, [sp, #7]
+	bl	subghz_block_generic_global_button_override_get
+	cbz	r0, .L77
+	ldrb	r3, [sp, #7]	@ zero_extendqisi2
+	ldr	r2, .L98
+	ldr	r1, .L98+4
+	movs	r0, #5
+	bl	furi_log_print_format
+.L77:
+	ldrb	r3, [r4, #32]	@ zero_extendqisi2
+	ldrb	r2, [r4, #54]	@ zero_extendqisi2
+	cmp	r3, r2
+	bne	.L78
+	ldrb	r3, [sp, #7]	@ zero_extendqisi2
+	ldr	r2, [r4, #48]
+	movw	r1, #257
+	umull	r3, r1, r3, r1
+	orr	r3, r3, r2, lsl #12
+	lsrs	r2, r2, #20
+.L97:
+	strd	r3, r2, [r4, #32]
+.L79:
+	ldr	r1, .L98+8
+	movs	r2, #1
+	mov	r0, r4
+	bl	subghz_block_encoder_upload
+	ldrd	r2, [r4, #32]
+	ldr	r1, .L98+12
+	mov	r0, r7
+	bl	subghz_block_update_hex64
+	cbz	r0, .L65
+	movs	r3, #1
+	strb	r3, [r4, #4]
+.L65:
+	mov	r0, r6
+	add	sp, sp, #12
+	@ sp needed
+	pop	{r4, r5, r6, r7, pc}
+.L70:
+	cmp	r5, #2
+	bne	.L74
+	cmp	r0, #4
+	beq	.L73
+	bhi	.L75
+	subs	r2, r0, #1
+	uxtb	r2, r2
+	cmp	r2, #1
+	it	ls
+	movls	r3, #4
+	b	.L69
+.L75:
+	cmp	r0, #8
+	it	eq
+	moveq	r3, #4
+	b	.L69
+.L74:
+	cmp	r5, #3
+	bne	.L69
+	cmp	r0, #4
+	beq	.L85
+	bhi	.L76
+	subs	r2, r0, #1
+	uxtb	r2, r2
+	cmp	r2, #1
+	it	ls
+	movls	r3, #8
+	b	.L69
+.L76:
+	cmp	r0, #8
+	it	eq
+	moveq	r3, #2
+	b	.L69
+.L82:
+	movs	r3, #1
+	b	.L69
+.L85:
+	movs	r3, #8
+	b	.L69
+.L78:
+	cmp	r3, #35
+	bne	.L80
+	ldrb	r3, [sp, #7]	@ zero_extendqisi2
+	cmp	r3, #1
+	bne	.L79
+	ldr	r3, [r4, #48]
+	lsrs	r2, r3, #20
+	lsls	r3, r3, #12
+	orr	r3, r3, #288
+	b	.L97
+.L80:
+	cmp	r3, #32
+	bne	.L79
+	ldrb	r3, [sp, #7]	@ zero_extendqisi2
+	cmp	r3, #2
+	bne	.L79
+	ldr	r2, [r4, #48]
+	movw	r3, #547
+	lsrs	r1, r2, #20
+	orr	r3, r3, r2, lsl #12
+	strd	r3, r1, [r4, #32]
+	b	.L79
+.L99:
+	.align	2
+.L98:
+	.word	.LC1
+	.word	.LC2
+	.word	subghz_protocol_roger_pwm
+	.word	.LC3
+	.size	subghz_protocol_encoder_roger_deserialize, .-subghz_protocol_encoder_roger_deserialize
 	.global	subghz_protocol_roger
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC4:
+	.ascii	"Roger\000"
 	.section	.rodata.subghz_protocol_roger,"a"
 	.align	2
 	.type	subghz_protocol_roger, %object
 	.size	subghz_protocol_roger, 20
 subghz_protocol_roger:
-	.word	.LC0
+	.word	.LC4
 	.byte	1
 	.space	1
 	.short	954
@@ -604,4 +501,20 @@ subghz_protocol_roger_decoder:
 	.word	subghz_protocol_decoder_roger_get_string
 	.word	subghz_protocol_decoder_roger_serialize
 	.word	subghz_protocol_decoder_roger_deserialize
+	.space	8
+	.section	.rodata.subghz_protocol_roger_pwm,"a"
+	.align	1
+	.type	subghz_protocol_roger_pwm, %object
+	.size	subghz_protocol_roger_pwm, 26
+subghz_protocol_roger_pwm:
+	.short	500
+	.short	1000
+	.short	1000
+	.short	500
+	.byte	1
+	.space	1
+	.byte	28
+	.space	3
+	.short	9500
+	.short	9500
 	.space	8

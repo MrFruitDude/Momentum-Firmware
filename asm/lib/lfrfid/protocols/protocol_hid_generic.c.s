@@ -339,44 +339,24 @@ protocol_hid_generic_write_data:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	mov	r5, r0
-	add	r6, r5, #16
-	mov	r4, r1
+	mov	r4, r0
+	add	r6, r4, #16
+	mov	r5, r1
 	bl	protocol_hid_generic_encoder_start
-	add	r1, r5, #29
+	add	r1, r4, #29
 	mov	r0, r6
 	bl	protocol_hid_generic_decode
-	mov	r0, r5
+	mov	r0, r4
 	bl	protocol_hid_generic_encoder_start
-	ldrb	r1, [r4]	@ zero_extendqisi2
-	cbnz	r1, .L54
-	ldr	r3, .L55
-	str	r3, [r4, #4]
-	movs	r2, #32
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	mov	r1, r2
-	str	r0, [r4, #8]
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #12]
-	movs	r1, #64
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r3, #4
-	str	r0, [r4, #16]
-	str	r3, [r4, #36]
-	movs	r0, #1
-.L53:
-	pop	{r4, r5, r6, pc}
+	mov	r3, r6
+	mov	r0, r5
+	ldr	r1, .L53
+	pop	{r4, r5, r6, lr}
+	movs	r2, #0
+	b	lfrfid_protocol_write
 .L54:
-	movs	r0, #0
-	b	.L53
-.L56:
 	.align	2
-.L55:
+.L53:
 	.word	1077344
 	.size	protocol_hid_generic_write_data, .-protocol_hid_generic_write_data
 	.global	protocol_hid_generic

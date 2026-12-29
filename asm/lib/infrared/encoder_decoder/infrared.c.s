@@ -31,7 +31,7 @@ infrared_find_index_by_protocol:
 	mov	r6, r0
 	movs	r4, #0
 .L4:
-	ldr	r3, [r5, #36]
+	ldr	r3, [r5, #12]
 	mov	r0, r6
 	blx	r3
 	cbz	r0, .L2
@@ -41,7 +41,7 @@ infrared_find_index_by_protocol:
 .L2:
 	adds	r4, r4, #1
 	cmp	r4, #8
-	add	r5, r5, #40
+	add	r5, r5, #16
 	bne	.L4
 	mov	r0, #-1
 	b	.L1
@@ -73,10 +73,9 @@ infrared_get_variant_by_protocol:
 	bl	__furi_crash_implementation
 .L9:
 	ldr	r2, .L14
-	movs	r1, #40
-	mla	r3, r1, r3, r2
+	add	r3, r2, r3, lsl #4
 	mov	r0, r4
-	ldr	r3, [r3, #36]
+	ldr	r3, [r3, #12]
 	blx	r3
 	cmp	r0, #0
 	beq	.L10
@@ -96,43 +95,32 @@ infrared_get_variant_by_protocol:
 infrared_decode:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, r8, r9, lr}
-	mov	r8, r1
-	mov	r9, r2
-	mov	r6, r0
+	push	{r4, r5, r6, r7, r8, lr}
+	mov	r7, r1
+	mov	r8, r2
 	cbnz	r0, .L17
 	mov	ip, #2
 	.syntax unified
-	sukima94:
+	sukima92:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
 .L17:
-	movs	r4, #0
-	ldr	r7, .L26
-	mov	r5, r4
-.L20:
-	ldr	r3, [r7, #20]
-	cbz	r3, .L19
-	ldr	r0, [r6]
-	mov	r2, r9
-	ldr	r0, [r0, r4]
-	mov	r1, r8
-	blx	r3
+	subs	r6, r0, #4
+	add	r4, r0, #28
+	movs	r5, #0
+.L19:
+	ldr	r0, [r6, #4]!
+	mov	r2, r8
+	mov	r1, r7
+	bl	infrared_common_decode
 	cmp	r5, #0
 	it	eq
 	moveq	r5, r0
-.L19:
-	adds	r4, r4, #4
-	cmp	r4, #32
-	add	r7, r7, #40
-	bne	.L20
+	cmp	r6, r4
+	bne	.L19
 	mov	r0, r5
-	pop	{r3, r4, r5, r6, r7, r8, r9, pc}
-.L27:
-	.align	2
-.L26:
-	.word	infrared_encoder_decoder
+	pop	{r4, r5, r6, r7, r8, pc}
 	.size	infrared_decode, .-infrared_decode
 	.section	.text.infrared_free_decoder,"ax",%progbits
 	.align	1
@@ -146,40 +134,24 @@ infrared_free_decoder:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
 	mov	r4, r0
-	cbnz	r0, .L29
-.L37:
+	cbnz	r0, .L22
 	mov	ip, #2
 	.syntax unified
-	sukima146:
+	sukima128:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L29:
-	ldr	r3, [r0]
-	cmp	r3, #0
-	beq	.L37
-	ldr	r6, .L38
-	movs	r5, #0
-.L32:
-	ldr	r3, [r6, #28]
-	cbz	r3, .L31
-	ldr	r2, [r4]
-	ldr	r0, [r2, r5]
-	blx	r3
-.L31:
-	adds	r5, r5, #4
-	cmp	r5, #32
-	add	r6, r6, #40
-	bne	.L32
-	ldr	r0, [r4]
-	bl	free
+.L22:
+	subs	r5, r0, #4
+	add	r6, r0, #28
+.L23:
+	ldr	r0, [r5, #4]!
+	bl	infrared_common_decoder_free
+	cmp	r5, r6
+	bne	.L23
 	mov	r0, r4
 	pop	{r4, r5, r6, lr}
 	b	free
-.L39:
-	.align	2
-.L38:
-	.word	infrared_encoder_decoder
 	.size	infrared_free_decoder, .-infrared_free_decoder
 	.section	.text.infrared_reset_decoder,"ax",%progbits
 	.align	1
@@ -191,34 +163,23 @@ infrared_free_decoder:
 infrared_reset_decoder:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, lr}
-	mov	r5, r0
-	cbnz	r0, .L41
+	push	{r3, r4, r5, lr}
+	cbnz	r0, .L26
 	mov	ip, #2
 	.syntax unified
-	sukima197:
+	sukima157:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L41:
-	ldr	r6, .L48
-	movs	r4, #0
-.L43:
-	ldr	r3, [r6, #24]
-	cbz	r3, .L42
-	ldr	r2, [r5]
-	ldr	r0, [r2, r4]
-	blx	r3
-.L42:
-	adds	r4, r4, #4
-	cmp	r4, #32
-	add	r6, r6, #40
-	bne	.L43
-	pop	{r4, r5, r6, pc}
-.L49:
-	.align	2
-.L48:
-	.word	infrared_encoder_decoder
+.L26:
+	subs	r5, r0, #4
+	add	r4, r0, #28
+.L27:
+	ldr	r0, [r5, #4]!
+	bl	infrared_common_decoder_reset
+	cmp	r5, r4
+	bne	.L27
+	pop	{r3, r4, r5, pc}
 	.size	infrared_reset_decoder, .-infrared_reset_decoder
 	.section	.text.infrared_alloc_decoder,"ax",%progbits
 	.align	1
@@ -230,35 +191,26 @@ infrared_reset_decoder:
 infrared_alloc_decoder:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, lr}
-	movs	r0, #4
-	bl	malloc
-	mov	r4, r0
+	push	{r4, r5, r6, lr}
 	movs	r0, #32
 	bl	malloc
+	ldr	r6, .L32
+	mov	r4, r0
 	movs	r5, #0
-	ldr	r6, .L57
-	str	r0, [r4]
-	mov	r8, r5
-.L52:
-	ldr	r7, [r4]
-	ldr	r3, [r6, #16]
-	str	r8, [r7, r5]
-	cbz	r3, .L51
-	blx	r3
-	str	r0, [r7, r5]
-.L51:
+.L30:
+	ldr	r0, [r6, r5, lsl #2]
+	bl	infrared_common_decoder_alloc
+	str	r0, [r4, r5]
 	adds	r5, r5, #4
 	cmp	r5, #32
-	add	r6, r6, #40
-	bne	.L52
+	bne	.L30
 	mov	r0, r4
 	bl	infrared_reset_decoder
 	mov	r0, r4
-	pop	{r4, r5, r6, r7, r8, pc}
-.L58:
+	pop	{r4, r5, r6, pc}
+.L33:
 	.align	2
-.L57:
+.L32:
 	.word	infrared_encoder_decoder
 	.size	infrared_alloc_decoder, .-infrared_alloc_decoder
 	.section	.text.infrared_check_decoder_ready,"ax",%progbits
@@ -271,39 +223,28 @@ infrared_alloc_decoder:
 infrared_check_decoder_ready:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
-	mov	r6, r0
-	cbnz	r0, .L60
+	push	{r4, r5, r6, lr}
+	cbnz	r0, .L35
 	mov	ip, #2
 	.syntax unified
-	sukima287:
+	sukima218:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L60:
-	movs	r4, #0
-	ldr	r7, .L69
-	mov	r5, r4
-.L63:
-	ldr	r3, [r7, #32]
-	cbz	r3, .L62
-	ldr	r2, [r6]
-	ldr	r0, [r2, r4]
-	blx	r3
+.L35:
+	subs	r6, r0, #4
+	add	r4, r0, #28
+	movs	r5, #0
+.L37:
+	ldr	r0, [r6, #4]!
+	bl	infrared_common_decoder_check_ready
 	cmp	r5, #0
 	it	eq
 	moveq	r5, r0
-.L62:
-	adds	r4, r4, #4
-	cmp	r4, #32
-	add	r7, r7, #40
-	bne	.L63
+	cmp	r6, r4
+	bne	.L37
 	mov	r0, r5
-	pop	{r3, r4, r5, r6, r7, pc}
-.L70:
-	.align	2
-.L69:
-	.word	infrared_encoder_decoder
+	pop	{r4, r5, r6, pc}
 	.size	infrared_check_decoder_ready, .-infrared_check_decoder_ready
 	.section	.text.infrared_alloc_encoder,"ax",%progbits
 	.align	1
@@ -334,31 +275,21 @@ infrared_free_encoder:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
 	mov	r4, r0
-	cbnz	r0, .L73
-.L82:
+	cbnz	r0, .L41
 	mov	ip, #2
 	.syntax unified
-	sukima351:
+	sukima266:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L73:
-	ldrd	r0, r3, [r0]
-	cbnz	r3, .L74
-	cmp	r0, #0
-	bne	.L82
-.L75:
+.L41:
+	ldr	r0, [r0]
+	cbz	r0, .L42
+	bl	infrared_common_encoder_free
+.L42:
 	mov	r0, r4
 	pop	{r4, lr}
 	b	free
-.L74:
-	cmp	r0, #0
-	beq	.L82
-	ldr	r3, [r3, #12]
-	cmp	r3, #0
-	beq	.L82
-	blx	r3
-	b	.L75
 	.size	infrared_free_encoder, .-infrared_free_encoder
 	.section	.text.infrared_reset_encoder,"ax",%progbits
 	.align	1
@@ -371,55 +302,47 @@ infrared_reset_encoder:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, lr}
-	mov	r5, r1
+	mov	r6, r1
 	mov	r4, r0
-	cbnz	r0, .L84
-.L96:
+	cbnz	r0, .L47
+.L56:
 	mov	ip, #2
 	.syntax unified
-	sukima394:
+	sukima296:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L84:
+.L47:
 	cmp	r1, #0
-	beq	.L96
+	beq	.L56
 	ldrsb	r0, [r1]
 	bl	infrared_find_index_by_protocol
-	cmp	r0, #0
-	blt	.L96
-	movs	r3, #40
-	muls	r0, r3, r0
-	ldr	r3, .L97
-	adds	r6, r0, r3
-	ldr	r2, [r6, #8]
-	cmp	r2, #0
-	beq	.L96
-	ldr	r7, [r3, r0]
-	cmp	r7, #0
-	beq	.L96
-	ldrd	r0, r3, [r4]
-	cmp	r3, r6
-	beq	.L89
-	cbz	r0, .L90
-	ldr	r3, [r3, #12]
-	cmp	r3, #0
-	beq	.L96
-	blx	r3
-.L90:
-	str	r6, [r4, #4]
-	blx	r7
-	str	r0, [r4]
-.L89:
+	subs	r5, r0, #0
+	blt	.L56
+	ldr	r7, .L57
 	ldr	r3, [r4, #4]
+	lsl	r8, r5, #4
+	add	r5, r7, r5, lsl #4
+	cmp	r3, r5
+	beq	.L50
 	ldr	r0, [r4]
-	ldr	r3, [r3, #8]
-	mov	r1, r5
+	cbz	r0, .L51
+	bl	infrared_common_encoder_free
+.L51:
+	ldr	r0, [r7, r8]
+	str	r5, [r4, #4]
+	bl	infrared_common_encoder_alloc
+	str	r0, [r4]
+.L50:
+	add	r7, r7, r8
+	ldr	r0, [r4]
+	ldr	r3, [r7, #4]
+	mov	r1, r6
 	pop	{r4, r5, r6, r7, r8, lr}
 	bx	r3	@ indirect register sibling call
-.L98:
+.L58:
 	.align	2
-.L97:
+.L57:
 	.word	infrared_encoder_decoder
 	.size	infrared_reset_encoder, .-infrared_reset_encoder
 	.section	.text.infrared_encode,"ax",%progbits
@@ -433,29 +356,27 @@ infrared_encode:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
-	cbnz	r0, .L100
-.L107:
+	cbnz	r0, .L60
+.L66:
 	mov	ip, #2
 	.syntax unified
-	sukima466:
+	sukima357:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L100:
+.L60:
 	cmp	r1, #0
-	beq	.L107
+	beq	.L66
 	cmp	r2, #0
-	beq	.L107
+	beq	.L66
 	ldr	r3, [r0, #4]
 	cmp	r3, #0
-	beq	.L107
-	ldr	r3, [r3, #4]
-	cmp	r3, #0
-	beq	.L107
+	beq	.L66
+	ldr	r3, [r3, #8]
 	ldr	r0, [r0]
 	blx	r3
 	cmp	r0, #0
-	beq	.L107
+	beq	.L66
 	pop	{r4, pc}
 	.size	infrared_encode, .-infrared_encode
 	.section	.text.infrared_is_protocol_valid,"ax",%progbits
@@ -501,27 +422,27 @@ infrared_get_protocol_by_name:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
 	mov	r5, r0
-	cbnz	r0, .L113
+	cbnz	r0, .L72
 	mov	ip, #2
 	.syntax unified
-	sukima537:
+	sukima425:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L113:
+.L72:
 	movs	r4, #0
-.L111:
+.L70:
 	sxtb	r6, r4
 	mov	r0, r6
 	bl	infrared_get_protocol_name
 	mov	r1, r5
 	bl	strcmp
-	cbz	r0, .L112
+	cbz	r0, .L71
 	adds	r4, r4, #1
 	cmp	r4, #14
-	bne	.L111
+	bne	.L70
 	mov	r6, #-1
-.L112:
+.L71:
 	mov	r0, r6
 	pop	{r4, r5, r6, pc}
 	.size	infrared_get_protocol_by_name, .-infrared_get_protocol_by_name
@@ -603,85 +524,37 @@ infrared_get_protocol_min_repeat_count:
 	.section	.rodata.infrared_encoder_decoder,"a"
 	.align	2
 	.type	infrared_encoder_decoder, %object
-	.size	infrared_encoder_decoder, 320
+	.size	infrared_encoder_decoder, 128
 infrared_encoder_decoder:
-	.word	infrared_encoder_nec_alloc
-	.word	infrared_encoder_nec_encode
+	.word	infrared_protocol_nec
 	.word	infrared_encoder_nec_reset
-	.word	infrared_encoder_nec_free
-	.word	infrared_decoder_nec_alloc
-	.word	infrared_decoder_nec_decode
-	.word	infrared_decoder_nec_reset
-	.word	infrared_decoder_nec_free
-	.word	infrared_decoder_nec_check_ready
+	.word	infrared_common_encode
 	.word	infrared_protocol_nec_get_variant
-	.word	infrared_encoder_samsung32_alloc
-	.word	infrared_encoder_samsung32_encode
+	.word	infrared_protocol_samsung32
 	.word	infrared_encoder_samsung32_reset
-	.word	infrared_encoder_samsung32_free
-	.word	infrared_decoder_samsung32_alloc
-	.word	infrared_decoder_samsung32_decode
-	.word	infrared_decoder_samsung32_reset
-	.word	infrared_decoder_samsung32_free
-	.word	infrared_decoder_samsung32_check_ready
+	.word	infrared_common_encode
 	.word	infrared_protocol_samsung32_get_variant
-	.word	infrared_encoder_rc5_alloc
-	.word	infrared_encoder_rc5_encode
+	.word	infrared_protocol_rc5
 	.word	infrared_encoder_rc5_reset
-	.word	infrared_encoder_rc5_free
-	.word	infrared_decoder_rc5_alloc
-	.word	infrared_decoder_rc5_decode
-	.word	infrared_decoder_rc5_reset
-	.word	infrared_decoder_rc5_free
-	.word	infrared_decoder_rc5_check_ready
+	.word	infrared_common_encode
 	.word	infrared_protocol_rc5_get_variant
-	.word	infrared_encoder_rc6_alloc
-	.word	infrared_encoder_rc6_encode
+	.word	infrared_protocol_rc6
 	.word	infrared_encoder_rc6_reset
-	.word	infrared_encoder_rc6_free
-	.word	infrared_decoder_rc6_alloc
-	.word	infrared_decoder_rc6_decode
-	.word	infrared_decoder_rc6_reset
-	.word	infrared_decoder_rc6_free
-	.word	infrared_decoder_rc6_check_ready
+	.word	infrared_common_encode
 	.word	infrared_protocol_rc6_get_variant
-	.word	infrared_encoder_sirc_alloc
-	.word	infrared_encoder_sirc_encode
+	.word	infrared_protocol_sirc
 	.word	infrared_encoder_sirc_reset
-	.word	infrared_encoder_sirc_free
-	.word	infrared_decoder_sirc_alloc
-	.word	infrared_decoder_sirc_decode
-	.word	infrared_decoder_sirc_reset
-	.word	infrared_decoder_sirc_free
-	.word	infrared_decoder_sirc_check_ready
+	.word	infrared_encoder_sirc_encode
 	.word	infrared_protocol_sirc_get_variant
-	.word	infrared_encoder_pioneer_alloc
-	.word	infrared_encoder_pioneer_encode
+	.word	infrared_protocol_pioneer
 	.word	infrared_encoder_pioneer_reset
-	.word	infrared_encoder_pioneer_free
-	.word	infrared_decoder_pioneer_alloc
-	.word	infrared_decoder_pioneer_decode
-	.word	infrared_decoder_pioneer_reset
-	.word	infrared_decoder_pioneer_free
-	.word	infrared_decoder_pioneer_check_ready
+	.word	infrared_encoder_pioneer_encode
 	.word	infrared_protocol_pioneer_get_variant
-	.word	infrared_encoder_kaseikyo_alloc
-	.word	infrared_encoder_kaseikyo_encode
+	.word	infrared_protocol_kaseikyo
 	.word	infrared_encoder_kaseikyo_reset
-	.word	infrared_encoder_kaseikyo_free
-	.word	infrared_decoder_kaseikyo_alloc
-	.word	infrared_decoder_kaseikyo_decode
-	.word	infrared_decoder_kaseikyo_reset
-	.word	infrared_decoder_kaseikyo_free
-	.word	infrared_decoder_kaseikyo_check_ready
+	.word	infrared_common_encode
 	.word	infrared_protocol_kaseikyo_get_variant
-	.word	infrared_encoder_rca_alloc
-	.word	infrared_encoder_rca_encode
+	.word	infrared_protocol_rca
 	.word	infrared_encoder_rca_reset
-	.word	infrared_encoder_rca_free
-	.word	infrared_decoder_rca_alloc
-	.word	infrared_decoder_rca_decode
-	.word	infrared_decoder_rca_reset
-	.word	infrared_decoder_rca_free
-	.word	infrared_decoder_rca_check_ready
+	.word	infrared_common_encode
 	.word	infrared_protocol_rca_get_variant

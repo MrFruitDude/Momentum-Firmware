@@ -194,7 +194,7 @@ def CompileIcons(
         os.mkdir(str(source_dir))
     except FileExistsError:
         pass
-    return env.IconBuilder(
+    icons = env.IconBuilder(
         target_dir,
         None,
         ICON_SRC_DIR=source_dir,
@@ -202,6 +202,15 @@ def CompileIcons(
         ICON_FW_BUNDLE=int(fw_bundle),
         ICON_ADD_INCLUDE=int(add_include),
     )
+    # The scripts decide how the icons are packed
+    env.Depends(
+        icons,
+        [
+            env.File("${ASSETS_COMPILER}"),
+            env.File("${FBT_SCRIPT_DIR}/flipper/assets/icon.py"),
+        ],
+    )
+    return icons
 
 
 def generate(env):

@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"dooya.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_dooya_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"Dooya\000"
 	.section	.text.subghz_protocol_encoder_dooya_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_dooya_alloc
@@ -30,30 +27,16 @@
 subghz_protocol_encoder_dooya_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L15
 	movs	r3, #3
-	str	r3, [r0, #8]
-	movs	r3, #128
-	mov	r4, r0
-	str	r3, [r0, #16]
-	mov	r0, #512
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	movs	r2, #128
+	movs	r1, #72
+	b	subghz_block_encoder_alloc
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_dooya
-	.word	.LC0
 	.size	subghz_protocol_encoder_dooya_alloc, .-subghz_protocol_encoder_dooya_alloc
 	.section	.text.subghz_protocol_decoder_dooya_alloc,"ax",%progbits
 	.align	1
@@ -65,20 +48,178 @@ subghz_protocol_encoder_dooya_alloc:
 subghz_protocol_decoder_dooya_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #88
-	bl	malloc
-	ldr	r2, .L18
-	str	r2, [r0]
-	ldr	r2, .L18+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L19:
+	@ link register save eliminated.
+	ldr	r0, .L20
+	movs	r1, #88
+	b	subghz_block_decoder_alloc
+.L21:
 	.align	2
-.L18:
+.L20:
 	.word	subghz_protocol_dooya
-	.word	.LC0
 	.size	subghz_protocol_decoder_dooya_alloc, .-subghz_protocol_decoder_dooya_alloc
+	.section	.text.subghz_protocol_decoder_dooya_feed,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_decoder_dooya_feed
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_decoder_dooya_feed, %function
+subghz_protocol_decoder_dooya_feed:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	ldr	r3, [r0, #16]
+	push	{r4, lr}
+	mov	r4, r0
+	cmp	r3, #3
+	bhi	.L22
+	tbb	[pc, r3]
+.L25:
+	.byte	(.L28-.L25)/2
+	.byte	(.L27-.L25)/2
+	.byte	(.L26-.L25)/2
+	.byte	(.L24-.L25)/2
+	.p2align 1
+.L28:
+	cbnz	r1, .L22
+	movw	r3, #8795
+	cmp	r2, r3
+	itete	ls
+	rsbls	r2, r2, #8768
+	subhi	r2, r2, #8768
+	addls	r2, r2, #28
+	subhi	r2, r2, #28
+	cmp	r2, #2400
+	bcs	.L22
+	movs	r3, #1
+.L69:
+	str	r3, [r4, #16]
+	b	.L22
+.L27:
+	cbnz	r1, .L33
+	movw	r3, #1465
+	cmp	r2, r3
+	itte	ls
+	rsbls	r2, r2, #1464
+	addls	r2, r2, #2
+	subwhi	r2, r2, #1466
+	cmp	r2, #360
+	bcs	.L36
+	movs	r3, #2
+	str	r3, [r4, #16]
+	movs	r2, #0
+	movs	r3, #0
+	strd	r2, [r4, #24]
+	movs	r3, #0
+	strb	r3, [r4, #32]
+.L22:
+	pop	{r4, pc}
+.L33:
+	movw	r3, #4757
+	cmp	r2, r3
+	itete	ls
+	rsbls	r2, r2, #4736
+	subhi	r2, r2, #4736
+	addls	r2, r2, #22
+	subhi	r2, r2, #22
+	cmp	r2, #600
+	bcc	.L22
+.L36:
+	movs	r3, #0
+	b	.L69
+.L26:
+	cmp	r1, #0
+	beq	.L36
+	str	r2, [r4, #20]
+	movs	r3, #3
+	b	.L69
+.L24:
+	cmp	r1, #0
+	bne	.L36
+	movw	r1, #2931
+	cmp	r2, r1
+	ldr	r3, [r4, #20]
+	bls	.L39
+	cmp	r3, #366
+	bcs	.L40
+	rsb	r3, r3, #366
+	cmp	r3, #119
+	bhi	.L36
+.L41:
+	movs	r1, #0
+.L63:
+	add	r0, r4, #16
+	bl	subghz_protocol_blocks_add_bit
+	movs	r3, #1
+	str	r3, [r4, #16]
+	ldrb	r3, [r4, #32]	@ zero_extendqisi2
+	cmp	r3, #40
+	bne	.L22
+	ldrd	r0, [r4, #24]
+	strh	r3, [r4, #68]	@ movhi
+	ldr	r3, [r4, #4]
+	strd	r0, [r4, #48]
+	cmp	r3, #0
+	beq	.L22
+	ldr	r1, [r4, #8]
+	mov	r0, r4
+	pop	{r4, lr}
+	bx	r3	@ indirect register sibling call
+.L40:
+	sub	r2, r3, #366
+	cmp	r2, #119
+	bls	.L41
+	cmp	r3, #732
+	itete	ls
+	rsbls	r3, r3, #732
+	mvnhi	ip, #732
+	addls	r3, r3, #1
+	addhi	r3, r3, ip
+	cmp	r3, #239
+	bhi	.L36
+	movs	r1, #1
+	b	.L63
+.L39:
+	cmp	r3, #366
+	bcs	.L46
+	rsb	r3, r3, #366
+	cmp	r3, #119
+	bhi	.L36
+.L47:
+	cmp	r2, #732
+	itete	ls
+	rsbls	r2, r2, #732
+	mvnhi	r0, #732
+	addls	r2, r2, #1
+	addhi	r2, r2, r0
+	cmp	r2, #239
+	bhi	.L36
+	movs	r1, #0
+.L68:
+	add	r0, r4, #16
+	bl	subghz_protocol_blocks_add_bit
+	movs	r3, #2
+	b	.L69
+.L46:
+	sub	r1, r3, #366
+	cmp	r1, #119
+	bls	.L47
+	cmp	r3, #732
+	itete	ls
+	rsbls	r3, r3, #732
+	mvnhi	r1, #732
+	addls	r3, r3, #1
+	addhi	r3, r3, r1
+	cmp	r3, #239
+	bhi	.L36
+	cmp	r2, #366
+	ite	cc
+	rsbcc	r2, r2, #366
+	subcs	r2, r2, #366
+	cmp	r2, #119
+	bhi	.L36
+	movs	r1, #1
+	b	.L68
+	.size	subghz_protocol_decoder_dooya_feed, .-subghz_protocol_decoder_dooya_feed
 	.section	.text.subghz_protocol_decoder_dooya_deserialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_dooya_deserialize
@@ -94,196 +235,33 @@ subghz_protocol_decoder_dooya_deserialize:
 	add	r0, r0, r2
 	b	subghz_block_generic_deserialize_check_count_bit
 	.size	subghz_protocol_decoder_dooya_deserialize, .-subghz_protocol_decoder_dooya_deserialize
-	.section	.text.subghz_protocol_decoder_dooya_feed,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_dooya_feed
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_dooya_feed, %function
-subghz_protocol_decoder_dooya_feed:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	ldr	r3, [r0, #16]
-	push	{r4, lr}
-	mov	r4, r0
-	cmp	r3, #3
-	bhi	.L23
-	tbb	[pc, r3]
-.L26:
-	.byte	(.L29-.L26)/2
-	.byte	(.L28-.L26)/2
-	.byte	(.L27-.L26)/2
-	.byte	(.L25-.L26)/2
-	.p2align 1
-.L29:
-	cbnz	r1, .L23
-	movw	r3, #8795
-	cmp	r2, r3
-	itete	ls
-	rsbls	r2, r2, #8768
-	subhi	r2, r2, #8768
-	addls	r2, r2, #28
-	subhi	r2, r2, #28
-	cmp	r2, #2400
-	bcs	.L23
-	movs	r3, #1
-.L70:
-	str	r3, [r4, #16]
-	b	.L23
-.L28:
-	cbnz	r1, .L34
-	movw	r3, #1465
-	cmp	r2, r3
-	itte	ls
-	rsbls	r2, r2, #1464
-	addls	r2, r2, #2
-	subwhi	r2, r2, #1466
-	cmp	r2, #360
-	bcs	.L37
-	movs	r3, #2
-	str	r3, [r4, #16]
-	movs	r2, #0
-	movs	r3, #0
-	strd	r2, [r4, #24]
-	movs	r3, #0
-	strb	r3, [r4, #32]
-.L23:
-	pop	{r4, pc}
-.L34:
-	movw	r3, #4757
-	cmp	r2, r3
-	itete	ls
-	rsbls	r2, r2, #4736
-	subhi	r2, r2, #4736
-	addls	r2, r2, #22
-	subhi	r2, r2, #22
-	cmp	r2, #600
-	bcc	.L23
-.L37:
-	movs	r3, #0
-	b	.L70
-.L27:
-	cmp	r1, #0
-	beq	.L37
-	str	r2, [r4, #20]
-	movs	r3, #3
-	b	.L70
-.L25:
-	cmp	r1, #0
-	bne	.L37
-	movw	r1, #2931
-	cmp	r2, r1
-	ldr	r3, [r4, #20]
-	bls	.L40
-	cmp	r3, #366
-	bcs	.L41
-	rsb	r3, r3, #366
-	cmp	r3, #119
-	bhi	.L37
-.L42:
-	movs	r1, #0
-.L64:
-	add	r0, r4, #16
-	bl	subghz_protocol_blocks_add_bit
-	movs	r3, #1
-	str	r3, [r4, #16]
-	ldrb	r3, [r4, #32]	@ zero_extendqisi2
-	cmp	r3, #40
-	bne	.L23
-	ldrd	r0, [r4, #24]
-	strh	r3, [r4, #68]	@ movhi
-	ldr	r3, [r4, #4]
-	strd	r0, [r4, #48]
-	cmp	r3, #0
-	beq	.L23
-	ldr	r1, [r4, #8]
-	mov	r0, r4
-	pop	{r4, lr}
-	bx	r3	@ indirect register sibling call
-.L41:
-	sub	r2, r3, #366
-	cmp	r2, #119
-	bls	.L42
-	cmp	r3, #732
-	itete	ls
-	rsbls	r3, r3, #732
-	mvnhi	ip, #732
-	addls	r3, r3, #1
-	addhi	r3, r3, ip
-	cmp	r3, #239
-	bhi	.L37
-	movs	r1, #1
-	b	.L64
-.L40:
-	cmp	r3, #366
-	bcs	.L47
-	rsb	r3, r3, #366
-	cmp	r3, #119
-	bhi	.L37
-.L48:
-	cmp	r2, #732
-	itete	ls
-	rsbls	r2, r2, #732
-	mvnhi	r0, #732
-	addls	r2, r2, #1
-	addhi	r2, r2, r0
-	cmp	r2, #239
-	bhi	.L37
-	movs	r1, #0
-.L69:
-	add	r0, r4, #16
-	bl	subghz_protocol_blocks_add_bit
-	movs	r3, #2
-	b	.L70
-.L47:
-	sub	r1, r3, #366
-	cmp	r1, #119
-	bls	.L48
-	cmp	r3, #732
-	itete	ls
-	rsbls	r3, r3, #732
-	mvnhi	r1, #732
-	addls	r3, r3, #1
-	addhi	r3, r3, r1
-	cmp	r3, #239
-	bhi	.L37
-	cmp	r2, #366
-	ite	cc
-	rsbcc	r2, r2, #366
-	subcs	r2, r2, #366
-	cmp	r2, #119
-	bhi	.L37
-	movs	r1, #1
-	b	.L69
-	.size	subghz_protocol_decoder_dooya_feed, .-subghz_protocol_decoder_dooya_feed
 	.section	.rodata.subghz_protocol_decoder_dooya_get_string.str1.1,"aMS",%progbits,1
-.LC1:
+.LC0:
 	.ascii	"Up_Long\000"
-.LC2:
+.LC1:
 	.ascii	"Up_Short\000"
-.LC3:
+.LC2:
 	.ascii	"Down_Long\000"
-.LC4:
+.LC3:
 	.ascii	"Down_Short\000"
-.LC5:
+.LC4:
 	.ascii	"Stop\000"
-.LC6:
+.LC5:
 	.ascii	"Up+Down\000"
-.LC7:
+.LC6:
 	.ascii	"Up+Stop\000"
-.LC8:
+.LC7:
 	.ascii	"Down+Stop\000"
-.LC9:
+.LC8:
 	.ascii	"P2\000"
-.LC10:
+.LC9:
 	.ascii	"Unknown\000"
-.LC11:
+.LC10:
 	.ascii	"%s %dbit\015\012Key:0x%010llX\015\012Sn:0x%08lX\015"
 	.ascii	"\012Btn:%X - %s\015\012\000"
-.LC12:
+.LC11:
 	.ascii	"Ch:Single\015\012\000"
-.LC13:
+.LC12:
 	.ascii	"Ch:%lu\015\012\000"
 	.section	.text.subghz_protocol_decoder_dooya_get_string,"ax",%progbits
 	.align	1
@@ -398,27 +376,20 @@ subghz_protocol_decoder_dooya_get_string:
 	.align	2
 .L92:
 	.word	subghz_block_generic_global
-	.word	.LC2
-	.word	.LC11
-	.word	.LC12
-	.word	.LC4
-	.word	.LC7
-	.word	.LC9
-	.word	.LC5
-	.word	.LC3
 	.word	.LC1
-	.word	.LC8
-	.word	.LC6
-	.word	.LC13
 	.word	.LC10
+	.word	.LC11
+	.word	.LC3
+	.word	.LC6
+	.word	.LC8
+	.word	.LC4
+	.word	.LC2
+	.word	.LC0
+	.word	.LC7
+	.word	.LC5
+	.word	.LC12
+	.word	.LC9
 	.size	subghz_protocol_decoder_dooya_get_string, .-subghz_protocol_decoder_dooya_get_string
-	.section	.rodata.subghz_protocol_encoder_dooya_deserialize.str1.1,"aMS",%progbits,1
-.LC14:
-	.ascii	"Repeat\000"
-.LC15:
-	.ascii	"Size upload exceeds allocated encoder buffer.\000"
-.LC16:
-	.ascii	"SubGhzProtocolDooya\000"
 	.section	.text.subghz_protocol_encoder_dooya_deserialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_dooya_deserialize
@@ -429,90 +400,45 @@ subghz_protocol_decoder_dooya_get_string:
 subghz_protocol_encoder_dooya_deserialize:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
-	movs	r2, #40
+	movs	r3, #128
+	push	{r4, lr}
+	ldr	r2, .L98
+	str	r3, [r0, #16]
 	mov	r4, r0
-	adds	r0, r0, #24
-	mov	r6, r1
-	bl	subghz_block_generic_deserialize_check_count_bit
-	mov	r5, r0
+	bl	subghz_block_encoder_deserialize_pwm
 	cbnz	r0, .L94
-	ldr	r1, .L104
-	movs	r3, #1
-	add	r2, r4, #8
-	mov	r0, r6
-	bl	flipper_format_read_uint32
-	ldrh	r3, [r4, #52]
-	ldr	r0, [r4, #16]
-	adds	r2, r3, #1
-	cmp	r0, r2, lsl #1
-	lsl	r1, r2, #1
-	bcs	.L96
-	ldr	r2, .L104+4
-	ldr	r1, .L104+8
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r5, #11
-.L94:
-	mov	r0, r5
-	pop	{r3, r4, r5, r6, r7, pc}
-.L96:
-	ldrd	r6, r7, [r4, #32]
-	lsls	r2, r6, #31
-	str	r1, [r4, #16]
-	ldr	r0, [r4, #20]
-	ldr	ip, .L104+16
-	ite	pl
-	movwpl	r1, #9162
-	movwmi	r1, #9529
-	orr	r1, r1, #1073741824
-	str	r1, [r0]
-	ldr	r1, .L104+12
-	uxtb	r3, r3
-	strd	ip, r1, [r0, #4]
-	adds	r0, r0, #12
-.L103:
-	subs	r3, r3, #1
-	bcs	.L100
-	movs	r3, #1
-	strb	r3, [r4, #4]
-	b	.L94
-.L100:
-	rsb	ip, r3, #32
-	sub	r1, r3, #32
-	lsr	r2, r6, r3
-	lsl	ip, r7, ip
-	lsr	r1, r7, r1
-	orr	r2, r2, ip
-	orrs	r2, r2, r1
-	lsls	r2, r2, #31
-	add	lr, r0, #4
-	ittee	pl
-	movpl	r1, #366
-	movwpl	r2, #733
+	ldr	r2, [r4, #20]
+	ldr	r1, [r4, #32]
+	ldr	r3, [r2]
+	lsls	r1, r1, #31
+	ite	mi
 	movwmi	r1, #733
-	movmi	r2, #366
-	orr	r1, r1, #-2147483648
-	orr	r2, r2, #1073741824
-	str	r1, [r0], #8
-	str	r2, [lr]
-	b	.L103
-.L105:
+	movpl	r1, #366
+	ubfx	r3, r3, #0, #30
+	add	r3, r3, r1
+	ldr	r1, [r2]
+	bfi	r1, r3, #0, #30
+	ldr	r3, [r4, #16]
+	str	r1, [r2]
+	subs	r3, r3, #1
+	str	r3, [r4, #16]
+.L94:
+	pop	{r4, pc}
+.L99:
 	.align	2
-.L104:
-	.word	.LC14
-	.word	.LC15
-	.word	.LC16
-	.word	1073743290
-	.word	-2147478890
+.L98:
+	.word	subghz_protocol_dooya_pwm
 	.size	subghz_protocol_encoder_dooya_deserialize, .-subghz_protocol_encoder_dooya_deserialize
 	.global	subghz_protocol_dooya
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC13:
+	.ascii	"Dooya\000"
 	.section	.rodata.subghz_protocol_dooya,"a"
 	.align	2
 	.type	subghz_protocol_dooya, %object
 	.size	subghz_protocol_dooya, 20
 subghz_protocol_dooya:
-	.word	.LC0
+	.word	.LC13
 	.byte	1
 	.space	1
 	.short	942
@@ -546,6 +472,24 @@ subghz_protocol_dooya_decoder:
 	.word	subghz_protocol_decoder_dooya_deserialize
 	.word	subghz_protocol_decoder_dooya_get_hash_data
 	.word	0
+	.section	.rodata.subghz_protocol_dooya_pwm,"a"
+	.align	1
+	.type	subghz_protocol_dooya_pwm, %object
+	.size	subghz_protocol_dooya_pwm, 26
+subghz_protocol_dooya_pwm:
+	.short	366
+	.short	733
+	.short	733
+	.short	366
+	.byte	1
+	.space	1
+	.byte	40
+	.byte	3
+	.space	6
+	.short	8796
+	.short	4758
+	.short	1466
+	.space	2
 @ The same code is also used as:
 	.global	subghz_protocol_decoder_holtek_deserialize
 	.thumb_set	subghz_protocol_decoder_holtek_deserialize, subghz_protocol_decoder_dooya_deserialize

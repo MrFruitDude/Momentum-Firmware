@@ -2,6 +2,7 @@
 
 #include <bit_lib/bit_lib.h>
 #include <flipper_format/flipper_format_i.h>
+#include <flipper_format/flipper_format_fields.h>
 
 #define TAG "MfDesfire"
 
@@ -535,51 +536,123 @@ bool mf_desfire_free_memory_load(
                true;
 }
 
+#define KEY_FIELD(key, type, member) \
+    FLIPPER_FORMAT_FIELD(MfDesfireKeySettings, member, key, type, 1)
+
+static const FlipperFormatField mf_desfire_key_fields[] = {
+    KEY_FIELD(MF_DESFIRE_FFF_CHANGE_KEY_ID_KEY, Hex, change_key_id),
+    KEY_FIELD(MF_DESFIRE_FFF_CONFIG_CHANGEABLE_KEY, Bool, is_config_changeable),
+    KEY_FIELD(MF_DESFIRE_FFF_FREE_CREATE_DELETE_KEY, Bool, is_free_create_delete),
+    KEY_FIELD(MF_DESFIRE_FFF_FREE_DIR_LIST_KEY, Bool, is_free_directory_list),
+    KEY_FIELD(MF_DESFIRE_FFF_KEY_CHANGEABLE_KEY, Bool, is_master_key_changeable),
+    KEY_FIELD(MF_DESFIRE_FFF_FLAGS_KEY, Hex, flags),
+    KEY_FIELD(MF_DESFIRE_FFF_MAX_KEYS_KEY, Hex, max_keys),
+};
+
+// Place of the flags in the list, old files do not have them
+#define MF_DESFIRE_KEY_FIELDS_FLAGS (5)
+
+#define FILE_FIELD(key, type, member) \
+    FLIPPER_FORMAT_FIELD(MfDesfireFileSettings, member, key, type, 1)
+
+static const FlipperFormatField mf_desfire_file_fields[] = {
+    FILE_FIELD(MF_DESFIRE_FFF_FILE_TYPE_KEY, Hex, type),
+    FILE_FIELD(MF_DESFIRE_FFF_FILE_COMM_SETTINGS_KEY, Hex, comm),
+};
+
+static const FlipperFormatField mf_desfire_file_data_fields[] = {
+    FILE_FIELD(MF_DESFIRE_FFF_FILE_SIZE_KEY, Uint32, data.size),
+};
+
+static const FlipperFormatField mf_desfire_file_value_fields[] = {
+    FILE_FIELD(MF_DESFIRE_FFF_FILE_HI_LIMIT_KEY, Uint32, value.hi_limit),
+    FILE_FIELD(MF_DESFIRE_FFF_FILE_LO_LIMIT_KEY, Uint32, value.lo_limit),
+    FILE_FIELD(MF_DESFIRE_FFF_FILE_LIMIT_CREDIT_VALUE_KEY, Uint32, value.limited_credit_value),
+    FILE_FIELD(MF_DESFIRE_FFF_FILE_LIMIT_CREDIT_ENABLED_KEY, Bool, value.limited_credit_enabled),
+};
+
+static const FlipperFormatField mf_desfire_file_record_fields[] = {
+    FILE_FIELD(MF_DESFIRE_FFF_FILE_SIZE_KEY, Uint32, record.size),
+    FILE_FIELD(MF_DESFIRE_FFF_FILE_MAX_KEY, Uint32, record.max),
+    FILE_FIELD(MF_DESFIRE_FFF_FILE_CUR_KEY, Uint32, record.cur),
+};
+
+static const FlipperFormatField mf_desfire_file_mac_fields[] = {
+    FILE_FIELD(MF_DESFIRE_FFF_FILE_KEY_OPTION_KEY, Hex, transaction_mac.key_option),
+    FILE_FIELD(MF_DESFIRE_FFF_FILE_KEY_VERSION_KEY, Hex, transaction_mac.key_version),
+    FILE_FIELD(MF_DESFIRE_FFF_FILE_COUNTER_LIMIT_KEY, Uint32, transaction_mac.counter_limit),
+};
+
+static_assert(sizeof(MfDesfireFileType) == 1 && sizeof(MfDesfireFileCommunicationSettings) == 1);
+
+// Reads or writes the values in the list, in this order
+static bool mf_desfire_fields(
+    void* data,
+    const char* prefix,
+    FlipperFormat* ff,
+    const FlipperFormatField* fields,
+    size_t count,
+    bool save) {
+    FuriString* key = furi_string_alloc();
+    bool success = true;
+
+    for(size_t i = 0; i < count && success; i++) {
+        furi_string_printf(key, "%s %s", prefix, fields[i].key);
+        const char* name = furi_string_get_cstr(key);
+        success = save ? flipper_format_write_field(ff, name, &fields[i], data) :
+                         flipper_format_read_field(ff, name, &fields[i], data);
+    }
+
+    furi_string_free(key);
+    return success;
+}
+
+// The values that only this type of file has
+static bool mf_desfire_file_type_fields(
+    MfDesfireFileSettings* data,
+    const char* prefix,
+    FlipperFormat* ff,
+    bool save) {
+    const FlipperFormatField* fields;
+    size_t count;
+
+    if(data->type == MfDesfireFileTypeStandard || data->type == MfDesfireFileTypeBackup) {
+        fields = mf_desfire_file_data_fields;
+        count = COUNT_OF(mf_desfire_file_data_fields);
+    } else if(data->type == MfDesfireFileTypeValue) {
+        fields = mf_desfire_file_value_fields;
+        count = COUNT_OF(mf_desfire_file_value_fields);
+    } else if(
+        data->type == MfDesfireFileTypeLinearRecord ||
+        data->type == MfDesfireFileTypeCyclicRecord) {
+        fields = mf_desfire_file_record_fields;
+        count = COUNT_OF(mf_desfire_file_record_fields);
+    } else if(data->type == MfDesfireFileTypeTransactionMac) {
+        fields = mf_desfire_file_mac_fields;
+        count = COUNT_OF(mf_desfire_file_mac_fields);
+    } else {
+        return true;
+    }
+
+    return mf_desfire_fields(data, prefix, ff, fields, count, save);
+}
+
 bool mf_desfire_key_settings_load(
     MfDesfireKeySettings* data,
     const char* prefix,
     const MfDesfireKeyIndex* index,
     FlipperFormat* ff) {
-    bool success = false;
+    const FlipperFormatField* fields = mf_desfire_key_fields;
+    const size_t flags = MF_DESFIRE_KEY_FIELDS_FLAGS;
+    if(!mf_desfire_fields(data, prefix, ff, fields, flags, false)) return false;
 
-    FuriString* key = furi_string_alloc();
-
-    do {
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_CHANGE_KEY_ID_KEY);
-        if(!flipper_format_read_hex(ff, furi_string_get_cstr(key), &data->change_key_id, 1)) break;
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_CONFIG_CHANGEABLE_KEY);
-        if(!flipper_format_read_bool(ff, furi_string_get_cstr(key), &data->is_config_changeable, 1))
-            break;
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FREE_CREATE_DELETE_KEY);
-        if(!flipper_format_read_bool(
-               ff, furi_string_get_cstr(key), &data->is_free_create_delete, 1))
-            break;
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FREE_DIR_LIST_KEY);
-        if(!flipper_format_read_bool(
-               ff, furi_string_get_cstr(key), &data->is_free_directory_list, 1))
-            break;
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_KEY_CHANGEABLE_KEY);
-        if(!flipper_format_read_bool(
-               ff, furi_string_get_cstr(key), &data->is_master_key_changeable, 1))
-            break;
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FLAGS_KEY);
-        if(mf_desfire_key_exist(index, furi_string_get_cstr(key), ff)) {
-            if(!flipper_format_read_hex(ff, furi_string_get_cstr(key), &data->flags, 1)) break;
-        }
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_MAX_KEYS_KEY);
-        if(!flipper_format_read_hex(ff, furi_string_get_cstr(key), &data->max_keys, 1)) break;
-
-        success = true;
-    } while(false);
-
+    FuriString* key = furi_string_alloc_printf("%s %s", prefix, MF_DESFIRE_FFF_FLAGS_KEY);
+    const bool has_flags = mf_desfire_key_exist(index, furi_string_get_cstr(key), ff);
     furi_string_free(key);
-    return success;
+
+    const size_t next = has_flags ? flags : flags + 1;
+    return mf_desfire_fields(
+        data, prefix, ff, &fields[next], COUNT_OF(mf_desfire_key_fields) - next, false);
 }
 
 bool mf_desfire_key_version_load(
@@ -629,20 +702,15 @@ bool mf_desfire_file_settings_load(
     MfDesfireFileSettings* data,
     const char* prefix,
     FlipperFormat* ff) {
-    bool success = false;
+    if(!mf_desfire_fields(
+           data, prefix, ff, mf_desfire_file_fields, COUNT_OF(mf_desfire_file_fields), false))
+        return false;
 
-    FuriString* key = furi_string_alloc();
+    bool success = false;
+    FuriString* key =
+        furi_string_alloc_printf("%s %s", prefix, MF_DESFIRE_FFF_FILE_ACCESS_RIGHTS_KEY);
 
     do {
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_TYPE_KEY);
-        if(!flipper_format_read_hex(ff, furi_string_get_cstr(key), (uint8_t*)&data->type, 1))
-            break;
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_COMM_SETTINGS_KEY);
-        if(!flipper_format_read_hex(ff, furi_string_get_cstr(key), (uint8_t*)&data->comm, 1))
-            break;
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_ACCESS_RIGHTS_KEY);
         uint32_t access_rights_len = 0;
         if(!flipper_format_get_value_count(ff, furi_string_get_cstr(key), &access_rights_len))
             break;
@@ -652,65 +720,12 @@ bool mf_desfire_file_settings_load(
             break;
         data->access_rights_len = access_rights_len / sizeof(MfDesfireFileAccessRights);
 
-        if(data->type == MfDesfireFileTypeStandard || data->type == MfDesfireFileTypeBackup) {
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_SIZE_KEY);
-            if(!flipper_format_read_uint32(ff, furi_string_get_cstr(key), &data->data.size, 1))
-                break;
-        } else if(data->type == MfDesfireFileTypeValue) {
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_HI_LIMIT_KEY);
-            if(!flipper_format_read_uint32(ff, furi_string_get_cstr(key), &data->value.hi_limit, 1))
-                break;
-
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_LO_LIMIT_KEY);
-            if(!flipper_format_read_uint32(ff, furi_string_get_cstr(key), &data->value.lo_limit, 1))
-                break;
-
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_LIMIT_CREDIT_VALUE_KEY);
-            if(!flipper_format_read_uint32(
-                   ff, furi_string_get_cstr(key), &data->value.limited_credit_value, 1))
-                break;
-
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_LIMIT_CREDIT_ENABLED_KEY);
-            if(!flipper_format_read_bool(
-                   ff, furi_string_get_cstr(key), &data->value.limited_credit_enabled, 1))
-                break;
-        } else if(
-            data->type == MfDesfireFileTypeLinearRecord ||
-            data->type == MfDesfireFileTypeCyclicRecord) {
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_SIZE_KEY);
-            if(!flipper_format_read_uint32(ff, furi_string_get_cstr(key), &data->record.size, 1))
-                break;
-
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_MAX_KEY);
-            if(!flipper_format_read_uint32(ff, furi_string_get_cstr(key), &data->record.max, 1))
-                break;
-
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_CUR_KEY);
-            if(!flipper_format_read_uint32(ff, furi_string_get_cstr(key), &data->record.cur, 1))
-                break;
-        } else if(data->type == MfDesfireFileTypeTransactionMac) {
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_KEY_OPTION_KEY);
-            if(!flipper_format_read_hex(
-                   ff, furi_string_get_cstr(key), &data->transaction_mac.key_option, 1))
-                break;
-
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_KEY_VERSION_KEY);
-            if(!flipper_format_read_hex(
-                   ff, furi_string_get_cstr(key), &data->transaction_mac.key_version, 1))
-                break;
-
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_COUNTER_LIMIT_KEY);
-            if(!flipper_format_read_uint32(
-                   ff, furi_string_get_cstr(key), &data->transaction_mac.counter_limit, 1))
-                break;
-        }
-
         success = true;
     } while(false);
 
     furi_string_free(key);
 
-    return success;
+    return success && mf_desfire_file_type_fields(data, prefix, ff, false);
 }
 
 bool mf_desfire_file_data_load(
@@ -827,46 +842,8 @@ bool mf_desfire_key_settings_save(
     const MfDesfireKeySettings* data,
     const char* prefix,
     FlipperFormat* ff) {
-    bool success = false;
-
-    FuriString* key = furi_string_alloc();
-
-    do {
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_CHANGE_KEY_ID_KEY);
-        if(!flipper_format_write_hex(ff, furi_string_get_cstr(key), &data->change_key_id, 1))
-            break;
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_CONFIG_CHANGEABLE_KEY);
-        if(!flipper_format_write_bool(
-               ff, furi_string_get_cstr(key), &data->is_config_changeable, 1))
-            break;
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FREE_CREATE_DELETE_KEY);
-        if(!flipper_format_write_bool(
-               ff, furi_string_get_cstr(key), &data->is_free_create_delete, 1))
-            break;
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FREE_DIR_LIST_KEY);
-        if(!flipper_format_write_bool(
-               ff, furi_string_get_cstr(key), &data->is_free_directory_list, 1))
-            break;
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_KEY_CHANGEABLE_KEY);
-        if(!flipper_format_write_bool(
-               ff, furi_string_get_cstr(key), &data->is_master_key_changeable, 1))
-            break;
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FLAGS_KEY);
-        if(!flipper_format_write_hex(ff, furi_string_get_cstr(key), &data->flags, 1)) break;
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_MAX_KEYS_KEY);
-        if(!flipper_format_write_hex(ff, furi_string_get_cstr(key), &data->max_keys, 1)) break;
-
-        success = true;
-    } while(false);
-
-    furi_string_free(key);
-    return success;
+    return mf_desfire_fields(
+        (void*)data, prefix, ff, mf_desfire_key_fields, COUNT_OF(mf_desfire_key_fields), true);
 }
 
 bool mf_desfire_key_version_save(
@@ -900,88 +877,20 @@ bool mf_desfire_file_settings_save(
     const MfDesfireFileSettings* data,
     const char* prefix,
     FlipperFormat* ff) {
-    bool success = false;
+    if(!mf_desfire_fields(
+           (void*)data, prefix, ff, mf_desfire_file_fields, COUNT_OF(mf_desfire_file_fields), true))
+        return false;
 
-    FuriString* key = furi_string_alloc();
-
-    do {
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_TYPE_KEY);
-        if(!flipper_format_write_hex(ff, furi_string_get_cstr(key), (const uint8_t*)&data->type, 1))
-            break;
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_COMM_SETTINGS_KEY);
-        if(!flipper_format_write_hex(ff, furi_string_get_cstr(key), (const uint8_t*)&data->comm, 1))
-            break;
-
-        furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_ACCESS_RIGHTS_KEY);
-        if(!flipper_format_write_hex(
-               ff,
-               furi_string_get_cstr(key),
-               (const uint8_t*)data->access_rights,
-               data->access_rights_len * sizeof(MfDesfireFileAccessRights)))
-            break;
-
-        if(data->type == MfDesfireFileTypeStandard || data->type == MfDesfireFileTypeBackup) {
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_SIZE_KEY);
-            if(!flipper_format_write_uint32(ff, furi_string_get_cstr(key), &data->data.size, 1))
-                break;
-
-        } else if(data->type == MfDesfireFileTypeValue) {
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_HI_LIMIT_KEY);
-            if(!flipper_format_write_uint32(
-                   ff, furi_string_get_cstr(key), &data->value.hi_limit, 1))
-                break;
-
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_LO_LIMIT_KEY);
-            if(!flipper_format_write_uint32(
-                   ff, furi_string_get_cstr(key), &data->value.lo_limit, 1))
-                break;
-
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_LIMIT_CREDIT_VALUE_KEY);
-            if(!flipper_format_write_uint32(
-                   ff, furi_string_get_cstr(key), &data->value.limited_credit_value, 1))
-                break;
-
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_LIMIT_CREDIT_ENABLED_KEY);
-            if(!flipper_format_write_bool(
-                   ff, furi_string_get_cstr(key), &data->value.limited_credit_enabled, 1))
-                break;
-        } else if(
-            data->type == MfDesfireFileTypeLinearRecord ||
-            data->type == MfDesfireFileTypeCyclicRecord) {
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_SIZE_KEY);
-            if(!flipper_format_write_uint32(ff, furi_string_get_cstr(key), &data->record.size, 1))
-                break;
-
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_MAX_KEY);
-            if(!flipper_format_write_uint32(ff, furi_string_get_cstr(key), &data->record.max, 1))
-                break;
-
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_CUR_KEY);
-            if(!flipper_format_write_uint32(ff, furi_string_get_cstr(key), &data->record.cur, 1))
-                break;
-        } else if(data->type == MfDesfireFileTypeTransactionMac) {
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_KEY_OPTION_KEY);
-            if(!flipper_format_write_hex(
-                   ff, furi_string_get_cstr(key), &data->transaction_mac.key_option, 1))
-                break;
-
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_KEY_VERSION_KEY);
-            if(!flipper_format_write_hex(
-                   ff, furi_string_get_cstr(key), &data->transaction_mac.key_version, 1))
-                break;
-
-            furi_string_printf(key, "%s %s", prefix, MF_DESFIRE_FFF_FILE_COUNTER_LIMIT_KEY);
-            if(!flipper_format_write_uint32(
-                   ff, furi_string_get_cstr(key), &data->transaction_mac.counter_limit, 1))
-                break;
-        }
-
-        success = true;
-    } while(false);
-
+    FuriString* key =
+        furi_string_alloc_printf("%s %s", prefix, MF_DESFIRE_FFF_FILE_ACCESS_RIGHTS_KEY);
+    const bool success = flipper_format_write_hex(
+        ff,
+        furi_string_get_cstr(key),
+        (const uint8_t*)data->access_rights,
+        data->access_rights_len * sizeof(MfDesfireFileAccessRights));
     furi_string_free(key);
-    return success;
+
+    return success && mf_desfire_file_type_fields((void*)data, prefix, ff, true);
 }
 
 bool mf_desfire_file_data_save(

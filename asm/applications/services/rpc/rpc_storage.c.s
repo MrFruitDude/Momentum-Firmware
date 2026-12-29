@@ -1191,120 +1191,30 @@ rpc_system_storage_read_process:
 	.thumb_func
 	.type	rpc_system_storage_alloc, %function
 rpc_system_storage_alloc:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, lr}
-	mov	r4, r0
-	sub	sp, sp, #20
+	push	{r3, r4, r5, lr}
+	mov	r5, r0
 	movs	r0, #20
 	bl	malloc
-	mov	r5, r0
+	mov	r4, r0
 	ldr	r0, .L148
 	bl	furi_record_open
 	movs	r3, #0
-	strd	r4, r0, [r5]
-	strb	r3, [r5, #12]
-	str	r3, [sp, #4]
-	add	r2, sp, #4
-	ldr	r3, .L148+4
-	str	r3, [sp, #8]
-	mov	r0, r4
-	movs	r1, #28
-	str	r5, [sp, #12]
-	bl	rpc_add_handler
-	ldr	r3, .L148+8
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #59
-	bl	rpc_add_handler
-	ldr	r3, .L148+12
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #24
-	bl	rpc_add_handler
-	ldr	r3, .L148+16
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #7
-	bl	rpc_add_handler
-	ldr	r3, .L148+20
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #9
-	bl	rpc_add_handler
-	ldr	r3, .L148+24
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #11
-	bl	rpc_add_handler
-	ldr	r3, .L148+28
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #12
-	bl	rpc_add_handler
-	ldr	r3, .L148+32
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #13
-	bl	rpc_add_handler
-	ldr	r3, .L148+36
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #14
-	bl	rpc_add_handler
-	ldr	r3, .L148+40
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #30
-	bl	rpc_add_handler
-	ldr	r3, .L148+44
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #42
-	bl	rpc_add_handler
-	ldr	r3, .L148+48
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #43
-	bl	rpc_add_handler
-	ldr	r3, .L148+52
-	str	r3, [sp, #8]
-	mov	r0, r4
-	add	r2, sp, #4
-	movs	r1, #71
-	bl	rpc_add_handler
+	strd	r5, r0, [r4]
+	strb	r3, [r4, #12]
 	mov	r0, r5
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, pc}
+	ldr	r2, .L148+4
+	movs	r3, #13
+	mov	r1, r4
+	bl	rpc_add_handlers
+	mov	r0, r4
+	pop	{r3, r4, r5, pc}
 .L149:
 	.align	2
 .L148:
 	.word	.LC22
-	.word	rpc_system_storage_info_process
-	.word	rpc_system_storage_timestamp_process
-	.word	rpc_system_storage_stat_process
-	.word	rpc_system_storage_list_process
-	.word	rpc_system_storage_read_process
-	.word	rpc_system_storage_write_process
-	.word	rpc_system_storage_delete_process
-	.word	rpc_system_storage_mkdir_process
-	.word	rpc_system_storage_md5sum_process
-	.word	rpc_system_storage_rename_process
-	.word	rpc_system_storage_backup_create_process
-	.word	rpc_system_storage_backup_restore_process
-	.word	rpc_system_storage_tar_extract_process
+	.word	rpc_storage_handlers
 	.size	rpc_system_storage_alloc, .-rpc_system_storage_alloc
 	.section	.text.rpc_system_storage_free,"ax",%progbits
 	.align	1
@@ -1352,6 +1262,50 @@ CSWTCH.12:
 	.ascii	"int\000"
 .LC2:
 	.ascii	"ext\000"
+	.section	.rodata.rpc_storage_handlers,"a"
+	.align	2
+	.type	rpc_storage_handlers, %object
+	.size	rpc_storage_handlers, 104
+rpc_storage_handlers:
+	.word	rpc_system_storage_info_process
+	.short	28
+	.space	2
+	.word	rpc_system_storage_timestamp_process
+	.short	59
+	.space	2
+	.word	rpc_system_storage_stat_process
+	.short	24
+	.space	2
+	.word	rpc_system_storage_list_process
+	.short	7
+	.space	2
+	.word	rpc_system_storage_read_process
+	.short	9
+	.space	2
+	.word	rpc_system_storage_write_process
+	.short	11
+	.space	2
+	.word	rpc_system_storage_delete_process
+	.short	12
+	.space	2
+	.word	rpc_system_storage_mkdir_process
+	.short	13
+	.space	2
+	.word	rpc_system_storage_md5sum_process
+	.short	14
+	.space	2
+	.word	rpc_system_storage_rename_process
+	.short	30
+	.space	2
+	.word	rpc_system_storage_backup_create_process
+	.short	42
+	.space	2
+	.word	rpc_system_storage_backup_restore_process
+	.short	43
+	.space	2
+	.word	rpc_system_storage_tar_extract_process
+	.short	71
+	.space	2
 	.section	.rodata
 	.align	2
 	.set	.LANCHOR0,. + 0

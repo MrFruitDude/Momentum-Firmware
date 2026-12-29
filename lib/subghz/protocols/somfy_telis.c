@@ -5,6 +5,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #include "../blocks/custom_btn_i.h"
@@ -43,6 +44,9 @@ typedef enum {
     SomfyTelisDecoderStepDecoderData,
 } SomfyTelisDecoderStep;
 
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderSomfyTelis);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderSomfyTelis);
+
 const SubGhzProtocolDecoder subghz_protocol_somfy_telis_decoder = {
     .alloc = subghz_protocol_decoder_somfy_telis_alloc,
     .free = subghz_protocol_decoder_somfy_telis_free,
@@ -79,17 +83,8 @@ const SubGhzProtocol subghz_protocol_somfy_telis = {
 
 void* subghz_protocol_encoder_somfy_telis_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderSomfyTelis* instance = malloc(sizeof(SubGhzProtocolEncoderSomfyTelis));
-
-    instance->base.protocol = &subghz_protocol_somfy_telis;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 512;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_somfy_telis, sizeof(SubGhzProtocolEncoderSomfyTelis), 512, 3);
 }
 
 void subghz_protocol_encoder_somfy_telis_free(void* context) {
@@ -131,25 +126,7 @@ static bool subghz_protocol_somfy_telis_gen_data(
         FURI_LOG_D(TAG, "Button sucessfully changed to 0x%X", btn);
 
     // Check for OFEX (overflow experimental) mode
-    if(furi_hal_subghz_get_rolling_counter_mult() != -0x7FFFFFFF) {
-        // standart counter mode. PULL data from subghz_block_generic_global variables
-        if(!subghz_block_generic_global_counter_override_get(&instance->generic.cnt)) {
-            // if counter_override_get return FALSE then counter was not changed and we increase counter by standart mult value
-            if((instance->generic.cnt + furi_hal_subghz_get_rolling_counter_mult()) > 0xFFFF) {
-                instance->generic.cnt = 0;
-            } else {
-                instance->generic.cnt += furi_hal_subghz_get_rolling_counter_mult();
-            }
-        }
-    } else {
-        if((instance->generic.cnt + 0x1) > 0xFFFF) {
-            instance->generic.cnt = 0;
-        } else if(instance->generic.cnt >= 0x1 && instance->generic.cnt != 0xFFFE) {
-            instance->generic.cnt = 0xFFFE;
-        } else {
-            instance->generic.cnt++;
-        }
-    }
+    subghz_block_counter_next(&instance->generic.cnt, 0, 0xFFFF, false);
 
     uint8_t frame[7];
     if(!new_remote) {
@@ -219,119 +196,32 @@ static bool subghz_protocol_encoder_somfy_telis_get_upload(
         return false;
     }
 
-    size_t index = 0;
-
-    //Send header
-    //Wake up
-    instance->encoder.upload[index++] = level_duration_make(true, (uint32_t)9415); // 1
-    instance->encoder.upload[index++] = level_duration_make(false, (uint32_t)89565); // 0
-    //Hardware sync
-    for(uint8_t i = 0; i < 2; ++i) {
-        instance->encoder.upload[index++] = level_duration_make(
-            true, (uint32_t)subghz_protocol_somfy_telis_const.te_short * 4); // 1
-        instance->encoder.upload[index++] = level_duration_make(
-            false, (uint32_t)subghz_protocol_somfy_telis_const.te_short * 4); // 0
-    }
-    //Software sync
-    instance->encoder.upload[index++] = level_duration_make(true, (uint32_t)4550); // 1
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_somfy_telis_const.te_short); // 0
-
-    //Send key data MSB manchester
-
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            if(instance->encoder.upload[index - 1].level == LEVEL_DURATION_LEVEL_LOW) {
-                instance->encoder.upload[index - 1].duration *= 2; // 00
-                instance->encoder.upload[index++] = level_duration_make(
-                    true, (uint32_t)subghz_protocol_somfy_telis_const.te_short); // 1
-            } else {
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_somfy_telis_const.te_short); // 0
-                instance->encoder.upload[index++] = level_duration_make(
-                    true, (uint32_t)subghz_protocol_somfy_telis_const.te_short); // 1
-            }
-
-        } else {
-            if(instance->encoder.upload[index - 1].level == LEVEL_DURATION_LEVEL_HIGH) {
-                instance->encoder.upload[index - 1].duration *= 2; // 11
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_somfy_telis_const.te_short); // 0
-            } else {
-                instance->encoder.upload[index++] = level_duration_make(
-                    true, (uint32_t)subghz_protocol_somfy_telis_const.te_short); // 1
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_somfy_telis_const.te_short); // 0
-            }
-        }
+    LevelDuration* upload = instance->encoder.upload;
+    // Wake up
+    *upload++ = level_duration_make(true, 9415);
+    *upload++ = level_duration_make(false, 89565);
+    // One frame and two repeats
+    for(size_t i = 0; i < 3; i++) {
+        upload = subghz_block_upload_pairs(
+            upload, i ? 7 : 2, subghz_protocol_somfy_telis_const.te_short * 4); // Hardware sync
+        *upload++ = level_duration_make(true, 4550); // Software sync
+        *upload++ = level_duration_make(false, subghz_protocol_somfy_telis_const.te_short);
+        upload = subghz_block_upload_manchester(
+            upload,
+            SubGhzBlockManchesterJoin,
+            instance->generic.data,
+            instance->generic.data_count_bit,
+            subghz_protocol_somfy_telis_const.te_short);
+        if(level_duration_get_level(upload[-1])) *upload++ = level_duration_make(false, 0);
+        upload[-1].duration += 30415; // Inter-frame silence
     }
 
-    //Inter-frame silence
-    if(instance->encoder.upload[index - 1].level == LEVEL_DURATION_LEVEL_LOW) {
-        instance->encoder.upload[index - 1].duration += (uint32_t)30415;
-    } else {
-        instance->encoder.upload[index++] = level_duration_make(false, (uint32_t)30415);
-    }
-
-    //Retransmission
-    for(uint8_t i = 0; i < 2; i++) {
-        //Hardware sync
-        for(uint8_t i = 0; i < 7; ++i) {
-            instance->encoder.upload[index++] = level_duration_make(
-                true, (uint32_t)subghz_protocol_somfy_telis_const.te_short * 4); // 1
-            instance->encoder.upload[index++] = level_duration_make(
-                false, (uint32_t)subghz_protocol_somfy_telis_const.te_short * 4); // 0
-        }
-        //Software sync
-        instance->encoder.upload[index++] = level_duration_make(true, (uint32_t)4550); // 1
-        instance->encoder.upload[index++] =
-            level_duration_make(false, (uint32_t)subghz_protocol_somfy_telis_const.te_short); // 0
-
-        //Send key data MSB manchester
-
-        for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-            if(bit_read(instance->generic.data, i - 1)) {
-                if(instance->encoder.upload[index - 1].level == LEVEL_DURATION_LEVEL_LOW) {
-                    instance->encoder.upload[index - 1].duration *= 2; // 00
-                    instance->encoder.upload[index++] = level_duration_make(
-                        true, (uint32_t)subghz_protocol_somfy_telis_const.te_short); // 1
-                } else {
-                    instance->encoder.upload[index++] = level_duration_make(
-                        false, (uint32_t)subghz_protocol_somfy_telis_const.te_short); // 0
-                    instance->encoder.upload[index++] = level_duration_make(
-                        true, (uint32_t)subghz_protocol_somfy_telis_const.te_short); // 1
-                }
-
-            } else {
-                if(instance->encoder.upload[index - 1].level == LEVEL_DURATION_LEVEL_HIGH) {
-                    instance->encoder.upload[index - 1].duration *= 2; // 11
-                    instance->encoder.upload[index++] = level_duration_make(
-                        false, (uint32_t)subghz_protocol_somfy_telis_const.te_short); // 0
-                } else {
-                    instance->encoder.upload[index++] = level_duration_make(
-                        true, (uint32_t)subghz_protocol_somfy_telis_const.te_short); // 1
-                    instance->encoder.upload[index++] = level_duration_make(
-                        false, (uint32_t)subghz_protocol_somfy_telis_const.te_short); // 0
-                }
-            }
-        }
-
-        //Inter-frame silence
-        if(instance->encoder.upload[index - 1].level == LEVEL_DURATION_LEVEL_LOW) {
-            instance->encoder.upload[index - 1].duration += (uint32_t)30415;
-        } else {
-            instance->encoder.upload[index++] = level_duration_make(false, (uint32_t)30415);
-        }
-    }
-
-    size_t size_upload = index;
-
+    size_t size_upload = upload - instance->encoder.upload;
     if(size_upload > instance->encoder.size_upload) {
         FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
         return false;
-    } else {
-        instance->encoder.size_upload = size_upload;
     }
+    instance->encoder.size_upload = size_upload;
     return true;
 }
 
@@ -341,32 +231,14 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderSomfyTelis* instance = context;
     SubGhzProtocolStatus res = SubGhzProtocolStatusError;
     do {
-        if(SubGhzProtocolStatusOk !=
-           subghz_block_generic_deserialize(&instance->generic, flipper_format)) {
-            FURI_LOG_E(TAG, "Deserialize error");
+        if(subghz_block_encoder_deserialize(instance, flipper_format, 0) !=
+           SubGhzProtocolStatusOk) {
             break;
         }
-
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
 
         subghz_protocol_encoder_somfy_telis_get_upload(instance, instance->generic.btn);
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> i * 8) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to add Key");
-            break;
-        }
-
-        instance->encoder.is_running = true;
+        if(!subghz_block_encoder_save(instance, flipper_format)) break;
 
         res = SubGhzProtocolStatusOk;
     } while(false);
@@ -399,11 +271,8 @@ LevelDuration subghz_protocol_encoder_somfy_telis_yield(void* context) {
 
 void* subghz_protocol_decoder_somfy_telis_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderSomfyTelis* instance = malloc(sizeof(SubGhzProtocolDecoderSomfyTelis));
-    instance->base.protocol = &subghz_protocol_somfy_telis;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_somfy_telis, sizeof(SubGhzProtocolDecoderSomfyTelis));
 }
 
 void subghz_protocol_decoder_somfy_telis_free(void* context) {

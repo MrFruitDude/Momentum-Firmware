@@ -3,6 +3,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #include "../blocks/custom_btn_i.h"
@@ -35,6 +36,9 @@ typedef enum {
     HollarmDecoderStepSaveDuration,
     HollarmDecoderStepCheckDuration,
 } HollarmDecoderStep;
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderHollarm);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderHollarm);
 
 const SubGhzProtocolDecoder subghz_protocol_hollarm_decoder = {
     .alloc = subghz_protocol_decoder_hollarm_alloc,
@@ -74,16 +78,8 @@ const SubGhzProtocol subghz_protocol_hollarm = {
 
 void* subghz_protocol_encoder_hollarm_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderHollarm* instance = malloc(sizeof(SubGhzProtocolEncoderHollarm));
-
-    instance->base.protocol = &subghz_protocol_hollarm;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 128;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_hollarm, sizeof(SubGhzProtocolEncoderHollarm), 128, 3);
 }
 
 void subghz_protocol_encoder_hollarm_free(void* context) {
@@ -161,6 +157,13 @@ static uint8_t subghz_protocol_hollarm_get_btn_code(void) {
     return btn;
 }
 
+static const SubGhzBlockPwmBits subghz_protocol_hollarm_bits = {
+    .pulse =
+        {{subghz_protocol_hollarm_const.te_short, subghz_protocol_hollarm_const.te_long},
+         {subghz_protocol_hollarm_const.te_short, subghz_protocol_hollarm_const.te_short * 8}},
+    .level = true,
+};
+
 /**
  * Generating an upload from data.
  * @param instance Pointer to a SubGhzProtocolEncoderHollarm instance
@@ -182,40 +185,15 @@ static void subghz_protocol_encoder_hollarm_get_upload(SubGhzProtocolEncoderHoll
 
     instance->generic.data = (new_key | bytesum);
 
-    size_t index = 0;
-
-    // Send key and GAP between parcels
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        // Read and prepare levels with 2 bit (was saved for better parsing) to the left offset to fit with the original remote transmission
-        if(bit_read((instance->generic.data << 2), i - 1)) {
-            // Send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_hollarm_const.te_short);
-            if(i == 1) {
-                //Send gap if bit was last
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_hollarm_const.te_short * 12);
-            } else {
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_hollarm_const.te_short * 8);
-            }
-        } else {
-            // Send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_hollarm_const.te_short);
-            if(i == 1) {
-                //Send gap if bit was last
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_hollarm_const.te_short * 12);
-            } else {
-                instance->encoder.upload[index++] =
-                    level_duration_make(false, (uint32_t)subghz_protocol_hollarm_const.te_long);
-            }
-        }
-    }
-
-    instance->encoder.size_upload = index;
-    return;
+    LevelDuration* upload = instance->encoder.upload;
+    upload = subghz_block_upload_bits(
+        upload,
+        &subghz_protocol_hollarm_bits,
+        instance->generic.data << 2,
+        instance->generic.data_count_bit,
+        1);
+    upload[-1].duration = subghz_protocol_hollarm_const.te_short * 12;
+    instance->encoder.size_upload = upload - instance->encoder.upload;
 }
 
 /** 
@@ -254,34 +232,17 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderHollarm* instance = context;
     SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
     do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_hollarm_const.min_count_bit_for_found);
+        ret = subghz_block_encoder_deserialize(
+            instance, flipper_format, subghz_protocol_hollarm_const.min_count_bit_for_found);
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
 
         subghz_protocol_hollarm_remote_controller(&instance->generic);
         subghz_protocol_encoder_hollarm_get_upload(instance);
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> (i * 8)) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to add Key");
-            break;
-        }
+        if(!subghz_block_encoder_save(instance, flipper_format)) break;
 
-        instance->encoder.is_running = true;
     } while(false);
 
     return ret;
@@ -312,10 +273,8 @@ LevelDuration subghz_protocol_encoder_hollarm_yield(void* context) {
 
 void* subghz_protocol_decoder_hollarm_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderHollarm* instance = malloc(sizeof(SubGhzProtocolDecoderHollarm));
-    instance->base.protocol = &subghz_protocol_hollarm;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_hollarm, sizeof(SubGhzProtocolDecoderHollarm));
 }
 
 void subghz_protocol_decoder_hollarm_free(void* context) {

@@ -94,30 +94,6 @@ FURI_ALWAYS_INLINE static void furi_hal_interrupt_call(FuriHalInterruptId index)
     FURI_HAL_INTERRUPT_ACCOUNT_END();
 }
 
-FURI_ALWAYS_INLINE static void
-    furi_hal_interrupt_enable(FuriHalInterruptId index, uint16_t priority) {
-    NVIC_SetPriority(
-        furi_hal_interrupt_irqn[index],
-        NVIC_EncodePriority(NVIC_GetPriorityGrouping(), priority, 0));
-    NVIC_EnableIRQ(furi_hal_interrupt_irqn[index]);
-}
-
-FURI_ALWAYS_INLINE static void furi_hal_interrupt_clear_pending(FuriHalInterruptId index) {
-    NVIC_ClearPendingIRQ(furi_hal_interrupt_irqn[index]);
-}
-
-FURI_ALWAYS_INLINE static void furi_hal_interrupt_get_pending(FuriHalInterruptId index) {
-    NVIC_GetPendingIRQ(furi_hal_interrupt_irqn[index]);
-}
-
-FURI_ALWAYS_INLINE static void furi_hal_interrupt_set_pending(FuriHalInterruptId index) {
-    NVIC_SetPendingIRQ(furi_hal_interrupt_irqn[index]);
-}
-
-FURI_ALWAYS_INLINE static void furi_hal_interrupt_disable(FuriHalInterruptId index) {
-    NVIC_DisableIRQ(furi_hal_interrupt_irqn[index]);
-}
-
 void furi_hal_interrupt_init(void) {
     NVIC_SetPriority(
         TAMP_STAMP_LSECSS_IRQn, NVIC_EncodePriority(NVIC_GetPriorityGrouping(), 0, 0));
@@ -158,7 +134,12 @@ void furi_hal_interrupt_set_isr_ex(
          priority <= FuriHalInterruptPriorityHighest) ||
         priority == FuriHalInterruptPriorityKamiSama);
 
-    uint16_t real_priority = FURI_HAL_INTERRUPT_DEFAULT_PRIORITY - priority;
+    const uint32_t real_priority = FURI_HAL_INTERRUPT_DEFAULT_PRIORITY - priority;
+    const IRQn_Type irqn = furi_hal_interrupt_irqn[index];
+    if(irqn < 0) {
+        // The table has no exceptions of the processor, they would need other registers
+        __builtin_unreachable();
+    }
 
     FuriHalInterruptISRPair* isr_descr = &furi_hal_interrupt.isr[index];
     if(isr) {
@@ -166,8 +147,8 @@ void furi_hal_interrupt_set_isr_ex(
         furi_check(isr_descr->isr == NULL);
     } else {
         // Pre ISR clear
-        furi_hal_interrupt_disable(index);
-        furi_hal_interrupt_clear_pending(index);
+        NVIC_DisableIRQ(irqn);
+        NVIC_ClearPendingIRQ(irqn);
     }
 
     isr_descr->isr = isr;
@@ -176,8 +157,10 @@ void furi_hal_interrupt_set_isr_ex(
 
     if(isr) {
         // Post ISR set
-        furi_hal_interrupt_clear_pending(index);
-        furi_hal_interrupt_enable(index, real_priority);
+        NVIC_ClearPendingIRQ(irqn);
+        // FreeRTOS needs all priority bits for preemption, so there is no subpriority to encode
+        NVIC_SetPriority(irqn, real_priority);
+        NVIC_EnableIRQ(irqn);
     } else {
         // Post ISR clear
     }

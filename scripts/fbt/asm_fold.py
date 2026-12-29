@@ -31,6 +31,7 @@ class Folder:
         self.globals = {}  # (group, name) -> (file, name)
         self.keep = set()
         self.labels = {}
+        self.words = {}  # (file, name) -> how a name that is not a function is compared
         address_taken = set()
         for file, text in texts.items():
             local = {}
@@ -111,12 +112,14 @@ class Folder:
             if target not in self.functions:
                 target = self.globals.get((self.group(file), w))
             if target is None:
-                # A variable of this file or something from another one
-                local = (
-                    f"\n{w}:\n" in self.texts[file]
-                    and f"\t.global\t{w}\n" not in self.texts[file]
-                )
-                return f"<{file}:{w}>" if local else w
+                if (file, w) not in self.words:
+                    # A variable of this file or something from another one
+                    local = (
+                        f"\n{w}:\n" in self.texts[file]
+                        and f"\t.global\t{w}\n" not in self.texts[file]
+                    )
+                    self.words[file, w] = f"<{file}:{w}>" if local else w
+                return self.words[file, w]
             refs.append(target)
             return "<REF>"
 

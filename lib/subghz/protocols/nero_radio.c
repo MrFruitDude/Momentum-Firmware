@@ -4,6 +4,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolNeroRadio"
@@ -37,6 +38,9 @@ typedef enum {
     NeroRadioDecoderStepSaveDuration,
     NeroRadioDecoderStepCheckDuration,
 } NeroRadioDecoderStep;
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderNeroRadio);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderNeroRadio);
 
 const SubGhzProtocolDecoder subghz_protocol_nero_radio_decoder = {
     .alloc = subghz_protocol_decoder_nero_radio_alloc,
@@ -74,16 +78,8 @@ const SubGhzProtocol subghz_protocol_nero_radio = {
 
 void* subghz_protocol_encoder_nero_radio_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderNeroRadio* instance = malloc(sizeof(SubGhzProtocolEncoderNeroRadio));
-
-    instance->base.protocol = &subghz_protocol_nero_radio;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 256;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_nero_radio, sizeof(SubGhzProtocolEncoderNeroRadio), 256, 3);
 }
 
 void subghz_protocol_encoder_nero_radio_free(void* context) {
@@ -93,75 +89,23 @@ void subghz_protocol_encoder_nero_radio_free(void* context) {
     free(instance);
 }
 
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderNeroRadio instance
- * @return true On success
- */
-static bool
-    subghz_protocol_encoder_nero_radio_get_upload(SubGhzProtocolEncoderNeroRadio* instance) {
-    furi_assert(instance);
-    size_t index = 0;
-    size_t size_upload = 49 * 2 + 2 + (instance->generic.data_count_bit * 2);
-    if(size_upload > instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
-        return false;
-    } else {
-        instance->encoder.size_upload = size_upload;
-    }
-
-    //Send header
-    for(uint8_t i = 0; i < 49; i++) {
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_nero_radio_const.te_short);
-        instance->encoder.upload[index++] =
-            level_duration_make(false, (uint32_t)subghz_protocol_nero_radio_const.te_short);
-    }
-
-    //Send start bit
-    instance->encoder.upload[index++] = level_duration_make(true, (uint32_t)830);
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_nero_radio_const.te_short);
-
-    //Send key data
-    for(uint8_t i = instance->generic.data_count_bit; i > 1; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_nero_radio_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_nero_radio_const.te_short);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_nero_radio_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_nero_radio_const.te_long);
-        }
-    }
-    if(bit_read(instance->generic.data, 0)) {
-        //send bit 1
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_nero_radio_const.te_long);
-        if(instance->generic.data_count_bit == 57) {
-            instance->encoder.upload[index++] = level_duration_make(false, (uint32_t)1300);
-        } else {
-            instance->encoder.upload[index++] = level_duration_make(
-                false, (uint32_t)subghz_protocol_nero_radio_const.te_short * 23);
-        }
-    } else {
-        //send bit 0
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_nero_radio_const.te_short);
-        if(instance->generic.data_count_bit == 57) {
-            instance->encoder.upload[index++] = level_duration_make(false, (uint32_t)1300);
-        } else {
-            instance->encoder.upload[index++] = level_duration_make(
-                false, (uint32_t)subghz_protocol_nero_radio_const.te_short * 23);
-        }
-    }
-    return true;
-}
+static const SubGhzBlockPwm subghz_protocol_nero_radio_pwm = {
+    .bits =
+        {
+            .pulse =
+                {{subghz_protocol_nero_radio_const.te_short,
+                  subghz_protocol_nero_radio_const.te_long},
+                 {subghz_protocol_nero_radio_const.te_long,
+                  subghz_protocol_nero_radio_const.te_short}},
+            .level = true,
+        },
+    .head = 2,
+    .pairs = 49,
+    .last =
+        {subghz_protocol_nero_radio_const.te_short * 23,
+         subghz_protocol_nero_radio_const.te_short * 23},
+    .edge = {830, subghz_protocol_nero_radio_const.te_short},
+};
 
 SubGhzProtocolStatus
     subghz_protocol_encoder_nero_radio_deserialize(void* context, FlipperFormat* flipper_format) {
@@ -183,14 +127,12 @@ SubGhzProtocolStatus
             }
         }
         // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
+        subghz_block_encoder_read_repeat(instance, flipper_format);
 
-        if(!subghz_protocol_encoder_nero_radio_get_upload(instance)) {
-            ret = SubGhzProtocolStatusErrorEncoderGetUpload;
-            break;
+        ret = subghz_block_encoder_start(instance, &subghz_protocol_nero_radio_pwm, 1);
+        if(ret == SubGhzProtocolStatusOk && instance->generic.data_count_bit == 57) {
+            instance->encoder.upload[instance->encoder.size_upload - 1].duration = 1300;
         }
-        instance->encoder.is_running = true;
     } while(false);
 
     return ret;
@@ -221,10 +163,8 @@ LevelDuration subghz_protocol_encoder_nero_radio_yield(void* context) {
 
 void* subghz_protocol_decoder_nero_radio_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderNeroRadio* instance = malloc(sizeof(SubGhzProtocolDecoderNeroRadio));
-    instance->base.protocol = &subghz_protocol_nero_radio;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_nero_radio, sizeof(SubGhzProtocolDecoderNeroRadio));
 }
 
 void subghz_protocol_decoder_nero_radio_free(void* context) {

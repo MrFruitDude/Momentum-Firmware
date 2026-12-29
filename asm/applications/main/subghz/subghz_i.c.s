@@ -1118,6 +1118,55 @@ subghz_rx_key_state_get:
 	ldrb	r0, [r0, #192]	@ zero_extendqisi2
 	bx	lr
 	.size	subghz_rx_key_state_get, .-subghz_rx_key_state_get
+	.section	.text.subghz_setting_item_add,"ax",%progbits
+	.align	1
+	.global	subghz_setting_item_add
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_setting_item_add, %function
+subghz_setting_item_add:
+	@ args = 8, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r2, r4, r5, lr}
+	str	r0, [sp]
+	ldr	r0, [r0, #128]
+	ldrb	r5, [sp, #24]	@ zero_extendqisi2
+	bl	variable_item_list_add
+	mov	r1, r5
+	mov	r4, r0
+	bl	variable_item_set_current_value_index
+	ldr	r3, [sp, #28]
+	mov	r0, r4
+	ldr	r1, [r3, r5, lsl #2]
+	bl	variable_item_set_current_value_text
+	mov	r0, r4
+	add	sp, sp, #12
+	@ sp needed
+	pop	{r4, r5, pc}
+	.size	subghz_setting_item_add, .-subghz_setting_item_add
+	.section	.text.subghz_setting_item_changed,"ax",%progbits
+	.align	1
+	.global	subghz_setting_item_changed
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_setting_item_changed, %function
+subghz_setting_item_changed:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, r6, lr}
+	mov	r5, r0
+	mov	r6, r1
+	bl	variable_item_get_current_value_index
+	sxth	r3, r0
+	mov	r4, r0
+	ldr	r1, [r6, r3, lsl #2]
+	mov	r0, r5
+	bl	variable_item_set_current_value_text
+	mov	r0, r4
+	pop	{r4, r5, r6, pc}
+	.size	subghz_setting_item_changed, .-subghz_setting_item_changed
 	.section	.rodata.str1.1,"aMS",%progbits,1
 .LC33:
 	.ascii	"Missing region file.\012Reinstall firmware\012with "

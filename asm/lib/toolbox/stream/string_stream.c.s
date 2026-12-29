@@ -115,36 +115,33 @@ string_stream_seek:
 string_stream_read:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, lr}
+	push	{r3, r4, r5, r6, r7, lr}
 	mov	r5, r0
 	ldr	r0, [r0, #4]
 	mov	r6, r1
-	mov	r8, r2
+	mov	r7, r2
+	bl	furi_string_size
+	ldr	r4, [r5, #8]
+	cmp	r4, r0
+	bcs	.L15
+	subs	r4, r0, r4
+	cmp	r4, r7
+	ldr	r0, [r5, #4]
+	it	cs
+	movcs	r4, r7
 	bl	furi_string_get_cstr
-	mov	r7, r0
-	mov	r0, r5
-	bl	string_stream_eof
-	mov	r4, r0
-	cbnz	r0, .L16
-.L15:
-	cmp	r4, r8
-	beq	.L13
+	ldr	r1, [r5, #8]
+	mov	r2, r4
+	add	r1, r1, r0
+	mov	r0, r6
+	bl	memcpy
 	ldr	r3, [r5, #8]
-	ldrb	r3, [r7, r3]	@ zero_extendqisi2
-	strb	r3, [r6, r4]
-	movs	r2, #0
-	movs	r1, #1
-	mov	r0, r5
-	bl	string_stream_seek
-	mov	r0, r5
-	adds	r4, r4, #1
-	bl	string_stream_eof
-	cmp	r0, #0
-	beq	.L15
+	add	r3, r3, r4
+	str	r3, [r5, #8]
 .L13:
 	mov	r0, r4
-	pop	{r4, r5, r6, r7, r8, pc}
-.L16:
+	pop	{r3, r4, r5, r6, r7, pc}
+.L15:
 	movs	r4, #0
 	b	.L13
 	.size	string_stream_read, .-string_stream_read
@@ -197,19 +194,19 @@ string_stream_delete_and_insert:
 	mov	r5, r2
 	mov	r7, r3
 	mov	r6, r1
-	cbz	r1, .L24
+	cbz	r1, .L20
 	bl	string_stream_size
 	ldr	r1, [r4, #8]
 	subs	r2, r0, r1
 	cmp	r2, r6
 	it	cs
 	movcs	r2, r6
-	cbz	r2, .L24
-	ldr	r3, .L31
+	cbz	r2, .L20
+	ldr	r3, .L27
 	ldr	r0, [r4, #4]
 	bl	furi_string_replace_at
-.L24:
-	cbz	r5, .L27
+.L20:
+	cbz	r5, .L23
 	ldr	r0, [r4, #4]
 	bl	furi_string_get_cstr
 	ldr	r3, [r4, #8]
@@ -227,15 +224,15 @@ string_stream_delete_and_insert:
 	bl	furi_string_cat
 	mov	r0, r6
 	bl	furi_string_free
-.L26:
+.L22:
 	mov	r0, r5
 	pop	{r3, r4, r5, r6, r7, pc}
-.L27:
+.L23:
 	movs	r5, #1
-	b	.L26
-.L32:
+	b	.L22
+.L28:
 	.align	2
-.L31:
+.L27:
 	.word	.LC0
 	.size	string_stream_delete_and_insert, .-string_stream_delete_and_insert
 	.section	.text.string_stream_write,"ax",%progbits
@@ -252,29 +249,29 @@ string_stream_write:
 	mov	r6, r2
 	mov	r5, r1
 	add	r8, r1, r2
-.L34:
+.L30:
 	cmp	r5, r8
-	bne	.L37
+	bne	.L33
 	mov	r0, r6
 	pop	{r4, r5, r6, r7, r8, pc}
-.L37:
+.L33:
 	mov	r0, r4
 	ldrb	r7, [r5], #1	@ zero_extendqisi2
 	bl	string_stream_eof
-	cbz	r0, .L35
+	cbz	r0, .L31
 	ldr	r0, [r4, #4]
 	mov	r1, r7
 	bl	furi_string_push_back
-.L36:
+.L32:
 	ldr	r3, [r4, #8]
 	adds	r3, r3, #1
 	str	r3, [r4, #8]
-	b	.L34
-.L35:
+	b	.L30
+.L31:
 	ldrd	r0, r1, [r4, #4]
 	mov	r2, r7
 	bl	furi_string_set_char
-	b	.L36
+	b	.L32
 	.size	string_stream_write, .-string_stream_write
 	.section	.text.string_stream_alloc,"ax",%progbits
 	.align	1
@@ -293,14 +290,14 @@ string_stream_alloc:
 	bl	furi_string_alloc
 	movs	r3, #0
 	str	r3, [r4, #8]
-	ldr	r3, .L39
+	ldr	r3, .L35
 	str	r0, [r4, #4]
 	str	r3, [r4]
 	mov	r0, r4
 	pop	{r4, pc}
-.L40:
+.L36:
 	.align	2
-.L39:
+.L35:
 	.word	string_stream_vtable
 	.size	string_stream_alloc, .-string_stream_alloc
 	.global	string_stream_vtable

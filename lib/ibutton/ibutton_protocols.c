@@ -51,6 +51,30 @@ static void ibutton_protocols_get_group_by_id(
     furi_crash();
 }
 
+typedef bool (*iButtonProtocolGroupKeyFunc)(
+    iButtonProtocolGroupData*,
+    iButtonProtocolData*,
+    iButtonProtocolLocalId,
+    void*);
+
+// Calls the function at this place in the group of the key. Some of them have no fourth argument or return
+// nothing: all arguments are in registers here, so the fourth one is ignored, and so must be the result.
+static bool ibutton_protocols_call(
+    iButtonProtocols* protocols,
+    const iButtonKey* key,
+    void* argument,
+    size_t function) {
+    furi_check(protocols);
+    furi_check(key);
+
+    GET_PROTOCOL_GROUP(ibutton_key_get_protocol_id(key));
+    const iButtonProtocolGroupKeyFunc* call = (const void*)((const uint8_t*)GROUP_BASE + function);
+    return (*call)(GROUP_DATA, ibutton_key_get_protocol_data(key), PROTOCOL_ID, argument);
+}
+
+#define IBUTTON_PROTOCOLS_CALL(function, argument) \
+    ibutton_protocols_call(protocols, key, argument, offsetof(iButtonProtocolGroupBase, function))
+
 iButtonProtocols* ibutton_protocols_alloc(void) {
     iButtonProtocols* protocols = malloc(sizeof(iButtonProtocols*));
 
@@ -161,47 +185,19 @@ bool ibutton_protocols_read(iButtonProtocols* protocols, iButtonKey* key) {
 }
 
 bool ibutton_protocols_write_id(iButtonProtocols* protocols, iButtonKey* key) {
-    furi_check(protocols);
-    furi_check(key);
-
-    const iButtonProtocolId id = ibutton_key_get_protocol_id(key);
-    iButtonProtocolData* data = ibutton_key_get_protocol_data(key);
-
-    GET_PROTOCOL_GROUP(id);
-    return GROUP_BASE->write_id(GROUP_DATA, data, PROTOCOL_ID);
+    return IBUTTON_PROTOCOLS_CALL(write_id, NULL);
 }
 
 bool ibutton_protocols_write_copy(iButtonProtocols* protocols, iButtonKey* key) {
-    furi_check(protocols);
-    furi_check(key);
-
-    const iButtonProtocolId id = ibutton_key_get_protocol_id(key);
-    iButtonProtocolData* data = ibutton_key_get_protocol_data(key);
-
-    GET_PROTOCOL_GROUP(id);
-    return GROUP_BASE->write_copy(GROUP_DATA, data, PROTOCOL_ID);
+    return IBUTTON_PROTOCOLS_CALL(write_copy, NULL);
 }
 
 void ibutton_protocols_emulate_start(iButtonProtocols* protocols, iButtonKey* key) {
-    furi_check(protocols);
-    furi_check(key);
-
-    const iButtonProtocolId id = ibutton_key_get_protocol_id(key);
-    iButtonProtocolData* data = ibutton_key_get_protocol_data(key);
-
-    GET_PROTOCOL_GROUP(id);
-    GROUP_BASE->emulate_start(GROUP_DATA, data, PROTOCOL_ID);
+    IBUTTON_PROTOCOLS_CALL(emulate_start, NULL);
 }
 
 void ibutton_protocols_emulate_stop(iButtonProtocols* protocols, iButtonKey* key) {
-    furi_check(protocols);
-    furi_check(key);
-
-    const iButtonProtocolId id = ibutton_key_get_protocol_id(key);
-    iButtonProtocolData* data = ibutton_key_get_protocol_data(key);
-
-    GET_PROTOCOL_GROUP(id);
-    GROUP_BASE->emulate_stop(GROUP_DATA, data, PROTOCOL_ID);
+    IBUTTON_PROTOCOLS_CALL(emulate_stop, NULL);
 }
 
 bool ibutton_protocols_save(
@@ -291,91 +287,45 @@ void ibutton_protocols_render_uid(
     iButtonProtocols* protocols,
     const iButtonKey* key,
     FuriString* result) {
-    const iButtonProtocolId id = ibutton_key_get_protocol_id(key);
-    const iButtonProtocolData* data = ibutton_key_get_protocol_data(key);
-
-    GET_PROTOCOL_GROUP(id);
-    GROUP_BASE->render_uid(GROUP_DATA, data, PROTOCOL_ID, result);
+    IBUTTON_PROTOCOLS_CALL(render_uid, result);
 }
 
 void ibutton_protocols_render_data(
     iButtonProtocols* protocols,
     const iButtonKey* key,
     FuriString* result) {
-    furi_check(protocols);
-    furi_check(key);
     furi_check(result);
-
-    const iButtonProtocolId id = ibutton_key_get_protocol_id(key);
-    const iButtonProtocolData* data = ibutton_key_get_protocol_data(key);
-
-    GET_PROTOCOL_GROUP(id);
-    GROUP_BASE->render_data(GROUP_DATA, data, PROTOCOL_ID, result);
+    IBUTTON_PROTOCOLS_CALL(render_data, result);
 }
 
 void ibutton_protocols_render_brief_data(
     iButtonProtocols* protocols,
     const iButtonKey* key,
     FuriString* result) {
-    furi_check(protocols);
-    furi_check(key);
     furi_check(result);
-
-    const iButtonProtocolId id = ibutton_key_get_protocol_id(key);
-    const iButtonProtocolData* data = ibutton_key_get_protocol_data(key);
-
-    GET_PROTOCOL_GROUP(id);
-    GROUP_BASE->render_brief_data(GROUP_DATA, data, PROTOCOL_ID, result);
+    IBUTTON_PROTOCOLS_CALL(render_brief_data, result);
 }
 
 void ibutton_protocols_render_error(
     iButtonProtocols* protocols,
     const iButtonKey* key,
     FuriString* result) {
-    furi_check(protocols);
-    furi_check(key);
     furi_check(result);
-
-    const iButtonProtocolId id = ibutton_key_get_protocol_id(key);
-    const iButtonProtocolData* data = ibutton_key_get_protocol_data(key);
-
-    GET_PROTOCOL_GROUP(id);
-    GROUP_BASE->render_error(GROUP_DATA, data, PROTOCOL_ID, result);
+    IBUTTON_PROTOCOLS_CALL(render_error, result);
 }
 
 bool ibutton_protocols_is_valid(iButtonProtocols* protocols, const iButtonKey* key) {
-    furi_check(protocols);
-    furi_check(key);
-
-    const iButtonProtocolId id = ibutton_key_get_protocol_id(key);
-    const iButtonProtocolData* data = ibutton_key_get_protocol_data(key);
-
-    GET_PROTOCOL_GROUP(id);
-    return GROUP_BASE->is_valid(GROUP_DATA, data, PROTOCOL_ID);
+    return IBUTTON_PROTOCOLS_CALL(is_valid, NULL);
 }
 
 void ibutton_protocols_get_editable_data(
     iButtonProtocols* protocols,
     const iButtonKey* key,
     iButtonEditableData* editable) {
-    furi_check(protocols);
-    furi_check(key);
     furi_check(editable);
-
-    const iButtonProtocolId id = ibutton_key_get_protocol_id(key);
-    iButtonProtocolData* data = ibutton_key_get_protocol_data(key);
-
-    GET_PROTOCOL_GROUP(id);
-    GROUP_BASE->get_editable_data(GROUP_DATA, data, PROTOCOL_ID, editable);
+    IBUTTON_PROTOCOLS_CALL(get_editable_data, editable);
 }
 
 void ibutton_protocols_apply_edits(iButtonProtocols* protocols, const iButtonKey* key) {
-    furi_check(protocols);
-    furi_check(key);
-
-    const iButtonProtocolId id = ibutton_key_get_protocol_id(key);
-    iButtonProtocolData* data = ibutton_key_get_protocol_data(key);
-
-    GET_PROTOCOL_GROUP(id);
-    GROUP_BASE->apply_edits(GROUP_DATA, data, PROTOCOL_ID);
+    IBUTTON_PROTOCOLS_CALL(apply_edits, NULL);
 }

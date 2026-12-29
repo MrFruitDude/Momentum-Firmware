@@ -874,6 +874,41 @@ rpc_session_open:
 	.word	rpc_session_thread_state_callback
 	.word	rpc_systems
 	.size	rpc_session_open, .-rpc_session_open
+	.section	.text.rpc_add_handlers,"ax",%progbits
+	.align	1
+	.global	rpc_add_handlers
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	rpc_add_handlers, %function
+rpc_add_handlers:
+	@ args = 0, pretend = 0, frame = 16
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, r6, r7, lr}
+	sub	sp, sp, #20
+	movs	r4, #0
+	mov	r7, r0
+	mov	r6, r3
+	str	r4, [sp, #4]
+	str	r1, [sp, #12]
+	mov	r5, r2
+.L142:
+	cmp	r4, r6
+	add	r5, r5, #8
+	bne	.L143
+	add	sp, sp, #20
+	@ sp needed
+	pop	{r4, r5, r6, r7, pc}
+.L143:
+	ldr	r3, [r5, #-8]
+	ldrh	r1, [r5, #-4]
+	str	r3, [sp, #8]
+	add	r2, sp, #4
+	mov	r0, r7
+	bl	rpc_add_handler
+	adds	r4, r4, #1
+	b	.L142
+	.size	rpc_add_handlers, .-rpc_add_handlers
 	.section	.text.rpc_send,"ax",%progbits
 	.align	1
 	.global	rpc_send
@@ -892,22 +927,22 @@ rpc_send:
 	mov	r6, r0
 	add	r0, sp, #28
 	bl	memset
-	ldr	r1, .L151
+	ldr	r1, .L154
 	movs	r3, #2
 	mov	r2, r8
 	add	r0, sp, #28
 	bl	pb_encode_ex
-	cbz	r0, .L142
+	cbz	r0, .L145
 	ldr	r4, [sp, #40]
-	cbnz	r4, .L143
-.L142:
+	cbnz	r4, .L146
+.L145:
 	mov	ip, #2
 	.syntax unified
-	sukima1066:
+	sukima1106:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L143:
+.L146:
 	mov	r0, r4
 	bl	malloc
 	mov	r2, r4
@@ -920,7 +955,7 @@ rpc_send:
 	add	r5, sp, #28
 	stmia	r5!, {r0, r1, r2, r3}
 	ldr	r3, [r4]
-	ldr	r1, .L151
+	ldr	r1, .L154
 	str	r3, [r5]
 	mov	r2, r8
 	movs	r3, #2
@@ -930,12 +965,12 @@ rpc_send:
 	mov	r1, #-1
 	bl	furi_mutex_acquire
 	ldr	r3, [r6, #56]
-	cbz	r3, .L144
+	cbz	r3, .L147
 	ldr	r2, [sp, #40]
 	ldr	r0, [r6, #76]
 	mov	r1, r7
 	blx	r3
-.L144:
+.L147:
 	ldr	r0, [r6, #52]
 	bl	furi_mutex_release
 	mov	r0, r7
@@ -943,9 +978,9 @@ rpc_send:
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, lr}
 	b	free
-.L152:
+.L155:
 	.align	2
-.L151:
+.L154:
 	.word	PB_Main_msg
 	.size	rpc_send, .-rpc_send
 	.section	.text.rpc_send_and_release,"ax",%progbits
@@ -962,12 +997,12 @@ rpc_send_and_release:
 	mov	r4, r1
 	bl	rpc_send
 	mov	r1, r4
-	ldr	r0, .L154
+	ldr	r0, .L157
 	pop	{r4, lr}
 	b	pb_release
-.L155:
+.L158:
 	.align	2
-.L154:
+.L157:
 	.word	PB_Main_msg
 	.size	rpc_send_and_release, .-rpc_send_and_release
 	.section	.text.rpc_send_and_release_empty,"ax",%progbits
@@ -996,15 +1031,15 @@ rpc_send_and_release_empty:
 	str	r6, [sp]
 	strb	r5, [sp, #4]
 	bl	rpc_send_and_release
-	ldr	r0, .L157
+	ldr	r0, .L160
 	mov	r1, sp
 	bl	pb_release
 	add	sp, sp, #544
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L158:
+.L161:
 	.align	2
-.L157:
+.L160:
 	.word	PB_Main_msg
 	.size	rpc_send_and_release_empty, .-rpc_send_and_release_empty
 	.section	.rodata.rpc_session_worker.str1.1,"aMS",%progbits,1
@@ -1039,15 +1074,15 @@ rpc_session_worker:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, lr}
 	ldr	r7, [r0]
-	ldr	r2, .L188
-	ldr	r1, .L188+4
-	ldr	r8, .L188+40
-	ldr	r6, .L188+8
-	ldr	r9, .L188+44
+	ldr	r2, .L191
+	ldr	r1, .L191+4
+	ldr	r8, .L191+40
+	ldr	r6, .L191+8
+	ldr	r9, .L191+44
 	mov	r4, r0
 	movs	r0, #5
 	bl	furi_log_print_format
-.L171:
+.L174:
 	movs	r3, #0
 	mov	r10, #-1
 	strd	r10, r3, [sp, #8]
@@ -1058,58 +1093,58 @@ rpc_session_worker:
 	strd	r8, r4, [sp]
 	bl	pb_decode_ex
 	cmp	r0, #0
-	beq	.L160
+	beq	.L163
 	ldr	r3, [r4, #36]
 	add	r0, r4, #8
 	ldrh	r1, [r3, #16]
 	bl	RpcHandlerDict_get
 	mov	r5, r0
-	cbz	r0, .L161
+	cbz	r0, .L164
 	ldr	r3, [r0, #4]
 	cmp	r3, #0
-	beq	.L162
+	beq	.L165
 	ldr	r0, [r7]
 	mov	r1, r10
 	bl	furi_mutex_acquire
-	cbz	r0, .L163
-.L187:
+	cbz	r0, .L166
+.L190:
 	mov	ip, #2
 	.syntax unified
-	sukima1232:
+	sukima1272:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L163:
+.L166:
 	ldr	r0, [r4, #36]
 	ldrd	r3, r1, [r5, #4]
 	blx	r3
 	ldr	r0, [r7]
 	bl	furi_mutex_release
 	cmp	r0, #0
-	bne	.L187
-.L165:
+	bne	.L190
+.L168:
 	ldr	r1, [r4, #36]
 	mov	r0, r6
 	bl	pb_release
 	ldrb	r3, [r4, #40]	@ zero_extendqisi2
 	cmp	r3, #0
-	beq	.L171
-	ldr	r2, .L188+12
-	ldr	r1, .L188+4
+	beq	.L174
+	ldr	r2, .L191+12
+	ldr	r1, .L191+4
 	movs	r0, #5
 	bl	furi_log_print_format
 	movs	r0, #0
 	add	sp, sp, #16
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
-.L161:
-	cbz	r1, .L160
+.L164:
+	cbz	r1, .L163
 	ldrb	r3, [r4, #40]	@ zero_extendqisi2
 	cmp	r3, #0
-	bne	.L165
+	bne	.L168
 	mov	r3, r1
-	ldr	r2, .L188+16
-	ldr	r1, .L188+4
+	ldr	r2, .L191+16
+	ldr	r1, .L191+4
 	movs	r0, #2
 	bl	furi_log_print_format
 	ldr	r3, [r4, #36]
@@ -1117,19 +1152,19 @@ rpc_session_worker:
 	ldr	r1, [r3]
 	mov	r0, r4
 	bl	rpc_send_and_release_empty
-	b	.L165
-.L162:
+	b	.L168
+.L165:
 	cmp	r1, #0
-	bne	.L165
-.L160:
+	bne	.L168
+.L163:
 	ldr	r0, [r4, #32]
 	bl	furi_stream_buffer_reset
 	ldrb	r5, [r4, #40]	@ zero_extendqisi2
 	cmp	r5, #0
-	bne	.L165
+	bne	.L168
 	ldr	r3, [sp, #12]
-	ldr	r2, .L188+20
-	ldr	r1, .L188+4
+	ldr	r2, .L191+20
+	ldr	r1, .L191+4
 	cmp	r3, #0
 	it	eq
 	moveq	r3, r9
@@ -1145,32 +1180,32 @@ rpc_session_worker:
 	mov	r1, #-1
 	bl	furi_mutex_acquire
 	ldr	r3, [r4, #64]
-	cbz	r3, .L169
+	cbz	r3, .L172
 	ldr	r0, [r4, #76]
 	blx	r3
-.L169:
+.L172:
 	ldr	r0, [r4, #52]
 	bl	furi_mutex_release
 	ldrb	r3, [r4, #72]	@ zero_extendqisi2
 	cmp	r3, #1
-	bne	.L165
-	ldr	r2, .L188+24
-	ldr	r1, .L188+28
+	bne	.L168
+	ldr	r2, .L191+24
+	ldr	r1, .L191+28
 	movs	r0, #2
 	bl	furi_log_print_format
-	ldr	r0, .L188+32
+	ldr	r0, .L191+32
 	bl	furi_record_open
 	bl	bt_profile_restore_default
-	ldr	r0, .L188+32
+	ldr	r0, .L191+32
 	bl	furi_record_close
-	ldr	r2, .L188+36
-	ldr	r1, .L188+28
+	ldr	r2, .L191+36
+	ldr	r1, .L191+28
 	movs	r0, #2
 	bl	furi_log_print_format
-	b	.L165
-.L189:
+	b	.L168
+.L192:
 	.align	2
-.L188:
+.L191:
 	.word	.LC5
 	.word	.LC6
 	.word	PB_Main_msg
@@ -1206,22 +1241,22 @@ rpc_close_session_process:
 	mov	r1, #-1
 	bl	furi_mutex_acquire
 	ldr	r3, [r4, #64]
-	cbz	r3, .L191
+	cbz	r3, .L194
 	ldr	r0, [r4, #76]
 	blx	r3
-.L192:
+.L195:
 	ldr	r0, [r4, #52]
 	pop	{r4, lr}
 	b	furi_mutex_release
-.L191:
-	ldr	r2, .L193
-	ldr	r1, .L193+4
+.L194:
+	ldr	r2, .L196
+	ldr	r1, .L196+4
 	movs	r0, #3
 	bl	furi_log_print_format
-	b	.L192
-.L194:
+	b	.L195
+.L197:
 	.align	2
-.L193:
+.L196:
 	.word	.LC14
 	.word	.LC6
 	.size	rpc_close_session_process, .-rpc_close_session_process

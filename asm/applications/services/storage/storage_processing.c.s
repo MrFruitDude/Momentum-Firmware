@@ -135,6 +135,36 @@ get_storage_by_file:
 	mov	r0, r5
 	pop	{r3, r4, r5, r6, r7, pc}
 	.size	get_storage_by_file, .-get_storage_by_file
+	.section	.text.storage_process_file_seek,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	storage_process_file_seek, %function
+storage_process_file_seek:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, r6, r7, r8, lr}
+	mov	r4, r1
+	adds	r1, r0, #4
+	mov	r0, r4
+	mov	r5, r2
+	mov	r6, r3
+	bl	get_storage_by_file
+	cbz	r0, .L21
+	ldr	r3, [r0]
+	ldr	r7, [r3, #16]
+	mov	r2, r5
+	mov	r3, r6
+	mov	r1, r4
+	mov	ip, r7
+	pop	{r4, r5, r6, r7, r8, lr}
+	bx	ip
+.L21:
+	movs	r3, #4
+	strb	r3, [r4, #5]
+	pop	{r4, r5, r6, r7, r8, pc}
+	.size	storage_process_file_seek, .-storage_process_file_seek
 	.section	.rodata.storage_path_trim_trailing_slashes.str1.1,"aMS",%progbits,1
 .LC4:
 	.ascii	"/\000"
@@ -148,24 +178,24 @@ storage_path_trim_trailing_slashes:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, lr}
-	ldr	r5, .L20
+	ldr	r5, .L25
 	mov	r4, r0
-.L18:
+.L23:
 	mov	r1, r5
 	mov	r0, r4
 	bl	furi_string_end_with_str
-	cbnz	r0, .L19
+	cbnz	r0, .L24
 	pop	{r3, r4, r5, pc}
-.L19:
+.L24:
 	mov	r0, r4
 	bl	furi_string_size
 	subs	r1, r0, #1
 	mov	r0, r4
 	bl	furi_string_left
-	b	.L18
-.L21:
+	b	.L23
+.L26:
 	.align	2
-.L20:
+.L25:
 	.word	.LC4
 	.size	storage_path_trim_trailing_slashes, .-storage_path_trim_trailing_slashes
 	.section	.rodata.storage_get_data.str1.1,"aMS",%progbits,1
@@ -191,36 +221,36 @@ storage_get_data:
 	bl	storage_get_type_by_path
 	cmp	r0, #3
 	mov	r3, r0
-	bhi	.L25
-	bne	.L24
-	ldr	r2, .L27
-	ldr	r1, .L27+4
+	bhi	.L30
+	bne	.L29
+	ldr	r2, .L32
+	ldr	r1, .L32+4
 	bl	furi_log_print_format
-	ldr	r3, .L27+8
+	ldr	r3, .L32+8
 	movs	r2, #4
 	movs	r1, #0
 	mov	r0, r6
 	bl	furi_string_replace_at
 	movs	r3, #0
-.L24:
+.L29:
 	movs	r2, #24
 	mla	r4, r2, r3, r4
 	adds	r4, r4, #4
 	mov	r0, r4
 	bl	storage_data_status
-	cbnz	r0, .L26
+	cbnz	r0, .L31
 	str	r4, [r5]
-.L23:
-	pop	{r4, r5, r6, pc}
-.L25:
-	movs	r0, #6
-	b	.L23
-.L26:
-	movs	r0, #1
-	b	.L23
 .L28:
+	pop	{r4, r5, r6, pc}
+.L30:
+	movs	r0, #6
+	b	.L28
+.L31:
+	movs	r0, #1
+	b	.L28
+.L33:
 	.align	2
-.L27:
+.L32:
 	.word	.LC5
 	.word	.LC6
 	.word	.LC0
@@ -239,7 +269,7 @@ storage_process_common_stat:
 	add	r2, sp, #4
 	mov	r5, r1
 	bl	storage_get_data
-	cbnz	r0, .L30
+	cbnz	r0, .L35
 	ldr	r6, [sp, #4]
 	ldr	r3, [r6]
 	mov	r0, r5
@@ -253,7 +283,7 @@ storage_process_common_stat:
 	@ sp needed
 	pop	{r4, r5, r6, r7, lr}
 	bx	r3
-.L30:
+.L35:
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
@@ -271,7 +301,7 @@ storage_process_common_mkdir:
 	add	r2, sp, #4
 	mov	r5, r1
 	bl	storage_get_data
-	cbnz	r0, .L32
+	cbnz	r0, .L37
 	ldr	r4, [sp, #4]
 	mov	r0, r4
 	bl	storage_data_timestamp
@@ -286,7 +316,7 @@ storage_process_common_mkdir:
 	@ sp needed
 	pop	{r4, r5, r6, lr}
 	bx	r3
-.L32:
+.L37:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, pc}
@@ -310,25 +340,25 @@ storage_process_file_open:
 	mov	r7, r3
 	bl	storage_get_data
 	strb	r0, [r4, #5]
-	cbnz	r0, .L36
+	cbnz	r0, .L41
 	ldr	r6, [sp, #4]
 	mov	r0, r5
 	mov	r1, r6
 	bl	storage_path_already_open
-	cbz	r0, .L35
+	cbz	r0, .L40
 	movs	r3, #9
 	strb	r3, [r4, #5]
-.L36:
+.L41:
 	movs	r0, #0
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L35:
+.L40:
 	lsls	r3, r7, #30
-	bpl	.L37
+	bpl	.L42
 	mov	r0, r6
 	bl	storage_data_timestamp
-.L37:
+.L42:
 	mov	r2, r6
 	mov	r1, r5
 	mov	r0, r4
@@ -365,16 +395,16 @@ storage_process_file_close:
 	mov	r0, r4
 	bl	get_storage_by_file
 	mov	r5, r0
-	cbnz	r0, .L42
+	cbnz	r0, .L47
 	movs	r3, #4
 	strb	r3, [r4, #5]
 	mov	r6, r0
-.L43:
+.L48:
 	mov	r0, r6
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L42:
+.L47:
 	ldr	r3, [r0]
 	mov	r1, r4
 	ldr	r3, [r3, #4]
@@ -388,7 +418,7 @@ storage_process_file_close:
 	strb	r3, [sp, #4]
 	add	r1, sp, #4
 	bl	furi_pubsub_publish
-	b	.L43
+	b	.L48
 	.size	storage_process_file_close, .-storage_process_file_close
 	.section	.text.storage_process_dir_open,"ax",%progbits
 	.align	1
@@ -407,20 +437,20 @@ storage_process_dir_open:
 	mov	r1, r5
 	bl	storage_get_data
 	strb	r0, [r4, #5]
-	cbnz	r0, .L47
+	cbnz	r0, .L52
 	ldr	r6, [sp, #4]
 	mov	r0, r5
 	mov	r1, r6
 	bl	storage_path_already_open
-	cbz	r0, .L46
+	cbz	r0, .L51
 	movs	r3, #9
 	strb	r3, [r4, #5]
-.L47:
+.L52:
 	movs	r0, #0
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L46:
+.L51:
 	mov	r2, r6
 	mov	r1, r5
 	mov	r0, r4
@@ -455,16 +485,16 @@ storage_process_dir_close:
 	mov	r0, r4
 	bl	get_storage_by_file
 	mov	r5, r0
-	cbnz	r0, .L49
+	cbnz	r0, .L54
 	movs	r3, #4
 	strb	r3, [r4, #5]
 	mov	r6, r0
-.L50:
+.L55:
 	mov	r0, r6
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L49:
+.L54:
 	ldr	r3, [r0]
 	mov	r1, r4
 	ldr	r3, [r3, #48]
@@ -478,7 +508,7 @@ storage_process_dir_close:
 	strb	r3, [sp, #4]
 	add	r1, sp, r3
 	bl	furi_pubsub_publish
-	b	.L50
+	b	.L55
 	.size	storage_process_dir_close, .-storage_process_dir_close
 	.section	.text.storage_process_dir_read,"ax",%progbits
 	.align	1
@@ -498,7 +528,7 @@ storage_process_dir_read:
 	mov	r5, r2
 	mov	r6, r3
 	bl	get_storage_by_file
-	cbz	r0, .L55
+	cbz	r0, .L60
 	ldr	r3, [r0]
 	str	r7, [sp, #24]
 	ldr	r7, [r3, #52]
@@ -508,7 +538,7 @@ storage_process_dir_read:
 	mov	ip, r7
 	pop	{r4, r5, r6, r7, r8, lr}
 	bx	ip
-.L55:
+.L60:
 	movs	r3, #4
 	strb	r3, [r4, #5]
 	pop	{r4, r5, r6, r7, r8, pc}
@@ -528,13 +558,13 @@ storage_process_dir_rewind:
 	adds	r1, r0, #4
 	mov	r0, r4
 	bl	get_storage_by_file
-	cbz	r0, .L60
+	cbz	r0, .L65
 	ldr	r3, [r0]
 	mov	r1, r4
 	ldr	r3, [r3, #56]
 	pop	{r4, lr}
 	bx	r3
-.L60:
+.L65:
 	movs	r3, #4
 	strb	r3, [r4, #5]
 	pop	{r4, pc}
@@ -565,14 +595,14 @@ storage_process_alias:
 	push	{r3, r4, r5, r6, r7, r8, r9, lr}
 	mov	r5, r1
 	mov	r6, r0
-	ldr	r1, .L76
+	ldr	r1, .L81
 	mov	r0, r5
 	mov	r8, r2
 	mov	r7, r3
 	bl	furi_string_start_with_str
 	mov	r9, r0
-	cbz	r0, .L62
-	ldr	r0, .L76+4
+	cbz	r0, .L67
+	ldr	r0, .L81+4
 	bl	furi_string_alloc_set_str
 	mov	r4, r0
 	mov	r0, r8
@@ -587,19 +617,19 @@ storage_process_alias:
 	movs	r1, #0
 	mov	r0, r5
 	bl	furi_string_replace_at
-	cbz	r7, .L68
+	cbz	r7, .L73
 	movs	r2, #0
 	mov	r1, r4
 	mov	r0, r6
 	bl	storage_process_common_stat
-	cbz	r0, .L68
-	ldr	r1, .L76+8
+	cbz	r0, .L73
+	ldr	r1, .L81+8
 	mov	r0, r4
 	bl	furi_string_set_str
 	mov	r1, r4
 	mov	r0, r6
 	bl	storage_process_common_mkdir
-	ldr	r1, .L76+12
+	ldr	r1, .L81+12
 	mov	r0, r4
 	bl	furi_string_cat_str
 	mov	r0, r8
@@ -607,18 +637,18 @@ storage_process_alias:
 	mov	r1, r0
 	mov	r0, r4
 	bl	furi_string_cat_str
-.L75:
+.L80:
 	mov	r1, r4
 	mov	r0, r6
 	bl	storage_process_common_mkdir
-	b	.L68
-.L62:
-	ldr	r1, .L76+16
+	b	.L73
+.L67:
+	ldr	r1, .L81+16
 	mov	r0, r5
 	bl	furi_string_start_with_str
 	mov	r7, r0
-	cbz	r0, .L66
-	ldr	r0, .L76+20
+	cbz	r0, .L71
+	ldr	r0, .L81+20
 	bl	furi_string_alloc_set_str
 	mov	r4, r0
 	mov	r0, r8
@@ -633,21 +663,21 @@ storage_process_alias:
 	mov	r1, r9
 	mov	r0, r5
 	bl	furi_string_replace_at
-.L68:
+.L73:
 	mov	r0, r4
 	pop	{r3, r4, r5, r6, r7, r8, r9, lr}
 	b	furi_string_free
-.L66:
-	ldr	r1, .L76+24
+.L71:
+	ldr	r1, .L81+24
 	mov	r0, r5
 	bl	furi_string_start_with_str
-	cbz	r0, .L61
+	cbz	r0, .L66
 	movs	r2, #4
 	mov	r1, r7
-	ldr	r3, .L76+28
+	ldr	r3, .L81+28
 	mov	r0, r5
 	bl	furi_string_replace_at
-	ldr	r0, .L76+28
+	ldr	r0, .L81+28
 	bl	furi_string_alloc_set_str
 	mov	r2, r7
 	mov	r4, r0
@@ -655,13 +685,13 @@ storage_process_alias:
 	mov	r0, r6
 	bl	storage_process_common_stat
 	cmp	r0, #0
-	beq	.L68
-	b	.L75
-.L61:
+	beq	.L73
+	b	.L80
+.L66:
 	pop	{r3, r4, r5, r6, r7, r8, r9, pc}
-.L77:
+.L82:
 	.align	2
-.L76:
+.L81:
 	.word	.LC7
 	.word	.LC8
 	.word	.LC9
@@ -685,47 +715,48 @@ storage_process_message_internal:
 	ldrb	r3, [r1, #4]	@ zero_extendqisi2
 	mov	r5, r0
 	mov	r4, r1
-	cmp	r3, #34
-	bhi	.L79
+	cmp	r3, #35
+	bhi	.L84
 	tbh	[pc, r3, lsl #1]
-.L81:
-	.2byte	(.L115-.L81)/2
-	.2byte	(.L114-.L81)/2
-	.2byte	(.L113-.L81)/2
-	.2byte	(.L112-.L81)/2
-	.2byte	(.L111-.L81)/2
-	.2byte	(.L110-.L81)/2
-	.2byte	(.L109-.L81)/2
-	.2byte	(.L108-.L81)/2
-	.2byte	(.L107-.L81)/2
-	.2byte	(.L106-.L81)/2
-	.2byte	(.L105-.L81)/2
-	.2byte	(.L104-.L81)/2
-	.2byte	(.L103-.L81)/2
-	.2byte	(.L102-.L81)/2
-	.2byte	(.L101-.L81)/2
-	.2byte	(.L100-.L81)/2
-	.2byte	(.L99-.L81)/2
-	.2byte	(.L98-.L81)/2
-	.2byte	(.L97-.L81)/2
-	.2byte	(.L96-.L81)/2
-	.2byte	(.L95-.L81)/2
-	.2byte	(.L94-.L81)/2
-	.2byte	(.L93-.L81)/2
-	.2byte	(.L92-.L81)/2
-	.2byte	(.L91-.L81)/2
-	.2byte	(.L90-.L81)/2
-	.2byte	(.L89-.L81)/2
-	.2byte	(.L88-.L81)/2
-	.2byte	(.L87-.L81)/2
-	.2byte	(.L86-.L81)/2
-	.2byte	(.L85-.L81)/2
-	.2byte	(.L84-.L81)/2
-	.2byte	(.L83-.L81)/2
-	.2byte	(.L82-.L81)/2
-	.2byte	(.L80-.L81)/2
+.L86:
+	.2byte	(.L121-.L86)/2
+	.2byte	(.L120-.L86)/2
+	.2byte	(.L119-.L86)/2
+	.2byte	(.L118-.L86)/2
+	.2byte	(.L117-.L86)/2
+	.2byte	(.L116-.L86)/2
+	.2byte	(.L115-.L86)/2
+	.2byte	(.L114-.L86)/2
+	.2byte	(.L113-.L86)/2
+	.2byte	(.L112-.L86)/2
+	.2byte	(.L111-.L86)/2
+	.2byte	(.L110-.L86)/2
+	.2byte	(.L109-.L86)/2
+	.2byte	(.L108-.L86)/2
+	.2byte	(.L107-.L86)/2
+	.2byte	(.L106-.L86)/2
+	.2byte	(.L105-.L86)/2
+	.2byte	(.L104-.L86)/2
+	.2byte	(.L103-.L86)/2
+	.2byte	(.L102-.L86)/2
+	.2byte	(.L101-.L86)/2
+	.2byte	(.L100-.L86)/2
+	.2byte	(.L99-.L86)/2
+	.2byte	(.L98-.L86)/2
+	.2byte	(.L97-.L86)/2
+	.2byte	(.L96-.L86)/2
+	.2byte	(.L95-.L86)/2
+	.2byte	(.L94-.L86)/2
+	.2byte	(.L93-.L86)/2
+	.2byte	(.L92-.L86)/2
+	.2byte	(.L91-.L86)/2
+	.2byte	(.L90-.L86)/2
+	.2byte	(.L89-.L86)/2
+	.2byte	(.L88-.L86)/2
+	.2byte	(.L87-.L86)/2
+	.2byte	(.L85-.L86)/2
 	.p2align 1
-.L115:
+.L121:
 	ldr	r3, [r1, #8]
 	ldr	r0, [r3, #4]
 	bl	furi_string_alloc_set_str
@@ -744,38 +775,48 @@ storage_process_message_internal:
 	mov	r2, r6
 	mov	r0, r5
 	bl	storage_process_file_open
-.L143:
+.L147:
 	strb	r0, [r7]
-	b	.L116
-.L114:
+	b	.L122
+.L120:
 	ldrd	r3, r6, [r1, #8]
 	ldr	r1, [r3]
 	bl	storage_process_file_close
-.L178:
+.L183:
 	strb	r0, [r6]
-	b	.L79
-.L113:
-	ldr	r3, [r1, #8]
-	ldr	r7, [r1, #12]
-	ldrh	r9, [r3, #8]
-	ldrd	r6, r8, [r3]
-	adds	r1, r0, #4
-	mov	r0, r6
-	bl	get_storage_by_file
-	mov	r1, r0
-	cbnz	r0, .L117
-	movs	r3, #4
-	strb	r3, [r6, #5]
-.L118:
-	strh	r1, [r7]	@ movhi
-.L79:
+	b	.L84
+.L85:
+	ldr	r1, [r1, #8]
+	movs	r3, #1
+	ldr	r2, [r1, #12]
+	ldr	r1, [r1]
+	bl	storage_process_file_seek
+	cbnz	r0, .L119
+	ldr	r3, [r4, #12]
+	strh	r0, [r3]	@ movhi
+.L84:
 	ldr	r0, [r4]
 	movs	r1, #1
 	add	sp, sp, #16
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, lr}
 	b	furi_event_flag_set
-.L117:
+.L119:
+	ldr	r3, [r4, #8]
+	ldr	r7, [r4, #12]
+	ldrh	r9, [r3, #8]
+	ldrd	r6, r8, [r3]
+	adds	r1, r5, #4
+	mov	r0, r6
+	bl	get_storage_by_file
+	mov	r1, r0
+	cbnz	r0, .L123
+	movs	r3, #4
+	strb	r3, [r6, #5]
+.L124:
+	strh	r1, [r7]	@ movhi
+	b	.L84
+.L123:
 	ldr	r3, [r0]
 	mov	r1, r6
 	ldr	r5, [r3, #8]
@@ -783,8 +824,8 @@ storage_process_message_internal:
 	mov	r3, r9
 	blx	r5
 	mov	r1, r0
-	b	.L118
-.L112:
+	b	.L124
+.L118:
 	ldr	r3, [r1, #8]
 	ldr	r7, [r1, #12]
 	ldrh	r10, [r3, #8]
@@ -793,13 +834,13 @@ storage_process_message_internal:
 	mov	r0, r6
 	bl	get_storage_by_file
 	mov	r5, r0
-	cbnz	r0, .L119
+	cbnz	r0, .L125
 	movs	r3, #4
 	strb	r3, [r6, #5]
-.L120:
+.L126:
 	strh	r5, [r7]	@ movhi
-	b	.L79
-.L119:
+	b	.L84
+.L125:
 	bl	storage_data_timestamp
 	ldr	r3, [r5]
 	mov	r0, r5
@@ -809,55 +850,37 @@ storage_process_message_internal:
 	mov	r1, r6
 	blx	r8
 	mov	r5, r0
-	b	.L120
-.L111:
-	ldr	r3, [r1, #8]
-	ldr	r7, [r1, #12]
-	ldrb	r9, [r3, #8]	@ zero_extendqisi2
-	ldrd	r6, r8, [r3]
-	adds	r1, r0, #4
-	mov	r0, r6
-	bl	get_storage_by_file
-	mov	r1, r0
-	cbnz	r0, .L121
-	movs	r3, #4
-	strb	r3, [r6, #5]
-.L122:
-	strb	r1, [r7]
-	b	.L79
-.L121:
-	ldr	r3, [r0]
-	mov	r1, r6
-	ldr	r5, [r3, #16]
-	mov	r2, r8
-	mov	r3, r9
-	blx	r5
-	mov	r1, r0
-	b	.L122
-.L110:
+	b	.L126
+.L117:
+	ldrd	r1, r6, [r1, #8]
+	ldrb	r3, [r1, #8]	@ zero_extendqisi2
+	ldrd	r1, r2, [r1]
+	bl	storage_process_file_seek
+	b	.L183
+.L116:
 	ldr	r3, [r1, #8]
 	ldr	r6, [r1, #12]
 	ldr	r7, [r3]
 	adds	r1, r0, #4
 	mov	r0, r7
 	bl	get_storage_by_file
-	cbnz	r0, .L123
-.L184:
+	cbnz	r0, .L127
+.L189:
 	movs	r3, #4
 	movs	r0, #0
 	strb	r3, [r7, #5]
 	mov	r1, r0
-.L132:
+.L136:
 	strd	r0, r1, [r6]
-	b	.L79
-.L123:
+	b	.L84
+.L127:
 	ldr	r3, [r0]
 	ldr	r3, [r3, #20]
-.L183:
+.L188:
 	mov	r1, r7
 	blx	r3
-	b	.L132
-.L87:
+	b	.L136
+.L93:
 	ldr	r3, [r1, #8]
 	ldr	r8, [r1, #12]
 	ldr	r9, [r3]
@@ -866,13 +889,13 @@ storage_process_message_internal:
 	ldrd	r6, [r3, #8]
 	bl	get_storage_by_file
 	mov	r3, r0
-	cbnz	r0, .L125
+	cbnz	r0, .L129
 	movs	r2, #4
 	strb	r2, [r9, #5]
-.L126:
+.L130:
 	strb	r3, [r8]
-	b	.L79
-.L125:
+	b	.L84
+.L129:
 	ldr	r3, [r0]
 	mov	r2, r6
 	ldr	r5, [r3, #40]
@@ -880,8 +903,8 @@ storage_process_message_internal:
 	mov	r3, r7
 	blx	r5
 	mov	r3, r0
-	b	.L126
-.L109:
+	b	.L130
+.L115:
 	ldr	r3, [r1, #8]
 	ldr	r7, [r1, #12]
 	ldr	r6, [r3]
@@ -889,24 +912,24 @@ storage_process_message_internal:
 	mov	r0, r6
 	bl	get_storage_by_file
 	mov	r5, r0
-	cbnz	r0, .L127
-.L182:
+	cbnz	r0, .L131
+.L187:
 	movs	r3, #4
 	strb	r3, [r6, #5]
-.L130:
+.L134:
 	strb	r5, [r7]
-	b	.L79
-.L127:
+	b	.L84
+.L131:
 	bl	storage_data_timestamp
 	ldr	r3, [r5]
 	ldr	r3, [r3, #24]
-.L181:
+.L186:
 	mov	r0, r5
 	mov	r1, r6
 	blx	r3
 	mov	r5, r0
-	b	.L130
-.L107:
+	b	.L134
+.L113:
 	ldr	r3, [r1, #8]
 	ldr	r7, [r1, #12]
 	ldr	r6, [r3]
@@ -915,12 +938,12 @@ storage_process_message_internal:
 	bl	get_storage_by_file
 	mov	r5, r0
 	cmp	r0, #0
-	beq	.L182
+	beq	.L187
 	bl	storage_data_timestamp
 	ldr	r3, [r5]
 	ldr	r3, [r3, #32]
-	b	.L181
-.L108:
+	b	.L186
+.L114:
 	ldr	r3, [r1, #8]
 	ldr	r6, [r1, #12]
 	ldr	r7, [r3]
@@ -928,11 +951,11 @@ storage_process_message_internal:
 	mov	r0, r7
 	bl	get_storage_by_file
 	cmp	r0, #0
-	beq	.L184
+	beq	.L189
 	ldr	r3, [r0]
 	ldr	r3, [r3, #28]
-	b	.L183
-.L106:
+	b	.L188
+.L112:
 	ldr	r3, [r1, #8]
 	ldr	r7, [r1, #12]
 	ldr	r6, [r3]
@@ -940,22 +963,22 @@ storage_process_message_internal:
 	mov	r0, r6
 	bl	get_storage_by_file
 	mov	r3, r0
-	cbnz	r0, .L133
-.L186:
+	cbnz	r0, .L137
+.L191:
 	movs	r2, #4
 	strb	r2, [r6, #5]
-.L138:
+.L142:
 	strb	r3, [r7]
-	b	.L79
-.L133:
+	b	.L84
+.L137:
 	ldr	r3, [r0]
 	mov	r1, r6
 	ldr	r3, [r3, #36]
 	blx	r3
-.L185:
+.L190:
 	mov	r3, r0
-	b	.L138
-.L105:
+	b	.L142
+.L111:
 	ldr	r3, [r1, #8]
 	ldr	r0, [r3, #4]
 	bl	furi_string_alloc_set_str
@@ -971,26 +994,26 @@ storage_process_message_internal:
 	ldr	r1, [r3]
 	mov	r0, r5
 	bl	storage_process_dir_open
-	b	.L143
-.L104:
+	b	.L147
+.L110:
 	ldrd	r3, r6, [r1, #8]
 	ldr	r1, [r3]
 	bl	storage_process_dir_close
-	b	.L178
-.L103:
+	b	.L183
+.L109:
 	ldrd	r1, r6, [r1, #8]
 	ldrh	r3, [r1, #12]
 	str	r3, [sp]
 	ldrd	r2, r3, [r1, #4]
 	ldr	r1, [r1]
 	bl	storage_process_dir_read
-	b	.L178
-.L102:
+	b	.L183
+.L108:
 	ldrd	r3, r6, [r1, #8]
 	ldr	r1, [r3]
 	bl	storage_process_dir_rewind
-	b	.L178
-.L101:
+	b	.L183
+.L107:
 	ldr	r3, [r1, #8]
 	ldr	r7, [r1, #12]
 	ldrd	r6, r8, [r3]
@@ -999,15 +1022,15 @@ storage_process_message_internal:
 	bl	get_storage_by_file
 	mov	r3, r0
 	cmp	r0, #0
-	beq	.L186
+	beq	.L191
 	ldr	r3, [r0]
 	ldr	r3, [r3, #60]
-.L187:
+.L192:
 	mov	r2, r8
 	mov	r1, r6
 	blx	r3
-	b	.L185
-.L100:
+	b	.L190
+.L106:
 	ldr	r3, [r1, #8]
 	ldr	r7, [r1, #12]
 	ldrd	r6, r8, [r3]
@@ -1016,11 +1039,11 @@ storage_process_message_internal:
 	bl	get_storage_by_file
 	mov	r3, r0
 	cmp	r0, #0
-	beq	.L186
+	beq	.L191
 	ldr	r3, [r0]
 	ldr	r3, [r3, #64]
-	b	.L187
-.L99:
+	b	.L192
+.L105:
 	ldr	r3, [r1, #8]
 	ldr	r0, [r3]
 	bl	furi_string_alloc_set_str
@@ -1039,18 +1062,18 @@ storage_process_message_internal:
 	mov	r1, r6
 	bl	storage_get_data
 	mov	r5, r0
-	cbnz	r0, .L139
+	cbnz	r0, .L143
 	ldr	r0, [sp, #12]
 	bl	storage_data_get_timestamp
 	str	r0, [r8]
-.L139:
+.L143:
 	strb	r5, [r7]
-.L116:
+.L122:
 	cmp	r6, #0
-	beq	.L79
+	beq	.L84
 	mov	r0, r6
-	b	.L180
-.L98:
+	b	.L185
+.L104:
 	ldr	r3, [r1, #8]
 	ldr	r0, [r3]
 	bl	furi_string_alloc_set_str
@@ -1066,8 +1089,8 @@ storage_process_message_internal:
 	ldr	r2, [r3, #4]
 	mov	r0, r5
 	bl	storage_process_common_stat
-	b	.L143
-.L97:
+	b	.L147
+.L103:
 	ldr	r3, [r1, #8]
 	ldr	r0, [r3]
 	bl	furi_string_alloc_set_str
@@ -1084,12 +1107,12 @@ storage_process_message_internal:
 	ldr	r7, [r4, #12]
 	bl	storage_get_data
 	cmp	r0, #0
-	bne	.L143
+	bne	.L147
 	ldr	r5, [sp, #12]
 	mov	r0, r6
 	mov	r1, r5
 	bl	storage_path_already_open
-	cbnz	r0, .L152
+	cbnz	r0, .L156
 	mov	r0, r5
 	bl	storage_data_timestamp
 	ldr	r3, [r5]
@@ -1099,11 +1122,11 @@ storage_process_message_internal:
 	mov	r1, r0
 	mov	r0, r5
 	blx	r8
-	b	.L143
-.L152:
+	b	.L147
+.L156:
 	movs	r0, #9
-	b	.L143
-.L86:
+	b	.L147
+.L92:
 	ldr	r3, [r1, #8]
 	ldr	r0, [r3]
 	bl	furi_string_alloc_set_str
@@ -1131,17 +1154,17 @@ storage_process_message_internal:
 	mov	r0, r7
 	bl	storage_get_type_by_path
 	cmp	r9, r0
-	bne	.L153
+	bne	.L157
 	add	r2, sp, #12
 	mov	r1, r6
 	mov	r0, r5
 	bl	storage_get_data
-	cbnz	r0, .L146
+	cbnz	r0, .L150
 	ldr	r5, [sp, #12]
 	mov	r0, r6
 	mov	r1, r5
 	bl	storage_path_already_open
-	cbnz	r0, .L154
+	cbnz	r0, .L158
 	mov	r0, r5
 	bl	storage_data_timestamp
 	ldr	r3, [r5]
@@ -1155,21 +1178,21 @@ storage_process_message_internal:
 	mov	r2, r0
 	mov	r0, r5
 	blx	r10
-.L146:
+.L150:
 	strb	r0, [r8]
 	mov	r0, r6
 	bl	furi_string_free
 	mov	r0, r7
-.L180:
+.L185:
 	bl	furi_string_free
-	b	.L79
-.L153:
+	b	.L84
+.L157:
 	movs	r0, #8
-	b	.L146
-.L154:
+	b	.L150
+.L158:
 	movs	r0, #9
-	b	.L146
-.L96:
+	b	.L150
+.L102:
 	ldr	r3, [r1, #8]
 	ldr	r0, [r3]
 	bl	furi_string_alloc_set_str
@@ -1184,8 +1207,8 @@ storage_process_message_internal:
 	mov	r0, r5
 	ldr	r7, [r4, #12]
 	bl	storage_process_common_mkdir
-	b	.L143
-.L95:
+	b	.L147
+.L101:
 	ldr	r3, [r1, #8]
 	ldr	r0, [r3]
 	bl	furi_string_alloc_set_str
@@ -1204,7 +1227,7 @@ storage_process_message_internal:
 	ldrd	r8, r9, [r3, #4]
 	bl	storage_get_data
 	cmp	r0, #0
-	bne	.L143
+	bne	.L147
 	ldr	r5, [sp, #12]
 	ldr	r3, [r5]
 	mov	r0, r6
@@ -1215,14 +1238,14 @@ storage_process_message_internal:
 	mov	r2, r8
 	mov	r0, r5
 	blx	r10
-	b	.L143
-.L90:
+	b	.L147
+.L96:
 	ldr	r1, [r1, #8]
 	movs	r3, #1
 	ldrd	r1, r2, [r1]
 	bl	storage_process_alias
-	b	.L79
-.L88:
+	b	.L84
+.L94:
 	ldr	r3, [r1, #8]
 	ldr	r0, [r3]
 	bl	furi_string_alloc_set_str
@@ -1249,7 +1272,7 @@ storage_process_message_internal:
 	bl	storage_process_alias
 	ldr	r3, [r4, #8]
 	ldrb	r3, [r3, #8]	@ zero_extendqisi2
-	cbz	r3, .L144
+	cbz	r3, .L148
 	movs	r1, #47
 	mov	r0, r6
 	bl	furi_string_push_back
@@ -1261,7 +1284,7 @@ storage_process_message_internal:
 	mov	r1, r0
 	mov	r0, r7
 	bl	furi_string_left
-.L144:
+.L148:
 	mov	r0, r6
 	ldr	r8, [r4, #12]
 	bl	storage_get_type_by_path
@@ -1269,12 +1292,12 @@ storage_process_message_internal:
 	mov	r0, r7
 	bl	storage_get_type_by_path
 	cmp	r9, r0
-	bne	.L145
+	bne	.L149
 	add	r2, sp, #12
 	mov	r1, r6
 	mov	r0, r5
 	bl	storage_get_data
-	cbnz	r0, .L145
+	cbnz	r0, .L149
 	ldr	r3, [sp, #12]
 	ldr	r3, [r3]
 	mov	r0, r6
@@ -1286,64 +1309,64 @@ storage_process_message_internal:
 	mov	r1, r0
 	mov	r0, r5
 	blx	r9
-	b	.L146
-.L145:
+	b	.L150
+.L149:
 	movs	r0, #0
-	b	.L146
-.L94:
+	b	.L150
+.L100:
 	adds	r5, r5, #4
 	mov	r0, r5
 	ldr	r7, [r1, #12]
 	bl	storage_data_status
 	cmp	r0, #1
 	mov	r6, r0
-	beq	.L149
+	beq	.L153
 	mov	r0, r5
 	bl	sd_format_card
-.L188:
+.L193:
 	mov	r6, r0
 	mov	r0, r5
 	bl	storage_data_timestamp
-.L149:
+.L153:
 	strb	r6, [r7]
-	b	.L79
-.L93:
+	b	.L84
+.L99:
 	adds	r5, r5, #4
 	mov	r0, r5
 	ldr	r7, [r1, #12]
 	bl	storage_data_status
 	cmp	r0, #1
-	beq	.L179
+	beq	.L184
 	mov	r0, r5
 	bl	storage_open_files_count
 	mov	r6, r0
-	cbnz	r0, .L155
+	cbnz	r0, .L159
 	mov	r0, r5
 	bl	sd_unmount_card
 	mov	r0, r5
 	bl	storage_data_timestamp
 	mov	r0, r6
-.L179:
+.L184:
 	strb	r0, [r7]
-	b	.L79
-.L155:
+	b	.L84
+.L159:
 	movs	r0, #5
-	b	.L179
-.L89:
+	b	.L184
+.L95:
 	adds	r5, r5, #4
 	mov	r0, r5
 	ldr	r7, [r1, #12]
 	bl	storage_data_status
 	cmp	r0, #1
 	mov	r1, r0
-	bne	.L156
+	bne	.L160
 	mov	r0, r5
 	bl	sd_mount_card
-	b	.L188
-.L156:
+	b	.L193
+.L160:
 	movs	r6, #1
-	b	.L149
-.L92:
+	b	.L153
+.L98:
 	ldr	r3, [r1, #8]
 	ldr	r6, [r1, #12]
 	ldr	r7, [r3]
@@ -1351,22 +1374,22 @@ storage_process_message_internal:
 	mov	r0, r5
 	bl	storage_data_status
 	cmp	r0, #1
-	beq	.L178
+	beq	.L183
 	mov	r1, r7
 	mov	r0, r5
 	bl	sd_card_info
-	b	.L178
-.L91:
+	b	.L183
+.L97:
 	adds	r0, r0, #4
 	ldr	r6, [r1, #12]
 	bl	storage_data_status
 	cmp	r0, #0
-	beq	.L178
+	beq	.L183
 	cmp	r0, #1
 	it	ne
 	movne	r0, #7
-	b	.L178
-.L85:
+	b	.L183
+.L91:
 	ldr	r3, [r1, #8]
 	ldr	r6, [r3]
 	adds	r1, r0, #4
@@ -1377,27 +1400,27 @@ storage_process_message_internal:
 	add	r0, r5, #52
 	ldr	r7, [r4, #12]
 	bl	storage_process_virtual_init
-	b	.L179
-.L84:
+	b	.L184
+.L90:
 	adds	r0, r0, #52
 	ldr	r6, [r1, #12]
 	bl	storage_process_virtual_format
-	b	.L178
-.L83:
+	b	.L183
+.L89:
 	adds	r0, r0, #52
 	ldr	r6, [r1, #12]
 	bl	storage_process_virtual_mount
-	b	.L178
-.L82:
+	b	.L183
+.L88:
 	adds	r0, r0, #52
 	ldr	r6, [r1, #12]
 	bl	storage_process_virtual_unmount
-	b	.L178
-.L80:
+	b	.L183
+.L87:
 	adds	r0, r0, #52
 	ldr	r6, [r1, #12]
 	bl	storage_process_virtual_quit
-	b	.L178
+	b	.L183
 	.size	storage_process_message_internal, .-storage_process_message_internal
 	.section	.text.storage_process_message,"ax",%progbits
 	.align	1

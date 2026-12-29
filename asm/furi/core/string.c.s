@@ -1,5 +1,5 @@
 @ Main firmware build of furi/core/string.c
-@ hand-written: -
+@ hand-written: furi_string_push_back
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -204,8 +204,8 @@ string_cat:
 	push	{r3, r4, r5, r6, r7, r8, r9, lr}
 	mov	r4, r0
 	mov	r0, r1
-	bl	string_size
 	mov	r5, r1
+	bl	string_size
 	mov	r6, r0
 	cbz	r0, .L32
 	mov	r0, r4
@@ -270,11 +270,11 @@ string_cat_str:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, lr}
+	mov	r6, r1
 	mov	r4, r0
 	bl	string_size
 	mov	r5, r0
-	mov	r0, r1
-	mov	r6, r1
+	mov	r0, r6
 	bl	strlen
 	add	r8, r5, r0
 	mov	r7, r0
@@ -350,7 +350,8 @@ string_vprintf:
 	movs	r1, #0
 	mov	r0, r5
 	bl	m_str1ng_set_size
-	strb	r1, [r6]
+	movs	r3, #0
+	strb	r3, [r6]
 	b	.L37
 	.size	string_vprintf, .-string_vprintf
 	.section	.text.string_clear,"ax",%progbits
@@ -531,25 +532,26 @@ m_str1ng_replace_all_str_1ge2:
 string_right:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, lr}
+	push	{r3, r4, r5, r6, r7, lr}
 	ldr	r6, [r0, #8]
-	mov	r5, r0
+	mov	r7, r1
 	cmp	r6, #0
 	it	eq
 	moveq	r6, r0
+	mov	r5, r0
 	bl	string_size
-	cmp	r0, r1
+	cmp	r0, r7
 	bhi	.L73
 	movs	r1, #0
 	strb	r1, [r6]
 .L74:
 	mov	r0, r5
-	pop	{r4, r5, r6, lr}
+	pop	{r3, r4, r5, r6, r7, lr}
 	b	m_str1ng_set_size
 .L73:
-	subs	r4, r0, r1
+	subs	r4, r0, r7
+	adds	r1, r6, r7
 	adds	r2, r4, #1
-	add	r1, r1, r6
 	mov	r0, r6
 	bl	memmove
 	mov	r1, r4
@@ -570,15 +572,15 @@ m_str1ng_replace_all_str_1lo2:
 	str	r3, [sp, #12]
 	ldr	r3, [sp, #64]
 	str	r1, [sp, #4]
+	mov	r7, r2
 	str	r3, [sp, #8]
 	bl	string_size
 	ldr	r3, [sp, #8]
-	udiv	r1, r0, r2
+	udiv	r1, r0, r7
 	muls	r1, r3, r1
 	mov	r4, r0
 	adds	r1, r1, #1
 	mov	r0, r10
-	mov	r7, r2
 	bl	m_str1ng_fit2size
 	ldr	r3, [r10, #8]
 	subs	r4, r4, #1
@@ -666,13 +668,13 @@ string_end_with_str_p:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
 	ldr	r6, [r0, #8]
+	mov	r5, r1
 	cmp	r6, #0
 	it	eq
 	moveq	r6, r0
 	bl	string_size
 	mov	r4, r0
-	mov	r0, r1
-	mov	r5, r1
+	mov	r0, r5
 	bl	strlen
 	cmp	r4, r0
 	mov	r2, r0
@@ -735,22 +737,24 @@ m_str1ng_utf8_decode:
 string_left:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r2, r0
+	push	{r3, r4, r5, lr}
+	mov	r5, r1
+	mov	r4, r0
 	bl	string_size
-	cmp	r0, r1
+	cmp	r0, r5
 	bls	.L93
-	ldr	r3, [r2, #8]
+	ldr	r3, [r4, #8]
 	cmp	r3, #0
 	it	eq
-	moveq	r3, r2
-	movs	r0, #0
-	strb	r0, [r3, r1]
-	mov	r0, r2
-	pop	{r4, lr}
+	moveq	r3, r4
+	movs	r2, #0
+	strb	r2, [r3, r5]
+	mov	r1, r5
+	mov	r0, r4
+	pop	{r3, r4, r5, lr}
 	b	m_str1ng_set_size
 .L93:
-	pop	{r4, pc}
+	pop	{r3, r4, r5, pc}
 	.size	string_left, .-string_left
 	.section	.text.furi_string_alloc,"ax",%progbits
 	.align	1
@@ -921,11 +925,11 @@ furi_string_reserve:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, lr}
+	mov	r5, r1
 	mov	r4, r0
 	bl	string_size
 	add	r8, r0, #1
-	cmp	r1, r8
-	mov	r5, r1
+	cmp	r5, r8
 	it	cc
 	movcc	r5, r8
 	cmp	r5, #7
@@ -1311,28 +1315,30 @@ furi_string_search_str:
 furi_string_equal:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	mov	r2, r0
+	push	{r4, r5, r6, lr}
+	mov	r4, r1
+	mov	r5, r0
 	bl	string_size
-	mov	r4, r0
-	mov	r0, r1
+	mov	r6, r0
+	mov	r0, r4
 	bl	string_size
-	cmp	r4, r0
+	cmp	r6, r0
 	bne	.L157
-	ldr	r3, [r2, #8]
-	ldr	r0, [r1, #8]
-	cmp	r0, #0
-	it	ne
-	movne	r1, r0
+	ldr	r3, [r5, #8]
+	ldr	r2, [r4, #8]
 	cmp	r3, #0
 	ite	ne
 	movne	r0, r3
-	moveq	r0, r2
+	moveq	r0, r5
+	cmp	r2, #0
+	ite	ne
+	movne	r1, r2
+	moveq	r1, r4
 	bl	strcmp
 	clz	r0, r0
 	lsrs	r0, r0, #5
 .L154:
-	pop	{r4, pc}
+	pop	{r4, r5, r6, pc}
 .L157:
 	movs	r0, #0
 	b	.L154
@@ -1357,31 +1363,61 @@ furi_string_equal_str:
 	lsrs	r0, r0, #5
 	pop	{r3, pc}
 	.size	furi_string_equal_str, .-furi_string_equal_str
+@ void furi_string_push_back(FuriString* v, char c)
+@
+@ There is nearly always room for one more character. That case is done here without a call.
+@
+@ string_t: size at 0, capacity at 4, pointer at 8. With pointer = NULL the text itself is in
+@ the first 7 bytes and its size in byte 7.
+@
+@ r0 v   r1 c   r2 text, later its end   r3 size + 2   r12 capacity
 	.section	.text.furi_string_push_back,"ax",%progbits
-	.align	1
+	.p2align	3
 	.global	furi_string_push_back
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	furi_string_push_back, %function
 furi_string_push_back:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, lr}
-	mov	r5, r0
-	bl	string_size
-	mov	r6, r1
-	mov	r4, r0
-	adds	r1, r0, #2
-	mov	r0, r5
+	ldr	r2, [r0, #8]
+	cbz	r2, .Lpush_back_short
+	ldrd	r3, ip, [r0]
+	adds	r3, r3, #2
+	cmp	r3, ip
+	bhi	.Lpush_back_grow
+	add	r2, r2, r3
+	strb	r1, [r2, #-2]
+	movs	r1, #0
+	strb	r1, [r2, #-1]
+	subs	r3, r3, #1
+	str	r3, [r0]
+	bx	lr
+
+.Lpush_back_short:
+	ldrb	r3, [r0, #7]
+	adds	r3, r3, #2
+	cmp	r3, #7
+	bhi	.Lpush_back_grow
+	adds	r2, r0, r3
+	strb	r1, [r2, #-2]
+	movs	r1, #0
+	strb	r1, [r2, #-1]
+	subs	r3, r3, #1
+	strb	r3, [r0, #7]
+	bx	lr
+
+.Lpush_back_grow:
+	push	{r0, r1, r3, lr}	@ as much stack as the compiled version
+	mov	r1, r3
 	bl	m_str1ng_fit2size
-	adds	r1, r4, #1
-	movs	r3, #0
-	strb	r6, [r0, r4]
-	strb	r3, [r0, r1]
-	mov	r0, r5
-	pop	{r4, r5, r6, lr}
-	b	m_str1ng_set_size
+	pop	{r1, r2, r3, lr}	@ v, c, size + 2
+	add	r0, r0, r3
+	strb	r2, [r0, #-2]
+	movs	r2, #0
+	strb	r2, [r0, #-1]
+	subs	r3, r3, #1
+	str	r3, [r1]		@ after growing, the text is never inside of v
+	bx	lr
 	.size	furi_string_push_back, .-furi_string_push_back
 	.section	.text.furi_string_size,"ax",%progbits
 	.align	1
@@ -1511,8 +1547,8 @@ furi_string_replace_at:
 	mov	r4, r0
 	mov	r0, r3
 	mov	r5, r2
-	mov	r9, r3
 	mov	r6, r1
+	mov	r9, r3
 	bl	strlen
 	mov	r7, r0
 	mov	r0, r4
@@ -1530,8 +1566,8 @@ furi_string_replace_at:
 	subs	r2, r2, r6
 	add	r5, r5, r6
 	adds	r0, r6, r7
-	add	r1, r8, r5
 	add	r2, r2, fp
+	add	r1, r8, r5
 	add	r0, r0, r8
 	bl	memmove
 	mov	r0, r4
@@ -1632,39 +1668,42 @@ furi_string_replace_all_str:
 furi_string_replace_all:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, r5, r6, lr}
-	mov	r5, r0
+	push	{r0, r1, r2, r4, r5, r6, r7, lr}
+	mov	r7, r0
 	mov	r0, r1
+	mov	r5, r2
+	mov	r4, r1
 	bl	string_size
-	mov	r4, r2
-	mov	r2, r0
-	mov	r0, r4
+	mov	r6, r0
+	mov	r0, r5
 	bl	string_size
-	cmp	r2, r0
-	ldr	r6, [r1, #8]
-	ldr	r3, [r4, #8]
+	cmp	r6, r0
+	ldr	r1, [r4, #8]
+	ldr	r3, [r5, #8]
 	str	r0, [sp]
 	bcc	.L184
 	cmp	r3, #0
 	it	eq
-	moveq	r3, r4
-	cmp	r6, #0
-	it	ne
-	movne	r1, r6
-	mov	r0, r5
+	moveq	r3, r5
+	mov	r2, r6
+	cmp	r1, #0
+	it	eq
+	moveq	r1, r4
+	mov	r0, r7
 	bl	m_str1ng_replace_all_str_1ge2
 .L183:
-	add	sp, sp, #8
+	add	sp, sp, #12
 	@ sp needed
-	pop	{r4, r5, r6, pc}
+	pop	{r4, r5, r6, r7, pc}
 .L184:
 	cmp	r3, #0
 	it	eq
-	moveq	r3, r4
-	cmp	r6, #0
-	it	ne
-	movne	r1, r6
-	mov	r0, r5
+	moveq	r3, r5
+	mov	r2, r6
+	cmp	r1, #0
+	it	eq
+	moveq	r1, r4
+	mov	r0, r7
 	bl	m_str1ng_replace_all_str_1lo2
 	b	.L183
 	.size	furi_string_replace_all, .-furi_string_replace_all
@@ -1770,18 +1809,18 @@ furi_string_end_with_str:
 furi_string_end_withi_str:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
+	push	{r4, r5, r6, lr}
 	mov	r4, r0
 	mov	r0, r1
 	mov	r5, r1
 	bl	strlen
-	mov	r2, r0
+	mov	r6, r0
 	mov	r0, r4
 	bl	string_size
-	cmp	r2, r0
+	cmp	r6, r0
 	bhi	.L217
 	ldr	r3, [r4, #8]
-	subs	r0, r0, r2
+	subs	r0, r0, r6
 	cmp	r3, #0
 	it	ne
 	movne	r4, r3
@@ -1791,7 +1830,7 @@ furi_string_end_withi_str:
 	clz	r0, r0
 	lsrs	r0, r0, #5
 .L215:
-	pop	{r3, r4, r5, pc}
+	pop	{r4, r5, r6, pc}
 .L217:
 	movs	r0, #0
 	b	.L215
@@ -1921,33 +1960,35 @@ furi_string_trim:
 	push	{r3, r4, r5, r6, r7, lr}
 	ldr	r5, [r0, #8]
 	mov	r6, r0
+	mov	r7, r1
 	cmp	r5, #0
 	it	eq
 	moveq	r5, r0
 	bl	string_size
-.L244:
 	mov	r4, r0
-	cbz	r0, .L235
-	subs	r0, r0, #1
-	subs	r3, r1, #1
-	ldrb	ip, [r5, r0]	@ zero_extendqisi2
-	mov	r7, r3
+.L237:
+	cbz	r4, .L235
+	subs	r1, r4, #1
+	subs	r3, r7, #1
+	ldrb	r0, [r5, r1]	@ zero_extendqisi2
+	mov	ip, r3
 .L236:
 	ldrb	r2, [r3, #1]!	@ zero_extendqisi2
 	cbnz	r2, .L238
 	mov	r3, r5
 	b	.L241
 .L238:
-	cmp	ip, r2
+	cmp	r0, r2
 	bne	.L236
-	b	.L244
+	mov	r4, r1
+	b	.L237
 .L242:
-	cmp	ip, r2
+	cmp	r7, r2
 	bne	.L240
 .L241:
 	mov	r1, r3
-	ldrb	ip, [r3], #1	@ zero_extendqisi2
-	mov	r0, r7
+	ldrb	r7, [r3], #1	@ zero_extendqisi2
+	mov	r0, ip
 .L240:
 	ldrb	r2, [r0, #1]!	@ zero_extendqisi2
 	cmp	r2, #0
@@ -2005,15 +2046,15 @@ furi_string_set_n:
 	mov	r6, r0
 	mov	r0, r1
 	mov	r7, r2
-	mov	r2, r3
+	mov	r8, r3
+	mov	r5, r1
 	bl	string_size
 	subs	r4, r0, r7
-	cmp	r4, r2
+	cmp	r4, r8
 	it	cs
-	movcs	r4, r2
-	mov	r5, r1
-	mov	r0, r6
+	movcs	r4, r8
 	adds	r1, r4, #1
+	mov	r0, r6
 	bl	m_str1ng_fit2size
 	ldr	r3, [r5, #8]
 	cmp	r3, #0

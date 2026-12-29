@@ -5,6 +5,7 @@
 #include <toolbox/stream/buffered_file_stream.h>
 #include "flipper_format.h"
 #include "flipper_format_i.h"
+#include "flipper_format_fields.h"
 #include "flipper_format_stream.h"
 #include "flipper_format_stream_i.h"
 
@@ -579,21 +580,35 @@ bool flipper_format_insert_or_update_string_cstr(
     return result;
 }
 
+// Size and type in one value, so that all fits into registers
+static bool flipper_format_insert_or_update(
+    FlipperFormat* flipper_format,
+    const char* key,
+    const void* data,
+    uint32_t size_and_type) {
+    FlipperStreamWriteData write_data = {
+        .key = key,
+        .type = size_and_type >> 16,
+        .data = data,
+        .data_size = (uint16_t)size_and_type,
+    };
+
+    if(!flipper_format_key_exist(flipper_format, key)) {
+        flipper_format_seek_to_end(flipper_format);
+        return flipper_format_stream_write_value_line(flipper_format->stream, &write_data);
+    }
+
+    return flipper_format_stream_delete_key_and_write(
+        flipper_format->stream, &write_data, flipper_format->strict_mode);
+}
+
 bool flipper_format_insert_or_update_uint32(
     FlipperFormat* flipper_format,
     const char* key,
     const uint32_t* data,
     const uint16_t data_size) {
-    bool result = false;
-
-    if(!flipper_format_key_exist(flipper_format, key)) {
-        flipper_format_seek_to_end(flipper_format);
-        result = flipper_format_write_uint32(flipper_format, key, data, data_size);
-    } else {
-        result = flipper_format_update_uint32(flipper_format, key, data, data_size);
-    }
-
-    return result;
+    return flipper_format_insert_or_update(
+        flipper_format, key, data, data_size | FlipperStreamValueUint32 << 16);
 }
 
 bool flipper_format_insert_or_update_int32(
@@ -601,16 +616,8 @@ bool flipper_format_insert_or_update_int32(
     const char* key,
     const int32_t* data,
     const uint16_t data_size) {
-    bool result = false;
-
-    if(!flipper_format_key_exist(flipper_format, key)) {
-        flipper_format_seek_to_end(flipper_format);
-        result = flipper_format_write_int32(flipper_format, key, data, data_size);
-    } else {
-        result = flipper_format_update_int32(flipper_format, key, data, data_size);
-    }
-
-    return result;
+    return flipper_format_insert_or_update(
+        flipper_format, key, data, data_size | FlipperStreamValueInt32 << 16);
 }
 
 bool flipper_format_insert_or_update_bool(
@@ -618,16 +625,8 @@ bool flipper_format_insert_or_update_bool(
     const char* key,
     const bool* data,
     const uint16_t data_size) {
-    bool result = false;
-
-    if(!flipper_format_key_exist(flipper_format, key)) {
-        flipper_format_seek_to_end(flipper_format);
-        result = flipper_format_write_bool(flipper_format, key, data, data_size);
-    } else {
-        result = flipper_format_update_bool(flipper_format, key, data, data_size);
-    }
-
-    return result;
+    return flipper_format_insert_or_update(
+        flipper_format, key, data, data_size | FlipperStreamValueBool << 16);
 }
 
 bool flipper_format_insert_or_update_float(
@@ -635,16 +634,8 @@ bool flipper_format_insert_or_update_float(
     const char* key,
     const float* data,
     const uint16_t data_size) {
-    bool result = false;
-
-    if(!flipper_format_key_exist(flipper_format, key)) {
-        flipper_format_seek_to_end(flipper_format);
-        result = flipper_format_write_float(flipper_format, key, data, data_size);
-    } else {
-        result = flipper_format_update_float(flipper_format, key, data, data_size);
-    }
-
-    return result;
+    return flipper_format_insert_or_update(
+        flipper_format, key, data, data_size | FlipperStreamValueFloat << 16);
 }
 
 bool flipper_format_insert_or_update_hex(
@@ -652,14 +643,58 @@ bool flipper_format_insert_or_update_hex(
     const char* key,
     const uint8_t* data,
     const uint16_t data_size) {
-    bool result = false;
+    return flipper_format_insert_or_update(
+        flipper_format, key, data, data_size | FlipperStreamValueHex << 16);
+}
 
-    if(!flipper_format_key_exist(flipper_format, key)) {
-        flipper_format_seek_to_end(flipper_format);
-        result = flipper_format_write_hex(flipper_format, key, data, data_size);
-    } else {
-        result = flipper_format_update_hex(flipper_format, key, data, data_size);
+bool flipper_format_read_field(
+    FlipperFormat* flipper_format,
+    const char* key,
+    const FlipperFormatField* field,
+    void* data) {
+    return flipper_format_stream_read_value_line(
+        flipper_format->stream,
+        key,
+        field->type,
+        (uint8_t*)data + field->offset,
+        field->count,
+        flipper_format->strict_mode);
+}
+
+bool flipper_format_write_field(
+    FlipperFormat* flipper_format,
+    const char* key,
+    const FlipperFormatField* field,
+    const void* data) {
+    FlipperStreamWriteData write_data = {
+        .key = key,
+        .type = field->type,
+        .data = (const uint8_t*)data + field->offset,
+        .data_size = field->count,
+    };
+    return flipper_format_stream_write_value_line(flipper_format->stream, &write_data);
+}
+
+bool flipper_format_read_fields(
+    FlipperFormat* flipper_format,
+    const FlipperFormatField* fields,
+    size_t count,
+    void* data) {
+    for(size_t i = 0; i < count; i++) {
+        if(!flipper_format_read_field(flipper_format, fields[i].key, &fields[i], data))
+            return false;
     }
+    return true;
+}
 
-    return result;
+bool flipper_format_write_fields(
+    FlipperFormat* flipper_format,
+    const FlipperFormatField* fields,
+    size_t count,
+    const void* data) {
+    for(size_t i = 0; i < count; i++) {
+        if(!flipper_format_write_field(flipper_format, fields[i].key, &fields[i], data))
+            return false;
+    }
+    return true;
 }

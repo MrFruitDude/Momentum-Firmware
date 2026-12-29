@@ -4,6 +4,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolIdo117/111"
@@ -35,6 +36,8 @@ typedef enum {
     IDoDecoderStepSaveDuration,
     IDoDecoderStepCheckDuration,
 } IDoDecoderStep;
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderIDo);
 
 const SubGhzProtocolDecoder subghz_protocol_ido_decoder = {
     .alloc = subghz_protocol_decoder_ido_alloc,
@@ -72,11 +75,7 @@ const SubGhzProtocol subghz_protocol_ido = {
 
 void* subghz_protocol_decoder_ido_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderIDo* instance = malloc(sizeof(SubGhzProtocolDecoderIDo));
-    instance->base.protocol = &subghz_protocol_ido;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    return instance;
+    return subghz_block_decoder_alloc(&subghz_protocol_ido, sizeof(SubGhzProtocolDecoderIDo));
 }
 
 void subghz_protocol_decoder_ido_free(void* context) {

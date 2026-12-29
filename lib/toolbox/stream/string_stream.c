@@ -116,21 +116,13 @@ static size_t string_stream_write(StringStream* stream, const char* data, size_t
 }
 
 static size_t string_stream_read(StringStream* stream, char* data, size_t size) {
-    size_t write_index = 0;
-    const char* cstr = furi_string_get_cstr(stream->string);
+    const size_t total = furi_string_size(stream->string);
+    if(stream->index >= total) return 0;
 
-    if(!string_stream_eof(stream)) {
-        while(true) {
-            if(write_index >= size) break;
-
-            data[write_index] = cstr[stream->index];
-            write_index++;
-            string_stream_seek(stream, 1, StreamOffsetFromCurrent);
-            if(string_stream_eof(stream)) break;
-        }
-    }
-
-    return write_index;
+    size = MIN(size, total - stream->index);
+    memcpy(data, furi_string_get_cstr(stream->string) + stream->index, size);
+    stream->index += size;
+    return size;
 }
 
 static bool string_stream_delete_and_insert(

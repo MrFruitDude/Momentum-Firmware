@@ -3,6 +3,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolNord_Ice"
@@ -33,6 +34,29 @@ typedef enum {
     Nord_IceDecoderStepSaveDuration,
     Nord_IceDecoderStepCheckDuration,
 } Nord_IceDecoderStep;
+
+static const SubGhzBlockPwm subghz_protocol_nord_ice_pwm = {
+    .bits =
+        {
+            .pulse =
+                {
+                    {subghz_protocol_nord_ice_const.te_short,
+                     subghz_protocol_nord_ice_const.te_long},
+                    {subghz_protocol_nord_ice_const.te_long,
+                     subghz_protocol_nord_ice_const.te_short},
+                },
+            .level = true,
+        },
+    .count_bit = subghz_protocol_nord_ice_const.min_count_bit_for_found,
+    .last =
+        {
+            subghz_protocol_nord_ice_const.te_short * 25,
+            subghz_protocol_nord_ice_const.te_short * 25,
+        },
+};
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderNord_Ice);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderNord_Ice);
 
 const SubGhzProtocolDecoder subghz_protocol_nord_ice_decoder = {
     .alloc = subghz_protocol_decoder_nord_ice_alloc,
@@ -70,16 +94,8 @@ const SubGhzProtocol subghz_protocol_nord_ice = {
 
 void* subghz_protocol_encoder_nord_ice_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderNord_Ice* instance = malloc(sizeof(SubGhzProtocolEncoderNord_Ice));
-
-    instance->base.protocol = &subghz_protocol_nord_ice;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 128;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_nord_ice, sizeof(SubGhzProtocolEncoderNord_Ice), 128, 3);
 }
 
 void subghz_protocol_encoder_nord_ice_free(void* context) {
@@ -87,47 +103,6 @@ void subghz_protocol_encoder_nord_ice_free(void* context) {
     SubGhzProtocolEncoderNord_Ice* instance = context;
     free(instance->encoder.upload);
     free(instance);
-}
-
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderNord_Ice instance
- */
-static void subghz_protocol_encoder_nord_ice_get_upload(SubGhzProtocolEncoderNord_Ice* instance) {
-    furi_assert(instance);
-    size_t index = 0;
-
-    // Send key and GAP
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            // Send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_nord_ice_const.te_long);
-            if(i == 1) {
-                //Send gap if bit was last
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_nord_ice_const.te_short * 25);
-            } else {
-                instance->encoder.upload[index++] =
-                    level_duration_make(false, (uint32_t)subghz_protocol_nord_ice_const.te_short);
-            }
-        } else {
-            // Send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_nord_ice_const.te_short);
-            if(i == 1) {
-                //Send gap if bit was last
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_nord_ice_const.te_short * 25);
-            } else {
-                instance->encoder.upload[index++] =
-                    level_duration_make(false, (uint32_t)subghz_protocol_nord_ice_const.te_long);
-            }
-        }
-    }
-
-    instance->encoder.size_upload = index;
-    return;
 }
 
 /** 
@@ -143,26 +118,8 @@ static void subghz_protocol_nord_ice_check_remote_controller(SubGhzBlockGeneric*
 SubGhzProtocolStatus
     subghz_protocol_encoder_nord_ice_deserialize(void* context, FlipperFormat* flipper_format) {
     furi_assert(context);
-    SubGhzProtocolEncoderNord_Ice* instance = context;
-    SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
-    do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_nord_ice_const.min_count_bit_for_found);
-        if(ret != SubGhzProtocolStatusOk) {
-            break;
-        }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
-
-        subghz_protocol_nord_ice_check_remote_controller(&instance->generic);
-        subghz_protocol_encoder_nord_ice_get_upload(instance);
-        instance->encoder.is_running = true;
-    } while(false);
-
-    return ret;
+    return subghz_block_encoder_deserialize_pwm(
+        context, flipper_format, &subghz_protocol_nord_ice_pwm);
 }
 
 void subghz_protocol_encoder_nord_ice_stop(void* context) {
@@ -190,10 +147,8 @@ LevelDuration subghz_protocol_encoder_nord_ice_yield(void* context) {
 
 void* subghz_protocol_decoder_nord_ice_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderNord_Ice* instance = malloc(sizeof(SubGhzProtocolDecoderNord_Ice));
-    instance->base.protocol = &subghz_protocol_nord_ice;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_nord_ice, sizeof(SubGhzProtocolDecoderNord_Ice));
 }
 
 void subghz_protocol_decoder_nord_ice_free(void* context) {

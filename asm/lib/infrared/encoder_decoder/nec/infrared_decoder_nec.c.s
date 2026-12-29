@@ -30,7 +30,7 @@ infrared_decoder_nec_interpret:
 	ldrh	r3, [r0, #52]
 	cmp	r3, #32
 	push	{r4, r5, r6, lr}
-	bne	.L3
+	bne	.L2
 	ldrb	r1, [r0, #57]	@ zero_extendqisi2
 	ldrb	r4, [r0, #56]	@ zero_extendqisi2
 	ldrh	r2, [r0, #54]
@@ -38,30 +38,30 @@ infrared_decoder_nec_interpret:
 	mvns	r1, r1
 	uxtb	r1, r1
 	cmp	r4, r1
-	bne	.L4
+	bne	.L3
 	ldrb	r1, [r0, #55]	@ zero_extendqisi2
 	ldrb	r5, [r0, #54]	@ zero_extendqisi2
 	mvns	r1, r1
 	uxtb	r1, r1
 	cmp	r5, r1
-	bne	.L4
+	bne	.L3
 	mov	r2, r5
 	mov	r3, r4
 	movs	r1, #0
-.L5:
+.L4:
 	strd	r2, r3, [r0, #36]
 	movs	r3, #0
 	strb	r1, [r0, #32]
 	strb	r3, [r0, #44]
 	movs	r0, #1
-.L6:
+.L5:
 	pop	{r4, r5, r6, pc}
-.L4:
-	movs	r1, #1
-	b	.L5
 .L3:
+	movs	r1, #1
+	b	.L4
+.L2:
 	cmp	r3, #42
-	bne	.L8
+	bne	.L7
 	ldrh	r1, [r0, #58]
 	ldr	r2, [r0, #54]
 	lsls	r3, r1, #6
@@ -73,20 +73,20 @@ infrared_decoder_nec_interpret:
 	eor	r2, r2, #31
 	cmp	r2, r4
 	ubfx	r1, r1, #2, #8
-	bne	.L7
+	bne	.L6
 	eor	r6, r1, #255
 	cmp	r3, r6
-	bne	.L7
+	bne	.L6
 	movs	r1, #2
-	b	.L5
-.L7:
+	b	.L4
+.L6:
 	orr	r3, r3, r1, lsl #8
 	orr	r2, r4, r5, lsl #13
 	movs	r1, #3
-	b	.L5
-.L8:
+	b	.L4
+.L7:
 	movs	r0, #0
-	b	.L6
+	b	.L5
 	.size	infrared_decoder_nec_interpret, .-infrared_decoder_nec_interpret
 	.section	.text.infrared_decoder_nec_decode_repeat,"ax",%progbits
 	.align	1
@@ -102,80 +102,62 @@ infrared_decoder_nec_decode_repeat:
 	ldrb	r2, [r0, #49]	@ zero_extendqisi2
 	cmp	r2, #3
 	mov	r3, r0
-	bls	.L15
+	bls	.L14
 	ldr	r2, [r0, #8]
 	mvn	r1, #4000
 	add	r2, r2, r1
-	ldr	r1, .L31
+	ldr	r1, .L30
 	cmp	r2, r1
-	bhi	.L30
+	bhi	.L29
 	ldr	r2, [r0]
 	vldr.32	s14, [r0, #12]	@ int
 	vldr.32	s15, [r2, #20]	@ int
 	vcvt.f32.u32	s13, s14
 	vcvt.f32.u32	s15, s15
-	vldr.32	s14, .L31+4
+	vldr.32	s14, .L30+4
 	vadd.f32	s12, s15, s14
 	vcmpe.f32	s13, s12
 	vmrs	APSR_nzcv, FPSCR
-	bpl	.L30
+	bpl	.L29
 	vsub.f32	s14, s14, s15
 	vcmpe.f32	s13, s14
 	vmrs	APSR_nzcv, FPSCR
-	ble	.L30
+	ble	.L29
 	vldr.32	s14, [r0, #16]	@ int
 	vcvt.f32.u32	s13, s14
-	vldr.32	s14, .L31+8
+	vldr.32	s14, .L30+8
 	vadd.f32	s12, s15, s14
 	vcmpe.f32	s13, s12
 	vmrs	APSR_nzcv, FPSCR
-	bpl	.L30
+	bpl	.L29
 	vsub.f32	s14, s14, s15
 	vcmpe.f32	s13, s14
 	vmrs	APSR_nzcv, FPSCR
-	ble	.L30
+	ble	.L29
 	ldr	r4, [r2, #24]
 	ldrh	r2, [r2, #12]
 	ldr	r1, [r0, #20]
 	adds	r0, r2, r4
 	cmp	r1, r0
 	mov	r0, #0
-	bcs	.L10
+	bcs	.L9
 	subs	r2, r2, r4
 	cmp	r1, r2
-	bls	.L10
+	bls	.L9
 	strb	r0, [r3, #49]
 	movs	r0, #3
-.L10:
+.L9:
 	pop	{r4, pc}
-.L15:
+.L14:
 	movs	r0, #1
-	b	.L10
-.L30:
+	b	.L9
+.L29:
 	movs	r0, #0
-	b	.L10
-.L32:
-	.align	2
+	b	.L9
 .L31:
+	.align	2
+.L30:
 	.word	145998
 	.word	1175232512
 	.word	1158455296
 	.size	infrared_decoder_nec_decode_repeat, .-infrared_decoder_nec_decode_repeat
-	.section	.text.infrared_decoder_nec_alloc,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_nec_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_nec_alloc, %function
-infrared_decoder_nec_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, .L34
-	b	infrared_common_decoder_alloc
-.L35:
-	.align	2
-.L34:
-	.word	infrared_protocol_nec
-	.size	infrared_decoder_nec_alloc, .-infrared_decoder_nec_alloc

@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"ido.c"
 	.text
-	.section	.rodata.subghz_protocol_decoder_ido_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"iDo 117/111\000"
 	.section	.text.subghz_protocol_decoder_ido_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_ido_alloc
@@ -30,19 +27,14 @@
 subghz_protocol_decoder_ido_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #88
-	bl	malloc
-	ldr	r2, .L3
-	str	r2, [r0]
-	ldr	r2, .L3+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
+	@ link register save eliminated.
+	ldr	r0, .L3
+	movs	r1, #88
+	b	subghz_block_decoder_alloc
 .L4:
 	.align	2
 .L3:
 	.word	subghz_protocol_ido
-	.word	.LC0
 	.size	subghz_protocol_decoder_ido_alloc, .-subghz_protocol_decoder_ido_alloc
 	.section	.text.subghz_protocol_decoder_ido_feed,"ax",%progbits
 	.align	1
@@ -173,7 +165,7 @@ subghz_protocol_decoder_ido_feed:
 	b	.L40
 	.size	subghz_protocol_decoder_ido_feed, .-subghz_protocol_decoder_ido_feed
 	.section	.rodata.subghz_protocol_decoder_ido_get_string.str1.1,"aMS",%progbits,1
-.LC1:
+.LC0:
 	.ascii	"%s %dbit\015\012Key:0x%lX%08lX\015\012Fix:%06lX \015"
 	.ascii	"\012Hop:%06lX \015\012Sn:%05lX Btn:%X\015\012\000"
 	.section	.text.subghz_protocol_decoder_ido_get_string,"ax",%progbits
@@ -228,15 +220,18 @@ subghz_protocol_decoder_ido_get_string:
 	.align	2
 .L46:
 	.word	subghz_block_generic_global
-	.word	.LC1
+	.word	.LC0
 	.size	subghz_protocol_decoder_ido_get_string, .-subghz_protocol_decoder_ido_get_string
 	.global	subghz_protocol_ido
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC1:
+	.ascii	"iDo 117/111\000"
 	.section	.rodata.subghz_protocol_ido,"a"
 	.align	2
 	.type	subghz_protocol_ido, %object
 	.size	subghz_protocol_ido, 20
 subghz_protocol_ido:
-	.word	.LC0
+	.word	.LC1
 	.byte	2
 	.space	1
 	.short	170

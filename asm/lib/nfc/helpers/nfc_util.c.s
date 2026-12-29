@@ -28,15 +28,13 @@ nfc_util_even_parity8:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L2
-	ldrb	r0, [r3, r0]	@ zero_extendqisi2
-	clz	r0, r0
-	lsrs	r0, r0, #5
+	eor	r0, r0, r0, lsr #4
+	movw	r3, #38505
+	and	r0, r0, #15
+	lsr	r0, r3, r0
+	mvns	r0, r0
+	and	r0, r0, #1
 	bx	lr
-.L3:
-	.align	2
-.L2:
-	.word	nfc_util_odd_byte_parity
 	.size	nfc_util_even_parity8, .-nfc_util_even_parity8
 	.global	__paritysi2
 	.section	.text.nfc_util_even_parity32,"ax",%progbits
@@ -65,13 +63,12 @@ nfc_util_odd_parity8:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L6
-	ldrb	r0, [r3, r0]	@ zero_extendqisi2
+	eor	r0, r0, r0, lsr #4
+	movw	r3, #38505
+	and	r0, r0, #15
+	lsr	r0, r3, r0
+	and	r0, r0, #1
 	bx	lr
-.L7:
-	.align	2
-.L6:
-	.word	nfc_util_odd_byte_parity
 	.size	nfc_util_odd_parity8, .-nfc_util_odd_parity8
 	.section	.text.nfc_util_odd_parity,"ax",%progbits
 	.align	1
@@ -84,71 +81,46 @@ nfc_util_odd_parity:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, r6, r7, lr}
-	cbnz	r0, .L9
-.L10:
+	cbnz	r0, .L5
+.L6:
 	mov	ip, #2
 	.syntax unified
-	sukima68:
+	sukima64:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L9:
+.L5:
 	cmp	r1, #0
-	beq	.L10
-	movs	r3, #0
-	ldr	r6, .L18
+	beq	.L6
+	movs	r4, #0
 	subs	r0, r0, #1
-	mov	r4, r3
-.L11:
+	mov	r5, r4
+	movw	r6, #38505
+.L7:
 	subs	r2, r2, #1
 	uxtb	r2, r2
 	cmp	r2, #255
-	bne	.L13
-	cbz	r3, .L8
-	strb	r4, [r1]
-.L8:
+	bne	.L9
+	cbz	r4, .L4
+	strb	r5, [r1]
+.L4:
 	pop	{r3, r4, r5, r6, r7, pc}
-.L13:
-	ldrb	r5, [r0, #1]!	@ zero_extendqisi2
-	ldrb	r5, [r6, r5]	@ zero_extendqisi2
-	rsb	r7, r3, #7
-	lsls	r5, r5, r7
-	adds	r3, r3, #1
-	uxtb	r3, r3
-	orrs	r4, r4, r5
+.L9:
+	ldrb	r3, [r0, #1]!	@ zero_extendqisi2
+	eor	r3, r3, r3, lsr #4
+	and	r3, r3, #15
+	lsr	r3, r6, r3
+	rsb	r7, r4, #7
+	and	r3, r3, #1
+	lsls	r3, r3, r7
+	adds	r4, r4, #1
 	uxtb	r4, r4
-	cmp	r3, #8
+	orrs	r3, r3, r5
+	uxtb	r5, r3
+	cmp	r4, #8
 	ittt	eq
-	strbeq	r4, [r1], #1
-	moveq	r4, #0
-	moveq	r3, r4
-	b	.L11
-.L19:
-	.align	2
-.L18:
-	.word	nfc_util_odd_byte_parity
+	strbeq	r5, [r1], #1
+	moveq	r5, #0
+	moveq	r4, r5
+	b	.L7
 	.size	nfc_util_odd_parity, .-nfc_util_odd_parity
-	.section	.rodata.nfc_util_odd_byte_parity,"a"
-	.type	nfc_util_odd_byte_parity, %object
-	.size	nfc_util_odd_byte_parity, 256
-nfc_util_odd_byte_parity:
-	.ascii	"\001\000\000\001\000\001\001\000\000\001\001\000\001"
-	.ascii	"\000\000\001\000\001\001\000\001\000\000\001\001\000"
-	.ascii	"\000\001\000\001\001\000\000\001\001\000\001\000\000"
-	.ascii	"\001\001\000\000\001\000\001\001\000\001\000\000\001"
-	.ascii	"\000\001\001\000\000\001\001\000\001\000\000\001\000"
-	.ascii	"\001\001\000\001\000\000\001\001\000\000\001\000\001"
-	.ascii	"\001\000\001\000\000\001\000\001\001\000\000\001\001"
-	.ascii	"\000\001\000\000\001\001\000\000\001\000\001\001\000"
-	.ascii	"\000\001\001\000\001\000\000\001\000\001\001\000\001"
-	.ascii	"\000\000\001\001\000\000\001\000\001\001\000\000\001"
-	.ascii	"\001\000\001\000\000\001\001\000\000\001\000\001\001"
-	.ascii	"\000\001\000\000\001\000\001\001\000\000\001\001\000"
-	.ascii	"\001\000\000\001\001\000\000\001\000\001\001\000\000"
-	.ascii	"\001\001\000\001\000\000\001\000\001\001\000\001\000"
-	.ascii	"\000\001\001\000\000\001\000\001\001\000\001\000\000"
-	.ascii	"\001\000\001\001\000\000\001\001\000\001\000\000\001"
-	.ascii	"\000\001\001\000\001\000\000\001\001\000\000\001\000"
-	.ascii	"\001\001\000\000\001\001\000\001\000\000\001\001\000"
-	.ascii	"\000\001\000\001\001\000\001\000\000\001\000\001\001"
-	.ascii	"\000\000\001\001\000\001\000\000\001"

@@ -479,82 +479,40 @@ protocol_electra_encoder_start:
 	.thumb_func
 	.type	protocol_electra_write_data, %function
 protocol_electra_write_data:
-	@ args = 0, pretend = 0, frame = 0
+	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, lr}
-	mov	r5, r0
-	mov	r4, r1
+	push	{r4, r5, lr}
+	mov	r4, r0
+	sub	sp, sp, #20
+	mov	r5, r1
 	bl	protocol_electra_encoder_start
-	mov	r2, r5
-	add	r1, r5, #16
-	add	r0, r5, #8
+	mov	r2, r4
+	add	r1, r4, #16
+	add	r0, r4, #8
 	bl	electra_decode.constprop.0
-	mov	r0, r5
+	mov	r0, r4
 	bl	protocol_electra_encoder_start
-	ldrb	r3, [r4]	@ zero_extendqisi2
-	cbnz	r3, .L68
-	ldr	r3, .L74
-	str	r3, [r4, #4]
-	ldrd	r3, r2, [r5, #8]
-	strd	r2, r3, [r4, #8]
-	ldrd	r3, r2, [r5, #16]
-	strd	r2, r3, [r4, #16]
-	movs	r3, #5
-	str	r3, [r4, #36]
+	ldr	r3, [r4, #8]
+	ldr	r2, [r4, #12]
+	ldr	r1, .L68
+	rev	r3, r3
+	rev	r2, r2
+	strd	r2, r3, [sp]
+	ldr	r3, [r4, #16]
+	ldr	r2, [r4, #20]
+	rev	r3, r3
+	rev	r2, r2
+	strd	r2, r3, [sp, #8]
+	mov	r0, r5
+	ldr	r2, .L68+4
+	mov	r3, sp
+	bl	lfrfid_protocol_write
+	add	sp, sp, #20
+	@ sp needed
+	pop	{r4, r5, pc}
 .L69:
-	movs	r0, #1
-.L70:
-	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
-.L68:
-	cmp	r3, #1
-	bne	.L72
-	movs	r2, #0
-	ldr	r3, .L74+4
-	str	r3, [r4, #20]
-	ldrd	ip, r6, [r5, #8]
-	ldrd	r7, lr, [r5, #16]
-	mov	r3, r2
-	mov	r5, r2
-	mov	r1, r2
-	mov	r0, r2
-.L71:
-	adds	r1, r1, r1
-	rsb	r10, r2, #32
-	adc	r9, r0, r0
-	sub	r8, r2, #32
-	lsr	r0, ip, r2
-	lsl	r10, r6, r10
-	orr	r0, r0, r10
-	lsr	r8, r6, r8
-	orr	r0, r0, r8
-	and	r0, r0, #1
-	rsb	r10, r2, #32
-	sub	r8, r2, #32
-	orrs	r1, r1, r0
-	lsl	r10, lr, r10
-	mov	r0, r9
-	adds	r9, r3, r3
-	lsr	r3, r7, r2
-	orr	r3, r3, r10
-	lsr	r8, lr, r8
-	orr	r3, r3, r8
-	add	r2, r2, #1
-	adcs	r5, r5, r5
-	and	r3, r3, #1
-	cmp	r2, #64
-	orr	r3, r3, r9
-	bne	.L71
-	strd	r3, r5, [r4, #32]
-	mov	r3, #496
-	strd	r1, r0, [r4, #24]
-	strh	r3, [r4, #68]	@ movhi
-	b	.L69
-.L72:
-	movs	r0, #0
-	b	.L70
-.L75:
 	.align	2
-.L74:
+.L68:
 	.word	1343616
 	.word	131167
 	.size	protocol_electra_write_data, .-protocol_electra_write_data
@@ -577,12 +535,12 @@ protocol_electra_render_data:
 	bl	protocol_electra_encoder_start
 	ldrd	r2, [r5, #16]
 	mov	r0, r4
-	ldr	r1, .L77
+	ldr	r1, .L71
 	pop	{r4, r5, r6, lr}
 	b	furi_string_printf
-.L78:
+.L72:
 	.align	2
-.L77:
+.L71:
 	.word	.LC3
 	.size	protocol_electra_render_data, .-protocol_electra_render_data
 	.global	protocol_electra

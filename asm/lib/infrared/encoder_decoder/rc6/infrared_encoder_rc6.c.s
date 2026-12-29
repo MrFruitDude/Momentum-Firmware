@@ -28,58 +28,34 @@
 infrared_encoder_rc6_reset:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, lr}
-	ldr	r5, [r0]
-	mov	r6, r0
-	mov	r0, r5
-	mov	r8, r1
+	push	{r3, r4, r5, r6, r7, lr}
+	mov	r5, r0
+	mov	r7, r1
 	bl	infrared_common_encoder_reset
-	ldrb	r7, [r6, #4]	@ zero_extendqisi2
+	ldr	r6, [r5, #16]
 	ldr	r4, [r5, #20]
-	orr	r4, r4, r7, lsl #4
+	subs	r3, r6, #0
+	it	ne
+	movne	r3, #1
+	orr	r4, r4, r3, lsl #4
 	orr	r4, r4, #1
 	str	r4, [r5, #20]
-	ldrb	r0, [r8, #4]	@ zero_extendqisi2
+	ldrb	r0, [r7, #4]	@ zero_extendqisi2
 	bl	reverse
 	orr	r4, r4, r0, lsl #5
 	str	r4, [r5, #20]
-	ldrb	r0, [r8, #8]	@ zero_extendqisi2
+	ldrb	r0, [r7, #8]	@ zero_extendqisi2
 	bl	reverse
 	ldr	r3, [r5]
 	orr	r4, r4, r0, lsl #13
 	str	r4, [r5, #20]
 	ldrb	r3, [r3, #29]	@ zero_extendqisi2
 	strb	r3, [r5, #6]
-	eor	r7, r7, #1
-	strb	r7, [r6, #4]
-	pop	{r4, r5, r6, r7, r8, pc}
+	clz	r6, r6
+	lsrs	r6, r6, #5
+	str	r6, [r5, #16]
+	pop	{r3, r4, r5, r6, r7, pc}
 	.size	infrared_encoder_rc6_reset, .-infrared_encoder_rc6_reset
-	.section	.text.infrared_encoder_rc6_alloc,"ax",%progbits
-	.align	1
-	.global	infrared_encoder_rc6_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_encoder_rc6_alloc, %function
-infrared_encoder_rc6_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #8
-	bl	malloc
-	mov	r4, r0
-	ldr	r0, .L9
-	bl	infrared_common_encoder_alloc
-	movs	r3, #0
-	str	r0, [r4]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
-.L10:
-	.align	2
-.L9:
-	.word	infrared_protocol_rc6
-	.size	infrared_encoder_rc6_alloc, .-infrared_encoder_rc6_alloc
 	.section	.text.infrared_encoder_rc6_encode_manchester,"ax",%progbits
 	.align	1
 	.global	infrared_encoder_rc6_encode_manchester

@@ -282,19 +282,27 @@ furi_hal_nfc_iso14443_3a_listener_wait_event:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
 	bl	furi_hal_nfc_wait_event_common
+	lsls	r2, r0, #24
+	itttt	mi
+	ldrmi	r3, .L28
+	ldrmi	r2, [r3, #4]
+	ldrmi	r3, .L28+4
+	strmi	r2, [r3]
 	lsls	r3, r0, #28
 	mov	r4, r0
-	bpl	.L20
-	ldr	r0, .L24
+	bpl	.L21
+	ldr	r0, .L28+8
 	movs	r2, #1
 	movs	r1, #8
 	bl	st25r3916_set_reg_bits
-.L20:
+.L21:
 	mov	r0, r4
 	pop	{r4, pc}
-.L25:
+.L29:
 	.align	2
-.L24:
+.L28:
+	.word	-536866816
+	.word	furi_hal_nfc_iso14443a_listener_rx_end
 	.word	furi_hal_spi_bus_handle_nfc
 	.size	furi_hal_nfc_iso14443_3a_listener_wait_event, .-furi_hal_nfc_iso14443_3a_listener_wait_event
 	.section	.text.furi_hal_nfc_iso14443a_poller_trx_short_frame,"ax",%progbits
@@ -311,35 +319,35 @@ furi_hal_nfc_iso14443a_poller_trx_short_frame:
 	movs	r2, #128
 	mov	r4, r0
 	movs	r1, #10
-	ldr	r0, .L30
+	ldr	r0, .L34
 	bl	st25r3916_set_reg_bits
 	movs	r3, #0
-	ldr	r0, .L30
+	ldr	r0, .L34
 	movs	r2, #192
 	movs	r1, #5
 	bl	st25r3916_change_reg_bits
 	movs	r1, #35
-	ldr	r0, .L30
+	ldr	r0, .L34
 	movs	r2, #0
 	bl	st25r3916_write_reg
-	ldr	r0, .L30
+	ldr	r0, .L34
 	bl	st25r3916_get_irq
-	ldr	r1, .L30+4
-	ldr	r0, .L30
+	ldr	r1, .L34+4
+	ldr	r0, .L34
 	bl	st25r3916_mask_irq
-	cbnz	r4, .L27
+	cbnz	r4, .L31
 	movs	r1, #198
-.L29:
-	ldr	r0, .L30
+.L33:
+	ldr	r0, .L34
 	bl	st25r3916_direct_cmd
 	movs	r0, #0
 	pop	{r4, pc}
-.L27:
-	movs	r1, #199
-	b	.L29
 .L31:
+	movs	r1, #199
+	b	.L33
+.L35:
 	.align	2
-.L30:
+.L34:
 	.word	furi_hal_spi_bus_handle_nfc
 	.word	-15745145
 	.size	furi_hal_nfc_iso14443a_poller_trx_short_frame, .-furi_hal_nfc_iso14443a_poller_trx_short_frame
@@ -382,43 +390,43 @@ furi_hal_nfc_iso14443a_poller_tx_custom_parity:
 	push	{r3, r4, r5, lr}
 	mov	r5, r1
 	mov	r4, r0
-	cbnz	r0, .L35
+	cbnz	r0, .L39
 	mov	ip, #2
 	.syntax unified
-	sukima356:
+	sukima365:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L35:
-	ldr	r0, .L36
+.L39:
+	ldr	r0, .L40
 	movs	r1, #219
 	bl	st25r3916_direct_cmd
-	ldr	r0, .L36
+	ldr	r0, .L40
 	movs	r2, #2
 	movs	r1, #18
 	bl	st25r3916_clear_reg_bits
 	movs	r3, #192
 	mov	r2, r3
 	movs	r1, #5
-	ldr	r0, .L36
+	ldr	r0, .L40
 	bl	st25r3916_change_reg_bits
-	ldr	r0, .L36
+	ldr	r0, .L40
 	bl	st25r3916_get_irq
-	ldr	r1, .L36+4
-	ldr	r0, .L36
+	ldr	r1, .L40+4
+	ldr	r0, .L40
 	bl	st25r3916_mask_irq
 	mov	r2, r5
 	mov	r1, r4
-	ldr	r0, .L36
+	ldr	r0, .L40
 	bl	st25r3916_write_fifo
-	ldr	r0, .L36
+	ldr	r0, .L40
 	movs	r1, #197
 	bl	st25r3916_direct_cmd
 	movs	r0, #0
 	pop	{r3, r4, r5, pc}
-.L37:
+.L41:
 	.align	2
-.L36:
+.L40:
 	.word	furi_hal_spi_bus_handle_nfc
 	.word	-15745145
 	.size	furi_hal_nfc_iso14443a_poller_tx_custom_parity, .-furi_hal_nfc_iso14443a_poller_tx_custom_parity
@@ -437,22 +445,22 @@ furi_hal_nfc_iso14443a_listener_set_col_res_data:
 	mov	r7, r2
 	mov	r4, r3
 	mov	r8, r0
-	cbnz	r0, .L39
-.L46:
+	cbnz	r0, .L43
+.L50:
 	mov	ip, #2
 	.syntax unified
-	sukima412:
+	sukima421:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L39:
+.L43:
 	cmp	r2, #0
-	beq	.L46
+	beq	.L50
 	cmp	r1, #4
 	ite	eq
 	moveq	r3, #0
 	movne	r3, #16
-	ldr	r0, .L47
+	ldr	r0, .L51
 	movs	r2, #48
 	movs	r1, #10
 	bl	st25r3916_change_reg_bits
@@ -474,7 +482,7 @@ furi_hal_nfc_iso14443a_listener_set_col_res_data:
 	moveq	r2, r3
 	movne	r2, #4
 	strb	r2, [sp, #12]
-	ldr	r0, .L47
+	ldr	r0, .L51
 	strb	r3, [sp, #13]
 	movs	r2, #15
 	mov	r1, sp
@@ -484,9 +492,9 @@ furi_hal_nfc_iso14443a_listener_set_col_res_data:
 	add	sp, sp, #16
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L48:
+.L52:
 	.align	2
-.L47:
+.L51:
 	.word	furi_hal_spi_bus_handle_nfc
 	.size	furi_hal_nfc_iso14443a_listener_set_col_res_data, .-furi_hal_nfc_iso14443a_listener_set_col_res_data
 	.section	.text.furi_hal_nfc_iso14443a_listener_tx_custom_parity,"ax",%progbits
@@ -503,47 +511,60 @@ furi_hal_nfc_iso14443a_listener_tx_custom_parity:
 	mov	r5, r1
 	mov	r6, r2
 	mov	r4, r0
-	cbnz	r0, .L50
-.L54:
+	cbnz	r0, .L54
+.L60:
 	mov	ip, #2
 	.syntax unified
-	sukima480:
+	sukima489:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L50:
+.L54:
 	cmp	r1, #0
-	beq	.L54
-	ldr	r7, .L55
+	beq	.L60
+	ldr	r7, .L61
 	ldr	r3, [r7]
 	cmp	r3, #0
-	beq	.L54
+	beq	.L60
+	bl	furi_hal_cortex_instructions_per_microsecond
+	movs	r3, #87
+	muls	r0, r3, r0
+	ldr	r3, .L61+4
+	ldr	r1, .L61+8
+	ldr	r2, [r3]
+.L57:
+	ldr	r3, [r1, #4]
+	subs	r3, r3, r2
+	cmp	r3, r0
+	bcc	.L57
 	movs	r1, #220
-	ldr	r0, .L55+4
+	ldr	r0, .L61+12
 	bl	st25r3916_direct_cmd
-	ldr	r0, .L55+4
+	ldr	r0, .L61+12
 	bl	furi_hal_spi_bus_handle_deinit
 	mov	r1, r4
 	ldr	r0, [r7]
 	mov	r3, r6
 	mov	r2, r5
 	bl	iso14443_3a_signal_tx
-	ldr	r3, .L55+8
-	ldr	r0, .L55+4
+	ldr	r3, .L61+16
+	ldr	r0, .L61+12
 	ldr	r2, [r3]
 	ldrh	r3, [r3, #4]
 	lsls	r3, r3, #16
 	str	r3, [r2, #24]
 	bl	furi_hal_spi_bus_handle_init
-	ldr	r0, .L55+4
+	ldr	r0, .L61+12
 	movs	r1, #209
 	bl	st25r3916_direct_cmd
 	movs	r0, #0
 	pop	{r3, r4, r5, r6, r7, pc}
-.L56:
+.L62:
 	.align	2
-.L55:
+.L61:
 	.word	iso14443_3a_signal
+	.word	furi_hal_nfc_iso14443a_listener_rx_end
+	.word	-536866816
 	.word	furi_hal_spi_bus_handle_nfc
 	.word	gpio_spi_r_mosi
 	.size	furi_hal_nfc_iso14443a_listener_tx_custom_parity, .-furi_hal_nfc_iso14443a_listener_tx_custom_parity
@@ -568,6 +589,12 @@ furi_hal_nfc_iso14443a:
 	.word	furi_hal_nfc_common_fifo_rx
 	.word	furi_hal_nfc_iso14443_3a_listener_sleep
 	.word	furi_hal_nfc_iso14443_3a_listener_idle
+	.section	.bss.furi_hal_nfc_iso14443a_listener_rx_end,"aw",%nobits
+	.align	2
+	.type	furi_hal_nfc_iso14443a_listener_rx_end, %object
+	.size	furi_hal_nfc_iso14443a_listener_rx_end, 4
+furi_hal_nfc_iso14443a_listener_rx_end:
+	.space	4
 	.section	.bss.iso14443_3a_signal,"aw",%nobits
 	.align	2
 	.type	iso14443_3a_signal, %object

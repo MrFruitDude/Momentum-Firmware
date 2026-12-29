@@ -44,9 +44,6 @@ subghz_protocol_decoder_keeloq_reset:
 .L14:
 	.word	.LC0
 	.size	subghz_protocol_decoder_keeloq_reset, .-subghz_protocol_decoder_keeloq_reset
-	.section	.rodata.subghz_protocol_encoder_keeloq_alloc.str1.1,"aMS",%progbits,1
-.LC1:
-	.ascii	"KeeLoq\000"
 	.section	.text.subghz_protocol_encoder_keeloq_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_keeloq_alloc
@@ -58,26 +55,16 @@ subghz_protocol_encoder_keeloq_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, lr}
+	movw	r2, #1100
+	movs	r3, #3
+	movs	r1, #88
 	mov	r5, r0
-	movs	r0, #88
-	bl	malloc
-	ldr	r3, .L17
-	str	r3, [r0]
-	ldr	r3, .L17+4
-	str	r3, [r0, #24]
+	ldr	r0, .L17
+	bl	subghz_block_encoder_alloc
 	mov	r4, r0
 	mov	r0, r5
 	bl	subghz_environment_get_keystore
-	movs	r3, #3
-	str	r3, [r4, #8]
-	movw	r3, #1100
 	str	r0, [r4, #72]
-	str	r3, [r4, #16]
-	movw	r0, #4400
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
 	bl	furi_string_alloc
 	str	r0, [r4, #80]
 	mov	r0, r4
@@ -86,7 +73,6 @@ subghz_protocol_encoder_keeloq_alloc:
 	.align	2
 .L17:
 	.word	subghz_protocol_keeloq
-	.word	.LC1
 	.size	subghz_protocol_encoder_keeloq_alloc, .-subghz_protocol_encoder_keeloq_alloc
 	.section	.text.subghz_protocol_encoder_keeloq_free,"ax",%progbits
 	.align	1
@@ -137,13 +123,10 @@ subghz_protocol_decoder_keeloq_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, lr}
+	movs	r1, #104
 	mov	r5, r0
-	movs	r0, #104
-	bl	malloc
-	ldr	r3, .L22
-	str	r3, [r0]
-	ldr	r3, .L22+4
-	str	r3, [r0, #40]
+	ldr	r0, .L22
+	bl	subghz_block_decoder_alloc
 	mov	r4, r0
 	mov	r0, r5
 	bl	subghz_environment_get_keystore
@@ -158,7 +141,6 @@ subghz_protocol_decoder_keeloq_alloc:
 	.align	2
 .L22:
 	.word	subghz_protocol_keeloq
-	.word	.LC1
 	.size	subghz_protocol_decoder_keeloq_alloc, .-subghz_protocol_decoder_keeloq_alloc
 	.section	.text.subghz_protocol_decoder_keeloq_feed,"ax",%progbits
 	.align	1
@@ -334,30 +316,28 @@ subghz_protocol_decoder_keeloq_feed:
 	b	.L53
 	.size	subghz_protocol_decoder_keeloq_feed, .-subghz_protocol_decoder_keeloq_feed
 	.section	.rodata.subghz_protocol_decoder_keeloq_deserialize.str1.1,"aMS",%progbits,1
-.LC2:
+.LC1:
 	.ascii	"Deserialize error\000"
-.LC3:
+.LC2:
 	.ascii	"SubGhzProtocolKeeloq\000"
-.LC4:
+.LC3:
 	.ascii	"Wrong number of bits in key\000"
-.LC5:
+.LC4:
 	.ascii	"Seed\000"
-.LC6:
+.LC5:
 	.ascii	"DECODER: Missing Seed\000"
-.LC7:
+.LC6:
 	.ascii	"Rewind error\000"
-.LC8:
+.LC7:
 	.ascii	"Manufacture\000"
-.LC9:
+.LC8:
 	.ascii	"Sommer(fsk476)\000"
-.LC10:
+.LC9:
 	.ascii	"Sommer\000"
-.LC11:
+.LC10:
 	.ascii	"DECODER: Unable to fix Sommer manufacture name\000"
-.LC12:
+.LC11:
 	.ascii	"DECODER: Missing Manufacture\000"
-.LC13:
-	.ascii	"CounterMode\000"
 	.section	.text.subghz_protocol_decoder_keeloq_deserialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_keeloq_deserialize
@@ -375,50 +355,47 @@ subghz_protocol_decoder_keeloq_deserialize:
 	bl	subghz_block_generic_deserialize
 	mov	r6, r0
 	cbz	r0, .L69
-	ldr	r2, .L89
-.L88:
-	ldr	r1, .L89+4
+	ldr	r2, .L87
+.L86:
+	ldr	r1, .L87+4
 	movs	r0, #2
 	bl	furi_log_print_format
+.L70:
 	mov	r6, #-1
-.L68:
-	mov	r0, r6
-	add	sp, sp, #12
-	@ sp needed
-	pop	{r4, r5, r6, r7, pc}
+	b	.L68
 .L69:
 	ldrh	r3, [r4, #68]
 	cmp	r3, #64
 	beq	.L71
-	ldr	r2, .L89+8
-	b	.L88
+	ldr	r2, .L87+8
+	b	.L86
 .L71:
 	ldr	r3, [r4, #80]
-	ldr	r1, .L89+12
+	ldr	r1, .L87+12
 	rev	r3, r3
-	str	r3, [sp]
-	mov	r2, sp
+	str	r3, [sp, #4]
 	movs	r3, #4
+	add	r2, sp, r3
 	mov	r0, r5
 	bl	flipper_format_read_hex
 	cbnz	r0, .L72
-	ldr	r2, .L89+16
-	ldr	r1, .L89+4
+	ldr	r2, .L87+16
+	ldr	r1, .L87+4
 	movs	r0, #5
 	bl	furi_log_print_format
 .L72:
-	ldr	r3, [sp]
+	ldr	r3, [sp, #4]
 	rev	r3, r3
 	str	r3, [r4, #80]
 	mov	r0, r5
 	bl	flipper_format_rewind
 	cbnz	r0, .L73
 .L77:
-	ldr	r2, .L89+20
-	b	.L88
+	ldr	r2, .L87+20
+	b	.L86
 .L73:
 	ldr	r2, [r4, #100]
-	ldr	r1, .L89+24
+	ldr	r1, .L87+24
 	mov	r0, r5
 	bl	flipper_format_read_string
 	cbz	r0, .L74
@@ -426,11 +403,11 @@ subghz_protocol_decoder_keeloq_deserialize:
 	bl	furi_string_get_cstr
 	ldr	r7, [r4, #92]
 	str	r0, [r4, #96]
-	ldr	r1, .L89+28
+	ldr	r1, .L87+28
 	str	r0, [r7, #12]
 	bl	strcmp
 	cbnz	r0, .L76
-	ldr	r3, .L89+32
+	ldr	r3, .L87+32
 	str	r3, [r4, #96]
 	mov	r0, r5
 	str	r3, [r7, #12]
@@ -438,41 +415,36 @@ subghz_protocol_decoder_keeloq_deserialize:
 	cmp	r0, #0
 	beq	.L77
 	ldr	r2, [r4, #96]
-	ldr	r1, .L89+24
+	ldr	r1, .L87+24
 	mov	r0, r5
 	bl	flipper_format_update_string_cstr
 	cbnz	r0, .L76
-	ldr	r2, .L89+36
-	b	.L88
+	ldr	r2, .L87+36
+	b	.L86
 .L74:
-	ldr	r2, .L89+40
-	ldr	r1, .L89+4
+	ldr	r2, .L87+40
+	ldr	r1, .L87+4
 	movs	r0, #5
 	bl	furi_log_print_format
 .L76:
+	ldr	r1, .L87+44
+	mov	r0, r5
+	bl	subghz_block_read_counter_mode
+	cmp	r0, #0
+	beq	.L70
 	mov	r0, r5
 	bl	flipper_format_rewind
 	cmp	r0, #0
 	beq	.L77
-	movs	r3, #1
-	ldr	r1, .L89+44
-	add	r2, sp, #4
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	mov	r3, r0
-	cbz	r0, .L79
-	ldrb	r3, [sp, #4]	@ zero_extendqisi2
-.L79:
-	ldr	r2, .L89+48
-	mov	r0, r5
-	strb	r3, [r2]
-	bl	flipper_format_rewind
-	cmp	r0, #0
-	bne	.L68
-	b	.L77
-.L90:
+.L68:
+	mov	r0, r6
+	add	sp, sp, #12
+	@ sp needed
+	pop	{r4, r5, r6, r7, pc}
+.L88:
 	.align	2
-.L89:
+.L87:
+	.word	.LC1
 	.word	.LC2
 	.word	.LC3
 	.word	.LC4
@@ -483,8 +455,6 @@ subghz_protocol_decoder_keeloq_deserialize:
 	.word	.LC9
 	.word	.LC10
 	.word	.LC11
-	.word	.LC12
-	.word	.LC13
 	.word	keeloq_counter_mode
 	.size	subghz_protocol_decoder_keeloq_deserialize, .-subghz_protocol_decoder_keeloq_deserialize
 	.section	.text.subghz_protocol_keeloq_check_decrypt,"ax",%progbits
@@ -498,26 +468,26 @@ subghz_protocol_keeloq_check_decrypt:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
 	cmp	r2, r1, lsr #28
-	bne	.L95
+	bne	.L93
 	ubfx	r2, r1, #16, #8
 	cmp	r3, r2
-	beq	.L93
-	cbnz	r2, .L95
-.L93:
+	beq	.L91
+	cbnz	r2, .L93
+.L91:
 	uxth	r1, r1
 	str	r1, [r0, #32]
 	movs	r0, #1
 	bx	lr
-.L95:
+.L93:
 	movs	r0, #0
 	bx	lr
 	.size	subghz_protocol_keeloq_check_decrypt, .-subghz_protocol_keeloq_check_decrypt
 	.section	.rodata.subghz_protocol_keeloq_check_remote_controller_selector.str1.1,"aMS",%progbits,1
-.LC14:
+.LC12:
 	.ascii	"Unknown\000"
-.LC15:
+.LC13:
 	.ascii	"Centurion\000"
-.LC16:
+.LC14:
 	.ascii	"BFT\000"
 	.section	.text.subghz_protocol_keeloq_check_remote_controller_selector,"ax",%progbits
 	.align	1
@@ -534,13 +504,13 @@ subghz_protocol_keeloq_check_remote_controller_selector:
 	sub	sp, sp, #52
 	strd	r2, r1, [sp, #12]
 	mov	r6, r0
-	ldr	r1, .L207
+	ldr	r1, .L205
 	ldr	fp, [sp, #88]
 	str	r3, [sp, #32]
 	mov	r0, r3
 	bl	strcmp
 	cmp	r0, #0
-	beq	.L97
+	beq	.L95
 	ldr	r3, [sp, #16]
 	ldrb	r10, [sp, #16]	@ zero_extendqisi2
 	lsrs	r3, r3, #28
@@ -555,13 +525,13 @@ subghz_protocol_keeloq_check_remote_controller_selector:
 	bl	subghz_keystore_get_data
 	movs	r3, #0
 	str	r0, [sp, #36]
-.L185:
+.L183:
 	str	r3, [sp, #28]
 	ldr	r3, [sp, #36]
 	ldr	r2, [sp, #28]
 	ldr	r3, [r3]
 	cmp	r2, r3
-	bcs	.L131
+	bcs	.L129
 	mov	r3, r2
 	movs	r2, #24
 	mul	r7, r2, r3
@@ -569,37 +539,37 @@ subghz_protocol_keeloq_check_remote_controller_selector:
 	ldr	r8, [r3, #8]
 	ldr	r3, [sp, #44]
 	add	r9, r8, r7
-	cbz	r3, .L132
+	cbz	r3, .L130
 	ldr	r0, [r8, r7]
 	bl	furi_string_get_cstr
 	ldr	r1, [sp, #32]
 	bl	strcmp
 	cmp	r0, #0
-	bne	.L100
-.L132:
+	bne	.L98
+.L130:
 	ldrh	r3, [r9, #16]
 	cmp	r3, #15
-	bhi	.L100
+	bhi	.L98
 	tbh	[pc, r3, lsl #1]
-.L102:
-	.2byte	(.L113-.L102)/2
-	.2byte	(.L101-.L102)/2
-	.2byte	(.L111-.L102)/2
-	.2byte	(.L110-.L102)/2
-	.2byte	(.L109-.L102)/2
-	.2byte	(.L100-.L102)/2
-	.2byte	(.L108-.L102)/2
-	.2byte	(.L107-.L102)/2
-	.2byte	(.L106-.L102)/2
-	.2byte	(.L100-.L102)/2
-	.2byte	(.L100-.L102)/2
-	.2byte	(.L100-.L102)/2
-	.2byte	(.L105-.L102)/2
-	.2byte	(.L104-.L102)/2
-	.2byte	(.L103-.L102)/2
-	.2byte	(.L101-.L102)/2
+.L100:
+	.2byte	(.L111-.L100)/2
+	.2byte	(.L99-.L100)/2
+	.2byte	(.L109-.L100)/2
+	.2byte	(.L108-.L100)/2
+	.2byte	(.L107-.L100)/2
+	.2byte	(.L98-.L100)/2
+	.2byte	(.L106-.L100)/2
+	.2byte	(.L105-.L100)/2
+	.2byte	(.L104-.L100)/2
+	.2byte	(.L98-.L100)/2
+	.2byte	(.L98-.L100)/2
+	.2byte	(.L98-.L100)/2
+	.2byte	(.L103-.L100)/2
+	.2byte	(.L102-.L100)/2
+	.2byte	(.L101-.L100)/2
+	.2byte	(.L99-.L100)/2
 	.p2align 1
-.L111:
+.L109:
 	ldrd	r2, [r9, #8]
 	ldr	r0, [sp, #16]
 	bl	subghz_protocol_keeloq_common_normal_learning
@@ -610,35 +580,35 @@ subghz_protocol_keeloq_check_remote_controller_selector:
 	mov	r4, r0
 	ldr	r0, [r8, r7]
 	bl	furi_string_get_cstr
-	ldr	r1, .L207+4
+	ldr	r1, .L205+4
 	bl	strcmp
 	cmp	r0, #0
-	bne	.L205
+	bne	.L203
 	ldr	r3, [sp, #40]
 	cmp	r3, r4, lsr #28
-	bne	.L100
+	bne	.L98
 	ubfx	r3, r4, #16, #10
 	cmp	r3, #462
-	bne	.L100
+	bne	.L98
 	uxth	r3, r4
 	str	r3, [r6, #32]
-.L193:
+.L191:
 	ldr	r0, [r8, r7]
 	bl	furi_string_get_cstr
 	str	r0, [fp]
 	str	r0, [r5, #12]
-.L96:
+.L94:
 	mov	r0, r4
 	add	sp, sp, #52
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L110:
+.L108:
 	ldr	r0, [r8, r7]
 	bl	furi_string_get_cstr
-	ldr	r1, .L207+8
+	ldr	r1, .L205+8
 	bl	strcmp
 	cmp	r0, #0
-	bne	.L135
+	bne	.L133
 	ldrd	r2, [r9, #8]
 	ldr	r1, [r6, #40]
 	ldr	r0, [sp, #16]
@@ -654,12 +624,12 @@ subghz_protocol_keeloq_check_remote_controller_selector:
 	mov	r0, r6
 	bl	subghz_protocol_keeloq_check_decrypt
 	cmp	r0, #0
-	bne	.L193
+	bne	.L191
 	ldr	r3, [sp, #16]
 	bic	r3, r3, #-268435456
 	str	r3, [r6, #40]
 	movs	r3, #1
-.L184:
+.L182:
 	str	r3, [sp, #20]
 	ldr	r1, [r6, #40]
 	ldr	r0, [sp, #16]
@@ -676,58 +646,58 @@ subghz_protocol_keeloq_check_remote_controller_selector:
 	mov	r0, r6
 	bl	subghz_protocol_keeloq_check_decrypt
 	cmp	r0, #0
-	bne	.L193
+	bne	.L191
 	ldr	r3, [sp, #20]
-	cbz	r3, .L120
+	cbz	r3, .L118
 	str	r0, [r6, #40]
-.L120:
+.L118:
 	ldrd	r2, [r9, #8]
 	ldr	r1, [r6, #40]
 	ldr	r0, [sp, #16]
 	bl	subghz_protocol_keeloq_common_secure_learning
-.L206:
+.L204:
 	mov	r2, r0
 	mov	r3, r1
-.L195:
+.L193:
 	ldr	r0, [sp, #12]
 	bl	subghz_protocol_keeloq_common_decrypt
 	mov	r4, r0
-.L205:
+.L203:
 	ldr	r2, [sp, #8]
 	mov	r3, r10
 	mov	r1, r4
 	mov	r0, r6
 	bl	subghz_protocol_keeloq_check_decrypt
 	cmp	r0, #0
-	bne	.L193
-.L100:
+	bne	.L191
+.L98:
 	ldr	r3, [sp, #28]
 	adds	r3, r3, #1
-	b	.L185
-.L135:
+	b	.L183
+.L133:
 	movs	r3, #0
-	b	.L184
-.L109:
-	ldrd	r2, [r9, #8]
-	ldr	r0, [sp, #16]
-	bl	subghz_protocol_keeloq_common_magic_xor_type1_learning
-	b	.L206
-.L108:
-	ldrd	r2, [r9, #8]
-	ldr	r0, [sp, #16]
-	bl	subghz_protocol_keeloq_common_magic_serial_type1_learning
-	b	.L206
+	b	.L182
 .L107:
 	ldrd	r2, [r9, #8]
 	ldr	r0, [sp, #16]
-	bl	subghz_protocol_keeloq_common_magic_serial_type2_learning
-	b	.L206
+	bl	subghz_protocol_keeloq_common_magic_xor_type1_learning
+	b	.L204
 .L106:
 	ldrd	r2, [r9, #8]
 	ldr	r0, [sp, #16]
+	bl	subghz_protocol_keeloq_common_magic_serial_type1_learning
+	b	.L204
+.L105:
+	ldrd	r2, [r9, #8]
+	ldr	r0, [sp, #16]
+	bl	subghz_protocol_keeloq_common_magic_serial_type2_learning
+	b	.L204
+.L104:
+	ldrd	r2, [r9, #8]
+	ldr	r0, [sp, #16]
 	bl	subghz_protocol_keeloq_common_magic_serial_type3_learning
-	b	.L206
-.L103:
+	b	.L204
+.L101:
 	ldrd	r2, [r9, #8]
 	ldr	r0, [sp, #16]
 	bl	subghz_protocol_keeloq_common_learning_aerf
@@ -746,7 +716,7 @@ subghz_protocol_keeloq_check_remote_controller_selector:
 	mov	r0, r6
 	bl	subghz_protocol_keeloq_check_decrypt
 	cmp	r0, #0
-	bne	.L193
+	bne	.L191
 	mov	r3, #528
 	ldr	r2, [sp, #20]
 	str	r3, [sp]
@@ -760,25 +730,25 @@ subghz_protocol_keeloq_check_remote_controller_selector:
 	mov	r0, r6
 	bl	subghz_protocol_keeloq_check_decrypt
 	cmp	r0, #0
-	bne	.L193
+	bne	.L191
 	ldr	r2, [sp, #20]
 	mov	r3, r9
-	b	.L195
-.L105:
+	b	.L193
+.L103:
 	ldrd	r2, [r9, #8]
 	ldr	r1, [r6, #40]
 	ldr	r0, [sp, #16]
 	bl	subghz_protocol_keeloq_common_learning_erreka
-	b	.L206
-.L104:
+	b	.L204
+.L102:
 	ldrd	r2, [r9, #8]
 	ldr	r0, [sp, #16]
 	bl	subghz_protocol_keeloq_common_learning_pujol
-	b	.L206
-.L101:
+	b	.L204
+.L99:
 	ldrd	r2, [r9, #8]
-	b	.L195
-.L113:
+	b	.L193
+.L111:
 	ldrd	r2, [r9, #8]
 	ldr	r0, [sp, #12]
 	bl	subghz_protocol_keeloq_common_decrypt
@@ -788,26 +758,26 @@ subghz_protocol_keeloq_check_remote_controller_selector:
 	mov	r3, r10
 	mov	r0, r6
 	bl	subghz_protocol_keeloq_check_decrypt
-	cbz	r0, .L123
-.L190:
+	cbz	r0, .L121
+.L188:
 	ldr	r0, [r8, r7]
 	bl	furi_string_get_cstr
 	movs	r3, #1
 	str	r0, [fp]
 	str	r0, [r5, #12]
-.L188:
+.L186:
 	strb	r3, [r5, #16]
-	b	.L96
-.L208:
+	b	.L94
+.L206:
 	.align	2
-.L207:
+.L205:
+	.word	.LC12
+	.word	.LC13
 	.word	.LC14
-	.word	.LC15
-	.word	.LC16
-.L123:
+.L121:
 	ldrd	lr, r4, [r9, #8]
 	strd	r0, r0, [sp, #20]
-.L124:
+.L122:
 	rsb	r1, r0, #32
 	sub	r2, r0, #32
 	lsr	r3, lr, r0
@@ -831,7 +801,7 @@ subghz_protocol_keeloq_check_remote_controller_selector:
 	orrs	r3, r3, r2
 	cmp	r0, #64
 	str	r3, [sp, #24]
-	bne	.L124
+	bne	.L122
 	mov	r2, r1
 	ldr	r0, [sp, #12]
 	bl	subghz_protocol_keeloq_common_decrypt
@@ -842,7 +812,7 @@ subghz_protocol_keeloq_check_remote_controller_selector:
 	mov	r0, r6
 	bl	subghz_protocol_keeloq_check_decrypt
 	cmp	r0, #0
-	bne	.L190
+	bne	.L188
 	ldrd	r2, [r9, #8]
 	ldr	r0, [sp, #16]
 	bl	subghz_protocol_keeloq_common_normal_learning
@@ -856,57 +826,18 @@ subghz_protocol_keeloq_check_remote_controller_selector:
 	mov	r3, r10
 	mov	r0, r6
 	bl	subghz_protocol_keeloq_check_decrypt
-	cbz	r0, .L126
-.L191:
+	cbz	r0, .L124
+.L189:
 	ldr	r0, [r8, r7]
 	bl	furi_string_get_cstr
 	movs	r3, #2
 	str	r0, [fp]
 	str	r0, [r5, #12]
-	b	.L188
-.L126:
+	b	.L186
+.L124:
 	ldrd	r2, r3, [sp, #20]
 	ldr	r0, [sp, #16]
 	bl	subghz_protocol_keeloq_common_normal_learning
-	mov	r2, r0
-	mov	r3, r1
-	ldr	r0, [sp, #12]
-	bl	subghz_protocol_keeloq_common_decrypt
-	ldr	r2, [sp, #8]
-	mov	r4, r0
-	mov	r1, r0
-	mov	r3, r10
-	mov	r0, r6
-	bl	subghz_protocol_keeloq_check_decrypt
-	cmp	r0, #0
-	bne	.L191
-	ldrd	r2, [r9, #8]
-	ldr	r1, [r6, #40]
-	ldr	r0, [sp, #16]
-	bl	subghz_protocol_keeloq_common_secure_learning
-	mov	r2, r0
-	mov	r3, r1
-	ldr	r0, [sp, #12]
-	bl	subghz_protocol_keeloq_common_decrypt
-	ldr	r2, [sp, #8]
-	mov	r4, r0
-	mov	r1, r0
-	mov	r3, r10
-	mov	r0, r6
-	bl	subghz_protocol_keeloq_check_decrypt
-	cbz	r0, .L128
-.L189:
-	ldr	r0, [r8, r7]
-	bl	furi_string_get_cstr
-	movs	r3, #3
-	str	r0, [fp]
-	str	r0, [r5, #12]
-	b	.L188
-.L128:
-	ldrd	r2, r3, [sp, #20]
-	ldr	r1, [r6, #40]
-	ldr	r0, [sp, #16]
-	bl	subghz_protocol_keeloq_common_secure_learning
 	mov	r2, r0
 	mov	r3, r1
 	ldr	r0, [sp, #12]
@@ -920,6 +851,45 @@ subghz_protocol_keeloq_check_remote_controller_selector:
 	cmp	r0, #0
 	bne	.L189
 	ldrd	r2, [r9, #8]
+	ldr	r1, [r6, #40]
+	ldr	r0, [sp, #16]
+	bl	subghz_protocol_keeloq_common_secure_learning
+	mov	r2, r0
+	mov	r3, r1
+	ldr	r0, [sp, #12]
+	bl	subghz_protocol_keeloq_common_decrypt
+	ldr	r2, [sp, #8]
+	mov	r4, r0
+	mov	r1, r0
+	mov	r3, r10
+	mov	r0, r6
+	bl	subghz_protocol_keeloq_check_decrypt
+	cbz	r0, .L126
+.L187:
+	ldr	r0, [r8, r7]
+	bl	furi_string_get_cstr
+	movs	r3, #3
+	str	r0, [fp]
+	str	r0, [r5, #12]
+	b	.L186
+.L126:
+	ldrd	r2, r3, [sp, #20]
+	ldr	r1, [r6, #40]
+	ldr	r0, [sp, #16]
+	bl	subghz_protocol_keeloq_common_secure_learning
+	mov	r2, r0
+	mov	r3, r1
+	ldr	r0, [sp, #12]
+	bl	subghz_protocol_keeloq_common_decrypt
+	ldr	r2, [sp, #8]
+	mov	r4, r0
+	mov	r1, r0
+	mov	r3, r10
+	mov	r0, r6
+	bl	subghz_protocol_keeloq_check_decrypt
+	cmp	r0, #0
+	bne	.L187
+	ldrd	r2, [r9, #8]
 	ldr	r0, [sp, #16]
 	bl	subghz_protocol_keeloq_common_magic_xor_type1_learning
 	mov	r2, r0
@@ -932,15 +902,15 @@ subghz_protocol_keeloq_check_remote_controller_selector:
 	mov	r3, r10
 	mov	r0, r6
 	bl	subghz_protocol_keeloq_check_decrypt
-	cbz	r0, .L130
-.L187:
+	cbz	r0, .L128
+.L185:
 	ldr	r0, [r8, r7]
 	bl	furi_string_get_cstr
 	movs	r3, #4
 	str	r0, [fp]
 	str	r0, [r5, #12]
-	b	.L188
-.L130:
+	b	.L186
+.L128:
 	ldrd	r2, r3, [sp, #20]
 	ldr	r0, [sp, #16]
 	bl	subghz_protocol_keeloq_common_magic_xor_type1_learning
@@ -955,32 +925,32 @@ subghz_protocol_keeloq_check_remote_controller_selector:
 	mov	r0, r6
 	bl	subghz_protocol_keeloq_check_decrypt
 	cmp	r0, #0
-	beq	.L100
-	b	.L187
-.L131:
-	ldr	r3, .L209
+	beq	.L98
+	b	.L185
+.L129:
+	ldr	r3, .L207
 	str	r3, [fp]
 	str	r3, [r5, #12]
 	movs	r3, #0
 	str	r3, [r6, #32]
-.L97:
+.L95:
 	movs	r4, #0
-	b	.L96
-.L210:
+	b	.L94
+.L208:
 	.align	2
-.L209:
-	.word	.LC14
+.L207:
+	.word	.LC12
 	.size	subghz_protocol_keeloq_check_remote_controller_selector, .-subghz_protocol_keeloq_check_remote_controller_selector
 	.section	.rodata.subghz_protocol_keeloq_check_remote_controller.str1.1,"aMS",%progbits,1
-.LC17:
+.LC15:
 	.ascii	"AN-Motors\000"
-.LC18:
+.LC16:
 	.ascii	"HCS101\000"
-.LC19:
+.LC17:
 	.ascii	"Aprimatic\000"
-.LC20:
+.LC18:
 	.ascii	"Dea_Mio\000"
-.LC21:
+.LC19:
 	.ascii	"Unsupported Prog Mode\000"
 	.section	.text.subghz_protocol_keeloq_check_remote_controller,"ax",%progbits
 	.align	1
@@ -996,7 +966,7 @@ subghz_protocol_keeloq_check_remote_controller:
 	mov	r6, r1
 	mov	r7, r2
 	ldrb	r2, [r0, #28]	@ zero_extendqisi2
-	ldr	r9, .L236+24
+	ldr	r9, .L234+24
 	ldrd	r0, [r0, #8]
 	bl	subghz_protocol_blocks_reverse_key
 	mov	r8, r1
@@ -1004,63 +974,63 @@ subghz_protocol_keeloq_check_remote_controller:
 	bl	subghz_custom_btn_get_prog_mode
 	lsr	r10, r8, #28
 	cmp	r0, #0
-	bne	.L212
+	bne	.L210
 	ldr	r3, [r6, #12]
-	cbnz	r3, .L213
-	ldr	r3, .L236
+	cbnz	r3, .L211
+	ldr	r3, .L234
 	str	r3, [r6, #12]
-.L213:
+.L211:
 	ldr	r3, [r7]
-	cbnz	r3, .L214
-	ldr	r3, .L236
+	cbnz	r3, .L212
+	ldr	r3, .L234
 	str	r3, [r7]
-.L214:
+.L212:
 	ldr	fp, [r6, #12]
 	ldrb	r3, [fp]	@ zero_extendqisi2
 	cmp	r3, #0
-	bne	.L215
+	bne	.L213
 	ubfx	r2, r5, #16, #8
 	cmp	r2, r5, lsr #24
 	lsr	r1, r5, #16
 	ubfx	r3, r5, #0, #12
-	bne	.L216
+	bne	.L214
 	ubfx	r2, r5, #12, #4
 	cmp	r2, r10
-	bne	.L222
+	bne	.L220
 	movw	r2, #1028
 	cmp	r3, r2
-	bne	.L232
-.L229:
-	ldr	r3, .L236+4
-.L234:
+	bne	.L230
+.L227:
+	ldr	r3, .L234+4
+.L232:
 	str	r3, [r7]
 	movs	r5, #0
 	str	r3, [r6, #12]
 	str	r1, [r4, #32]
-.L220:
+.L218:
 	ldr	r3, [r4, #32]
 	strh	r3, [r9]	@ movhi
-.L223:
+.L221:
 	bic	r3, r8, #-268435456
 	str	r3, [r4, #24]
 	strb	r10, [r4, #30]
 	bl	subghz_custom_btn_get_original
-	cbnz	r0, .L228
+	cbnz	r0, .L226
 	ldrb	r0, [r4, #30]	@ zero_extendqisi2
 	bl	subghz_custom_btn_set_original
-.L228:
+.L226:
 	movs	r0, #4
 	bl	subghz_custom_btn_set_max
 	mov	r0, r5
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L216:
-	cbnz	r3, .L222
+.L214:
+	cbnz	r3, .L220
 	ubfx	r3, r5, #12, #4
 	cmp	r3, r10
-	beq	.L231
-.L222:
+	beq	.L229
+.L220:
 	mov	r2, r5
 	str	r7, [sp]
 	mov	r3, r6
@@ -1068,72 +1038,72 @@ subghz_protocol_keeloq_check_remote_controller:
 	mov	r0, r4
 	bl	subghz_protocol_keeloq_check_remote_controller_selector
 	mov	r5, r0
-	b	.L220
-.L215:
-	ldr	r1, .L236+4
+	b	.L218
+.L213:
+	ldr	r1, .L234+4
 	mov	r0, fp
 	bl	strcmp
-	cbnz	r0, .L221
+	cbnz	r0, .L219
 	lsrs	r1, r5, #16
-	b	.L229
-.L221:
-	ldr	r1, .L236+8
+	b	.L227
+.L219:
+	ldr	r1, .L234+8
 	mov	r0, fp
 	bl	strcmp
 	cmp	r0, #0
-	bne	.L222
+	bne	.L220
 	lsrs	r1, r5, #16
-.L231:
-	ldr	r3, .L236+8
-	b	.L234
-.L212:
+.L229:
+	ldr	r3, .L234+8
+	b	.L232
+.L210:
 	cmp	r0, #1
-	bne	.L224
-	ldr	r3, .L236+12
-.L235:
+	bne	.L222
+	ldr	r3, .L234+12
+.L233:
 	str	r3, [r7]
 	str	r3, [r6, #12]
 	ldrh	r3, [r9]
 	str	r3, [r4, #32]
 	movs	r5, #0
-	b	.L223
-.L224:
+	b	.L221
+.L222:
 	cmp	r0, #2
-	bne	.L226
-	ldr	r3, .L236+16
-	b	.L235
-.L226:
+	bne	.L224
+	ldr	r3, .L234+16
+	b	.L233
+.L224:
 	cmp	r0, #3
-	bne	.L227
-	ldr	r3, .L236+20
-	b	.L235
-.L227:
-	ldr	ip, .L236+28
+	bne	.L225
+	ldr	r3, .L234+20
+	b	.L233
+.L225:
+	ldr	ip, .L234+28
 	.syntax unified
-	sukima1350:
+	sukima1322:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L232:
+.L230:
 	cmp	r3, #0
-	beq	.L231
-	b	.L222
-.L237:
+	beq	.L229
+	b	.L220
+.L235:
 	.align	2
-.L236:
+.L234:
 	.word	.LC0
+	.word	.LC15
+	.word	.LC16
+	.word	.LC14
 	.word	.LC17
 	.word	.LC18
-	.word	.LC16
-	.word	.LC19
-	.word	.LC20
 	.word	temp_counter.0
-	.word	.LC21
+	.word	.LC19
 	.size	subghz_protocol_keeloq_check_remote_controller, .-subghz_protocol_keeloq_check_remote_controller
 	.section	.rodata.subghz_protocol_decoder_keeloq_serialize.str1.1,"aMS",%progbits,1
-.LC22:
+.LC20:
 	.ascii	"DECODER Serialize: Unable to add Seed\000"
-.LC23:
+.LC21:
 	.ascii	"DECODER Serialize: Unable to add manufacture name\000"
 	.section	.text.subghz_protocol_decoder_keeloq_serialize,"ax",%progbits
 	.align	1
@@ -1156,90 +1126,90 @@ subghz_protocol_decoder_keeloq_serialize:
 	add	r2, r4, #96
 	mov	r0, r7
 	bl	subghz_protocol_keeloq_check_remote_controller
-	ldr	r1, .L250
+	ldr	r1, .L248
 	ldr	r0, [r4, #96]
 	bl	strcmp
-	cbnz	r0, .L239
+	cbnz	r0, .L237
 	ldr	r3, [r4, #80]
 	rev	r3, r3
 	str	r3, [sp, #4]
-	cbz	r5, .L240
+	cbz	r5, .L238
 	rev	r3, r3
 	str	r3, [r4, #80]
-.L238:
+.L236:
 	mov	r0, r5
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L240:
+.L238:
 	movs	r3, #4
-	ldr	r1, .L250+4
+	ldr	r1, .L248+4
 	add	r2, sp, r3
 	mov	r0, r6
 	bl	flipper_format_write_hex
-	cbnz	r0, .L242
-	ldr	r2, .L250+8
-	ldr	r1, .L250+12
+	cbnz	r0, .L240
+	ldr	r2, .L248+8
+	ldr	r1, .L248+12
 	movs	r0, #2
 	bl	furi_log_print_format
 	ldr	r3, [sp, #4]
 	rev	r3, r3
 	str	r3, [r4, #80]
-.L243:
+.L241:
 	mov	r5, #-1
-	b	.L238
-.L242:
+	b	.L236
+.L240:
 	ldr	r3, [sp, #4]
 	rev	r3, r3
 	str	r3, [r4, #80]
-.L244:
+.L242:
 	ldr	r2, [r4, #96]
-	ldr	r1, .L250+16
+	ldr	r1, .L248+16
 	mov	r0, r6
 	bl	flipper_format_write_string_cstr
-	cbnz	r0, .L246
-	ldr	r2, .L250+20
-	ldr	r1, .L250+12
+	cbnz	r0, .L244
+	ldr	r2, .L248+20
+	ldr	r1, .L248+12
 	movs	r0, #2
 	bl	furi_log_print_format
-	b	.L243
-.L239:
+	b	.L241
+.L237:
 	cmp	r5, #0
-	beq	.L244
-	b	.L238
-.L246:
+	beq	.L242
+	b	.L236
+.L244:
 	movs	r5, #0
-	b	.L238
-.L251:
+	b	.L236
+.L249:
 	.align	2
-.L250:
-	.word	.LC16
-	.word	.LC5
-	.word	.LC22
-	.word	.LC3
-	.word	.LC8
-	.word	.LC23
+.L248:
+	.word	.LC14
+	.word	.LC4
+	.word	.LC20
+	.word	.LC2
+	.word	.LC7
+	.word	.LC21
 	.size	subghz_protocol_decoder_keeloq_serialize, .-subghz_protocol_decoder_keeloq_serialize
 	.section	.rodata.subghz_protocol_decoder_keeloq_get_string.str1.1,"aMS",%progbits,1
-.LC24:
+.LC22:
 	.ascii	"%s %dbit\015\012Key:%08lX%08lX\015\012Fix:0x%08lX P"
 	.ascii	"sCn:%04lX\015\012Hop:0x%08lX    Btn:%01X\015\012MF:"
 	.ascii	"%s\000"
-.LC25:
+.LC23:
 	.ascii	"%s %dbit\015\012Key:%08lX%08lX\015\012Fix:0x%08lX  "
 	.ascii	"  Cnt:%04lX\015\012Hop:0x%08lX    Btn:%01X\015\012M"
 	.ascii	"F:%s\000"
-.LC26:
+.LC24:
 	.ascii	"Erreka\000"
-.LC27:
+.LC25:
 	.ascii	"%s %dbit\015\012Key:%08lX%08lX\015\012Fix:0x%08lX  "
 	.ascii	"  Cnt:%04lX\015\012Hop:0x%08lX    Btn:%01X\015\012M"
 	.ascii	"F:%s PRG Sd:%08lX\000"
-.LC28:
+.LC26:
 	.ascii	"%s %dbit\015\012Key:%08lX%08lX\015\012Fix:0x%08lX  "
 	.ascii	"  Cnt:%04lX\015\012Hop:0x%08lX    Btn:%01X\015\012M"
 	.ascii	"F:%s Sd:%08lX\000"
-.LC29:
+.LC27:
 	.ascii	"%s %dbit\015\012Key:%08lX%08lX\015\012Fix:0x%08lX  "
 	.ascii	"  Cnt:????\015\012Hop:0x%08lX    Btn:%01X\015\012MF"
 	.ascii	":%s\000"
@@ -1260,7 +1230,7 @@ subghz_protocol_decoder_keeloq_get_string:
 	mov	r6, r1
 	adds	r0, r0, #40
 	ldr	r1, [r0, #52]
-	ldr	r10, .L266+40
+	ldr	r10, .L264+40
 	bl	subghz_protocol_keeloq_check_remote_controller
 	ldrd	r9, r8, [r4, #48]
 	ldrb	r2, [r4, #68]	@ zero_extendqisi2
@@ -1273,31 +1243,31 @@ subghz_protocol_decoder_keeloq_get_string:
 	str	r0, [sp, #32]
 	mov	r7, r1
 	mov	r2, #260
-	ldr	r1, .L266
+	ldr	r1, .L264
 	strb	fp, [r10, #11]
 	mov	r0, r5
 	strh	r2, [r10, #14]	@ movhi
 	bl	strcmp
-	cbnz	r0, .L253
+	cbnz	r0, .L251
 	strb	r0, [r10, #10]
 	strd	fp, r5, [sp, #20]
 	ldr	r3, [sp, #32]
 	str	r3, [sp, #16]
 	ldr	r3, [r4, #72]
-	ldr	r1, .L266+4
+	ldr	r1, .L264+4
 	strd	r7, r3, [sp, #8]
 	strd	r8, r9, [sp]
 	ldrh	r3, [r4, #68]
 	ldr	r2, [r4, #40]
-.L263:
+.L261:
 	mov	r0, r6
 	bl	furi_string_cat_printf
-	b	.L252
-.L253:
-	ldr	r1, .L266+8
+	b	.L250
+.L251:
+	ldr	r1, .L264+8
 	mov	r0, r5
 	bl	strcmp
-	cbnz	r0, .L255
+	cbnz	r0, .L253
 	movs	r2, #1
 	strb	r2, [r10, #10]
 	movs	r2, #16
@@ -1311,19 +1281,19 @@ subghz_protocol_decoder_keeloq_get_string:
 	str	r8, [sp]
 	ldrh	r3, [r4, #68]
 	ldr	r2, [r4, #40]
-.L264:
-	ldr	r1, .L266+12
-	b	.L263
-.L255:
-	ldr	r1, .L266+16
+.L262:
+	ldr	r1, .L264+12
+	b	.L261
+.L253:
+	ldr	r1, .L264+16
 	mov	r0, r5
 	bl	strcmp
-	cbz	r0, .L256
-	ldr	r1, .L266+20
+	cbz	r0, .L254
+	ldr	r1, .L264+20
 	mov	r0, r5
 	bl	strcmp
-	cbnz	r0, .L257
-.L256:
+	cbnz	r0, .L255
+.L254:
 	movs	r2, #1
 	strb	r2, [r10, #10]
 	movs	r2, #16
@@ -1339,35 +1309,35 @@ subghz_protocol_decoder_keeloq_get_string:
 	ldr	r0, [r4, #96]
 	str	r1, [sp, #20]
 	strd	r0, r5, [sp, #24]
-	bne	.L258
+	bne	.L256
 	ldr	r1, [sp, #32]
 	str	r8, [sp]
 	strd	r2, r1, [sp, #12]
 	strd	r9, r7, [sp, #4]
-	ldr	r1, .L266+24
+	ldr	r1, .L264+24
 	ldr	r2, [r4, #40]
-.L265:
+.L263:
 	mov	r0, r6
 	bl	furi_string_cat_printf
-.L252:
+.L250:
 	add	sp, sp, #44
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L258:
+.L256:
 	ldr	r1, [sp, #36]
 	str	r8, [sp]
 	strd	r2, r1, [sp, #12]
 	strd	r9, r7, [sp, #4]
-	ldr	r1, .L266+28
+	ldr	r1, .L264+28
 	ldr	r2, [r4, #40]
-	b	.L265
-.L257:
-	ldr	r1, .L266+32
+	b	.L263
+.L255:
+	ldr	r1, .L264+32
 	mov	r0, r5
 	bl	strcmp
 	ldr	r2, [r4, #40]
 	ldrh	r1, [r4, #68]
-	cbnz	r0, .L259
+	cbnz	r0, .L257
 	ldr	r3, [sp, #32]
 	str	r0, [r4, #72]
 	strb	r0, [r10, #10]
@@ -1375,11 +1345,11 @@ subghz_protocol_decoder_keeloq_get_string:
 	strd	fp, r5, [sp, #16]
 	mov	r3, r1
 	strd	r8, r9, [sp]
-	ldr	r1, .L266+36
+	ldr	r1, .L264+36
 	mov	r0, r6
 	bl	furi_string_cat_printf
-	b	.L252
-.L259:
+	b	.L250
+.L257:
 	movs	r0, #1
 	strb	r0, [r10, #10]
 	movs	r0, #16
@@ -1392,77 +1362,26 @@ subghz_protocol_decoder_keeloq_get_string:
 	strd	r9, r7, [sp, #4]
 	str	r8, [sp]
 	mov	r3, r1
-	b	.L264
-.L267:
+	b	.L262
+.L265:
 	.align	2
-.L266:
-	.word	.LC17
-	.word	.LC24
-	.word	.LC18
-	.word	.LC25
+.L264:
+	.word	.LC15
+	.word	.LC22
 	.word	.LC16
-	.word	.LC26
-	.word	.LC27
-	.word	.LC28
+	.word	.LC23
 	.word	.LC14
-	.word	.LC29
+	.word	.LC24
+	.word	.LC25
+	.word	.LC26
+	.word	.LC12
+	.word	.LC27
 	.word	subghz_block_generic_global
 	.size	subghz_protocol_decoder_keeloq_get_string, .-subghz_protocol_decoder_keeloq_get_string
 	.section	.rodata.subghz_protocol_keeloq_gen_data.str1.1,"aMS",%progbits,1
-.LC30:
-	.ascii	"NICE_MHOUSE\000"
-.LC31:
-	.ascii	"FAAC_RC,XT\000"
-.LC32:
-	.ascii	"Monarch\000"
-.LC33:
-	.ascii	"NICE_Smilo\000"
-.LC34:
-	.ascii	"Genius_Bravo\000"
-.LC35:
-	.ascii	"Novoferm\000"
-.LC36:
-	.ascii	"Stilmatic\000"
-.LC37:
-	.ascii	"EcoStar\000"
-.LC38:
-	.ascii	"Cardin_S449\000"
-.LC39:
+.LC28:
 	.ascii	"Button sucessfully changed to 0x%X\000"
-.LC40:
-	.ascii	"DTM_Neo\000"
-.LC41:
-	.ascii	"Clemsa_Mutancode\000"
-.LC42:
-	.ascii	"Came_Space\000"
-.LC43:
-	.ascii	"GSN\000"
-.LC44:
-	.ascii	"Rosh\000"
-.LC45:
-	.ascii	"Rossi\000"
-.LC46:
-	.ascii	"Pecinin\000"
-.LC47:
-	.ascii	"Steelmate\000"
-.LC48:
-	.ascii	"Wisniowski\000"
-.LC49:
-	.ascii	"ATA_PTX4\000"
-.LC50:
-	.ascii	"Fadini\000"
-.LC51:
-	.ascii	"Seav\000"
-.LC52:
-	.ascii	"JCM_Tech\000"
-.LC53:
-	.ascii	"Pujol_Vario\000"
-.LC54:
-	.ascii	"Pujol\000"
-.LC55:
-	.ascii	"Beninca\000"
-.LC56:
-	.ascii	"Merlin\000"
+	.global	__paritysi2
 	.section	.text.subghz_protocol_keeloq_gen_data,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -1473,798 +1392,457 @@ subghz_protocol_keeloq_gen_data:
 	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	mov	r4, r3
+	mov	r6, r3
 	ldr	r3, [r0, #76]
 	strb	r1, [sp, #7]
 	mov	r5, r0
-	mov	r7, r2
-	cbnz	r3, .L269
-	ldr	r3, .L526
+	mov	r4, r2
+	cbnz	r3, .L267
+	ldr	r3, .L380
 	str	r3, [r0, #76]
-.L269:
+.L267:
 	bl	subghz_custom_btn_get_prog_mode
-	mov	r6, r0
-	cmp	r4, #0
-	bne	.L270
-	ldr	r3, .L526+4
+	mov	r8, r0
+	cbnz	r6, .L269
+	ldr	r3, .L380+4
 	ldrb	r3, [r3]	@ zero_extendqisi2
 	cmp	r3, #7
-	beq	.L270
+	beq	.L269
 	bl	subghz_custom_btn_get_original
 	cbnz	r0, .L271
 	ldrb	r0, [sp, #7]	@ zero_extendqisi2
 	bl	subghz_custom_btn_set_original
 .L271:
-	cmp	r6, #1
+	cmp	r8, #1
 	bne	.L272
-	ldr	r3, .L526+8
-.L508:
+	ldr	r3, .L380+8
+.L374:
 	str	r3, [r5, #76]
-.L273:
-	ldr	r4, [r5, #76]
-	ldr	r1, .L526+8
-	mov	r0, r4
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L364
-	ldr	r1, .L526+12
-	mov	r0, r4
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L364
-	ldr	r1, .L526+16
-	mov	r0, r4
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L364
-	ldr	r1, .L526+20
-	mov	r0, r4
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L364
-	ldr	r1, .L526+24
-	mov	r0, r4
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L368
-	ldr	r1, .L526+28
-	mov	r0, r4
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L368
-	ldr	r1, .L526+32
-	mov	r0, r4
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L368
-	ldr	r1, .L526+36
-	mov	r0, r4
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L368
-	ldr	r1, .L526+40
-	mov	r0, r4
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L370
-	ldr	r1, .L526+44
-	mov	r0, r4
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L370
-	ldr	r1, .L526+48
-	mov	r0, r4
-	bl	strcmp
-	cbz	r0, .L372
-	ldr	r1, .L526+52
-	mov	r0, r4
-	bl	strcmp
-	cbz	r0, .L372
-	ldr	r1, .L526+56
-	mov	r0, r4
-	bl	strcmp
-	cbz	r0, .L373
-	mov	r0, r4
-	ldr	r1, .L526+60
-	bl	strcmp
-	cmp	r0, #0
-	ite	eq
-	moveq	r4, #13
-	movne	r4, #10
+.L269:
+	ldr	r9, [r5, #76]
+	ldr	r7, .L380+12
+.L274:
+	ldrb	r10, [r7]	@ zero_extendqisi2
+	cmp	r10, #0
+	bne	.L276
+	mov	r10, #160
 .L275:
+	and	r7, r10, #15
+	cmp	r6, #0
+	bne	.L277
+	ldr	r3, .L380+4
+	ldrb	r3, [r3]	@ zero_extendqisi2
+	cmp	r3, #7
+	beq	.L277
 	bl	subghz_custom_btn_get
-	mov	r8, r0
+	mov	r9, r0
 	bl	subghz_custom_btn_get_original
+	lsr	r6, r10, #4
+	cmp	r6, #0
 	mov	r3, r0
-	cmp	r8, #0
-	beq	.L376
-	add	r2, r8, #-1
+	it	eq
+	moveq	r6, #10
+	cmp	r9, #0
+	beq	.L334
+	add	r2, r9, #-1
 	cmp	r2, #3
-	bhi	.L376
+	bhi	.L334
 	tbb	[pc, r2]
-.L278:
-	.byte	(.L281-.L278)/2
-	.byte	(.L280-.L278)/2
-	.byte	(.L279-.L278)/2
-	.byte	(.L277-.L278)/2
+.L281:
+	.byte	(.L284-.L281)/2
+	.byte	(.L283-.L281)/2
+	.byte	(.L282-.L281)/2
+	.byte	(.L280-.L281)/2
 	.p2align 1
 .L272:
-	cmp	r6, #2
-	bne	.L274
-	ldr	r3, .L526+12
-	b	.L508
-.L274:
-	cmp	r6, #3
+	cmp	r8, #2
 	bne	.L273
-	ldr	r3, .L526+16
-	b	.L508
-.L364:
-	movs	r4, #15
-	b	.L275
-.L368:
-	movs	r4, #11
-	b	.L275
-.L370:
-	movs	r4, #9
-	b	.L275
-.L372:
-	movs	r4, #6
-	b	.L275
-.L373:
-	movs	r4, #12
-	b	.L275
-.L281:
+	ldr	r3, .L380+16
+	b	.L374
+.L273:
+	cmp	r8, #3
+	bne	.L269
+	ldr	r3, .L380+20
+	b	.L374
+.L276:
+	mov	r1, r9
+	adds	r0, r7, #1
+	bl	strcmp
+	cmp	r0, #0
+	beq	.L275
+	mov	r0, r7
+	bl	strlen
+	adds	r0, r0, #1
+	add	r7, r7, r0
+	b	.L274
+.L284:
 	subs	r3, r0, #1
 	uxtb	r3, r3
 	cmp	r3, #8
-	bhi	.L377
-	movw	r4, #289
-	lsrs	r4, r4, r3
-	and	r4, r4, #1
-	adds	r4, r4, #1
-.L276:
-	strb	r4, [sp, #7]
-.L270:
+	bhi	.L335
+	movw	r6, #289
+	lsrs	r6, r6, r3
+	and	r6, r6, #1
+	adds	r6, r6, #1
+.L279:
+	strb	r6, [sp, #7]
+.L277:
 	add	r0, sp, #7
 	bl	subghz_block_generic_global_button_override_get
-	cbz	r0, .L282
+	cbz	r0, .L285
 	ldrb	r3, [sp, #7]	@ zero_extendqisi2
-	ldr	r2, .L526+64
-	ldr	r1, .L526+68
+	ldr	r2, .L380+24
+	ldr	r1, .L380+28
 	movs	r0, #5
 	bl	furi_log_print_format
-.L282:
-	ldr	r9, [r5, #76]
-	ldrb	r4, [sp, #7]	@ zero_extendqisi2
-	ldr	r3, [r5, #48]
-	ldr	r1, .L526+8
-	mov	r0, r9
-	orr	r8, r3, r4, lsl #28
-	bl	strcmp
-	cmp	r0, #0
-	bne	.L283
-	cmp	r4, #15
-	beq	.L284
-	cmp	r6, #1
-	bne	.L285
-.L296:
+.L285:
+	ldrb	r2, [sp, #7]	@ zero_extendqisi2
+	ldr	r6, [r5, #48]
+	subs	r3, r7, #6
+	cmp	r3, #2
+	orr	r6, r6, r2, lsl #28
+	bhi	.L286
+	subs	r3, r7, #5
+	cmp	r2, #15
+	uxtb	r3, r3
+	beq	.L341
+	cmp	r8, r3
+	bne	.L286
 	movs	r0, #0
 	bl	subghz_custom_btn_set_prog_mode
-	cmp	r7, #0
-	bne	.L286
-.L287:
-	ldr	r7, [r5, #76]
-	ldr	r1, .L526+72
-	mov	r0, r7
-	bl	strcmp
-	cmp	r0, #0
-	bne	.L326
-	ldrd	r0, [r5, #32]
-	ldrb	r2, [r5, #52]	@ zero_extendqisi2
-	bl	subghz_protocol_blocks_reverse_key
-.L522:
-	mov	r4, r0
-.L343:
-	cbnz	r4, .L295
-	b	.L303
-.L280:
+	cmp	r4, #0
+	bne	.L287
+	ldr	r8, [r5, #48]
+	ldr	r4, [r5, #56]
+.L288:
+	subs	r7, r7, #1
+	cmp	r7, #7
+	bhi	.L308
+	tbh	[pc, r7, lsl #1]
+.L310:
+	.2byte	(.L316-.L310)/2
+	.2byte	(.L315-.L310)/2
+	.2byte	(.L314-.L310)/2
+	.2byte	(.L347-.L310)/2
+	.2byte	(.L312-.L310)/2
+	.2byte	(.L308-.L310)/2
+	.2byte	(.L311-.L310)/2
+	.2byte	(.L309-.L310)/2
+	.p2align 1
+.L283:
 	cmp	r0, #4
 	it	ne
-	movne	r4, #4
-	b	.L276
-.L279:
+	movne	r6, #4
+	b	.L279
+.L282:
 	cmp	r0, #8
-	beq	.L379
+	beq	.L337
 	cmp	r0, #9
-	beq	.L380
+	beq	.L338
 	cmp	r0, #6
 	ite	eq
-	moveq	r4, #9
-	movne	r4, #8
-	b	.L276
-.L277:
+	moveq	r6, #9
+	movne	r6, #8
+	b	.L279
+.L280:
 	cmp	r0, #15
-	bhi	.L276
+	bhi	.L279
 	movw	r2, #33808
 	lsr	r3, r2, r0
 	tst	r3, #1
 	it	ne
-	movne	r4, #2
-	b	.L276
-.L376:
-	mov	r4, r3
-	b	.L276
-.L377:
-	mov	r4, r8
-	b	.L276
-.L379:
-	movs	r4, #2
-	b	.L276
-.L380:
-	movs	r4, #6
-	b	.L276
-.L285:
-	mov	r0, r6
+	movne	r6, #2
+	b	.L279
+.L334:
+	mov	r6, r3
+	b	.L279
+.L335:
+	mov	r6, r9
+	b	.L279
+.L337:
+	movs	r6, #2
+	b	.L279
+.L338:
+	movs	r6, #6
+	b	.L279
+.L341:
+	mov	r8, r3
+.L286:
+	mov	r0, r8
 	bl	subghz_custom_btn_set_prog_mode
-.L292:
-	cmp	r6, #2
-	beq	.L300
-	b	.L301
-.L283:
-	ldr	r1, .L526+12
-	mov	r0, r9
-	bl	strcmp
-	cbnz	r0, .L293
-	cmp	r4, #15
-	bne	.L294
-	movs	r0, #2
-	bl	subghz_custom_btn_set_prog_mode
-.L300:
-	ldr	r4, .L526+76
-.L295:
+	cmp	r8, #1
+	bne	.L289
+	ldr	r0, [r5, #64]
+.L290:
 	ldrb	r2, [r5, #52]	@ zero_extendqisi2
-	mov	r0, r4
-	mov	r1, r8
+	mov	r1, r6
 	bl	subghz_protocol_blocks_reverse_key
 	strd	r0, [r5, #32]
-	b	.L303
-.L294:
-	cmp	r6, #2
-	beq	.L296
-	mov	r0, r6
-	bl	subghz_custom_btn_set_prog_mode
-	cmp	r6, #1
-	beq	.L291
-.L301:
-	cbnz	r7, .L289
-	cbnz	r6, .L510
-	b	.L287
-.L293:
-	ldr	r1, .L526+16
-	mov	r0, r9
-	bl	strcmp
-	cbnz	r0, .L298
-	cmp	r4, #15
-	beq	.L299
-	cmp	r6, #3
-	beq	.L296
-.L298:
-	mov	r0, r6
-	bl	subghz_custom_btn_set_prog_mode
-	cmp	r6, #1
-	bne	.L292
-	b	.L291
-.L299:
-	movs	r0, #3
-	bl	subghz_custom_btn_set_prog_mode
-.L302:
-	movs	r4, #0
-	b	.L295
-.L284:
-	movs	r0, #1
-	bl	subghz_custom_btn_set_prog_mode
-.L291:
-	ldr	r4, [r5, #64]
-	b	.L295
+	b	.L292
 .L289:
-	cbz	r6, .L286
-.L510:
-	cmp	r6, #3
-	beq	.L302
-.L303:
+	cmp	r8, #2
+	beq	.L342
+	cbz	r4, .L291
+	cmp	r8, #0
+	beq	.L287
+	cmp	r8, #3
+	bne	.L292
+	movs	r0, #0
+	b	.L290
+.L291:
+	cmp	r8, #0
+	beq	.L293
+	cmp	r8, #3
+	bne	.L292
+	mov	r0, r4
+	b	.L290
+.L287:
+	ldr	r3, .L380+4
+	ldr	r4, .L380+32
+	ldrb	r1, [r3]	@ zero_extendqisi2
+	ldr	r2, [r5, #56]
+	ldrb	r3, [r4]	@ zero_extendqisi2
+	cbz	r1, .L295
+	cbz	r3, .L296
+.L295:
+	movw	r2, #65535
+	movs	r1, #0
+	add	r0, r5, #56
+	bl	subghz_block_counter_next
+	movs	r3, #0
+	strb	r3, [r4]
+.L293:
+	cmp	r7, #9
+	ldr	r8, [r5, #48]
+	ldr	r4, [r5, #56]
+	bne	.L306
+	ldrd	r0, [r5, #32]
+	ldrb	r2, [r5, #52]	@ zero_extendqisi2
+	bl	subghz_protocol_blocks_reverse_key
+.L379:
+	cmp	r0, #0
+	bne	.L290
+	b	.L292
+.L296:
+	subs	r3, r1, #1
+	cmp	r3, #5
+	bhi	.L297
+	adr	r0, .L298
+	ldr	pc, [r0, r3, lsl #2]
+	.p2align 2
+.L298:
+	.word	.L301+1
+	.word	.L297+1
+	.word	.L300+1
+	.word	.L300+1
+	.word	.L299+1
+	.word	.L293+1
+	.p2align 1
+.L297:
+	add	r3, r2, #13056
+	adds	r3, r3, #51
+	cmp	r3, #65536
+.L375:
+	it	cs
+	movcs	r3, #0
+	b	.L376
+.L301:
+	movw	r2, #65535
+	movs	r1, #0
+	add	r0, r5, #56
+	bl	subghz_block_counter_jump
+	b	.L293
+.L300:
+	cmp	r1, #3
+	ite	ne
+	movne	r3, #123
+	moveq	r3, #6
+	add	r1, r3, #32768
+	adds	r1, r1, #1
+	cmp	r1, r2
+	beq	.L376
+	cmp	r3, r2
+	beq	.L305
+	add	r3, r3, #32768
+	cmp	r3, r2
+	bne	.L376
+.L305:
+	adds	r3, r2, #1
+.L376:
+	str	r3, [r5, #56]
+	b	.L293
+.L299:
+	adds	r3, r2, #1
+	cmp	r3, #65536
+	movw	r3, #65535
+	b	.L375
+.L306:
+	cmp	r7, #10
+	bne	.L307
+	ldrb	r0, [sp, #7]	@ zero_extendqisi2
+	lsls	r3, r4, #16
+	lsls	r0, r0, #12
+	uxth	r0, r0
+	and	r3, r3, #16711680
+	orrs	r0, r0, r3
+	orr	r0, r0, r4, lsl #24
+	orr	r0, r0, #1024
+	orr	r0, r0, #4
+	b	.L290
+.L307:
+	cmp	r7, #11
+	bne	.L288
+	ldrb	r3, [sp, #7]	@ zero_extendqisi2
+	lsls	r3, r3, #12
+	uxth	r3, r3
+	orrs	r0, r3, r4, lsl #16
+	bne	.L290
+.L292:
 	movs	r0, #1
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L527:
+.L381:
 	.align	2
-.L526:
+.L380:
 	.word	.LC0
 	.word	keeloq_counter_mode
-	.word	.LC16
-	.word	.LC19
-	.word	.LC20
-	.word	.LC30
-	.word	.LC31
-	.word	.LC32
-	.word	.LC33
-	.word	.LC34
-	.word	.LC35
-	.word	.LC36
-	.word	.LC37
-	.word	.LC10
-	.word	.LC17
-	.word	.LC38
-	.word	.LC39
-	.word	.LC3
 	.word	.LC14
-	.word	439041101
-.L286:
-	ldr	r3, .L528
-	ldr	r4, .L528+4
-	ldrb	r3, [r3]	@ zero_extendqisi2
-	cbz	r3, .L306
-	ldrb	r2, [r4]	@ zero_extendqisi2
-	cbz	r2, .L307
-.L306:
-	bl	furi_hal_subghz_get_rolling_counter_mult
-	ldr	r3, .L528+8
-	cmp	r0, r3
-	bne	.L308
-	ldrb	r3, [r4]	@ zero_extendqisi2
-	cbz	r3, .L309
-.L308:
-	movs	r3, #0
-	add	r0, r5, #56
-	strb	r3, [r4]
-	bl	subghz_block_generic_global_counter_override_get
-	cmp	r0, #0
-	bne	.L287
-	ldr	r4, [r5, #56]
-	bl	furi_hal_subghz_get_rolling_counter_mult
-	add	r0, r0, r4
-	cmp	r0, #65536
-	bcc	.L310
-.L311:
-	movs	r3, #0
-.L511:
-	str	r3, [r5, #56]
-	b	.L287
-.L310:
-	bl	furi_hal_subghz_get_rolling_counter_mult
-	ldr	r3, [r5, #56]
-	add	r3, r3, r0
-	b	.L511
-.L309:
-	ldr	r3, [r5, #56]
-	adds	r2, r3, #1
-	cmp	r2, #65536
-	bcs	.L311
-	cbz	r3, .L320
-	movw	r1, #65534
-	cmp	r3, r1
-	beq	.L320
-	movw	r3, #65534
-	b	.L511
-.L307:
-	subs	r3, r3, #1
-	cmp	r3, #5
-	bhi	.L313
-	adr	r2, .L314
-	ldr	pc, [r2, r3, lsl #2]
-	.p2align 2
-.L314:
-	.word	.L309+1
-	.word	.L313+1
-	.word	.L317+1
-	.word	.L316+1
-	.word	.L315+1
-	.word	.L287+1
-	.p2align 1
-.L320:
-	str	r2, [r5, #56]
-	b	.L287
-.L317:
-	ldr	r3, [r5, #56]
-	sub	r2, r3, #32768
-	subs	r2, r2, #6
-	cmp	r2, #1
-	bls	.L322
-	cmp	r3, #6
-	beq	.L325
-	movw	r3, #32774
-	b	.L511
-.L322:
-	movw	r2, #32775
-	cmp	r3, r2
-	bne	.L325
-	movs	r3, #6
-	b	.L511
-.L316:
-	ldr	r3, [r5, #56]
-	sub	r2, r3, #32768
-	subs	r2, r2, #123
-	cmp	r2, #1
-	bls	.L324
-	cmp	r3, #123
-	beq	.L325
-	movw	r3, #32891
-	b	.L511
-.L324:
-	movw	r2, #32892
-	cmp	r3, r2
-	bne	.L325
-	movs	r3, #123
-	b	.L511
-.L325:
-	adds	r3, r3, #1
-	b	.L511
-.L315:
-	ldr	r3, [r5, #56]
-	adds	r3, r3, #1
-	cmp	r3, #65536
-	bcs	.L311
-	movw	r3, #65535
-	b	.L511
+	.word	keeloq_manufacturers
+	.word	.LC17
+	.word	.LC18
+	.word	.LC28
+	.word	.LC2
+	.word	bypass
+.L312:
+	mov	r7, #256
 .L313:
-	ldr	r3, [r5, #56]
-	add	r3, r3, #13056
-	adds	r3, r3, #51
-	cmp	r3, #65536
-	bcs	.L311
-	b	.L511
-.L326:
-	ldr	r1, .L528+12
-	mov	r0, r7
-	bl	strcmp
-	ldrb	r4, [sp, #7]	@ zero_extendqisi2
-	ldr	r6, [r5, #56]
-	cbnz	r0, .L327
-	lsls	r3, r6, #16
-	lsls	r4, r4, #12
-	uxth	r4, r4
-	and	r3, r3, #16711680
-	orrs	r3, r3, r4
-	orr	r6, r3, r6, lsl #24
-	orr	r4, r6, #1024
-	orr	r4, r4, #4
-	b	.L295
-.L327:
-	ldr	r1, .L528+16
-	mov	r0, r7
-	bl	strcmp
-	cbnz	r0, .L328
-	lsls	r4, r4, #12
-	uxth	r4, r4
-	orrs	r4, r4, r6, lsl #16
-	bne	.L295
-	b	.L303
-.L328:
-	ldr	r1, .L528+20
-	ldr	r9, [r5, #48]
-	mov	r0, r7
-	orr	r6, r6, r4, lsl #28
-	bl	strcmp
-	cmp	r0, #0
-	bne	.L329
-	movs	r2, #10
-	movs	r3, #1
-.L331:
-	tst	r3, r9
-	itt	ne
-	addne	r0, r0, #1
-	uxtbne	r0, r0
-	lsls	r3, r3, #1
-	subs	r2, r2, #1
-	uxth	r3, r3
-	bne	.L331
-	ubfx	r9, r9, #0, #10
-	lsls	r3, r0, #31
-	it	pl
-	orrpl	r9, r9, #3072
-	orr	r6, r6, r9, lsl #16
-.L333:
 	ldr	r0, [r5, #72]
-	ldrb	r9, [r0, #16]	@ zero_extendqisi2
 	bl	subghz_keystore_get_data
-	movs	r4, #0
-	mov	fp, #24
-	mov	r3, r0
-	mov	r10, r4
-.L342:
-	ldr	r2, [r3]
-	cmp	r2, r10
-	bls	.L343
-	ldr	r1, [r3, #8]
-	str	r3, [sp]
-	mul	r2, fp, r10
-	adds	r7, r1, r2
-	ldr	r0, [r1, r2]
+	mov	r9, #0
+	mov	fp, r0
+	movs	r2, #24
+.L331:
+	ldr	r3, [fp]
+	cmp	r3, r9
+	bls	.L292
+	mul	r3, r2, r9
+	ldr	r1, [fp, #8]
+	ldr	r0, [r1, r3]
+	add	r10, r1, r3
 	bl	furi_string_get_cstr
 	ldr	r1, [r5, #76]
 	bl	strcmp
-	add	r10, r10, #1
-	ldr	r3, [sp]
+	add	r9, r9, #1
+	movs	r2, #24
 	cmp	r0, #0
-	bne	.L342
-	ldrh	r3, [r7, #16]
-	cmp	r3, #15
-	bhi	.L343
-	adr	r2, .L345
-	ldr	pc, [r2, r3, lsl #2]
+	bne	.L331
+	ldrh	r1, [r10, #16]
+	cbnz	r1, .L317
+	ldr	r3, [r5, #72]
+	ldrb	r1, [r3, #16]	@ zero_extendqisi2
+	cmp	r1, #4
+	bhi	.L292
+.L317:
+	subs	r1, r1, #1
+	ldrd	r2, r3, [r10, #8]
+	cmp	r1, #14
+	bhi	.L292
+	adr	r0, .L321
+	ldr	pc, [r0, r1, lsl #2]
 	.p2align 2
-.L345:
-	.word	.L354+1
-	.word	.L521+1
-	.word	.L520+1
-	.word	.L519+1
-	.word	.L516+1
-	.word	.L343+1
-	.word	.L349+1
-	.word	.L343+1
-	.word	.L343+1
-	.word	.L343+1
-	.word	.L343+1
-	.word	.L343+1
-	.word	.L348+1
-	.word	.L347+1
-	.word	.L346+1
-	.word	.L344+1
+.L321:
+	.word	.L329+1
+	.word	.L328+1
+	.word	.L327+1
+	.word	.L326+1
+	.word	.L292+1
+	.word	.L325+1
+	.word	.L292+1
+	.word	.L292+1
+	.word	.L292+1
+	.word	.L292+1
+	.word	.L292+1
+	.word	.L324+1
+	.word	.L323+1
+	.word	.L322+1
+	.word	.L320+1
 	.p2align 1
-.L529:
-	.align	2
-.L528:
-	.word	keeloq_counter_mode
-	.word	bypass
-	.word	-2147483647
-	.word	.LC17
-	.word	.LC18
-	.word	.LC19
-.L329:
-	ldr	r1, .L530
+.L316:
+	ubfx	r7, r8, #0, #12
+	b	.L313
+.L315:
+	uxtb	r7, r8
+	b	.L313
+.L311:
+	ubfx	r7, r8, #0, #10
 	mov	r0, r7
-	lsl	r4, r9, #16
-	bl	strcmp
+	bl	__paritysi2
 	cmp	r0, #0
-	beq	.L334
-	ldr	r1, .L530+4
-	mov	r0, r7
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L334
-	ldr	r1, .L530+8
-	mov	r0, r7
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L334
-	ldr	r1, .L530+12
-	mov	r0, r7
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L334
-	ldr	r1, .L530+16
-	mov	r0, r7
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L334
-	ldr	r1, .L530+20
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L334
-	ldr	r1, .L530+24
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L334
-	ldr	r1, .L530+28
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L334
-	ldr	r1, .L530+32
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L334
-	ldr	r1, .L530+36
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L334
-	ldr	r1, .L530+40
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L334
-	ldr	r1, .L530+44
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L334
-	ldr	r1, .L530+48
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L334
-	ldr	r1, .L530+52
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L334
-	ldr	r1, .L530+56
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L334
-	ldr	r1, .L530+60
-	mov	r0, r7
-	bl	strcmp
-	cbnz	r0, .L335
-.L334:
-	ldr	r3, .L530+64
-.L512:
-	ands	r3, r3, r4
-	orrs	r6, r6, r3
-	b	.L333
-.L335:
-	ldr	r1, .L530+68
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L336
-	ldr	r1, .L530+72
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L336
-	ldr	r1, .L530+76
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L336
-	ldr	r1, .L530+80
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L336
-	ldr	r1, .L530+84
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L336
-	ldr	r1, .L530+88
-	mov	r0, r7
-	bl	strcmp
-	cbnz	r0, .L337
-.L336:
-	and	r4, r4, #16711680
-	orrs	r6, r6, r4
-	b	.L333
-.L337:
-	ldr	r1, .L530+92
-	mov	r0, r7
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L333
-	ldr	r1, .L530+96
-	mov	r0, r7
-	bl	strcmp
-	cmp	r0, #0
-	beq	.L333
-	ldr	r1, .L530+100
-	mov	r0, r7
-	bl	strcmp
-	cbnz	r0, .L338
-	orr	r6, r6, #30277632
-	b	.L333
-.L338:
-	ldr	r1, .L530+104
-	mov	r0, r7
-	bl	strcmp
-	cbnz	r0, .L339
-	orr	r6, r6, #16777216
-	b	.L333
-.L339:
-	ldr	r1, .L530+108
-	mov	r0, r7
-	bl	strcmp
-	cbz	r0, .L340
-	ldr	r3, .L530+112
-	b	.L512
-.L340:
-	and	r3, r9, #768
-	add	r3, r3, #3072
-	uxtb	r9, r9
-	orr	r3, r3, r9
-	orr	r6, r6, r3, lsl #16
-	b	.L333
-.L349:
-	ldrd	r2, [r7, #8]
-	mov	r0, r8
-	bl	subghz_protocol_keeloq_common_magic_serial_type1_learning
-.L513:
+	bne	.L313
+.L378:
+	orr	r7, r7, #3072
+	b	.L313
+.L309:
+	ubfx	r7, r8, #0, #10
+	b	.L378
+.L308:
+	ubfx	r7, r8, #0, #10
+	b	.L313
+.L328:
+	mov	r0, r6
+	bl	subghz_protocol_keeloq_common_normal_learning
+.L377:
 	mov	r2, r0
 	mov	r3, r1
-	b	.L514
-.L346:
-	ldrd	r2, [r7, #8]
-	mov	r0, r8
-	bl	subghz_protocol_keeloq_common_learning_aerf
-	b	.L513
-.L348:
-	ldrd	r2, [r7, #8]
-	ldr	r1, [r5, #64]
-	mov	r0, r8
-	bl	subghz_protocol_keeloq_common_learning_erreka
-	b	.L513
-.L347:
-	ldrd	r2, [r7, #8]
-	mov	r0, r8
-	bl	subghz_protocol_keeloq_common_learning_pujol
-	b	.L513
-.L344:
-	ldrb	r3, [sp, #7]	@ zero_extendqisi2
-	ldr	r0, [r5, #56]
-	orr	r1, r0, r3, lsl #28
-	ldr	r3, [r5, #48]
-	lsls	r3, r3, #16
-	and	r0, r3, #16711680
-	ldrd	r2, [r7, #8]
-	orrs	r0, r0, r1
-.L515:
+.L329:
+	ldrb	r0, [sp, #7]	@ zero_extendqisi2
+	orr	r0, r4, r0, lsl #28
+	orr	r0, r0, r7, lsl #16
 	bl	subghz_protocol_keeloq_common_encrypt
-	b	.L522
-.L354:
-	cmp	r9, #1
-	bne	.L356
-.L521:
-	ldrd	r2, [r7, #8]
-.L514:
-	mov	r0, r6
-	b	.L515
-.L356:
-	cmp	r9, #2
-	bne	.L357
-.L520:
-	ldrd	r2, [r7, #8]
-	mov	r0, r8
-	bl	subghz_protocol_keeloq_common_normal_learning
-	b	.L513
-.L357:
-	cmp	r9, #3
-	bne	.L358
-.L519:
-	ldrd	r2, [r7, #8]
+	b	.L379
+.L327:
 	ldr	r1, [r5, #64]
-	mov	r0, r8
+	mov	r0, r6
 	bl	subghz_protocol_keeloq_common_secure_learning
-	b	.L513
-.L358:
-	cmp	r9, #4
-	bne	.L343
-.L516:
-	ldrd	r2, [r7, #8]
-	ldr	r0, [r5, #48]
+	b	.L377
+.L326:
+	mov	r0, r8
 	bl	subghz_protocol_keeloq_common_magic_xor_type1_learning
-	b	.L513
-.L531:
+	b	.L377
+.L325:
+	mov	r0, r6
+	bl	subghz_protocol_keeloq_common_magic_serial_type1_learning
+	b	.L377
+.L322:
+	mov	r0, r6
+	bl	subghz_protocol_keeloq_common_learning_aerf
+	b	.L377
+.L324:
+	ldr	r1, [r5, #64]
+	mov	r0, r6
+	bl	subghz_protocol_keeloq_common_learning_erreka
+	b	.L377
+.L323:
+	mov	r0, r6
+	bl	subghz_protocol_keeloq_common_learning_pujol
+	b	.L377
+.L320:
+	uxtb	r7, r8
+	b	.L329
+.L314:
+	movs	r7, #0
+	b	.L313
+.L347:
+	mov	r7, #462
+	b	.L313
+.L342:
+	ldr	r0, .L382
+	b	.L290
+.L383:
 	.align	2
-.L530:
-	.word	.LC40
-	.word	.LC31
-	.word	.LC41
-	.word	.LC42
-	.word	.LC34
-	.word	.LC43
-	.word	.LC44
-	.word	.LC45
-	.word	.LC46
-	.word	.LC47
-	.word	.LC38
-	.word	.LC36
-	.word	.LC48
-	.word	.LC49
-	.word	.LC50
-	.word	.LC51
-	.word	268369920
-	.word	.LC33
-	.word	.LC30
-	.word	.LC52
-	.word	.LC53
-	.word	.LC54
-	.word	.LC26
-	.word	.LC55
-	.word	.LC56
-	.word	.LC15
-	.word	.LC32
-	.word	.LC20
-	.word	67043328
+.L382:
+	.word	439041101
 	.size	subghz_protocol_keeloq_gen_data, .-subghz_protocol_keeloq_gen_data
 	.section	.text.subghz_protocol_encoder_keeloq_encode_to_timings,"ax",%progbits
 	.align	1
@@ -2275,101 +1853,64 @@ subghz_protocol_keeloq_gen_data:
 subghz_protocol_encoder_keeloq_encode_to_timings:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, lr}
-	mov	r4, r3
+	push	{r0, r1, r4, r5, r6, lr}
+	mov	r6, r3
 	movs	r3, #0
-	mov	r5, r0
+	mov	r4, r0
 	bl	subghz_protocol_keeloq_gen_data
-	cmp	r0, #0
-	beq	.L532
-	ldr	r1, .L543
-	ldr	r0, [r5, #76]
-	ldr	r6, .L543+4
-	ldr	r8, .L543+16
+	cbz	r0, .L384
+	ldr	r1, .L389
+	ldr	r0, [r4, #76]
 	bl	strcmp
-	ldr	r3, [r5, #20]
-	lsls	r2, r4, #2
 	cmp	r0, #0
-	add	r1, r3, r4, lsl #2
-	add	r0, r2, #88
-	movw	r7, #11600
-	add	lr, r3, r0
+	ldr	r0, [r4, #20]
+	mov	r2, #400
+	mov	r1, #12
+	add	r0, r0, r6, lsl #2
+	movw	r5, #11600
 	it	ne
-	movne	r7, #16000
-	mov	ip, r1
-.L535:
-	strd	r6, r8, [r1]
-	adds	r1, r1, #8
-	cmp	lr, r1
-	bne	.L535
-	ldrb	lr, [r5, #52]	@ zero_extendqisi2
-	str	r6, [r3, r0]
-	adds	r2, r2, #96
-	ldr	r0, .L543+8
-	str	r0, [ip, #92]
-	add	r1, r4, #24
-	add	r2, r2, r3
-	add	r6, lr, #-1
-.L536:
-	adds	r0, r6, #1
-	add	r8, r2, #4
-	bne	.L538
-	add	r4, r4, lr, lsl #1
-	add	r2, r1, lr, lsl #1
-	add	r0, r4, #25
-	ldr	r1, .L543+4
-	ldr	r5, .L543+12
-	str	r1, [r3, r2, lsl #2]
-	adds	r4, r4, #26
-	str	r5, [r3, r0, lsl #2]
-	adds	r0, r2, #4
-	adds	r2, r2, #3
-	orr	r7, r7, #1073741824
-	str	r1, [r3, r4, lsl #2]
-	str	r7, [r3, r2, lsl #2]
-.L532:
-	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
-.L538:
-	ldrd	r0, r10, [r5, #32]
-	rsb	r9, r6, #32
-	sub	ip, r6, #32
-	lsrs	r0, r0, r6
-	lsl	r9, r10, r9
-	lsr	ip, r10, ip
-	orr	r0, r0, r9
-	orr	r0, r0, ip
-	lsls	r0, r0, #31
-	ittee	pl
-	movpl	ip, #800
-	movpl	r0, #400
-	movmi	ip, #400
-	movmi	r0, #800
-	orr	ip, ip, #-2147483648
-	orr	r0, r0, #1073741824
-	str	ip, [r2], #8
-	subs	r6, r6, #1
-	str	r0, [r8]
-	b	.L536
-.L544:
+	movne	r5, #16000
+	bl	subghz_block_upload_pairs
+	ldr	r2, [r0, #-4]
+	mov	r1, #4000
+	bfi	r2, r1, #0, #30
+	movs	r3, #1
+	str	r2, [r0, #-4]
+	str	r3, [sp, #4]
+	ldrb	r3, [r4, #52]	@ zero_extendqisi2
+	str	r3, [sp]
+	ldrd	r2, [r4, #32]
+	ldr	r1, .L389+4
+	bl	subghz_block_upload_bits
+	ldr	r3, .L389+8
+	ldr	r2, .L389+12
+	str	r3, [r0, #8]
+	strd	r3, r2, [r0]
+	orr	r5, r5, #1073741824
+	ldr	r3, [r4, #20]
+	str	r5, [r0, #12]
+	adds	r0, r0, #16
+	subs	r0, r0, r3
+	asrs	r0, r0, #2
+.L384:
+	add	sp, sp, #8
+	@ sp needed
+	pop	{r4, r5, r6, pc}
+.L390:
 	.align	2
-.L543:
-	.word	.LC10
+.L389:
+	.word	.LC9
+	.word	subghz_protocol_keeloq_bits
 	.word	-2147483248
-	.word	1073745824
 	.word	1073742624
-	.word	1073742224
 	.size	subghz_protocol_encoder_keeloq_encode_to_timings, .-subghz_protocol_encoder_keeloq_encode_to_timings
 	.section	.rodata.subghz_protocol_encoder_keeloq_deserialize.str1.1,"aMS",%progbits,1
-.LC57:
+.LC29:
 	.ascii	"ENCODER: Missing Seed\000"
-.LC58:
+.LC30:
 	.ascii	"ENCODER: Missing Manufacture\000"
-.LC59:
-	.ascii	"Repeat\000"
-.LC60:
+.LC31:
 	.ascii	"Key\000"
-.LC61:
-	.ascii	"Unable to add Key\000"
 	.section	.text.subghz_protocol_encoder_keeloq_deserialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_keeloq_deserialize
@@ -2378,153 +1919,142 @@ subghz_protocol_encoder_keeloq_encode_to_timings:
 	.thumb_func
 	.type	subghz_protocol_encoder_keeloq_deserialize, %function
 subghz_protocol_encoder_keeloq_deserialize:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, lr}
+	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, lr}
 	add	r6, r0, #24
-	sub	sp, sp, #20
 	mov	r4, r0
 	movs	r2, #64
 	mov	r0, r6
 	mov	r5, r1
 	bl	subghz_block_generic_deserialize_check_count_bit
 	mov	r7, r0
-	cbnz	r0, .L545
+	cbnz	r0, .L391
 	ldrh	r3, [r4, #52]
 	cmp	r3, #64
-	beq	.L547
-	ldr	r2, .L588
-.L587:
-	ldr	r1, .L588+4
+	beq	.L393
+	ldr	r2, .L430
+.L429:
+	ldr	r1, .L430+4
 	movs	r0, #2
 	bl	furi_log_print_format
-.L545:
+.L391:
 	mov	r0, r7
-	add	sp, sp, #20
+	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, pc}
-.L547:
+.L393:
 	ldr	r3, [r4, #64]
-	ldr	r1, .L588+8
+	ldr	r1, .L430+8
 	rev	r3, r3
-	str	r3, [sp]
-	mov	r2, sp
+	str	r3, [sp, #4]
 	movs	r3, #4
+	add	r2, sp, r3
 	mov	r0, r5
 	bl	flipper_format_read_hex
-	cbnz	r0, .L549
-	ldr	r2, .L588+12
-	ldr	r1, .L588+4
+	cbnz	r0, .L395
+	ldr	r2, .L430+12
+	ldr	r1, .L430+4
 	movs	r0, #5
 	bl	furi_log_print_format
-.L549:
-	ldr	r3, [sp]
+.L395:
+	ldr	r3, [sp, #4]
 	rev	r3, r3
 	str	r3, [r4, #64]
 	mov	r0, r5
 	bl	flipper_format_rewind
-	cbnz	r0, .L550
-.L554:
-	ldr	r2, .L588+16
-	b	.L587
-.L550:
+	cbnz	r0, .L396
+.L400:
+	ldr	r2, .L430+16
+	b	.L429
+.L396:
 	ldr	r2, [r4, #80]
-	ldr	r1, .L588+20
+	ldr	r1, .L430+20
 	mov	r0, r5
 	bl	flipper_format_read_string
-	cbz	r0, .L551
+	cbz	r0, .L397
 	ldr	r0, [r4, #80]
 	bl	furi_string_get_cstr
 	ldr	r8, [r4, #72]
 	str	r0, [r4, #76]
-	ldr	r1, .L588+24
+	ldr	r1, .L430+24
 	str	r0, [r8, #12]
 	bl	strcmp
-	cbnz	r0, .L553
-	ldr	r3, .L588+28
+	cbnz	r0, .L399
+	ldr	r3, .L430+28
 	str	r3, [r4, #76]
 	mov	r0, r5
 	str	r3, [r8, #12]
 	bl	flipper_format_rewind
 	cmp	r0, #0
-	beq	.L554
+	beq	.L400
 	ldr	r2, [r4, #76]
-	ldr	r1, .L588+20
+	ldr	r1, .L430+20
 	mov	r0, r5
 	bl	flipper_format_update_string_cstr
-	cbnz	r0, .L553
-	ldr	r2, .L588+32
-	ldr	r1, .L588+4
+	cbnz	r0, .L399
+	ldr	r2, .L430+32
+	ldr	r1, .L430+4
 	movs	r0, #2
 	bl	furi_log_print_format
 	mov	r7, #-1
-	b	.L545
-.L551:
-	ldr	r2, .L588+36
-	ldr	r1, .L588+4
+	b	.L391
+.L397:
+	ldr	r2, .L430+36
+	ldr	r1, .L430+4
 	movs	r0, #5
 	bl	furi_log_print_format
-.L553:
+.L399:
+	ldr	r1, .L430+40
+	mov	r0, r5
+	bl	subghz_block_read_counter_mode
+	cmp	r0, #0
+	beq	.L391
 	mov	r0, r5
 	bl	flipper_format_rewind
 	cmp	r0, #0
-	beq	.L554
-	ldr	r1, .L588+40
-	movs	r3, #1
-	add	r2, sp, #4
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	cbz	r0, .L556
-	ldrb	r0, [sp, #4]	@ zero_extendqisi2
-.L556:
-	ldr	r8, .L588+64
-	strb	r0, [r8]
-	mov	r0, r5
-	bl	flipper_format_rewind
-	cmp	r0, #0
-	beq	.L554
-	ldr	r1, [r4, #72]
+	beq	.L400
 	add	r2, r4, #76
+	ldr	r1, [r4, #72]
 	mov	r0, r6
 	bl	subghz_protocol_keeloq_check_remote_controller
-	movs	r3, #1
-	add	r2, r4, #8
-	ldr	r1, .L588+44
-	mov	r0, r5
-	bl	flipper_format_read_uint32
+	mov	r1, r5
+	mov	r0, r4
+	bl	subghz_block_encoder_read_repeat
 	movs	r3, #0
 	str	r3, [r4, #16]
-	ldr	r3, .L588+48
+	ldr	r3, .L430+44
 	ldrb	r9, [r4, #54]	@ zero_extendqisi2
 	ldrb	r2, [r3, #8]	@ zero_extendqisi2
-	cbnz	r2, .L557
+	cbnz	r2, .L402
 	ldrb	r3, [r3, #13]	@ zero_extendqisi2
-	cbz	r3, .L558
-.L557:
-	ldr	r3, .L588+52
+	cbz	r3, .L403
+.L402:
+	ldr	r3, .L430+48
 	movs	r2, #1
 	strb	r2, [r3]
-.L558:
-	ldrb	r6, [r8]	@ zero_extendqisi2
+.L403:
+	ldr	r3, .L430+40
+	ldrb	r6, [r3]	@ zero_extendqisi2
 	cmp	r6, #7
-	bne	.L559
-	ldr	r3, .L588+52
+	bne	.L404
+	ldr	r3, .L430+48
 	ldrb	r3, [r3]	@ zero_extendqisi2
 	cmp	r3, #0
-	bne	.L559
+	bne	.L404
 	movs	r2, #1
 	ldr	r8, [r4, #56]
 	str	r2, [r4, #8]
-.L565:
+.L410:
 	cmp	r6, #3
-	bne	.L560
+	bne	.L405
 	movs	r2, #0
 	str	r2, [r4, #56]
 	mov	r1, r2
 	mov	r0, r4
 	bl	subghz_protocol_encoder_keeloq_encode_to_timings
 	mov	r3, r0
-.L584:
+.L426:
 	uxth	r2, r8
 	str	r2, [r4, #56]
 	mov	r1, r9
@@ -2532,30 +2062,30 @@ subghz_protocol_encoder_keeloq_deserialize:
 	mov	r0, r4
 	bl	subghz_protocol_encoder_keeloq_encode_to_timings
 	mov	r3, r0
-.L585:
+.L427:
 	uxth	r8, r8
 	add	r2, r8, #1
 	str	r2, [r4, #56]
 	movs	r2, #0
-.L586:
+.L428:
 	mov	r1, r9
 	mov	r0, r4
 	bl	subghz_protocol_encoder_keeloq_encode_to_timings
 	str	r0, [r4, #16]
 	mov	r0, r5
 	bl	flipper_format_rewind
-	cbnz	r0, .L566
-	ldr	r2, .L588+16
-	ldr	r1, .L588+4
+	cbnz	r0, .L411
+	ldr	r2, .L430+16
+	ldr	r1, .L430+4
 	movs	r0, #2
 	bl	furi_log_print_format
 	mvn	r7, #9
-	b	.L545
-.L560:
+	b	.L391
+.L405:
 	cmp	r6, #2
-	beq	.L584
+	beq	.L426
 	cmp	r6, #1
-	beq	.L585
+	beq	.L427
 	movs	r2, #1
 	movs	r1, #0
 	mov	r0, r4
@@ -2563,68 +2093,44 @@ subghz_protocol_encoder_keeloq_deserialize:
 	subs	r6, r6, #1
 	mov	r3, r0
 	uxtb	r6, r6
-	b	.L565
-.L559:
+	b	.L410
+.L404:
 	movs	r3, #3
 	str	r3, [r4, #8]
 	movs	r2, #1
 	movs	r3, #0
-	b	.L586
-.L566:
-	movs	r3, #0
-	strd	r3, r3, [sp, #8]
-	ldrd	lr, ip, [r4, #32]
-	add	r6, sp, #16
-.L567:
-	rsb	r0, r3, #32
-	sub	r1, r3, #32
-	lsr	r2, lr, r3
-	lsl	r0, ip, r0
-	orrs	r2, r2, r0
-	lsr	r1, ip, r1
-	adds	r3, r3, #8
-	orrs	r2, r2, r1
-	cmp	r3, #64
-	strb	r2, [r6, #-1]!
-	bne	.L567
-	movs	r3, #8
-	ldr	r1, .L588+56
-	add	r2, sp, r3
+	b	.L428
+.L411:
+	ldrd	r2, [r4, #32]
+	ldr	r1, .L430+52
 	mov	r0, r5
-	bl	flipper_format_update_hex
-	cbnz	r0, .L568
-	ldr	r2, .L588+60
-	ldr	r1, .L588+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r7, #7
-	b	.L545
-.L568:
+	bl	subghz_block_update_hex64
+	cbz	r0, .L413
 	movs	r3, #0
 	str	r3, [r4, #12]
 	movs	r3, #1
 	strb	r3, [r4, #4]
-	b	.L545
-.L589:
+	b	.L391
+.L413:
+	mvn	r7, #7
+	b	.L391
+.L431:
 	.align	2
-.L588:
-	.word	.LC4
+.L430:
 	.word	.LC3
-	.word	.LC5
-	.word	.LC57
+	.word	.LC2
+	.word	.LC4
+	.word	.LC29
+	.word	.LC6
 	.word	.LC7
 	.word	.LC8
 	.word	.LC9
 	.word	.LC10
-	.word	.LC11
-	.word	.LC58
-	.word	.LC13
-	.word	.LC59
+	.word	.LC30
+	.word	keeloq_counter_mode
 	.word	subghz_block_generic_global
 	.word	bypass
-	.word	.LC60
-	.word	.LC61
-	.word	keeloq_counter_mode
+	.word	.LC31
 	.size	subghz_protocol_encoder_keeloq_deserialize, .-subghz_protocol_encoder_keeloq_deserialize
 	.section	.text.subghz_protocol_keeloq_create_data,"ax",%progbits
 	.align	1
@@ -2640,14 +2146,14 @@ subghz_protocol_keeloq_create_data:
 	mov	r5, r1
 	mov	r4, r0
 	mov	r1, r3
-	cbnz	r0, .L591
+	cbnz	r0, .L433
 	mov	ip, #2
 	.syntax unified
-	sukima3244:
+	sukima2613:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L591:
+.L433:
 	ldrh	r3, [sp, #16]
 	str	r3, [r0, #56]
 	ldr	r3, [sp, #20]
@@ -2658,14 +2164,14 @@ subghz_protocol_keeloq_create_data:
 	movs	r2, #0
 	movs	r3, #1
 	bl	subghz_protocol_keeloq_gen_data
-	cbz	r0, .L592
+	cbz	r0, .L434
 	ldr	r2, [sp, #24]
 	mov	r1, r5
 	add	r0, r4, #24
 	bl	subghz_block_generic_serialize
 	clz	r0, r0
 	lsrs	r0, r0, #5
-.L592:
+.L434:
 	pop	{r3, r4, r5, pc}
 	.size	subghz_protocol_keeloq_create_data, .-subghz_protocol_keeloq_create_data
 	.section	.text.subghz_protocol_keeloq_seed_create_data,"ax",%progbits
@@ -2695,14 +2201,14 @@ subghz_protocol_keeloq_seed_create_data:
 	movs	r3, #1
 	mov	r4, r0
 	bl	subghz_protocol_keeloq_gen_data
-	cbz	r0, .L597
+	cbz	r0, .L439
 	ldr	r2, [sp, #28]
 	mov	r1, r5
 	add	r0, r4, #24
 	bl	subghz_block_generic_serialize
 	clz	r0, r0
 	lsrs	r0, r0, #5
-.L597:
+.L439:
 	pop	{r3, r4, r5, pc}
 	.size	subghz_protocol_keeloq_seed_create_data, .-subghz_protocol_keeloq_seed_create_data
 	.section	.bss.temp_counter.0,"aw",%nobits
@@ -2711,13 +2217,42 @@ subghz_protocol_keeloq_seed_create_data:
 	.size	temp_counter.0, 2
 temp_counter.0:
 	.space	2
+	.section	.rodata.subghz_protocol_keeloq_bits,"a"
+	.align	1
+	.type	subghz_protocol_keeloq_bits, %object
+	.size	subghz_protocol_keeloq_bits, 10
+subghz_protocol_keeloq_bits:
+	.short	800
+	.short	400
+	.short	400
+	.short	800
+	.byte	1
+	.space	1
+	.section	.rodata.keeloq_manufacturers,"a"
+	.type	keeloq_manufacturers, %object
+	.size	keeloq_manufacturers, 344
+keeloq_manufacturers:
+	.ascii	"\366BFT\000\367Aprimatic\000\370Dea_Mio\000\241DTM_"
+	.ascii	"Neo\000\241Came_Space\000\241Rosh\000\241Rossi\000\241"
+	.ascii	"Pecinin\000\241Fadini\000\261FAAC_RC,XT\000\241Clem"
+	.ascii	"sa_Mutancode\000\261Genius_Bravo\000\241GSN\000\241"
+	.ascii	"Steelmate\000\321Cardin_S449\000\221Stilmatic\000\241"
+	.ascii	"Wisniowski\000\241ATA_PTX4\000\241Seav\000\262NICE_"
+	.ascii	"Smilo\000\362NICE_MHOUSE\000\242JCM_Tech\000\242Puj"
+	.ascii	"ol_Vario\000\242Pujol\000\242Erreka\000\243Beninca\000"
+	.ascii	"\243Merlin\000\244Centurion\000\265Monarch\000\220N"
+	.ascii	"ovoferm\000`EcoStar\000`Sommer\000\251Unknown\000\312"
+	.ascii	"AN-Motors\000\253HCS101\000\000"
 	.global	subghz_protocol_keeloq
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC32:
+	.ascii	"KeeLoq\000"
 	.section	.rodata.subghz_protocol_keeloq,"a"
 	.align	2
 	.type	subghz_protocol_keeloq, %object
 	.size	subghz_protocol_keeloq, 20
 subghz_protocol_keeloq:
-	.word	.LC1
+	.word	.LC32
 	.byte	2
 	.space	1
 	.short	958

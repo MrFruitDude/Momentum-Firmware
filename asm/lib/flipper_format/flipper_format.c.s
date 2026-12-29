@@ -35,14 +35,9 @@ flipper_format_seek_to_end.part.0:
 	.syntax unified
 	bl	__furi_crash_implementation
 	.size	flipper_format_seek_to_end.part.0, .-flipper_format_seek_to_end.part.0
-	.thumb_set flipper_format_update_uint32.part.0,flipper_format_seek_to_end.part.0
 	.thumb_set flipper_format_update_string_cstr.part.0,flipper_format_seek_to_end.part.0
 	.thumb_set flipper_format_update_string.part.0,flipper_format_seek_to_end.part.0
 	.thumb_set flipper_format_write_comment_cstr.part.0,flipper_format_seek_to_end.part.0
-	.thumb_set flipper_format_write_hex.part.0,flipper_format_seek_to_end.part.0
-	.thumb_set flipper_format_write_float.part.0,flipper_format_seek_to_end.part.0
-	.thumb_set flipper_format_write_bool.part.0,flipper_format_seek_to_end.part.0
-	.thumb_set flipper_format_write_int32.part.0,flipper_format_seek_to_end.part.0
 	.thumb_set flipper_format_write_header_cstr.part.0,flipper_format_seek_to_end.part.0
 	.thumb_set flipper_format_write_uint32.part.0,flipper_format_seek_to_end.part.0
 	.thumb_set flipper_format_read_uint32.part.0,flipper_format_seek_to_end.part.0
@@ -522,6 +517,42 @@ flipper_format_key_exist:
 	mov	r0, r5
 	pop	{r4, r5, r6, pc}
 	.size	flipper_format_key_exist, .-flipper_format_key_exist
+	.section	.text.flipper_format_insert_or_update,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	flipper_format_insert_or_update, %function
+flipper_format_insert_or_update:
+	@ args = 0, pretend = 0, frame = 16
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, lr}
+	sub	sp, sp, #20
+	lsrs	r5, r3, #16
+	uxth	r3, r3
+	mov	r4, r0
+	str	r1, [sp]
+	strb	r5, [sp, #4]
+	str	r2, [sp, #8]
+	str	r3, [sp, #12]
+	bl	flipper_format_key_exist
+	cbnz	r0, .L43
+	mov	r0, r4
+	bl	flipper_format_seek_to_end
+	ldr	r0, [r4]
+	mov	r1, sp
+	bl	flipper_format_stream_write_value_line
+.L44:
+	add	sp, sp, #20
+	@ sp needed
+	pop	{r4, r5, pc}
+.L43:
+	ldrb	r2, [r4, #4]	@ zero_extendqisi2
+	ldr	r0, [r4]
+	mov	r1, sp
+	bl	flipper_format_stream_delete_key_and_write
+	b	.L44
+	.size	flipper_format_insert_or_update, .-flipper_format_insert_or_update
 	.section	.text.flipper_format_get_value_count,"ax",%progbits
 	.align	1
 	.global	flipper_format_get_value_count
@@ -533,14 +564,14 @@ flipper_format_get_value_count:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
-	cbnz	r0, .L43
+	cbnz	r0, .L46
 	mov	ip, #2
 	.syntax unified
-	sukima459:
+	sukima504:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L43:
+.L46:
 	ldrb	r3, [r0, #4]	@ zero_extendqisi2
 	ldr	r0, [r0]
 	pop	{r4, lr}
@@ -558,9 +589,9 @@ flipper_format_read_string:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, lr}
 	mov	r3, r2
-	cbnz	r0, .L45
+	cbnz	r0, .L48
 	bl	flipper_format_read_string.part.0
-.L45:
+.L48:
 	ldrb	r2, [r0, #4]	@ zero_extendqisi2
 	str	r2, [sp, #4]
 	movs	r2, #1
@@ -585,9 +616,9 @@ flipper_format_write_string:
 	mov	r4, r0
 	sub	sp, sp, #20
 	mov	r0, r2
-	cbnz	r4, .L47
+	cbnz	r4, .L50
 	bl	flipper_format_write_string.part.0
-.L47:
+.L50:
 	movs	r5, #1
 	str	r1, [sp]
 	strb	r5, [sp, #4]
@@ -611,9 +642,9 @@ flipper_format_write_string_cstr:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
-	cbnz	r0, .L49
+	cbnz	r0, .L52
 	bl	flipper_format_write_string_cstr.part.0
-.L49:
+.L52:
 	movs	r3, #1
 	str	r1, [sp]
 	ldr	r0, [r0]
@@ -636,14 +667,14 @@ flipper_format_read_hex_uint64:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, lr}
-	cbnz	r0, .L51
+	cbnz	r0, .L54
 	mov	ip, #2
 	.syntax unified
-	sukima569:
+	sukima614:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L51:
+.L54:
 	ldrb	r4, [r0, #4]	@ zero_extendqisi2
 	strd	r3, r4, [sp]
 	mov	r3, r2
@@ -665,14 +696,14 @@ flipper_format_write_hex_uint64:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
-	cbnz	r0, .L53
+	cbnz	r0, .L56
 	mov	ip, #2
 	.syntax unified
-	sukima597:
+	sukima642:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L53:
+.L56:
 	str	r1, [sp]
 	movs	r1, #6
 	strb	r1, [sp, #4]
@@ -695,9 +726,9 @@ flipper_format_read_uint32:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, lr}
-	cbnz	r0, .L55
+	cbnz	r0, .L58
 	bl	flipper_format_read_uint32.part.0
-.L55:
+.L58:
 	ldrb	r4, [r0, #4]	@ zero_extendqisi2
 	strd	r3, r4, [sp]
 	mov	r3, r2
@@ -726,29 +757,29 @@ flipper_format_read_header:
 	push	{r3, r4, r5, lr}
 	mov	r5, r2
 	mov	r4, r0
-	cbnz	r0, .L57
+	cbnz	r0, .L60
 	mov	ip, #2
 	.syntax unified
-	sukima655:
+	sukima700:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L57:
+.L60:
 	mov	r2, r1
-	ldr	r1, .L60
+	ldr	r1, .L63
 	bl	flipper_format_read_string
-	cbz	r0, .L58
-	ldr	r1, .L60+4
+	cbz	r0, .L61
+	ldr	r1, .L63+4
 	movs	r3, #1
 	mov	r2, r5
 	mov	r0, r4
 	bl	flipper_format_read_uint32
-.L58:
+.L61:
 	and	r0, r0, #1
 	pop	{r3, r4, r5, pc}
-.L61:
+.L64:
 	.align	2
-.L60:
+.L63:
 	.word	.LC0
 	.word	.LC1
 	.size	flipper_format_read_header, .-flipper_format_read_header
@@ -763,9 +794,9 @@ flipper_format_write_uint32:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
-	cbnz	r0, .L63
+	cbnz	r0, .L66
 	bl	flipper_format_write_uint32.part.0
-.L63:
+.L66:
 	str	r1, [sp]
 	movs	r1, #5
 	strb	r1, [sp, #4]
@@ -790,26 +821,26 @@ flipper_format_write_header_cstr:
 	push	{r0, r1, r4, lr}
 	mov	r4, r0
 	str	r2, [sp, #4]
-	cbnz	r0, .L65
+	cbnz	r0, .L68
 	bl	flipper_format_write_header_cstr.part.0
-.L65:
+.L68:
 	mov	r2, r1
-	ldr	r1, .L68
+	ldr	r1, .L71
 	bl	flipper_format_write_string_cstr
-	cbz	r0, .L66
-	ldr	r1, .L68+4
+	cbz	r0, .L69
+	ldr	r1, .L71+4
 	movs	r3, #1
 	add	r2, sp, #4
 	mov	r0, r4
 	bl	flipper_format_write_uint32
-.L66:
+.L69:
 	and	r0, r0, #1
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, pc}
-.L69:
+.L72:
 	.align	2
-.L68:
+.L71:
 	.word	.LC0
 	.word	.LC1
 	.size	flipper_format_write_header_cstr, .-flipper_format_write_header_cstr
@@ -827,14 +858,14 @@ flipper_format_write_header:
 	mov	r4, r0
 	mov	r5, r2
 	mov	r0, r1
-	cbnz	r4, .L71
+	cbnz	r4, .L74
 	mov	ip, #2
 	.syntax unified
-	sukima774:
+	sukima819:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L71:
+.L74:
 	bl	furi_string_get_cstr
 	mov	r2, r5
 	mov	r1, r0
@@ -874,9 +905,14 @@ flipper_format_write_int32:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
-	cbnz	r0, .L74
-	bl	flipper_format_write_int32.part.0
-.L74:
+	cbnz	r0, .L77
+	mov	ip, #2
+	.syntax unified
+	sukima864:
+	.thumb
+	.syntax unified
+	bl	__furi_crash_implementation
+.L77:
 	str	r1, [sp]
 	movs	r1, #4
 	strb	r1, [sp, #4]
@@ -920,9 +956,14 @@ flipper_format_write_bool:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
-	cbnz	r0, .L77
-	bl	flipper_format_write_bool.part.0
-.L77:
+	cbnz	r0, .L80
+	mov	ip, #2
+	.syntax unified
+	sukima915:
+	.thumb
+	.syntax unified
+	bl	__furi_crash_implementation
+.L80:
 	str	r1, [sp]
 	movs	r1, #7
 	strb	r1, [sp, #4]
@@ -966,9 +1007,14 @@ flipper_format_write_float:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
-	cbnz	r0, .L80
-	bl	flipper_format_write_float.part.0
-.L80:
+	cbnz	r0, .L83
+	mov	ip, #2
+	.syntax unified
+	sukima966:
+	.thumb
+	.syntax unified
+	bl	__furi_crash_implementation
+.L83:
 	str	r1, [sp]
 	movs	r1, #3
 	strb	r1, [sp, #4]
@@ -1012,9 +1058,14 @@ flipper_format_write_hex:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
-	cbnz	r0, .L83
-	bl	flipper_format_write_hex.part.0
-.L83:
+	cbnz	r0, .L86
+	mov	ip, #2
+	.syntax unified
+	sukima1017:
+	.thumb
+	.syntax unified
+	bl	__furi_crash_implementation
+.L86:
 	str	r1, [sp]
 	movs	r1, #2
 	strb	r1, [sp, #4]
@@ -1037,9 +1088,9 @@ flipper_format_write_comment_cstr:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L85
+	cbnz	r0, .L88
 	bl	flipper_format_write_comment_cstr.part.0
-.L85:
+.L88:
 	pop	{r3, lr}
 	ldr	r0, [r0]
 	b	flipper_format_stream_write_comment_cstr
@@ -1057,14 +1108,14 @@ flipper_format_write_comment:
 	push	{r4, lr}
 	mov	r4, r0
 	mov	r0, r1
-	cbnz	r4, .L87
+	cbnz	r4, .L90
 	mov	ip, #2
 	.syntax unified
-	sukima1014:
+	sukima1067:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L87:
+.L90:
 	bl	furi_string_get_cstr
 	mov	r1, r0
 	mov	r0, r4
@@ -1082,14 +1133,14 @@ flipper_format_write_empty_line:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L89
+	cbnz	r0, .L92
 	mov	ip, #2
 	.syntax unified
-	sukima1037:
+	sukima1090:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L89:
+.L92:
 	pop	{r3, lr}
 	ldr	r0, [r0]
 	b	flipper_format_stream_write_eol
@@ -1105,14 +1156,14 @@ flipper_format_delete_key:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
-	cbnz	r0, .L91
+	cbnz	r0, .L94
 	mov	ip, #2
 	.syntax unified
-	sukima1057:
+	sukima1110:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L91:
+.L94:
 	movs	r3, #0
 	ldrb	r2, [r0, #4]	@ zero_extendqisi2
 	str	r1, [sp]
@@ -1139,9 +1190,9 @@ flipper_format_update_string:
 	mov	r4, r0
 	sub	sp, sp, #20
 	mov	r0, r2
-	cbnz	r4, .L93
+	cbnz	r4, .L96
 	bl	flipper_format_update_string.part.0
-.L93:
+.L96:
 	movs	r5, #1
 	str	r1, [sp]
 	strb	r5, [sp, #4]
@@ -1166,9 +1217,9 @@ flipper_format_update_string_cstr:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
-	cbnz	r0, .L95
+	cbnz	r0, .L98
 	bl	flipper_format_update_string_cstr.part.0
-.L95:
+.L98:
 	movs	r3, #1
 	strd	r2, r3, [sp, #8]
 	str	r1, [sp]
@@ -1192,9 +1243,14 @@ flipper_format_update_uint32:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
-	cbnz	r0, .L97
-	bl	flipper_format_update_uint32.part.0
-.L97:
+	cbnz	r0, .L100
+	mov	ip, #2
+	.syntax unified
+	sukima1207:
+	.thumb
+	.syntax unified
+	bl	__furi_crash_implementation
+.L100:
 	str	r1, [sp]
 	movs	r1, #5
 	strd	r2, r3, [sp, #8]
@@ -1314,7 +1370,7 @@ flipper_format_insert_or_update_string:
 	mov	r5, r1
 	mov	r6, r2
 	bl	flipper_format_key_exist
-	cbnz	r0, .L103
+	cbnz	r0, .L106
 	mov	r0, r4
 	bl	flipper_format_seek_to_end
 	mov	r2, r6
@@ -1322,7 +1378,7 @@ flipper_format_insert_or_update_string:
 	mov	r0, r4
 	pop	{r4, r5, r6, lr}
 	b	flipper_format_write_string
-.L103:
+.L106:
 	mov	r2, r6
 	mov	r1, r5
 	mov	r0, r4
@@ -1344,7 +1400,7 @@ flipper_format_insert_or_update_string_cstr:
 	mov	r5, r1
 	mov	r6, r2
 	bl	flipper_format_key_exist
-	cbnz	r0, .L105
+	cbnz	r0, .L108
 	mov	r0, r4
 	bl	flipper_format_seek_to_end
 	mov	r2, r6
@@ -1352,7 +1408,7 @@ flipper_format_insert_or_update_string_cstr:
 	mov	r0, r4
 	pop	{r4, r5, r6, lr}
 	b	flipper_format_write_string_cstr
-.L105:
+.L108:
 	mov	r2, r6
 	mov	r1, r5
 	mov	r0, r4
@@ -1369,28 +1425,9 @@ flipper_format_insert_or_update_string_cstr:
 flipper_format_insert_or_update_uint32:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, lr}
-	mov	r4, r0
-	mov	r5, r1
-	mov	r6, r2
-	mov	r7, r3
-	bl	flipper_format_key_exist
-	cbnz	r0, .L107
-	mov	r0, r4
-	bl	flipper_format_seek_to_end
-	mov	r3, r7
-	mov	r2, r6
-	mov	r1, r5
-	mov	r0, r4
-	pop	{r4, r5, r6, r7, r8, lr}
-	b	flipper_format_write_uint32
-.L107:
-	mov	r3, r7
-	mov	r2, r6
-	mov	r1, r5
-	mov	r0, r4
-	pop	{r4, r5, r6, r7, r8, lr}
-	b	flipper_format_update_uint32
+	@ link register save eliminated.
+	orr	r3, r3, #327680
+	b	flipper_format_insert_or_update
 	.size	flipper_format_insert_or_update_uint32, .-flipper_format_insert_or_update_uint32
 	.section	.text.flipper_format_insert_or_update_int32,"ax",%progbits
 	.align	1
@@ -1402,28 +1439,9 @@ flipper_format_insert_or_update_uint32:
 flipper_format_insert_or_update_int32:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, lr}
-	mov	r4, r0
-	mov	r5, r1
-	mov	r6, r2
-	mov	r7, r3
-	bl	flipper_format_key_exist
-	cbnz	r0, .L109
-	mov	r0, r4
-	bl	flipper_format_seek_to_end
-	mov	r3, r7
-	mov	r2, r6
-	mov	r1, r5
-	mov	r0, r4
-	pop	{r4, r5, r6, r7, r8, lr}
-	b	flipper_format_write_int32
-.L109:
-	mov	r3, r7
-	mov	r2, r6
-	mov	r1, r5
-	mov	r0, r4
-	pop	{r4, r5, r6, r7, r8, lr}
-	b	flipper_format_update_int32
+	@ link register save eliminated.
+	orr	r3, r3, #262144
+	b	flipper_format_insert_or_update
 	.size	flipper_format_insert_or_update_int32, .-flipper_format_insert_or_update_int32
 	.section	.text.flipper_format_insert_or_update_bool,"ax",%progbits
 	.align	1
@@ -1435,28 +1453,9 @@ flipper_format_insert_or_update_int32:
 flipper_format_insert_or_update_bool:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, lr}
-	mov	r4, r0
-	mov	r5, r1
-	mov	r6, r2
-	mov	r7, r3
-	bl	flipper_format_key_exist
-	cbnz	r0, .L111
-	mov	r0, r4
-	bl	flipper_format_seek_to_end
-	mov	r3, r7
-	mov	r2, r6
-	mov	r1, r5
-	mov	r0, r4
-	pop	{r4, r5, r6, r7, r8, lr}
-	b	flipper_format_write_bool
-.L111:
-	mov	r3, r7
-	mov	r2, r6
-	mov	r1, r5
-	mov	r0, r4
-	pop	{r4, r5, r6, r7, r8, lr}
-	b	flipper_format_update_bool
+	@ link register save eliminated.
+	orr	r3, r3, #458752
+	b	flipper_format_insert_or_update
 	.size	flipper_format_insert_or_update_bool, .-flipper_format_insert_or_update_bool
 	.section	.text.flipper_format_insert_or_update_float,"ax",%progbits
 	.align	1
@@ -1468,28 +1467,9 @@ flipper_format_insert_or_update_bool:
 flipper_format_insert_or_update_float:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, lr}
-	mov	r4, r0
-	mov	r5, r1
-	mov	r6, r2
-	mov	r7, r3
-	bl	flipper_format_key_exist
-	cbnz	r0, .L113
-	mov	r0, r4
-	bl	flipper_format_seek_to_end
-	mov	r3, r7
-	mov	r2, r6
-	mov	r1, r5
-	mov	r0, r4
-	pop	{r4, r5, r6, r7, r8, lr}
-	b	flipper_format_write_float
-.L113:
-	mov	r3, r7
-	mov	r2, r6
-	mov	r1, r5
-	mov	r0, r4
-	pop	{r4, r5, r6, r7, r8, lr}
-	b	flipper_format_update_float
+	@ link register save eliminated.
+	orr	r3, r3, #196608
+	b	flipper_format_insert_or_update
 	.size	flipper_format_insert_or_update_float, .-flipper_format_insert_or_update_float
 	.section	.text.flipper_format_insert_or_update_hex,"ax",%progbits
 	.align	1
@@ -1501,26 +1481,123 @@ flipper_format_insert_or_update_float:
 flipper_format_insert_or_update_hex:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	orr	r3, r3, #131072
+	b	flipper_format_insert_or_update
+	.size	flipper_format_insert_or_update_hex, .-flipper_format_insert_or_update_hex
+	.section	.text.flipper_format_read_field,"ax",%progbits
+	.align	1
+	.global	flipper_format_read_field
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	flipper_format_read_field, %function
+flipper_format_read_field:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r2, r4, r5, lr}
+	ldrb	r5, [r0, #4]	@ zero_extendqisi2
+	ldrh	r4, [r2, #6]
+	str	r5, [sp, #4]
+	ldrb	r5, [r2, #5]	@ zero_extendqisi2
+	str	r5, [sp]
+	ldrb	r2, [r2, #4]	@ zero_extendqisi2
+	ldr	r0, [r0]
+	add	r3, r3, r4
+	bl	flipper_format_stream_read_value_line
+	add	sp, sp, #12
+	@ sp needed
+	pop	{r4, r5, pc}
+	.size	flipper_format_read_field, .-flipper_format_read_field
+	.section	.text.flipper_format_write_field,"ax",%progbits
+	.align	1
+	.global	flipper_format_write_field
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	flipper_format_write_field, %function
+flipper_format_write_field:
+	@ args = 0, pretend = 0, frame = 16
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r2, r3, r4, lr}
+	str	r1, [sp]
+	ldrb	r1, [r2, #4]	@ zero_extendqisi2
+	strb	r1, [sp, #4]
+	ldrh	r1, [r2, #6]
+	ldr	r0, [r0]
+	add	r3, r3, r1
+	str	r3, [sp, #8]
+	mov	r1, sp
+	ldrb	r3, [r2, #5]	@ zero_extendqisi2
+	str	r3, [sp, #12]
+	bl	flipper_format_stream_write_value_line
+	add	sp, sp, #20
+	@ sp needed
+	ldr	pc, [sp], #4
+	.size	flipper_format_write_field, .-flipper_format_write_field
+	.section	.text.flipper_format_read_fields,"ax",%progbits
+	.align	1
+	.global	flipper_format_read_fields
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	flipper_format_read_fields, %function
+flipper_format_read_fields:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, lr}
-	mov	r4, r0
+	mov	r7, r0
 	mov	r5, r1
 	mov	r6, r2
-	mov	r7, r3
-	bl	flipper_format_key_exist
-	cbnz	r0, .L115
-	mov	r0, r4
-	bl	flipper_format_seek_to_end
-	mov	r3, r7
-	mov	r2, r6
-	mov	r1, r5
-	mov	r0, r4
-	pop	{r4, r5, r6, r7, r8, lr}
-	b	flipper_format_write_hex
-.L115:
-	mov	r3, r7
-	mov	r2, r6
-	mov	r1, r5
-	mov	r0, r4
-	pop	{r4, r5, r6, r7, r8, lr}
-	b	flipper_format_update_hex
-	.size	flipper_format_insert_or_update_hex, .-flipper_format_insert_or_update_hex
+	mov	r8, r3
+	movs	r4, #0
+.L117:
+	cmp	r4, r6
+	bne	.L119
+	movs	r0, #1
+.L118:
+	pop	{r4, r5, r6, r7, r8, pc}
+.L119:
+	ldr	r1, [r5, r4, lsl #3]
+	mov	r3, r8
+	add	r2, r5, r4, lsl #3
+	mov	r0, r7
+	bl	flipper_format_read_field
+	cmp	r0, #0
+	beq	.L118
+	adds	r4, r4, #1
+	b	.L117
+	.size	flipper_format_read_fields, .-flipper_format_read_fields
+	.section	.text.flipper_format_write_fields,"ax",%progbits
+	.align	1
+	.global	flipper_format_write_fields
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	flipper_format_write_fields, %function
+flipper_format_write_fields:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, r6, r7, r8, lr}
+	mov	r7, r0
+	mov	r5, r1
+	mov	r6, r2
+	mov	r8, r3
+	movs	r4, #0
+.L124:
+	cmp	r4, r6
+	bne	.L126
+	movs	r0, #1
+.L125:
+	pop	{r4, r5, r6, r7, r8, pc}
+.L126:
+	ldr	r1, [r5, r4, lsl #3]
+	mov	r3, r8
+	add	r2, r5, r4, lsl #3
+	mov	r0, r7
+	bl	flipper_format_write_field
+	cmp	r0, #0
+	beq	.L125
+	adds	r4, r4, #1
+	b	.L124
+	.size	flipper_format_write_fields, .-flipper_format_write_fields

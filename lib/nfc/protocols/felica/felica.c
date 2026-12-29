@@ -94,6 +94,17 @@ bool felica_verify(FelicaData* data, const FuriString* device_type) {
     return false;
 }
 
+// Reads the text of a key that ends with a number
+static bool felica_read_numbered(
+    FlipperFormat* ff,
+    FuriString* key,
+    const char* key_format,
+    unsigned number,
+    FuriString* data) {
+    furi_string_printf(key, key_format, number);
+    return flipper_format_read_string(ff, furi_string_get_cstr(key), data);
+}
+
 bool felica_load(FelicaData* data, FlipperFormat* ff, uint32_t version) {
     furi_check(data);
 
@@ -165,11 +176,7 @@ bool felica_load(FelicaData* data, FlipperFormat* ff, uint32_t version) {
             FelicaSystem* system = simple_array_get(data->systems, sys_idx);
             uint16_t system_code = 0;
 
-            furi_string_reset(str_key_buffer);
-            furi_string_reset(str_data_buffer);
-            furi_string_printf(str_key_buffer, "System %02X", sys_idx);
-            if(!flipper_format_read_string(
-                   ff, furi_string_get_cstr(str_key_buffer), str_data_buffer))
+            if(!felica_read_numbered(ff, str_key_buffer, "System %02X", sys_idx, str_data_buffer))
                 break;
 
             if(!sscanf(furi_string_get_cstr(str_data_buffer), "%04hX", &system_code)) {
@@ -187,12 +194,8 @@ bool felica_load(FelicaData* data, FlipperFormat* ff, uint32_t version) {
 
                 simple_array_init(system->areas, area_count);
 
-                furi_string_reset(str_key_buffer);
-                furi_string_reset(str_data_buffer);
                 for(uint16_t i = 0; i < area_count; i++) {
-                    furi_string_printf(str_key_buffer, "Area %03X", i);
-                    if(!flipper_format_read_string(
-                           ff, furi_string_get_cstr(str_key_buffer), str_data_buffer)) {
+                    if(!felica_read_numbered(ff, str_key_buffer, "Area %03X", i, str_data_buffer)) {
                         break;
                     }
                     FelicaArea* area = simple_array_get(system->areas, i);
@@ -215,12 +218,9 @@ bool felica_load(FelicaData* data, FlipperFormat* ff, uint32_t version) {
 
                 simple_array_init(system->services, service_count);
 
-                furi_string_reset(str_key_buffer);
-                furi_string_reset(str_data_buffer);
                 for(uint16_t i = 0; i < service_count; i++) {
-                    furi_string_printf(str_key_buffer, "Service %03X", i);
-                    if(!flipper_format_read_string(
-                           ff, furi_string_get_cstr(str_key_buffer), str_data_buffer)) {
+                    if(!felica_read_numbered(
+                           ff, str_key_buffer, "Service %03X", i, str_data_buffer)) {
                         break;
                     }
                     FelicaService* service = simple_array_get(system->services, i);
@@ -238,8 +238,6 @@ bool felica_load(FelicaData* data, FlipperFormat* ff, uint32_t version) {
 
             // Public blocks
             do {
-                furi_string_reset(str_data_buffer);
-                furi_string_reset(str_key_buffer);
                 uint32_t public_block_count = 0;
                 if(!flipper_format_read_uint32(ff, "Public blocks read", &public_block_count, 1))
                     break;
@@ -247,9 +245,8 @@ bool felica_load(FelicaData* data, FlipperFormat* ff, uint32_t version) {
 
                 simple_array_init(system->public_blocks, public_block_count);
                 for(uint16_t i = 0; i < public_block_count; i++) {
-                    furi_string_printf(str_key_buffer, "Block %04X", i);
-                    if(!flipper_format_read_string(
-                           ff, furi_string_get_cstr(str_key_buffer), str_data_buffer)) {
+                    if(!felica_read_numbered(
+                           ff, str_key_buffer, "Block %04X", i, str_data_buffer)) {
                         break;
                     }
 
@@ -272,12 +269,6 @@ bool felica_load(FelicaData* data, FlipperFormat* ff, uint32_t version) {
                     if(!hex_chars_to_uint8(
                            furi_string_get_cstr(str_data_buffer), public_block->block.data)) {
                         break;
-                    }
-
-                    furi_string_reset(str_data_buffer);
-                    for(size_t j = 0; j < FELICA_DATA_BLOCK_SIZE; j++) {
-                        furi_string_cat_printf(
-                            str_data_buffer, "%02X ", public_block->block.data[j]);
                     }
                 }
             } while(false);
@@ -330,8 +321,6 @@ bool felica_save(const FelicaData* data, FlipperFormat* ff) {
             if(!flipper_format_write_uint32(ff, "Blocks read", &blocks_read, 1)) break;
 
             // Blocks data
-            furi_string_reset(str_data_buffer);
-            furi_string_reset(str_key_buffer);
             for(uint8_t i = 0; i < blocks_total; i++) {
                 furi_string_printf(str_key_buffer, "Block %d", i);
                 if(!flipper_format_write_hex(
@@ -353,8 +342,6 @@ bool felica_save(const FelicaData* data, FlipperFormat* ff) {
         for(uint32_t sys_idx = 0; sys_idx < systems_count; sys_idx++) {
             FelicaSystem* system = simple_array_get(data->systems, sys_idx);
 
-            furi_string_reset(str_data_buffer);
-            furi_string_reset(str_key_buffer);
             furi_string_printf(str_key_buffer, "\n\nSystem %02X", (uint8_t)sys_idx);
             furi_string_printf(str_data_buffer, "%04X", system->system_code);
             if(!flipper_format_write_string(
@@ -373,8 +360,6 @@ bool felica_save(const FelicaData* data, FlipperFormat* ff) {
                 if(!flipper_format_write_uint32(ff, "Area found", &area_count, 1)) break;
 
                 // Area data
-                furi_string_reset(str_data_buffer);
-                furi_string_reset(str_key_buffer);
                 for(uint16_t i = 0; i < area_count; i++) {
                     FelicaArea* area = simple_array_get(system->areas, i);
                     furi_string_printf(str_key_buffer, "Area %03X", i);
@@ -394,8 +379,6 @@ bool felica_save(const FelicaData* data, FlipperFormat* ff) {
                 if(!flipper_format_write_uint32(ff, "Service found", &service_count, 1)) break;
 
                 // Service data
-                furi_string_reset(str_data_buffer);
-                furi_string_reset(str_key_buffer);
                 for(uint16_t i = 0; i < service_count; i++) {
                     FelicaService* service = simple_array_get(system->services, i);
                     furi_string_printf(str_key_buffer, "Service %03X", i);
@@ -412,8 +395,6 @@ bool felica_save(const FelicaData* data, FlipperFormat* ff) {
                 if(!flipper_format_write_empty_line(ff)) break;
 
                 // Directory tree
-                furi_string_reset(str_data_buffer);
-                furi_string_reset(str_key_buffer);
                 furi_string_printf(
                     str_data_buffer,
                     "\n::: ... are public services\n||| ... are private services");
@@ -428,8 +409,6 @@ bool felica_save(const FelicaData* data, FlipperFormat* ff) {
                 uint32_t public_block_count = simple_array_get_count(system->public_blocks);
                 if(!flipper_format_write_uint32(ff, "Public blocks read", &public_block_count, 1))
                     break;
-                furi_string_reset(str_data_buffer);
-                furi_string_reset(str_key_buffer);
                 for(uint16_t i = 0; i < public_block_count; i++) {
                     FelicaPublicBlock* public_block = simple_array_get(system->public_blocks, i);
                     furi_string_printf(str_key_buffer, "Block %04X", i);
@@ -743,143 +722,80 @@ void felica_get_workflow_type(FelicaData* data) {
     }
 }
 
+// First and last IC type and the name. It starts with s for "FeliCa Standard RC-S", m for "FeliCa Mobile IC,", f for "FeliCa".
+// Reference: Proxmark3 repo
+#define FELICA_IC_NAMES(X)                           \
+    X(0x00, 0x00, "s830")                            \
+    X(0x01, 0x01, "s915")                            \
+    X(0x02, 0x02, "s919")                            \
+    X(0x06, 0x07, "mChip V1.0")                      \
+    X(0x08, 0x08, "s952")                            \
+    X(0x09, 0x09, "s953")                            \
+    X(0x0B, 0x0B, "s9X4,\nJapan Transit IC")         \
+    X(0x0C, 0x0C, "s954")                            \
+    X(0x0D, 0x0D, "s960")                            \
+    X(0x10, 0x13, "mChip V2.0")                      \
+    X(0x14, 0x15, "mChip V3.0")                      \
+    X(0x16, 0x16, "mJapan Transit IC")               \
+    X(0x17, 0x17, "mChip V4.0")                      \
+    X(0x18, 0x1F, "mChip V4.1")                      \
+    X(0x20, 0x20, "s962")                            \
+    X(0x31, 0x31, "s104,\nJapan Transit IC")         \
+    X(0x32, 0x32, "sA00/1")                          \
+    X(0x33, 0x33, "sA00/2")                          \
+    X(0x34, 0x34, "sA01/1")                          \
+    X(0x35, 0x35, "sA01/2")                          \
+    X(0x36, 0x36, "sA04/1,\nJapan Transit IC")       \
+    X(0x3E, 0x3E, "sA08/1")                          \
+    X(0x43, 0x43, "sA24/1")                          \
+    X(0x44, 0x44, "sA20/1")                          \
+    X(0x45, 0x45, "sA20/2")                          \
+    X(0x46, 0x46, "sA21/2")                          \
+    X(0x47, 0x47, "sA24/1x1")                        \
+    X(0x48, 0x48, "sA21/2x1")                        \
+    X(0xA2, 0xA2, "sA14")                            \
+    X(0xE0, 0xE0, "fPlug RC-S926,\nNFC Dynamic Tag") \
+    X(0xE1, 0xE1, "fLink RC-S967,\nPlug Mode")       \
+    X(0xF0, 0xF0, "fLite RC-S965")                   \
+    X(0xF1, 0xF1, "fLite-S RC-S966")                 \
+    X(0xF2, 0xF2, "fLink RC-S967,\nLite-S Mode or Lite-S HT Mode")
+
+#define FELICA_IC_TYPES_ITEM(first, last, name) {first, last},
+#define FELICA_IC_NAMES_ITEM(first, last, name) name "\0"
+
+static const uint8_t felica_ic_types[][2] = {FELICA_IC_NAMES(FELICA_IC_TYPES_ITEM)};
+static const char felica_ic_names[] = FELICA_IC_NAMES(FELICA_IC_NAMES_ITEM);
+
 void felica_get_ic_name(const FelicaData* data, FuriString* ic_name) {
-    // Reference: Proxmark3 repo
     uint8_t rom_type = data->pmm.data[0];
     uint8_t ic_type = data->pmm.data[1];
 
-    switch(ic_type) {
-        // FeliCa Standard Products:
-        // odd findings
-    case 0x00:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-S830");
-        break;
-    case 0x01:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-S915");
-        break;
-    case 0x02:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-S919");
-        break;
-    case 0x06:
-    case 0x07:
-        furi_string_set_str(ic_name, "FeliCa Mobile IC,\nChip V1.0");
-        break;
-    case 0x08:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-S952");
-        break;
-    case 0x09:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-S953");
-        break;
-    case 0x0B:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-S9X4,\nJapan Transit IC");
-        break;
-    case 0x0C:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-S954");
-        break;
-    case 0x0D:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-S960");
-        break;
-    case 0x10:
-    case 0x11:
-    case 0x12:
-    case 0x13:
-        furi_string_set_str(ic_name, "FeliCa Mobile IC,\nChip V2.0");
-        break;
-    case 0x14:
-    case 0x15:
-        furi_string_set_str(ic_name, "FeliCa Mobile IC,\nChip V3.0");
-        break;
-    case 0x16:
-        furi_string_set_str(ic_name, "FeliCa Mobile IC,\nJapan Transit IC");
-        break;
-    case 0x17:
-        furi_string_set_str(ic_name, "FeliCa Mobile IC,\nChip V4.0");
-        break;
-    case 0x18:
-    case 0x19:
-    case 0x1A:
-    case 0x1B:
-    case 0x1C:
-    case 0x1D:
-    case 0x1E:
-    case 0x1F:
-        furi_string_set_str(ic_name, "FeliCa Mobile IC,\nChip V4.1");
-        break;
-    case 0x20:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-S962");
-        // RC-S962 has been extensively found in Japan Transit ICs, despite model number not ending in 4
-        break;
-    case 0x31:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-S104,\nJapan Transit IC");
-        break;
-    case 0x32:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-SA00/1");
-        break;
-    case 0x33:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-SA00/2");
-        break;
-    case 0x34:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-SA01/1");
-        break;
-    case 0x35:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-SA01/2");
-        break;
-    case 0x36:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-SA04/1,\nJapan Transit IC");
-        break;
-    case 0x3E:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-SA08/1");
-        break;
-    case 0x43:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-SA24/1");
-        break;
-    case 0x44:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-SA20/1");
-        break;
-    case 0x45:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-SA20/2");
-        break;
-    case 0x46:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-SA21/2");
-        break;
-    case 0x47:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-SA24/1x1");
-        break;
-    case 0x48:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-SA21/2x1");
-        break;
-    case 0xA2:
-        furi_string_set_str(ic_name, "FeliCa Standard RC-SA14");
-        break;
-    // NFC Dynamic Tag (FeliCa Plug) Products:
-    case 0xE0:
-        furi_string_set_str(ic_name, "FeliCa Plug RC-S926,\nNFC Dynamic Tag");
-        break;
-    case 0xE1:
-        furi_string_set_str(ic_name, "FeliCa Link RC-S967,\nPlug Mode");
-        break;
-    case 0xF0:
-        furi_string_set_str(ic_name, "FeliCa Lite RC-S965");
-        break;
-    case 0xF1:
-        furi_string_set_str(ic_name, "FeliCa Lite-S RC-S966");
-        break;
-    case 0xF2:
-        furi_string_set_str(ic_name, "FeliCa Link RC-S967,\nLite-S Mode or Lite-S HT Mode");
-        break;
-    case 0xFF:
+    if(ic_type == 0xFF) {
         if(rom_type == 0xFF) { // from FeliCa Link User's Manual
             furi_string_set_str(ic_name, "FeliCa Link RC-S967,\nNFC-DEP Mode");
         }
-        break;
-    default:
-        furi_string_printf(
-            ic_name,
-            "Unknown IC %02X ROM %02X:\nPlease submit an issue on\nGitHub and help us identify.",
-            ic_type,
-            rom_type);
-        break;
+        return;
     }
+
+    const char* name = felica_ic_names;
+    for(size_t i = 0; i < COUNT_OF(felica_ic_types); i++) {
+        if(ic_type >= felica_ic_types[i][0] && ic_type <= felica_ic_types[i][1]) {
+            furi_string_set_str(
+                ic_name,
+                *name == 's' ? "FeliCa Standard RC-S" :
+                *name == 'm' ? "FeliCa Mobile IC,\n" :
+                               "FeliCa ");
+            furi_string_cat_str(ic_name, name + 1);
+            return;
+        }
+        name += strlen(name) + 1;
+    }
+
+    furi_string_printf(
+        ic_name,
+        "Unknown IC %02X ROM %02X:\nPlease submit an issue on\nGitHub and help us identify.",
+        ic_type,
+        rom_type);
 }
 
 void felica_service_get_attribute_string(const FelicaService* service, FuriString* str) {

@@ -3,6 +3,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #include "../blocks/custom_btn_i.h"
@@ -38,6 +39,9 @@ typedef enum {
     DitecGOL4DecoderStepSaveDuration,
     DitecGOL4DecoderStepCheckDuration,
 } DitecGOL4DecoderStep;
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderDitecGOL4);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderDitecGOL4);
 
 const SubGhzProtocolDecoder subghz_protocol_ditec_gol4_decoder = {
     .alloc = subghz_protocol_decoder_ditec_gol4_alloc,
@@ -80,25 +84,25 @@ const SubGhzProtocol subghz_protocol_ditec_gol4 = {
  */
 static uint8_t subghz_protocol_ditec_gol4_get_btn_code(void);
 
-static uint8_t gol4_bit_reverse(uint8_t b) {
-    b &= 0xFF;
-    uint8_t result = 0;
-    for(uint8_t i = 0; i < 8; i++) {
-        result = (uint8_t)((result << 1) | (b & 1));
-        b >>= 1;
+static void gol4_bit_reverse(uint8_t* raw) {
+    for(uint8_t i = 0; i < GOL4_RAW_BYTES; i++) {
+        uint8_t result = 0;
+        for(uint8_t bit = 0; bit < 8; bit++) {
+            result = (uint8_t)((result << 1) | ((raw[i] >> bit) & 1));
+        }
+        raw[i] = result;
     }
-    return result;
 }
 
 static uint8_t gol4_bit_parity(uint8_t b) {
     uint8_t p = 0;
-    for(uint8_t i = 0; i < 8; i++) {
-        if((b >> i) & 1u) p ^= 1u;
+    for(; b; b >>= 1) {
+        p ^= b & 1u;
     }
     return p;
 }
 
-static uint8_t gol4_lcg_step(uint8_t seed, uint8_t steps) {
+static __attribute__((noinline)) uint8_t gol4_lcg_step(uint8_t seed, uint8_t steps) {
     uint8_t x = seed & 0xFF;
     steps &= 0xFF;
     for(uint8_t i = 0; i < steps; i++) {
@@ -123,18 +127,10 @@ static void gol4_decode_rotate_and_bitrev(uint8_t* raw) {
         }
     }
 
-    raw[0] = gol4_bit_reverse(raw[0]);
-    raw[1] = gol4_bit_reverse(raw[1]);
-    raw[3] = gol4_bit_reverse(raw[3]);
-    raw[4] = gol4_bit_reverse(raw[4]);
-
     uint8_t b2 = raw[2] & 0xDF;
-    b2 = (uint8_t)(((b2 << 4) | (b2 >> 4)) & 0xFF);
-    b2 = (uint8_t)((~b2) & 0xFF);
-    raw[2] = gol4_bit_reverse(b2);
+    raw[2] = (uint8_t) ~((b2 << 4) | (b2 >> 4));
 
-    raw[5] = gol4_bit_reverse(raw[5]);
-    raw[6] = gol4_bit_reverse(raw[6]);
+    gol4_bit_reverse(raw);
 }
 
 static bool gol4_decode_lcg_xor(uint8_t* raw) {
@@ -171,25 +167,16 @@ static bool gol4_encode_lcg_xor(uint8_t* raw) {
 }
 
 static void gol4_encode_bitrev_and_rotate(uint8_t* raw) {
-    raw[0] = gol4_bit_reverse(raw[0]);
-    raw[1] = gol4_bit_reverse(raw[1]);
-    raw[3] = gol4_bit_reverse(raw[3]);
-    raw[4] = gol4_bit_reverse(raw[4]);
-
     if(raw[2] == 0x0) {
         raw[2] = 0xF0;
     }
-    uint8_t b2 = gol4_bit_reverse(raw[2]);
-    b2 = (uint8_t)(~b2);
-    b2 = (uint8_t)(((b2 << 4) | (b2 >> 4)) & 0xFF);
-    b2 &= 0xDF;
-    raw[2] = b2;
 
-    raw[5] = gol4_bit_reverse(raw[5]);
-    raw[6] = gol4_bit_reverse(raw[6]);
+    gol4_bit_reverse(raw);
 
-    uint8_t p5 = gol4_bit_parity(raw[5]);
-    uint8_t p6 = gol4_bit_parity(raw[6]);
+    uint8_t b2 = (uint8_t)~raw[2];
+    raw[2] = (uint8_t)((b2 << 4) | (b2 >> 4)) & 0xDF;
+
+    uint8_t parity = gol4_bit_parity(raw[5] ^ raw[6]);
 
     uint8_t carry = 0;
     for(uint8_t r = 0; r < 3; r++) {
@@ -200,7 +187,7 @@ static void gol4_encode_bitrev_and_rotate(uint8_t* raw) {
         }
     }
 
-    raw[6] = (p5 == p6) ? (uint8_t)(raw[6] & 0xFBu) : (uint8_t)(raw[6] | 0x04u);
+    raw[6] = (uint8_t)((raw[6] & 0xFBu) | (parity << 2));
 }
 
 static bool gol4_rolling_encode(uint8_t* raw) {
@@ -210,30 +197,8 @@ static bool gol4_rolling_encode(uint8_t* raw) {
     return true;
 }
 
-static void bits_to_raw(const uint8_t* bits, uint8_t* raw) {
-    memset(raw, 0, GOL4_RAW_BYTES);
-    for(uint8_t i = 0; i < subghz_protocol_ditec_gol4_const.min_count_bit_for_found; i++) {
-        uint8_t byte_idx = i / 8;
-        uint8_t bit_idx = 7 - (i % 8);
-        if(bits[i]) raw[byte_idx] |= (1 << bit_idx);
-    }
-}
-
-static void raw_to_bits(const uint8_t* raw, uint8_t* bits) {
-    for(uint8_t i = 0; i < subghz_protocol_ditec_gol4_const.min_count_bit_for_found; i++) {
-        uint8_t byte_idx = i / 8;
-        uint8_t bit_idx = 7 - (i % 8);
-        bits[i] = (uint8_t)((raw[byte_idx] >> bit_idx) & 1);
-    }
-}
-
-static uint64_t bits_to_data(const uint8_t* bits) {
-    uint64_t data = 0;
-    for(uint8_t i = 0; i < subghz_protocol_ditec_gol4_const.min_count_bit_for_found; i++) {
-        data = (data << 1) | (uint64_t)(bits[i] & 1);
-    }
-    return data;
-}
+// The key starts at the top bit of the first byte
+#define GOL4_SHIFT (GOL4_RAW_BYTES * 8 - 54)
 
 static uint32_t serial_to_display(const uint8_t* s) {
     if(!s) return 0;
@@ -242,16 +207,9 @@ static uint32_t serial_to_display(const uint8_t* s) {
 
 void* subghz_protocol_encoder_ditec_gol4_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderDitecGOL4* instance = malloc(sizeof(SubGhzProtocolEncoderDitecGOL4));
-
-    instance->base.protocol = &subghz_protocol_ditec_gol4;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 4;
-    instance->encoder.size_upload = 128; // 110 actual
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    //110 actual
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_ditec_gol4, sizeof(SubGhzProtocolEncoderDitecGOL4), 128, 4);
 }
 
 void subghz_protocol_encoder_ditec_gol4_free(void* context) {
@@ -259,43 +217,6 @@ void subghz_protocol_encoder_ditec_gol4_free(void* context) {
     SubGhzProtocolEncoderDitecGOL4* instance = context;
     free(instance->encoder.upload);
     free(instance);
-}
-
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderDitecGOL4 instance
- */
-static void
-    subghz_protocol_encoder_ditec_gol4_get_upload(SubGhzProtocolEncoderDitecGOL4* instance) {
-    furi_assert(instance);
-    size_t index = 0;
-
-    // Send key and GAP between repeats
-    //Send gap before data
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_ditec_gol4_const.te_long * 22);
-    // Start bit
-    instance->encoder.upload[index++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_ditec_gol4_const.te_short * 2);
-
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            // Send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_ditec_gol4_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_ditec_gol4_const.te_long);
-        } else {
-            // Send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_ditec_gol4_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_ditec_gol4_const.te_short);
-        }
-    }
-
-    instance->encoder.size_upload = index;
-    return;
 }
 
 /** 
@@ -327,14 +248,12 @@ static void subghz_protocol_ditec_gol4_decode_key(SubGhzBlockGeneric* instance) 
     // Decoded array: CC 34 F0 83 09 FD C1
     // Decoded array: CC 34 F0 83 09 FE C1
     //
-    uint8_t bits[subghz_protocol_ditec_gol4_const.min_count_bit_for_found];
-    uint64_t data = instance->data;
-    for(int i = subghz_protocol_ditec_gol4_const.min_count_bit_for_found - 1; i >= 0; i--) {
-        bits[i] = (uint8_t)(data & 1);
-        data >>= 1;
-    }
     uint8_t decrypted[GOL4_RAW_BYTES];
-    bits_to_raw(bits, decrypted);
+    uint64_t data = instance->data << GOL4_SHIFT;
+    for(int i = GOL4_RAW_BYTES - 1; i >= 0; i--) {
+        decrypted[i] = (uint8_t)data;
+        data >>= 8;
+    }
 
     if(gol4_rolling_decode(decrypted)) {
         uint8_t temp_serial[5];
@@ -370,25 +289,7 @@ static void subghz_protocol_ditec_gol4_encode_key(SubGhzBlockGeneric* instance) 
         FURI_LOG_D(TAG, "Button sucessfully changed to 0x%X", instance->btn);
 
     // Check for OFEX (overflow experimental) mode
-    if(furi_hal_subghz_get_rolling_counter_mult() != -0x7FFFFFFF) {
-        // standart counter mode. PULL data from subghz_block_generic_global variables
-        if(!subghz_block_generic_global_counter_override_get(&instance->cnt)) {
-            // if counter_override_get return FALSE then counter was not changed and we increase counter by standart mult value
-            if((instance->cnt + furi_hal_subghz_get_rolling_counter_mult()) > 0xFFFF) {
-                instance->cnt = 0;
-            } else {
-                instance->cnt += furi_hal_subghz_get_rolling_counter_mult();
-            }
-        }
-    } else {
-        if((instance->cnt + 0x1) > 0xFFFF) {
-            instance->cnt = 0;
-        } else if(instance->cnt >= 0x1 && instance->cnt != 0xFFFE) {
-            instance->cnt = 0xFFFE;
-        } else {
-            instance->cnt++;
-        }
-    }
+    subghz_block_counter_next(&instance->cnt, 0, 0xFFFF, false);
 
     decrypted[0] = (uint8_t)((instance->serial >> 24) & 0xFF);
     decrypted[4] = (uint8_t)((instance->serial >> 16) & 0xFF);
@@ -402,10 +303,28 @@ static void subghz_protocol_ditec_gol4_encode_key(SubGhzBlockGeneric* instance) 
 
     gol4_rolling_encode(decrypted);
 
-    uint8_t bits[subghz_protocol_ditec_gol4_const.min_count_bit_for_found];
-    raw_to_bits(decrypted, bits);
-    instance->data = bits_to_data(bits);
+    uint64_t data = 0;
+    for(uint8_t i = 0; i < GOL4_RAW_BYTES; i++) {
+        data = (data << 8) | decrypted[i];
+    }
+    instance->data = data >> GOL4_SHIFT;
 }
+
+static const SubGhzBlockPwm subghz_protocol_ditec_gol4_pwm = {
+    .bits =
+        {
+            .pulse =
+                {{subghz_protocol_ditec_gol4_const.te_long,
+                  subghz_protocol_ditec_gol4_const.te_short},
+                 {subghz_protocol_ditec_gol4_const.te_short,
+                  subghz_protocol_ditec_gol4_const.te_long}},
+        },
+    .count_bit = subghz_protocol_ditec_gol4_const.min_count_bit_for_found,
+    .head = 2,
+    .edge =
+        {subghz_protocol_ditec_gol4_const.te_long * 22,
+         subghz_protocol_ditec_gol4_const.te_short * 2},
+};
 
 SubGhzProtocolStatus
     subghz_protocol_encoder_ditec_gol4_deserialize(void* context, FlipperFormat* flipper_format) {
@@ -413,35 +332,18 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderDitecGOL4* instance = context;
     SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
     do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_ditec_gol4_const.min_count_bit_for_found);
+        ret = subghz_block_encoder_deserialize(
+            instance, flipper_format, subghz_protocol_ditec_gol4_const.min_count_bit_for_found);
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        // Optional parameter
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
 
         subghz_protocol_ditec_gol4_decode_key(&instance->generic);
         subghz_protocol_ditec_gol4_encode_key(&instance->generic);
-        subghz_protocol_encoder_ditec_gol4_get_upload(instance);
+        subghz_block_encoder_upload(instance, &subghz_protocol_ditec_gol4_pwm, 1);
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> i * 8) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to update Key");
-            break;
-        }
+        if(!subghz_block_encoder_save(instance, flipper_format)) break;
 
-        instance->encoder.is_running = true;
     } while(false);
 
     return ret;
@@ -472,10 +374,8 @@ LevelDuration subghz_protocol_encoder_ditec_gol4_yield(void* context) {
 
 void* subghz_protocol_decoder_ditec_gol4_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderDitecGOL4* instance = malloc(sizeof(SubGhzProtocolDecoderDitecGOL4));
-    instance->base.protocol = &subghz_protocol_ditec_gol4;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_ditec_gol4, sizeof(SubGhzProtocolDecoderDitecGOL4));
 }
 
 void subghz_protocol_decoder_ditec_gol4_free(void* context) {

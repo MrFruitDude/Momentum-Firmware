@@ -643,131 +643,36 @@ protocol_securakey_encoder_yield:
 	.thumb_func
 	.type	protocol_securakey_write_data, %function
 protocol_securakey_write_data:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, r7, r8, lr}
-	mov	r6, r0
+	push	{r4, r5, r6, lr}
+	mov	r4, r0
 	mov	r5, r1
 	bl	protocol_securakey_encoder_start
-	movs	r1, #0
 	movs	r2, #16
-	mov	r0, r6
-	bl	bit_lib_get_bits_16
-	ldrb	r1, [r5]	@ zero_extendqisi2
-	mov	r4, r0
-	cmp	r0, #0
-	bne	.L62
-	cbnz	r1, .L63
-	ldr	r3, .L75
-	str	r3, [r5, #4]
-	adds	r6, r6, #18
-	movs	r2, #32
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r5, #8]
-	mov	r1, r2
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r3, #3
-	str	r0, [r5, #12]
-.L73:
-	str	r3, [r5, #36]
-.L66:
-	movs	r4, #1
-.L64:
+	movs	r1, #0
 	mov	r0, r4
-	add	sp, sp, #16
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, pc}
+	bl	bit_lib_get_bits_16
+	cbnz	r0, .L62
+	ldr	r2, .L64
+	ldr	r1, .L64+4
+	add	r3, r4, #18
 .L63:
-	cmp	r1, #1
-	bne	.L64
-	strd	r0, r0, [sp, #4]
-	ldr	r3, .L75+4
-	str	r3, [r5, #20]
-	adds	r6, r6, #18
-.L65:
-	ubfx	r7, r4, #5, #3
-	add	r3, sp, #16
-	add	r7, r3, r7, lsl #2
-	rsb	r1, r4, #63
-	ldr	r3, [r7, #-12]
-	mov	r0, r6
-	lsl	r8, r3, #1
-	bl	bit_lib_get_bit
-	adds	r4, r4, #1
-	orr	r0, r0, r8
-	cmp	r4, #64
-	str	r0, [r7, #-12]
-	bne	.L65
-	ldr	r3, [sp, #8]
-	str	r3, [r5, #24]
-	ldr	r3, [sp, #4]
-	str	r3, [r5, #28]
-	movs	r3, #112
-.L74:
-	strh	r3, [r5, #68]	@ movhi
-	b	.L66
+	mov	r0, r5
+	pop	{r4, r5, r6, lr}
+	b	lfrfid_protocol_write
 .L62:
-	cbnz	r1, .L67
-	ldr	r3, .L75+8
-	str	r3, [r5, #4]
-	adds	r6, r6, #6
-	movs	r2, #32
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	mov	r1, r2
-	str	r0, [r5, #8]
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r5, #12]
-	movs	r1, #64
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r3, #4
-	str	r0, [r5, #16]
-	b	.L73
-.L67:
-	cmp	r1, #1
-	mov	r4, #0
-	bne	.L64
-	strd	r4, r4, [sp, #4]
-	ldr	r3, .L75+12
-	str	r3, [r5, #20]
-	str	r4, [sp, #12]
-	adds	r6, r6, #6
-.L68:
-	ubfx	r7, r4, #5, #3
-	add	r3, sp, #16
-	add	r7, r3, r7, lsl #2
-	rsb	r1, r4, #95
-	ldr	r3, [r7, #-12]
-	mov	r0, r6
-	lsl	r8, r3, #1
-	bl	bit_lib_get_bit
-	adds	r4, r4, #1
-	orr	r0, r0, r8
-	cmp	r4, #96
-	str	r0, [r7, #-12]
-	bne	.L68
-	ldr	r3, [sp, #12]
-	str	r3, [r5, #24]
-	ldr	r3, [sp, #8]
-	str	r3, [r5, #28]
-	ldr	r3, [sp, #4]
-	str	r3, [r5, #32]
-	movs	r3, #240
-	b	.L74
-.L76:
+	ldr	r2, .L64+8
+	ldr	r1, .L64+12
+	adds	r3, r4, #6
+	b	.L63
+.L65:
 	.align	2
-.L75:
-	.word	819264
+.L64:
 	.word	98387
-	.word	819296
+	.word	819264
 	.word	114771
+	.word	819296
 	.size	protocol_securakey_write_data, .-protocol_securakey_write_data
 	.global	protocol_securakey
 	.section	.rodata.str1.1,"aMS",%progbits,1

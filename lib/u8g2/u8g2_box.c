@@ -73,6 +73,19 @@ void u8g2_DrawFrame(u8g2_t* u8g2, u8g2_uint_t x, u8g2_uint_t y, u8g2_uint_t w, u
     u8g2_DrawHVLine(u8g2, xtmp, y, w, 0);
 }
 
+/*
+  With a radius of 1 the straight parts can do all of it, only the pixels in the corners are missing.
+  Not for XOR: some parts overlap.
+*/
+static uint8_t
+    u8g2_has_round_parts(u8g2_t* u8g2, u8g2_uint_t w, u8g2_uint_t h, u8g2_uint_t r) U8G2_NOINLINE;
+static uint8_t u8g2_has_round_parts(u8g2_t* u8g2, u8g2_uint_t w, u8g2_uint_t h, u8g2_uint_t r) {
+    return r != 1 || u8g2->draw_color > 1 || w < 3 || h < 3 || ((w | h) & 0x8000);
+}
+
+/* Straight parts of -2 to 0 pixels are left out */
+#define U8G2_HAS_STRAIGHT_PART(len) ((u8g2_uint_t)((len) - 1) < 0xFFFD)
+
 void u8g2_DrawRBox(
     u8g2_t* u8g2,
     u8g2_uint_t x,
@@ -80,56 +93,31 @@ void u8g2_DrawRBox(
     u8g2_uint_t w,
     u8g2_uint_t h,
     u8g2_uint_t r) {
-    u8g2_uint_t xl, yu;
-    u8g2_uint_t yl, xr;
-
 #ifdef U8G2_WITH_INTERSECTION
     if(u8g2_IsIntersection(u8g2, x, y, x + w, y + h) == 0) return;
 #endif /* U8G2_WITH_INTERSECTION */
 
-    xl = x;
-    xl += r;
-    yu = y;
-    yu += r;
+    if(u8g2_has_round_parts(u8g2, w, h, r)) {
+        const u8g2_uint_t xl = x + r;
+        const u8g2_uint_t yu = y + r;
+        const u8g2_uint_t xr = x + w - r - 1;
+        const u8g2_uint_t yl = y + h - r - 1;
+        u8g2_DrawDisc(u8g2, xl, yu, r, U8G2_DRAW_UPPER_LEFT);
+        u8g2_DrawDisc(u8g2, xr, yu, r, U8G2_DRAW_UPPER_RIGHT);
+        u8g2_DrawDisc(u8g2, xl, yl, r, U8G2_DRAW_LOWER_LEFT);
+        u8g2_DrawDisc(u8g2, xr, yl, r, U8G2_DRAW_LOWER_RIGHT);
+        r++; /* the discs also did the line through their middle */
+    }
 
-    xr = x;
-    xr += w;
-    xr -= r;
-    xr -= 1;
+    const u8g2_uint_t ww = w - 2 * r;
+    if(U8G2_HAS_STRAIGHT_PART(ww)) {
+        u8g2_DrawBox(u8g2, x + r, y, ww, r);
+        u8g2_DrawBox(u8g2, x + r, y + h - r, ww, r);
+    }
 
-    yl = y;
-    yl += h;
-    yl -= r;
-    yl -= 1;
-
-    u8g2_DrawDisc(u8g2, xl, yu, r, U8G2_DRAW_UPPER_LEFT);
-    u8g2_DrawDisc(u8g2, xr, yu, r, U8G2_DRAW_UPPER_RIGHT);
-    u8g2_DrawDisc(u8g2, xl, yl, r, U8G2_DRAW_LOWER_LEFT);
-    u8g2_DrawDisc(u8g2, xr, yl, r, U8G2_DRAW_LOWER_RIGHT);
-
-    {
-        u8g2_uint_t ww, hh;
-
-        ww = w;
-        ww -= r;
-        ww -= r;
-        xl++;
-        yu++;
-
-        if(ww >= 3) {
-            ww -= 2;
-            u8g2_DrawBox(u8g2, xl, y, ww, r + 1);
-            u8g2_DrawBox(u8g2, xl, yl, ww, r + 1);
-        }
-
-        hh = h;
-        hh -= r;
-        hh -= r;
-        //h--;
-        if(hh >= 3) {
-            hh -= 2;
-            u8g2_DrawBox(u8g2, x, yu, w, hh);
-        }
+    const u8g2_uint_t hh = h - 2 * r;
+    if(U8G2_HAS_STRAIGHT_PART(hh)) {
+        u8g2_DrawBox(u8g2, x, y + r, w, hh);
     }
 }
 
@@ -140,61 +128,31 @@ void u8g2_DrawRFrame(
     u8g2_uint_t w,
     u8g2_uint_t h,
     u8g2_uint_t r) {
-    u8g2_uint_t xl, yu;
-
 #ifdef U8G2_WITH_INTERSECTION
     if(u8g2_IsIntersection(u8g2, x, y, x + w, y + h) == 0) return;
 #endif /* U8G2_WITH_INTERSECTION */
 
-    xl = x;
-    xl += r;
-    yu = y;
-    yu += r;
-
-    {
-        u8g2_uint_t yl, xr;
-
-        xr = x;
-        xr += w;
-        xr -= r;
-        xr -= 1;
-
-        yl = y;
-        yl += h;
-        yl -= r;
-        yl -= 1;
-
+    if(u8g2_has_round_parts(u8g2, w, h, r)) {
+        const u8g2_uint_t xl = x + r;
+        const u8g2_uint_t yu = y + r;
+        const u8g2_uint_t xr = x + w - r - 1;
+        const u8g2_uint_t yl = y + h - r - 1;
         u8g2_DrawCircle(u8g2, xl, yu, r, U8G2_DRAW_UPPER_LEFT);
         u8g2_DrawCircle(u8g2, xr, yu, r, U8G2_DRAW_UPPER_RIGHT);
         u8g2_DrawCircle(u8g2, xl, yl, r, U8G2_DRAW_LOWER_LEFT);
         u8g2_DrawCircle(u8g2, xr, yl, r, U8G2_DRAW_LOWER_RIGHT);
+        r++; /* the circles also did the line through their middle */
     }
 
-    {
-        u8g2_uint_t ww, hh;
+    const u8g2_uint_t ww = w - 2 * r;
+    if(U8G2_HAS_STRAIGHT_PART(ww)) {
+        u8g2_DrawHLine(u8g2, x + r, y, ww);
+        u8g2_DrawHLine(u8g2, x + r, y + h - 1, ww);
+    }
 
-        ww = w;
-        ww -= r;
-        ww -= r;
-        hh = h;
-        hh -= r;
-        hh -= r;
-
-        xl++;
-        yu++;
-
-        if(ww >= 3) {
-            ww -= 2;
-            h--;
-            u8g2_DrawHLine(u8g2, xl, y, ww);
-            u8g2_DrawHLine(u8g2, xl, y + h, ww);
-        }
-
-        if(hh >= 3) {
-            hh -= 2;
-            w--;
-            u8g2_DrawVLine(u8g2, x, yu, hh);
-            u8g2_DrawVLine(u8g2, x + w, yu, hh);
-        }
+    const u8g2_uint_t hh = h - 2 * r;
+    if(U8G2_HAS_STRAIGHT_PART(hh)) {
+        u8g2_DrawVLine(u8g2, x, y + r, hh);
+        u8g2_DrawVLine(u8g2, x + w - 1, y + r, hh);
     }
 }

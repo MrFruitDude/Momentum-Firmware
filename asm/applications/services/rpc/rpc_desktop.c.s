@@ -206,11 +206,10 @@ rpc_desktop_on_is_locked_request:
 	.thumb_func
 	.type	rpc_desktop_alloc, %function
 rpc_desktop_alloc:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, lr}
+	push	{r3, r4, r5, lr}
 	mov	r5, r0
-	sub	sp, sp, #20
 	movs	r0, #16
 	bl	malloc
 	mov	r4, r0
@@ -218,47 +217,20 @@ rpc_desktop_alloc:
 	bl	furi_record_open
 	str	r0, [r4, #4]
 	bl	desktop_api_get_status_pubsub
-	movs	r3, #0
+	ldr	r2, .L19+4
 	str	r0, [r4, #8]
-	str	r3, [sp, #4]
-	add	r2, sp, #4
-	ldr	r3, .L19+4
 	str	r5, [r4]
 	mov	r0, r5
-	movs	r1, #66
-	str	r3, [sp, #8]
-	str	r4, [sp, #12]
-	bl	rpc_add_handler
-	ldr	r3, .L19+8
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r5
-	movs	r1, #67
-	bl	rpc_add_handler
-	ldr	r3, .L19+12
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r5
-	movs	r1, #68
-	bl	rpc_add_handler
-	ldr	r3, .L19+16
-	str	r3, [sp, #8]
-	mov	r0, r5
-	add	r2, sp, #4
-	movs	r1, #69
-	bl	rpc_add_handler
+	movs	r3, #4
+	mov	r1, r4
+	bl	rpc_add_handlers
 	mov	r0, r4
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, pc}
+	pop	{r3, r4, r5, pc}
 .L20:
 	.align	2
 .L19:
 	.word	.LC5
-	.word	rpc_desktop_on_is_locked_request
-	.word	rpc_desktop_on_unlock_request
-	.word	rpc_desktop_on_status_subscribe_request
-	.word	rpc_desktop_on_status_unsubscribe_request
+	.word	rpc_desktop_handlers
 	.size	rpc_desktop_alloc, .-rpc_desktop_alloc
 	.section	.text.rpc_desktop_free,"ax",%progbits
 	.align	1
@@ -287,3 +259,20 @@ rpc_desktop_free:
 .L26:
 	.word	.LC5
 	.size	rpc_desktop_free, .-rpc_desktop_free
+	.section	.rodata.rpc_desktop_handlers,"a"
+	.align	2
+	.type	rpc_desktop_handlers, %object
+	.size	rpc_desktop_handlers, 32
+rpc_desktop_handlers:
+	.word	rpc_desktop_on_is_locked_request
+	.short	66
+	.space	2
+	.word	rpc_desktop_on_unlock_request
+	.short	67
+	.space	2
+	.word	rpc_desktop_on_status_subscribe_request
+	.short	68
+	.space	2
+	.word	rpc_desktop_on_status_unsubscribe_request
+	.short	69
+	.space	2

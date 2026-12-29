@@ -1,7 +1,7 @@
 #include <furi.h>
 #include <toolbox/protocols/protocol.h>
 #include <bit_lib/bit_lib.h>
-#include "lfrfid_protocols.h"
+#include "lfrfid_protocols_i.h"
 
 #define INDALA26_PREAMBLE_BIT_SIZE  (33)
 #define INDALA26_PREAMBLE_DATA_SIZE (5)
@@ -196,95 +196,32 @@ LevelDuration protocol_indala26_encoder_yield(ProtocolIndala* protocol) {
     return level_duration;
 }
 
-// factory code
-static uint8_t get_fc(const uint8_t* data) {
-    uint8_t fc = 0;
-
-    fc = fc << 1 | bit_lib_get_bit(data, 24);
-    fc = fc << 1 | bit_lib_get_bit(data, 16);
-    fc = fc << 1 | bit_lib_get_bit(data, 11);
-    fc = fc << 1 | bit_lib_get_bit(data, 14);
-    fc = fc << 1 | bit_lib_get_bit(data, 15);
-    fc = fc << 1 | bit_lib_get_bit(data, 20);
-    fc = fc << 1 | bit_lib_get_bit(data, 6);
-    fc = fc << 1 | bit_lib_get_bit(data, 25);
-
-    return fc;
-}
-
-// card number
-static uint16_t get_cn(const uint8_t* data) {
-    uint16_t cn = 0;
-
-    cn = cn << 1 | bit_lib_get_bit(data, 9);
-    cn = cn << 1 | bit_lib_get_bit(data, 12);
-    cn = cn << 1 | bit_lib_get_bit(data, 10);
-    cn = cn << 1 | bit_lib_get_bit(data, 7);
-    cn = cn << 1 | bit_lib_get_bit(data, 19);
-    cn = cn << 1 | bit_lib_get_bit(data, 3);
-    cn = cn << 1 | bit_lib_get_bit(data, 2);
-    cn = cn << 1 | bit_lib_get_bit(data, 18);
-    cn = cn << 1 | bit_lib_get_bit(data, 13);
-    cn = cn << 1 | bit_lib_get_bit(data, 0);
-    cn = cn << 1 | bit_lib_get_bit(data, 4);
-    cn = cn << 1 | bit_lib_get_bit(data, 21);
-    cn = cn << 1 | bit_lib_get_bit(data, 23);
-    cn = cn << 1 | bit_lib_get_bit(data, 26);
-    cn = cn << 1 | bit_lib_get_bit(data, 17);
-    cn = cn << 1 | bit_lib_get_bit(data, 8);
-
-    return cn;
-}
+// Where the bits are in the data
+const uint8_t protocol_indala26_card_bits[24] = {
+    24, 16, 11, 14, 15, 20, 6, 25, // facility code
+    9,  12, 10, 7,  19, 3,  2, 18, 13, 0, 4, 21, 23, 26, 17, 8, // card number
+};
 
 void protocol_indala26_render_data_internal(
     ProtocolIndala* protocol,
     FuriString* result,
     bool brief) {
-    bool wiegand_correct = true;
-    bool checksum_correct = true;
-
-    const uint8_t fc = get_fc(protocol->data);
-    const uint16_t card = get_cn(protocol->data);
-    const uint32_t fc_and_card = fc << 16 | card;
+    uint32_t fc_and_card = 0;
+    for(size_t i = 0; i < sizeof(protocol_indala26_card_bits); i++) {
+        fc_and_card = fc_and_card << 1 |
+                      bit_lib_get_bit(protocol->data, protocol_indala26_card_bits[i]);
+    }
+    const uint8_t fc = fc_and_card >> 16;
+    const uint16_t card = fc_and_card;
     const uint8_t checksum = bit_lib_get_bit(protocol->data, 27) << 1 |
                              bit_lib_get_bit(protocol->data, 28);
     const bool even_parity = bit_lib_get_bit(protocol->data, 1);
     const bool odd_parity = bit_lib_get_bit(protocol->data, 5);
 
-    // indala checksum
-    uint8_t checksum_sum = 0;
-    checksum_sum += ((fc_and_card >> 14) & 1);
-    checksum_sum += ((fc_and_card >> 12) & 1);
-    checksum_sum += ((fc_and_card >> 9) & 1);
-    checksum_sum += ((fc_and_card >> 8) & 1);
-    checksum_sum += ((fc_and_card >> 6) & 1);
-    checksum_sum += ((fc_and_card >> 5) & 1);
-    checksum_sum += ((fc_and_card >> 2) & 1);
-    checksum_sum += ((fc_and_card >> 0) & 1);
-    checksum_sum = checksum_sum & 0b1;
-
-    if(checksum_sum == 1 && checksum == 0b01) {
-    } else if(checksum_sum == 0 && checksum == 0b10) {
-    } else {
-        checksum_correct = false;
-    }
-
-    // wiegand parity
-    uint8_t even_parity_sum = 0;
-    for(int8_t i = 12; i < 24; i++) {
-        if(((fc_and_card >> i) & 1) == 1) {
-            even_parity_sum++;
-        }
-    }
-    if(even_parity_sum % 2 != even_parity) wiegand_correct = false;
-
-    uint8_t odd_parity_sum = 1;
-    for(int8_t i = 0; i < 12; i++) {
-        if(((fc_and_card >> i) & 1) == 1) {
-            odd_parity_sum++;
-        }
-    }
-    if(odd_parity_sum % 2 != odd_parity) wiegand_correct = false;
+    const bool checksum_correct =
+        checksum == (__builtin_parity(fc_and_card & INDALA26_CHECKSUM_BITS) ? 0b01 : 0b10);
+    const bool wiegand_correct = __builtin_parity(fc_and_card >> 12) == even_parity &&
+                                 __builtin_parity(fc_and_card & 0xFFF) != odd_parity;
 
     if(brief) {
         furi_string_printf(
@@ -314,20 +251,14 @@ void protocol_indala26_render_brief_data(ProtocolIndala* protocol, FuriString* r
 }
 
 bool protocol_indala26_write_data(ProtocolIndala* protocol, void* data) {
-    LFRFIDWriteRequest* request = (LFRFIDWriteRequest*)data;
-    bool result = false;
-
     protocol_indala26_encoder_start(protocol);
 
-    if(request->write_type == LFRFIDWriteTypeT5577) {
-        request->t5577.block[0] = LFRFID_T5577_BITRATE_RF_32 | LFRFID_T5577_MODULATION_PSK1 |
-                                  (2 << LFRFID_T5577_MAXBLOCK_SHIFT);
-        request->t5577.block[1] = bit_lib_get_bits_32(protocol->encoded_data, 0, 32);
-        request->t5577.block[2] = bit_lib_get_bits_32(protocol->encoded_data, 32, 32);
-        request->t5577.blocks_to_write = 3;
-        result = true;
-    }
-    return result;
+    return lfrfid_protocol_write(
+        data,
+        LFRFID_T5577_BITRATE_RF_32 | LFRFID_T5577_MODULATION_PSK1 |
+            (2 << LFRFID_T5577_MAXBLOCK_SHIFT),
+        0,
+        protocol->encoded_data);
 }
 
 const ProtocolBase protocol_indala26 = {

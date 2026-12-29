@@ -31,13 +31,13 @@ infrared_decoder_samsung32_interpret:
 	ldrb	r3, [r0, #54]	@ zero_extendqisi2
 	ldrb	r2, [r0, #55]	@ zero_extendqisi2
 	cmp	r2, r3
-	bne	.L5
+	bne	.L4
 	ldrb	r3, [r0, #57]	@ zero_extendqisi2
 	ldrb	r1, [r0, #56]	@ zero_extendqisi2
 	mvns	r3, r3
 	uxtb	r3, r3
 	cmp	r1, r3
-	bne	.L5
+	bne	.L4
 	movs	r3, #4
 	strb	r3, [r0, #32]
 	movs	r3, #0
@@ -45,7 +45,7 @@ infrared_decoder_samsung32_interpret:
 	strb	r3, [r0, #44]
 	movs	r0, #1
 	bx	lr
-.L5:
+.L4:
 	movs	r0, #0
 	bx	lr
 	.size	infrared_decoder_samsung32_interpret, .-infrared_decoder_samsung32_interpret
@@ -63,89 +63,71 @@ infrared_decoder_samsung32_decode_repeat:
 	ldrb	r2, [r0, #49]	@ zero_extendqisi2
 	cmp	r2, #5
 	mov	r3, r0
-	bls	.L12
+	bls	.L11
 	ldr	r2, [r0, #8]
-	ldr	r1, .L32
+	ldr	r1, .L31
 	sub	r2, r2, #29952
 	subs	r2, r2, #49
 	cmp	r2, r1
-	bhi	.L21
+	bhi	.L20
 	ldr	r1, [r0]
 	vldr.32	s15, [r1, #20]	@ int
 	vcvt.f32.u32	s13, s15
 	vldr.32	s15, [r0, #12]	@ int
 	vcvt.f32.u32	s14, s15
-	vldr.32	s15, .L32+4
+	vldr.32	s15, .L31+4
 	vadd.f32	s12, s13, s15
 	vcmpe.f32	s14, s12
 	vmrs	APSR_nzcv, FPSCR
-	bpl	.L21
+	bpl	.L20
 	vsub.f32	s15, s15, s13
 	vcmpe.f32	s14, s15
 	vmrs	APSR_nzcv, FPSCR
-	ble	.L21
+	ble	.L20
 	vldr.32	s14, [r0, #16]	@ int
 	vcvt.f32.u32	s14, s14
 	vcmpe.f32	s12, s14
 	vmrs	APSR_nzcv, FPSCR
-	ble	.L21
+	ble	.L20
 	vcmpe.f32	s15, s14
 	vmrs	APSR_nzcv, FPSCR
-	bpl	.L21
+	bpl	.L20
 	ldr	r0, [r1, #24]
 	ldrh	r2, [r1, #12]
 	ldr	r5, [r3, #20]
 	adds	r4, r2, r0
 	cmp	r5, r4
-	bcs	.L21
+	bcs	.L20
 	subs	r2, r2, r0
 	cmp	r5, r2
-	bls	.L21
+	bls	.L20
 	ldrh	r1, [r1, #14]
 	ldr	r5, [r3, #24]
 	adds	r6, r1, r0
 	cmp	r5, r6
-	bcs	.L21
+	bcs	.L20
 	subs	r1, r1, r0
 	cmp	r5, r1
-	bls	.L21
+	bls	.L20
 	ldr	r1, [r3, #28]
 	cmp	r4, r1
 	mov	r0, #0
-	bls	.L7
+	bls	.L6
 	cmp	r2, r1
-	bcs	.L7
+	bcs	.L6
 	strb	r0, [r3, #49]
 	movs	r0, #3
-.L7:
+.L6:
 	pop	{r4, r5, r6, pc}
-.L12:
+.L11:
 	movs	r0, #1
-	b	.L7
-.L21:
+	b	.L6
+.L20:
 	movs	r0, #0
-	b	.L7
-.L33:
-	.align	2
+	b	.L6
 .L32:
+	.align	2
+.L31:
 	.word	109998
 	.word	1166843904
 	.size	infrared_decoder_samsung32_decode_repeat, .-infrared_decoder_samsung32_decode_repeat
-	.section	.text.infrared_decoder_samsung32_alloc,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_samsung32_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_samsung32_alloc, %function
-infrared_decoder_samsung32_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, .L35
-	b	infrared_common_decoder_alloc
-.L36:
-	.align	2
-.L35:
-	.word	infrared_protocol_samsung32
-	.size	infrared_decoder_samsung32_alloc, .-infrared_decoder_samsung32_alloc

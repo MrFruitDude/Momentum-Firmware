@@ -185,7 +185,7 @@ furi_hal_interrupt_set_isr_ex:
 	cmp	r0, #25
 	push	{r3, r4, r5, r6, r7, lr}
 	bls	.L12
-.L24:
+.L15:
 	mov	ip, #2
 	.syntax unified
 	sukima164:
@@ -198,94 +198,66 @@ furi_hal_interrupt_set_isr_ex:
 	cmp	r4, #6
 	bls	.L13
 	cmp	r1, #6
-	bne	.L24
+	bne	.L15
 .L13:
-	rsb	r1, r1, #10
-	ldr	r4, .L25
-	ldr	r6, .L25+4
-	uxth	r1, r1
-	lsls	r5, r0, #3
+	rsb	r5, r1, #10
+	ldr	r1, .L21
+	ldr	r4, .L21+4
+	ldrsb	r6, [r1, r0]
+	lsl	ip, r0, #3
+	and	lr, r6, #31
+	lsrs	r1, r6, #5
 	cbz	r2, .L14
 	ldr	r7, [r4, r0, lsl #3]
 	cmp	r7, #0
-	bne	.L24
+	bne	.L15
 	str	r2, [r4, r0, lsl #3]
-	add	r4, r4, r5
+	add	r4, r4, ip
 	str	r3, [r4, #4]
 	.syntax unified
 	dmb 0xF
 	.thumb
 	.syntax unified
-	ldrsb	r4, [r6, r0]
-	cmp	r4, #0
-	blt	.L18
-	lsrs	r5, r4, #5
-	lsls	r5, r5, #2
-	add	r5, r5, #-536870912
-	and	r3, r4, #31
-	add	r5, r5, #57600
-	movs	r6, #1
-	lsls	r6, r6, r3
-	ldr	r3, .L25+8
-	str	r6, [r5, #384]
-	ldr	r0, [r3, #12]
-	ubfx	r0, r0, #8, #3
-	bl	NVIC_EncodePriority.constprop.0
-	add	r4, r4, #-536870912
-	add	r4, r4, #57600
-	lsls	r0, r0, #4
-	uxtb	r0, r0
-	strb	r0, [r4, #768]
-	str	r6, [r5]
-	b	.L11
-.L14:
-	ldrsb	r1, [r6, r0]
-	cmp	r1, #0
-	bge	.L16
-.L22:
-	add	r5, r5, r4
-	str	r2, [r4, r0, lsl #3]
-	str	r3, [r5, #4]
-	.syntax unified
-	dmb 0xF
-	.thumb
-	.syntax unified
+	lsls	r1, r1, #2
+	add	r2, r1, #-536870912
+	add	r3, r6, #-536870912
+	add	r2, r2, #57600
+	lsls	r1, r5, #4
+	add	r3, r3, #57600
+	movs	r0, #1
+	lsl	r0, r0, lr
+	uxtb	r1, r1
+	str	r0, [r2, #384]
+	strb	r1, [r3, #768]
+	str	r0, [r2]
 .L11:
 	pop	{r3, r4, r5, r6, r7, pc}
-.L16:
-	and	r7, r1, #31
-	lsrs	r1, r1, #5
+.L14:
 	lsls	r1, r1, #2
 	add	r1, r1, #-536870912
 	add	r1, r1, #57600
-	movs	r6, #1
-	lsls	r6, r6, r7
-	str	r6, [r1, #128]
+	movs	r5, #1
+	lsl	r5, r5, lr
+	str	r5, [r1, #128]
 	.syntax unified
 	dsb 0xF
 	isb 0xF
 	.thumb
 	.syntax unified
-	str	r6, [r1, #384]
-	b	.L22
-.L18:
-	ldr	r5, .L25+8
-	ldr	r0, [r5, #12]
-	ubfx	r0, r0, #8, #3
-	bl	NVIC_EncodePriority.constprop.0
-	and	r4, r4, #15
-	subs	r4, r4, #4
-	lsls	r0, r0, #4
-	add	r5, r5, r4
-	uxtb	r0, r0
-	strb	r0, [r5, #24]
+	str	r2, [r4, r0, lsl #3]
+	add	r4, r4, ip
+	str	r5, [r1, #384]
+	str	r3, [r4, #4]
+	.syntax unified
+	dmb 0xF
+	.thumb
+	.syntax unified
 	b	.L11
-.L26:
+.L22:
 	.align	2
-.L25:
-	.word	furi_hal_interrupt
+.L21:
 	.word	furi_hal_interrupt_irqn
-	.word	-536810240
+	.word	furi_hal_interrupt
 	.size	furi_hal_interrupt_set_isr_ex, .-furi_hal_interrupt_set_isr_ex
 	.section	.text.furi_hal_interrupt_set_isr,"ax",%progbits
 	.align	1
@@ -314,17 +286,17 @@ TIM2_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L30
+	ldr	r4, .L26
 	ldr	r3, [r4, #24]
-	cbnz	r3, .L29
+	cbnz	r3, .L25
 	mov	ip, #2
 	.syntax unified
-	sukima309:
+	sukima268:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L29:
-	ldr	r5, .L30+4
+.L25:
+	ldr	r5, .L26+4
 	ldr	r0, [r4, #28]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -334,9 +306,9 @@ TIM2_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L31:
+.L27:
 	.align	2
-.L30:
+.L26:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	TIM2_IRQHandler, .-TIM2_IRQHandler
@@ -351,17 +323,17 @@ TIM1_UP_TIM16_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L34
+	ldr	r4, .L30
 	ldr	r3, [r4, #16]
-	cbnz	r3, .L33
+	cbnz	r3, .L29
 	mov	ip, #2
 	.syntax unified
-	sukima345:
+	sukima304:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L33:
-	ldr	r5, .L34+4
+.L29:
+	ldr	r5, .L30+4
 	ldr	r0, [r4, #20]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -371,9 +343,9 @@ TIM1_UP_TIM16_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L35:
+.L31:
 	.align	2
-.L34:
+.L30:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	TIM1_UP_TIM16_IRQHandler, .-TIM1_UP_TIM16_IRQHandler
@@ -388,17 +360,17 @@ TIM1_TRG_COM_TIM17_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L38
+	ldr	r4, .L34
 	ldr	r3, [r4]
-	cbnz	r3, .L37
+	cbnz	r3, .L33
 	mov	ip, #2
 	.syntax unified
-	sukima381:
+	sukima340:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L37:
-	ldr	r5, .L38+4
+.L33:
+	ldr	r5, .L34+4
 	ldr	r0, [r4, #4]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -408,9 +380,9 @@ TIM1_TRG_COM_TIM17_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L39:
+.L35:
 	.align	2
-.L38:
+.L34:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	TIM1_TRG_COM_TIM17_IRQHandler, .-TIM1_TRG_COM_TIM17_IRQHandler
@@ -425,17 +397,17 @@ TIM1_CC_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L42
+	ldr	r4, .L38
 	ldr	r3, [r4, #8]
-	cbnz	r3, .L41
+	cbnz	r3, .L37
 	mov	ip, #2
 	.syntax unified
-	sukima417:
+	sukima376:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L41:
-	ldr	r5, .L42+4
+.L37:
+	ldr	r5, .L38+4
 	ldr	r0, [r4, #12]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -445,9 +417,9 @@ TIM1_CC_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L43:
+.L39:
 	.align	2
-.L42:
+.L38:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	TIM1_CC_IRQHandler, .-TIM1_CC_IRQHandler
@@ -462,17 +434,17 @@ DMA1_Channel1_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L46
+	ldr	r4, .L42
 	ldr	r3, [r4, #32]
-	cbnz	r3, .L45
+	cbnz	r3, .L41
 	mov	ip, #2
 	.syntax unified
-	sukima453:
+	sukima412:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L45:
-	ldr	r5, .L46+4
+.L41:
+	ldr	r5, .L42+4
 	ldr	r0, [r4, #36]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -482,9 +454,9 @@ DMA1_Channel1_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L47:
+.L43:
 	.align	2
-.L46:
+.L42:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	DMA1_Channel1_IRQHandler, .-DMA1_Channel1_IRQHandler
@@ -499,17 +471,17 @@ DMA1_Channel2_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L50
+	ldr	r4, .L46
 	ldr	r3, [r4, #40]
-	cbnz	r3, .L49
+	cbnz	r3, .L45
 	mov	ip, #2
 	.syntax unified
-	sukima489:
+	sukima448:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L49:
-	ldr	r5, .L50+4
+.L45:
+	ldr	r5, .L46+4
 	ldr	r0, [r4, #44]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -519,9 +491,9 @@ DMA1_Channel2_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L51:
+.L47:
 	.align	2
-.L50:
+.L46:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	DMA1_Channel2_IRQHandler, .-DMA1_Channel2_IRQHandler
@@ -536,17 +508,17 @@ DMA1_Channel3_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L54
+	ldr	r4, .L50
 	ldr	r3, [r4, #48]
-	cbnz	r3, .L53
+	cbnz	r3, .L49
 	mov	ip, #2
 	.syntax unified
-	sukima525:
+	sukima484:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L53:
-	ldr	r5, .L54+4
+.L49:
+	ldr	r5, .L50+4
 	ldr	r0, [r4, #52]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -556,9 +528,9 @@ DMA1_Channel3_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L55:
+.L51:
 	.align	2
-.L54:
+.L50:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	DMA1_Channel3_IRQHandler, .-DMA1_Channel3_IRQHandler
@@ -573,17 +545,17 @@ DMA1_Channel4_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L58
+	ldr	r4, .L54
 	ldr	r3, [r4, #56]
-	cbnz	r3, .L57
+	cbnz	r3, .L53
 	mov	ip, #2
 	.syntax unified
-	sukima561:
+	sukima520:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L57:
-	ldr	r5, .L58+4
+.L53:
+	ldr	r5, .L54+4
 	ldr	r0, [r4, #60]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -593,9 +565,9 @@ DMA1_Channel4_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L59:
+.L55:
 	.align	2
-.L58:
+.L54:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	DMA1_Channel4_IRQHandler, .-DMA1_Channel4_IRQHandler
@@ -610,17 +582,17 @@ DMA1_Channel5_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L62
+	ldr	r4, .L58
 	ldr	r3, [r4, #64]
-	cbnz	r3, .L61
+	cbnz	r3, .L57
 	mov	ip, #2
 	.syntax unified
-	sukima597:
+	sukima556:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L61:
-	ldr	r5, .L62+4
+.L57:
+	ldr	r5, .L58+4
 	ldr	r0, [r4, #68]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -630,9 +602,9 @@ DMA1_Channel5_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L63:
+.L59:
 	.align	2
-.L62:
+.L58:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	DMA1_Channel5_IRQHandler, .-DMA1_Channel5_IRQHandler
@@ -647,17 +619,17 @@ DMA1_Channel6_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L66
+	ldr	r4, .L62
 	ldr	r3, [r4, #72]
-	cbnz	r3, .L65
+	cbnz	r3, .L61
 	mov	ip, #2
 	.syntax unified
-	sukima633:
+	sukima592:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L65:
-	ldr	r5, .L66+4
+.L61:
+	ldr	r5, .L62+4
 	ldr	r0, [r4, #76]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -667,9 +639,9 @@ DMA1_Channel6_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L67:
+.L63:
 	.align	2
-.L66:
+.L62:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	DMA1_Channel6_IRQHandler, .-DMA1_Channel6_IRQHandler
@@ -684,17 +656,17 @@ DMA1_Channel7_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L70
+	ldr	r4, .L66
 	ldr	r3, [r4, #80]
-	cbnz	r3, .L69
+	cbnz	r3, .L65
 	mov	ip, #2
 	.syntax unified
-	sukima669:
+	sukima628:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L69:
-	ldr	r5, .L70+4
+.L65:
+	ldr	r5, .L66+4
 	ldr	r0, [r4, #84]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -704,9 +676,9 @@ DMA1_Channel7_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L71:
+.L67:
 	.align	2
-.L70:
+.L66:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	DMA1_Channel7_IRQHandler, .-DMA1_Channel7_IRQHandler
@@ -721,17 +693,17 @@ DMA2_Channel1_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L74
+	ldr	r4, .L70
 	ldr	r3, [r4, #88]
-	cbnz	r3, .L73
+	cbnz	r3, .L69
 	mov	ip, #2
 	.syntax unified
-	sukima705:
+	sukima664:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L73:
-	ldr	r5, .L74+4
+.L69:
+	ldr	r5, .L70+4
 	ldr	r0, [r4, #92]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -741,9 +713,9 @@ DMA2_Channel1_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L75:
+.L71:
 	.align	2
-.L74:
+.L70:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	DMA2_Channel1_IRQHandler, .-DMA2_Channel1_IRQHandler
@@ -758,17 +730,17 @@ DMA2_Channel2_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L78
+	ldr	r4, .L74
 	ldr	r3, [r4, #96]
-	cbnz	r3, .L77
+	cbnz	r3, .L73
 	mov	ip, #2
 	.syntax unified
-	sukima741:
+	sukima700:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L77:
-	ldr	r5, .L78+4
+.L73:
+	ldr	r5, .L74+4
 	ldr	r0, [r4, #100]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -778,9 +750,9 @@ DMA2_Channel2_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L79:
+.L75:
 	.align	2
-.L78:
+.L74:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	DMA2_Channel2_IRQHandler, .-DMA2_Channel2_IRQHandler
@@ -795,17 +767,17 @@ DMA2_Channel3_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L82
+	ldr	r4, .L78
 	ldr	r3, [r4, #104]
-	cbnz	r3, .L81
+	cbnz	r3, .L77
 	mov	ip, #2
 	.syntax unified
-	sukima777:
+	sukima736:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L81:
-	ldr	r5, .L82+4
+.L77:
+	ldr	r5, .L78+4
 	ldr	r0, [r4, #108]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -815,9 +787,9 @@ DMA2_Channel3_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L83:
+.L79:
 	.align	2
-.L82:
+.L78:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	DMA2_Channel3_IRQHandler, .-DMA2_Channel3_IRQHandler
@@ -832,17 +804,17 @@ DMA2_Channel4_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L86
+	ldr	r4, .L82
 	ldr	r3, [r4, #112]
-	cbnz	r3, .L85
+	cbnz	r3, .L81
 	mov	ip, #2
 	.syntax unified
-	sukima813:
+	sukima772:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L85:
-	ldr	r5, .L86+4
+.L81:
+	ldr	r5, .L82+4
 	ldr	r0, [r4, #116]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -852,9 +824,9 @@ DMA2_Channel4_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L87:
+.L83:
 	.align	2
-.L86:
+.L82:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	DMA2_Channel4_IRQHandler, .-DMA2_Channel4_IRQHandler
@@ -869,17 +841,17 @@ DMA2_Channel5_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L90
+	ldr	r4, .L86
 	ldr	r3, [r4, #120]
-	cbnz	r3, .L89
+	cbnz	r3, .L85
 	mov	ip, #2
 	.syntax unified
-	sukima849:
+	sukima808:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L89:
-	ldr	r5, .L90+4
+.L85:
+	ldr	r5, .L86+4
 	ldr	r0, [r4, #124]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -889,9 +861,9 @@ DMA2_Channel5_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L91:
+.L87:
 	.align	2
-.L90:
+.L86:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	DMA2_Channel5_IRQHandler, .-DMA2_Channel5_IRQHandler
@@ -906,17 +878,17 @@ DMA2_Channel6_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L94
+	ldr	r4, .L90
 	ldr	r3, [r4, #128]
-	cbnz	r3, .L93
+	cbnz	r3, .L89
 	mov	ip, #2
 	.syntax unified
-	sukima885:
+	sukima844:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L93:
-	ldr	r5, .L94+4
+.L89:
+	ldr	r5, .L90+4
 	ldr	r0, [r4, #132]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -926,9 +898,9 @@ DMA2_Channel6_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L95:
+.L91:
 	.align	2
-.L94:
+.L90:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	DMA2_Channel6_IRQHandler, .-DMA2_Channel6_IRQHandler
@@ -943,17 +915,17 @@ DMA2_Channel7_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L98
+	ldr	r4, .L94
 	ldr	r3, [r4, #136]
-	cbnz	r3, .L97
+	cbnz	r3, .L93
 	mov	ip, #2
 	.syntax unified
-	sukima921:
+	sukima880:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L97:
-	ldr	r5, .L98+4
+.L93:
+	ldr	r5, .L94+4
 	ldr	r0, [r4, #140]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -963,9 +935,9 @@ DMA2_Channel7_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L99:
+.L95:
 	.align	2
-.L98:
+.L94:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	DMA2_Channel7_IRQHandler, .-DMA2_Channel7_IRQHandler
@@ -980,17 +952,17 @@ RTC_Alarm_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L102
+	ldr	r4, .L98
 	ldr	r3, [r4, #160]
-	cbnz	r3, .L101
+	cbnz	r3, .L97
 	mov	ip, #2
 	.syntax unified
-	sukima957:
+	sukima916:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L101:
-	ldr	r5, .L102+4
+.L97:
+	ldr	r5, .L98+4
 	ldr	r0, [r4, #164]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -1000,9 +972,9 @@ RTC_Alarm_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L103:
+.L99:
 	.align	2
-.L102:
+.L98:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	RTC_Alarm_IRQHandler, .-RTC_Alarm_IRQHandler
@@ -1017,17 +989,17 @@ HSEM_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L106
+	ldr	r4, .L102
 	ldr	r3, [r4, #168]
-	cbnz	r3, .L105
+	cbnz	r3, .L101
 	mov	ip, #2
 	.syntax unified
-	sukima993:
+	sukima952:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L105:
-	ldr	r5, .L106+4
+.L101:
+	ldr	r5, .L102+4
 	ldr	r0, [r4, #172]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -1037,9 +1009,9 @@ HSEM_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L107:
+.L103:
 	.align	2
-.L106:
+.L102:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	HSEM_IRQHandler, .-HSEM_IRQHandler
@@ -1062,29 +1034,29 @@ TAMP_STAMP_LSECSS_IRQHandler:
 	mov	r3, #1476395008
 	ldr	r2, [r3, #28]
 	lsls	r2, r2, #22
-	bpl	.L108
+	bpl	.L104
 	ldr	r2, [r3, #32]
 	orr	r2, r2, #512
 	str	r2, [r3, #32]
 	ldr	r3, [r3, #144]
 	lsls	r3, r3, #30
-	bmi	.L110
-	ldr	r2, .L111
-	ldr	r1, .L111+4
+	bmi	.L106
+	ldr	r2, .L107
+	ldr	r1, .L107+4
 	movs	r0, #2
 	bl	furi_log_print_format
 	bl	__NVIC_SystemReset
-.L110:
+.L106:
 	pop	{r3, lr}
-	ldr	r2, .L111+8
-	ldr	r1, .L111+4
+	ldr	r2, .L107+8
+	ldr	r1, .L107+4
 	movs	r0, #2
 	b	furi_log_print_format
-.L108:
+.L104:
 	pop	{r3, pc}
-.L112:
+.L108:
 	.align	2
-.L111:
+.L107:
 	.word	.LC2
 	.word	.LC1
 	.word	.LC3
@@ -1100,17 +1072,17 @@ RCC_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L115
+	ldr	r4, .L111
 	ldr	r3, [r4, #144]
-	cbnz	r3, .L114
+	cbnz	r3, .L110
 	mov	ip, #2
 	.syntax unified
-	sukima1077:
+	sukima1036:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L114:
-	ldr	r5, .L115+4
+.L110:
+	ldr	r5, .L111+4
 	ldr	r0, [r4, #148]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -1120,9 +1092,9 @@ RCC_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L116:
+.L112:
 	.align	2
-.L115:
+.L111:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	RCC_IRQHandler, .-RCC_IRQHandler
@@ -1143,20 +1115,20 @@ NMI_Handler:
 	mov	r3, #1476395008
 	ldr	r2, [r3, #28]
 	lsls	r2, r2, #23
-	bpl	.L117
+	bpl	.L113
 	ldr	r2, [r3, #32]
-	ldr	r1, .L119
+	ldr	r1, .L115
 	orr	r2, r2, #256
 	str	r2, [r3, #32]
 	movs	r0, #2
-	ldr	r2, .L119+4
+	ldr	r2, .L115+4
 	bl	furi_log_print_format
 	bl	__NVIC_SystemReset
-.L117:
+.L113:
 	pop	{r3, pc}
-.L120:
+.L116:
 	.align	2
-.L119:
+.L115:
 	.word	.LC1
 	.word	.LC4
 	.size	NMI_Handler, .-NMI_Handler
@@ -1175,15 +1147,15 @@ HardFault_Handler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	ldr	ip, .L122
+	ldr	ip, .L118
 	.syntax unified
-	sukima1141:
+	sukima1100:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L123:
+.L119:
 	.align	2
-.L122:
+.L118:
 	.word	.LC5
 	.size	HardFault_Handler, .-HardFault_Handler
 	.section	.rodata.MemManage_Handler.str1.1,"aMS",%progbits,1
@@ -1206,31 +1178,31 @@ MemManage_Handler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	ldr	r3, .L129
+	ldr	r3, .L125
 	ldr	r2, [r3, #40]
 	lsls	r2, r2, #24
-	bpl	.L125
+	bpl	.L121
 	ldr	r3, [r3, #52]
 	cmp	r3, #1048576
 	ite	cc
-	ldrcc	ip, .L129+4
-	ldrcs	ip, .L129+8
-.L128:
+	ldrcc	ip, .L125+4
+	ldrcs	ip, .L125+8
+.L124:
 	.syntax unified
-	sukima1168:
+	sukima1127:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L125:
+.L121:
 	ldr	r3, [r3, #40]
 	lsls	r3, r3, #27
 	ite	mi
-	ldrmi	ip, .L129+12
-	ldrpl	ip, .L129+16
-	b	.L128
-.L130:
+	ldrmi	ip, .L125+12
+	ldrpl	ip, .L125+16
+	b	.L124
+.L126:
 	.align	2
-.L129:
+.L125:
 	.word	-536810240
 	.word	.LC6
 	.word	.LC7
@@ -1275,54 +1247,54 @@ BusFault_Handler:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r3, r4, lr}
-	ldr	r4, .L161
-	ldr	r0, .L161+4
+	ldr	r4, .L157
+	ldr	r0, .L157+4
 	bl	furi_log_puts
 	ldr	r3, [r4, #40]
 	lsls	r0, r3, #18
+	bpl	.L128
+	ldr	r0, .L157+8
+	bl	furi_log_puts
+.L128:
+	ldr	r3, [r4, #40]
+	lsls	r1, r3, #19
+	bpl	.L129
+	ldr	r0, .L157+12
+	bl	furi_log_puts
+.L129:
+	ldr	r3, [r4, #40]
+	lsls	r2, r3, #20
+	bpl	.L130
+	ldr	r0, .L157+16
+	bl	furi_log_puts
+.L130:
+	ldr	r4, .L157
+	ldr	r3, [r4, #40]
+	lsls	r3, r3, #21
+	bpl	.L131
+	ldr	r0, .L157+20
+	bl	furi_log_puts
+.L131:
+	ldr	r3, [r4, #40]
+	lsls	r0, r3, #22
 	bpl	.L132
-	ldr	r0, .L161+8
+	ldr	r0, .L157+24
 	bl	furi_log_puts
 .L132:
 	ldr	r3, [r4, #40]
-	lsls	r1, r3, #19
+	lsls	r1, r3, #23
 	bpl	.L133
-	ldr	r0, .L161+12
+	ldr	r0, .L157+28
 	bl	furi_log_puts
 .L133:
-	ldr	r3, [r4, #40]
-	lsls	r2, r3, #20
-	bpl	.L134
-	ldr	r0, .L161+16
-	bl	furi_log_puts
-.L134:
-	ldr	r4, .L161
-	ldr	r3, [r4, #40]
-	lsls	r3, r3, #21
-	bpl	.L135
-	ldr	r0, .L161+20
-	bl	furi_log_puts
-.L135:
-	ldr	r3, [r4, #40]
-	lsls	r0, r3, #22
-	bpl	.L136
-	ldr	r0, .L161+24
-	bl	furi_log_puts
-.L136:
-	ldr	r3, [r4, #40]
-	lsls	r1, r3, #23
-	bpl	.L137
-	ldr	r0, .L161+28
-	bl	furi_log_puts
-.L137:
-	ldr	r3, .L161
+	ldr	r3, .L157
 	ldr	r2, [r3, #40]
 	lsls	r2, r2, #16
-	bpl	.L138
-	ldr	r0, .L161+32
+	bpl	.L134
+	ldr	r0, .L157+32
 	ldr	r4, [r3, #56]
 	bl	furi_log_puts
-	ldr	r2, .L161+36
+	ldr	r2, .L157+36
 	ldr	r0, [r2]	@ unaligned
 	ldr	r1, [r2, #4]	@ unaligned
 	add	r3, sp, #4
@@ -1337,23 +1309,23 @@ BusFault_Handler:
 	bl	itoa
 	add	r0, sp, #4
 	bl	furi_log_puts
-	ldr	r0, .L161+40
+	ldr	r0, .L157+40
 	bl	furi_log_puts
-	cbnz	r4, .L138
-	ldr	r0, .L161+44
+	cbnz	r4, .L134
+	ldr	r0, .L157+44
 	bl	furi_log_puts
-.L138:
-	ldr	r0, .L161+48
+.L134:
+	ldr	r0, .L157+48
 	bl	furi_log_puts
-	ldr	ip, .L161+52
+	ldr	ip, .L157+52
 	.syntax unified
-	sukima1291:
+	sukima1250:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L162:
+.L158:
 	.align	2
-.L161:
+.L157:
 	.word	-536810240
 	.word	.LC10
 	.word	.LC11
@@ -1384,15 +1356,15 @@ UsageFault_Handler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	ldr	ip, .L164
+	ldr	ip, .L160
 	.syntax unified
-	sukima1320:
+	sukima1279:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L165:
+.L161:
 	.align	2
-.L164:
+.L160:
 	.word	.LC23
 	.size	UsageFault_Handler, .-UsageFault_Handler
 	.section	.text.SysTick_Handler,"ax",%progbits
@@ -1406,19 +1378,19 @@ SysTick_Handler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, lr}
-	ldr	r4, .L168
+	ldr	r4, .L164
 	ldr	r5, [r4, #4]
 	bl	furi_hal_os_tick
-	ldr	r2, .L168+4
+	ldr	r2, .L164+4
 	ldr	r3, [r4, #4]
 	ldr	r1, [r2, #208]
 	add	r3, r3, r1
 	subs	r3, r3, r5
 	str	r3, [r2, #208]
 	pop	{r3, r4, r5, pc}
-.L169:
+.L165:
 	.align	2
-.L168:
+.L164:
 	.word	-536866816
 	.word	furi_hal_interrupt
 	.size	SysTick_Handler, .-SysTick_Handler
@@ -1433,20 +1405,20 @@ USB_LP_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, lr}
-	ldr	r4, .L171
-	ldr	r0, .L171+4
+	ldr	r4, .L167
+	ldr	r0, .L167+4
 	ldr	r5, [r4, #4]
 	bl	usbd_poll
-	ldr	r2, .L171+8
+	ldr	r2, .L167+8
 	ldr	r3, [r4, #4]
 	ldr	r1, [r2, #208]
 	add	r3, r3, r1
 	subs	r3, r3, r5
 	str	r3, [r2, #208]
 	pop	{r3, r4, r5, pc}
-.L172:
+.L168:
 	.align	2
-.L171:
+.L167:
 	.word	-536866816
 	.word	udev
 	.word	furi_hal_interrupt
@@ -1475,19 +1447,19 @@ IPCC_C1_TX_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, lr}
-	ldr	r4, .L175
+	ldr	r4, .L171
 	ldr	r5, [r4, #4]
 	bl	HW_IPCC_Tx_Handler
-	ldr	r2, .L175+4
+	ldr	r2, .L171+4
 	ldr	r3, [r4, #4]
 	ldr	r1, [r2, #208]
 	add	r3, r3, r1
 	subs	r3, r3, r5
 	str	r3, [r2, #208]
 	pop	{r3, r4, r5, pc}
-.L176:
+.L172:
 	.align	2
-.L175:
+.L171:
 	.word	-536866816
 	.word	furi_hal_interrupt
 	.size	IPCC_C1_TX_IRQHandler, .-IPCC_C1_TX_IRQHandler
@@ -1502,19 +1474,19 @@ IPCC_C1_RX_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, lr}
-	ldr	r4, .L178
+	ldr	r4, .L174
 	ldr	r5, [r4, #4]
 	bl	HW_IPCC_Rx_Handler
-	ldr	r2, .L178+4
+	ldr	r2, .L174+4
 	ldr	r3, [r4, #4]
 	ldr	r1, [r2, #208]
 	add	r3, r3, r1
 	subs	r3, r3, r5
 	str	r3, [r2, #208]
 	pop	{r3, r4, r5, pc}
-.L179:
+.L175:
 	.align	2
-.L178:
+.L174:
 	.word	-536866816
 	.word	furi_hal_interrupt
 	.size	IPCC_C1_RX_IRQHandler, .-IPCC_C1_RX_IRQHandler
@@ -1533,15 +1505,15 @@ FPU_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	ldr	ip, .L181
+	ldr	ip, .L177
 	.syntax unified
-	sukima1454:
+	sukima1413:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L182:
+.L178:
 	.align	2
-.L181:
+.L177:
 	.word	.LC24
 	.size	FPU_IRQHandler, .-FPU_IRQHandler
 	.section	.text.LPTIM1_IRQHandler,"ax",%progbits
@@ -1555,17 +1527,17 @@ LPTIM1_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L185
+	ldr	r4, .L181
 	ldr	r3, [r4, #176]
-	cbnz	r3, .L184
+	cbnz	r3, .L180
 	mov	ip, #2
 	.syntax unified
-	sukima1475:
+	sukima1434:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L184:
-	ldr	r5, .L185+4
+.L180:
+	ldr	r5, .L181+4
 	ldr	r0, [r4, #180]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -1575,9 +1547,9 @@ LPTIM1_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L186:
+.L182:
 	.align	2
-.L185:
+.L181:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	LPTIM1_IRQHandler, .-LPTIM1_IRQHandler
@@ -1592,17 +1564,17 @@ LPTIM2_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L189
+	ldr	r4, .L185
 	ldr	r3, [r4, #184]
-	cbnz	r3, .L188
+	cbnz	r3, .L184
 	mov	ip, #2
 	.syntax unified
-	sukima1511:
+	sukima1470:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L188:
-	ldr	r5, .L189+4
+.L184:
+	ldr	r5, .L185+4
 	ldr	r0, [r4, #188]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -1612,9 +1584,9 @@ LPTIM2_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L190:
+.L186:
 	.align	2
-.L189:
+.L185:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	LPTIM2_IRQHandler, .-LPTIM2_IRQHandler
@@ -1629,17 +1601,17 @@ USART1_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L193
+	ldr	r4, .L189
 	ldr	r3, [r4, #192]
-	cbnz	r3, .L192
+	cbnz	r3, .L188
 	mov	ip, #2
 	.syntax unified
-	sukima1547:
+	sukima1506:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L192:
-	ldr	r5, .L193+4
+.L188:
+	ldr	r5, .L189+4
 	ldr	r0, [r4, #196]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -1649,9 +1621,9 @@ USART1_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L194:
+.L190:
 	.align	2
-.L193:
+.L189:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	USART1_IRQHandler, .-USART1_IRQHandler
@@ -1666,17 +1638,17 @@ LPUART1_IRQHandler:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	ldr	r4, .L197
+	ldr	r4, .L193
 	ldr	r3, [r4, #200]
-	cbnz	r3, .L196
+	cbnz	r3, .L192
 	mov	ip, #2
 	.syntax unified
-	sukima1583:
+	sukima1542:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L196:
-	ldr	r5, .L197+4
+.L192:
+	ldr	r5, .L193+4
 	ldr	r0, [r4, #204]
 	ldr	r6, [r5, #4]
 	blx	r3
@@ -1686,9 +1658,9 @@ LPUART1_IRQHandler:
 	subs	r3, r3, r6
 	str	r3, [r4, #208]
 	pop	{r4, r5, r6, pc}
-.L198:
+.L194:
 	.align	2
-.L197:
+.L193:
 	.word	furi_hal_interrupt
 	.word	-536866816
 	.size	LPUART1_IRQHandler, .-LPUART1_IRQHandler
@@ -1706,14 +1678,14 @@ furi_hal_interrupt_get_name:
 	subs	r0, r0, #2
 	cmp	r0, #76
 	itte	ls
-	ldrls	r3, .L202
+	ldrls	r3, .L198
 	ldrls	r0, [r3, r0, lsl #2]
 	movhi	r0, #0
 	bx	lr
-.L203:
+.L199:
 	.align	2
-.L202:
-	.word	CSWTCH.78
+.L198:
+	.word	CSWTCH.75
 	.size	furi_hal_interrupt_get_name, .-furi_hal_interrupt_get_name
 	.section	.text.furi_hal_interrupt_get_time_in_isr_total,"ax",%progbits
 	.align	1
@@ -1726,12 +1698,12 @@ furi_hal_interrupt_get_time_in_isr_total:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L205
+	ldr	r3, .L201
 	ldr	r0, [r3, #208]
 	bx	lr
-.L206:
+.L202:
 	.align	2
-.L205:
+.L201:
 	.word	furi_hal_interrupt
 	.size	furi_hal_interrupt_get_time_in_isr_total, .-furi_hal_interrupt_get_time_in_isr_total
 	.section	.rodata.str1.1,"aMS",%progbits,1
@@ -1873,11 +1845,11 @@ furi_hal_interrupt_get_time_in_isr_total:
 	.ascii	"DMA2_Ch7\000"
 .LC93:
 	.ascii	"DMAMUX1_OVR\000"
-	.section	.rodata.CSWTCH.78,"a"
+	.section	.rodata.CSWTCH.75,"a"
 	.align	2
-	.type	CSWTCH.78, %object
-	.size	CSWTCH.78, 308
-CSWTCH.78:
+	.type	CSWTCH.75, %object
+	.size	CSWTCH.75, 308
+CSWTCH.75:
 	.word	.LC25
 	.word	.LC5
 	.word	.LC26

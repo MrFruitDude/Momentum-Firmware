@@ -8,7 +8,7 @@
 // #include <lfrfid/tools/fsk_demod.h>
 // #include <lfrfid/tools/fsk_osc.h>
 
-#include "lfrfid_protocols.h"
+#include "lfrfid_protocols_i.h"
 
 #define TAG "InstaFob"
 
@@ -320,33 +320,30 @@ void protocol_insta_fob_render_brief_data(ProtocolInstaFob* protocol, FuriString
 }
 
 bool protocol_insta_fob_write_data(ProtocolInstaFob* protocol, void* data) {
-    LFRFIDWriteRequest* request = (LFRFIDWriteRequest*)data;
-    bool result = false;
-
     // Encode data
     protocol_insta_fob_encoder_start(protocol);
 
-    if(request->write_type == LFRFIDWriteTypeT5577) {
-        request->t5577.block[0] =
-            (LFRFID_T5577_MODULATION_MANCHESTER | LFRFID_T5577_BITRATE_RF_32 |
-             LFRFID_T5577_ST_TERMINATOR | (7 << LFRFID_T5577_MAXBLOCK_SHIFT));
-        request->t5577.block[1] = bit_lib_get_bits_32(protocol->encoded_data, 0, 32);
-        request->t5577.block[2] = bit_lib_get_bits_32(protocol->encoded_data, 32, 32);
-        // Clear the rest of the blocks
-        for(int i = 3; i < 8; i++) {
-            request->t5577.block[i] = 0;
-        }
-        request->t5577.blocks_to_write = 8;
-        result = true;
+    // The rest of the blocks is empty
+    uint8_t blocks[7 * sizeof(uint32_t)] = {0};
+    memcpy(blocks, protocol->encoded_data, 2 * sizeof(uint32_t));
 
-        FURI_LOG_D(
-            TAG,
-            "block[0]: %08lx block[1]: %08lx block[2]: %08lx",
-            request->t5577.block[0],
-            request->t5577.block[1],
-            request->t5577.block[2]);
+    LFRFIDWriteRequest* request = data;
+    if(!lfrfid_protocol_write(
+           request,
+           LFRFID_T5577_MODULATION_MANCHESTER | LFRFID_T5577_BITRATE_RF_32 |
+               LFRFID_T5577_ST_TERMINATOR | (7 << LFRFID_T5577_MAXBLOCK_SHIFT),
+           0,
+           blocks)) {
+        return false;
     }
-    return result;
+
+    FURI_LOG_D(
+        TAG,
+        "block[0]: %08lx block[1]: %08lx block[2]: %08lx",
+        request->t5577.block[0],
+        request->t5577.block[1],
+        request->t5577.block[2]);
+    return true;
 }
 
 const ProtocolBase protocol_insta_fob = {

@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"clemsa.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_clemsa_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"Clemsa\000"
 	.section	.text.subghz_protocol_encoder_clemsa_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_clemsa_alloc
@@ -30,31 +27,35 @@
 subghz_protocol_encoder_clemsa_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L15
 	movs	r3, #3
-	str	r3, [r0, #8]
-	movs	r3, #52
-	mov	r4, r0
-	str	r3, [r0, #16]
-	movs	r0, #208
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	movs	r2, #52
+	movs	r1, #72
+	b	subghz_block_encoder_alloc
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_clemsa
-	.word	.LC0
 	.size	subghz_protocol_encoder_clemsa_alloc, .-subghz_protocol_encoder_clemsa_alloc
+	.section	.text.subghz_protocol_encoder_clemsa_deserialize,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_encoder_clemsa_deserialize
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_encoder_clemsa_deserialize, %function
+subghz_protocol_encoder_clemsa_deserialize:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	ldr	r2, .L20
+	b	subghz_block_encoder_deserialize_pwm
+.L21:
+	.align	2
+.L20:
+	.word	subghz_protocol_clemsa_pwm
+	.size	subghz_protocol_encoder_clemsa_deserialize, .-subghz_protocol_encoder_clemsa_deserialize
 	.section	.text.subghz_protocol_decoder_clemsa_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_clemsa_alloc
@@ -65,19 +66,14 @@ subghz_protocol_encoder_clemsa_alloc:
 subghz_protocol_decoder_clemsa_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #88
-	bl	malloc
-	ldr	r2, .L18
-	str	r2, [r0]
-	ldr	r2, .L18+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L19:
+	@ link register save eliminated.
+	ldr	r0, .L23
+	movs	r1, #88
+	b	subghz_block_decoder_alloc
+.L24:
 	.align	2
-.L18:
+.L23:
 	.word	subghz_protocol_clemsa
-	.word	.LC0
 	.size	subghz_protocol_decoder_clemsa_alloc, .-subghz_protocol_decoder_clemsa_alloc
 	.section	.text.subghz_protocol_decoder_clemsa_feed,"ax",%progbits
 	.align	1
@@ -93,11 +89,11 @@ subghz_protocol_decoder_clemsa_feed:
 	cmp	r3, #1
 	push	{r4, lr}
 	mov	r4, r0
-	beq	.L24
+	beq	.L26
 	cmp	r3, #2
-	beq	.L25
-	cbnz	r3, .L23
-	cbnz	r1, .L23
+	beq	.L27
+	cbnz	r3, .L25
+	cbnz	r1, .L25
 	movw	r3, #19634
 	cmp	r2, r3
 	itete	ls
@@ -107,8 +103,8 @@ subghz_protocol_decoder_clemsa_feed:
 	subhi	r2, r2, #51
 	movw	r3, #3749
 	cmp	r2, r3
-	bhi	.L23
-.L46:
+	bhi	.L25
+.L48:
 	movs	r3, #1
 	str	r3, [r4, #16]
 	movs	r2, #0
@@ -116,31 +112,31 @@ subghz_protocol_decoder_clemsa_feed:
 	strd	r2, [r4, #24]
 	movs	r3, #0
 	strb	r3, [r4, #32]
-.L23:
+.L25:
 	pop	{r4, pc}
-.L24:
-	cbz	r1, .L29
+.L26:
+	cbz	r1, .L31
 	str	r2, [r0, #20]
 	movs	r3, #2
-.L56:
+.L58:
 	str	r3, [r4, #16]
-	b	.L23
-.L29:
+	b	.L25
+.L31:
 	movs	r3, #0
-	b	.L56
-.L25:
+	b	.L58
+.L27:
 	cmp	r1, #0
-	bne	.L29
+	bne	.L31
 	ldr	r3, [r0, #20]
 	cmp	r3, #384
-	bhi	.L30
+	bhi	.L32
 	rsb	r1, r3, #384
 	adds	r1, r1, #1
 	cmp	r1, #149
-	bls	.L31
+	bls	.L33
 	rsb	r3, r3, #2688
 	adds	r3, r3, #7
-.L32:
+.L34:
 	movw	r0, #19634
 	cmp	r2, r0
 	itete	ls
@@ -150,33 +146,33 @@ subghz_protocol_decoder_clemsa_feed:
 	subhi	r2, r2, #51
 	movw	r0, #3749
 	cmp	r2, r0
-	bhi	.L29
+	bhi	.L31
 	cmp	r1, #149
-	bhi	.L42
+	bhi	.L44
 	movs	r1, #0
-.L54:
+.L56:
 	add	r0, r4, #16
 	bl	subghz_protocol_blocks_add_bit
-.L43:
+.L45:
 	ldrb	r3, [r4, #32]	@ zero_extendqisi2
 	cmp	r3, #18
-	bne	.L46
+	bne	.L48
 	ldrd	r0, [r4, #24]
 	strh	r3, [r4, #68]	@ movhi
 	ldr	r3, [r4, #4]
 	strd	r0, [r4, #48]
 	cmp	r3, #0
-	beq	.L46
+	beq	.L48
 	ldr	r1, [r4, #8]
 	mov	r0, r4
 	blx	r3
-	b	.L46
-.L30:
+	b	.L48
+.L32:
 	mvn	ip, #384
 	add	r1, r3, ip
 	cmp	r1, #149
-	bhi	.L33
-.L31:
+	bhi	.L35
+.L33:
 	movw	r0, #2694
 	cmp	r2, r0
 	itte	ls
@@ -184,14 +180,14 @@ subghz_protocol_decoder_clemsa_feed:
 	addls	r0, r0, #7
 	subwhi	r0, r2, #2695
 	cmp	r0, #450
-	bcs	.L33
+	bcs	.L35
 	movs	r1, #0
-.L55:
+.L57:
 	add	r0, r4, #16
 	bl	subghz_protocol_blocks_add_bit
 	movs	r3, #1
-	b	.L56
-.L33:
+	b	.L58
+.L35:
 	movw	r0, #2694
 	cmp	r3, r0
 	itte	ls
@@ -199,37 +195,35 @@ subghz_protocol_decoder_clemsa_feed:
 	addls	r3, r3, #7
 	subwhi	r3, r3, #2695
 	cmp	r3, #450
-	bcs	.L32
+	bcs	.L34
 	cmp	r2, #384
-	bhi	.L38
+	bhi	.L40
 	rsb	r2, r2, #384
 	adds	r2, r2, #1
 	cmp	r2, #149
-	bhi	.L29
-.L39:
+	bhi	.L31
+.L41:
 	movs	r1, #1
-	b	.L55
-.L38:
+	b	.L57
+.L40:
 	mvn	r0, #384
 	adds	r0, r2, r0
 	cmp	r0, #149
-	bhi	.L32
-	b	.L39
-.L42:
-	cmp	r3, #450
-	bcs	.L44
-	movs	r1, #1
-	b	.L54
+	bhi	.L34
+	b	.L41
 .L44:
+	cmp	r3, #450
+	bcs	.L46
+	movs	r1, #1
+	b	.L56
+.L46:
 	movs	r3, #0
 	str	r3, [r4, #16]
-	b	.L43
+	b	.L45
 	.size	subghz_protocol_decoder_clemsa_feed, .-subghz_protocol_decoder_clemsa_feed
 	.section	.rodata.subghz_protocol_decoder_clemsa_get_string.str1.1,"aMS",%progbits,1
-.LC1:
-	.ascii	"%s %dbit\015\012Key:%05lX   Btn:%X\015\012  +:   %c"
-	.ascii	"%c%c%c%c%c%c%c\015\012  o:   %c%c%c%c%c%c%c%c\015\012"
-	.ascii	"  -:   %c%c%c%c%c%c%c%c\015\012\000"
+.LC0:
+	.ascii	"%s %dbit\015\012Key:%05lX   Btn:%X\015\012\000"
 	.section	.text.subghz_protocol_decoder_clemsa_get_string,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_clemsa_get_string
@@ -238,280 +232,51 @@ subghz_protocol_decoder_clemsa_feed:
 	.thumb_func
 	.type	subghz_protocol_decoder_clemsa_get_string, %function
 subghz_protocol_decoder_clemsa_get_string:
-	@ args = 0, pretend = 0, frame = 40
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	ldr	r2, [r0, #48]
-	ldr	r4, .L108
-	sub	sp, sp, #148
-	ubfx	r3, r2, #2, #16
-	lsr	lr, r3, #14
-	str	r1, [sp, #140]
-	movs	r5, #2
-	and	r1, r2, #3
-	strb	r1, [r4, #11]
-	strh	r5, [r4, #14]	@ movhi
-	ubfx	ip, r3, #12, #2
-	ubfx	r4, r2, #0, #18
-	cmp	lr, #3
-	str	r4, [sp, #108]
-	ubfx	r7, r3, #10, #2
-	ite	eq
-	moveq	r4, #42
-	movne	r4, #95
-	cmp	ip, #3
-	str	r4, [sp, #112]
-	ubfx	r6, r3, #8, #2
-	ite	eq
-	moveq	r4, #42
-	movne	r4, #95
-	cmp	r7, #3
-	str	r4, [sp, #116]
-	ubfx	r5, r3, #6, #2
-	ite	eq
-	moveq	r4, #42
-	movne	r4, #95
-	cmp	r6, #3
-	str	r4, [sp, #120]
-	ite	eq
-	moveq	r4, #42
-	movne	r4, #95
-	cmp	r5, #3
-	str	r4, [sp, #124]
-	ite	eq
-	moveq	r4, #42
-	movne	r4, #95
-	str	r4, [sp, #128]
-	ubfx	r4, r3, #4, #2
-	str	r3, [r0, #64]
-	cmp	r4, #3
-	ubfx	r3, r3, #2, #2
-	strb	r1, [r0, #70]
-	str	r1, [sp, #104]
-	ubfx	r2, r2, #2, #2
-	ite	eq
-	moveq	r1, #42
-	movne	r1, #95
-	cmp	r3, #3
-	str	r1, [sp, #132]
-	ite	eq
-	moveq	r1, #42
-	movne	r1, #95
-	cmp	r2, #3
-	str	r1, [sp, #136]
-	ite	eq
-	moveq	r1, #42
-	movne	r1, #95
-	cmp	lr, #2
-	str	r1, [sp, #36]
-	ite	eq
-	moveq	r1, #42
-	movne	r1, #95
-	cmp	ip, #2
-	str	r1, [sp, #40]
-	ite	eq
-	moveq	r1, #42
-	movne	r1, #95
-	cmp	r7, #2
-	str	r1, [sp, #44]
-	ite	eq
-	moveq	r1, #42
-	movne	r1, #95
-	cmp	r6, #2
-	str	r1, [sp, #48]
-	ite	eq
-	moveq	r1, #42
-	movne	r1, #95
-	cmp	r5, #2
-	ite	eq
-	moveq	r8, #42
-	movne	r8, #95
-	cmp	r4, #2
-	ite	eq
-	moveq	r9, #42
-	movne	r9, #95
-	cmp	r3, #2
-	ite	eq
-	moveq	r10, #42
-	movne	r10, #95
-	cmp	r2, #2
-	ite	eq
-	moveq	fp, #42
-	movne	fp, #95
-	cmp	lr, #0
-	ite	ne
-	movne	lr, #95
-	moveq	lr, #42
-	cmp	ip, #0
-	ite	ne
-	movne	ip, #95
-	moveq	ip, #42
-	cmp	r7, #0
-	ite	ne
-	movne	r7, #95
-	moveq	r7, #42
-	cmp	r6, #0
-	ite	ne
-	movne	r6, #95
-	moveq	r6, #42
-	cmp	r5, #0
-	ite	ne
-	movne	r5, #95
-	moveq	r5, #42
-	cmp	r4, #0
-	ite	ne
-	movne	r4, #95
-	moveq	r4, #42
-	cmp	r3, #0
-	ite	ne
-	movne	r3, #95
-	moveq	r3, #42
-	cmp	r2, #0
-	ite	ne
-	movne	r2, #95
-	moveq	r2, #42
-	strd	r3, r2, [sp, #96]
-	strd	lr, ip, [sp, #72]
-	str	r1, [sp, #52]
-	strd	r5, r4, [sp, #88]
-	strd	r7, r6, [sp, #80]
-	strd	r10, fp, [sp, #64]
-	strd	r8, r9, [sp, #56]
-	ldr	r3, [sp, #136]
-	str	r3, [sp, #32]
-	ldr	r3, [sp, #132]
-	str	r3, [sp, #28]
-	ldr	r3, [sp, #128]
-	str	r3, [sp, #24]
-	ldr	r3, [sp, #124]
-	str	r3, [sp, #20]
-	ldr	r3, [sp, #120]
-	str	r3, [sp, #16]
-	ldr	r3, [sp, #116]
-	str	r3, [sp, #12]
-	ldr	r3, [sp, #112]
-	str	r3, [sp, #8]
-	ldr	r3, [sp, #104]
-	str	r3, [sp, #4]
-	ldr	r3, [sp, #108]
-	str	r3, [sp]
-	ldrh	r3, [r0, #68]
-	ldr	r2, [r0, #40]
-	ldr	r1, .L108+4
-	ldr	r0, [sp, #140]
-	bl	furi_string_cat_printf
-	add	sp, sp, #148
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L109:
-	.align	2
-.L108:
-	.word	subghz_block_generic_global
-	.word	.LC1
-	.size	subghz_protocol_decoder_clemsa_get_string, .-subghz_protocol_decoder_clemsa_get_string
-	.section	.rodata.subghz_protocol_encoder_clemsa_deserialize.str1.1,"aMS",%progbits,1
-.LC2:
-	.ascii	"Repeat\000"
-.LC3:
-	.ascii	"Size upload exceeds allocated encoder buffer.\000"
-.LC4:
-	.ascii	"SubGhzProtocolClemsa\000"
-	.section	.text.subghz_protocol_encoder_clemsa_deserialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_clemsa_deserialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_clemsa_deserialize, %function
-subghz_protocol_encoder_clemsa_deserialize:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, r8, r9, lr}
-	movs	r2, #18
+	push	{r0, r1, r2, r4, r5, lr}
+	ldr	r3, [r0, #48]
+	ubfx	r2, r3, #2, #16
+	str	r2, [r0, #64]
+	mov	r5, r1
+	and	r2, r3, #3
+	ldr	r1, .L63
+	strb	r2, [r0, #70]
 	mov	r4, r0
-	adds	r0, r0, #24
-	mov	r6, r1
-	bl	subghz_block_generic_deserialize_check_count_bit
-	mov	r5, r0
-	cbnz	r0, .L110
-	ldr	r1, .L119
-	movs	r3, #1
-	add	r2, r4, #8
-	mov	r0, r6
-	bl	flipper_format_read_uint32
-	ldrh	r3, [r4, #52]
-	ldr	r1, [r4, #16]
-	cmp	r1, r3, lsl #1
-	lsl	r2, r3, #1
-	bcs	.L112
-	ldr	r2, .L119+4
-	ldr	r1, .L119+8
+	ubfx	r3, r3, #0, #18
 	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r5, #11
-.L110:
+	strb	r2, [r1, #11]
+	strh	r0, [r1, #14]	@ movhi
+	str	r2, [sp, #4]
+	str	r3, [sp]
+	ldr	r2, [r4, #40]
+	ldrh	r3, [r4, #68]
+	ldr	r1, .L63+4
 	mov	r0, r5
-	pop	{r3, r4, r5, r6, r7, r8, r9, pc}
-.L112:
-	ldrd	lr, r8, [r4, #32]
-	ldr	r6, [r4, #20]
-	str	r2, [r4, #16]
-	uxtb	r3, r3
-	mov	r1, r5
-.L113:
-	uxtb	r2, r3
-	cmp	r2, #1
-	add	ip, r6, r1
-	add	r7, r1, #4
-	bhi	.L115
-	tst	lr, #1
-	ittee	eq
-	movweq	r2, #385
-	movweq	r3, #21560
-	movwne	r2, #2695
-	movwne	r3, #19250
-	orr	r3, r3, #1073741824
-	orr	r2, r2, #-2147483648
-	str	r2, [ip]
-	str	r3, [r6, r7]
-	movs	r3, #1
-	strb	r3, [r4, #4]
-	b	.L110
-.L115:
-	subs	r3, r3, #1
-	rsb	r9, r3, #32
-	sub	r0, r3, #32
-	lsr	r2, lr, r3
-	lsl	r9, r8, r9
-	lsr	r0, r8, r0
-	orr	r2, r2, r9
-	orrs	r2, r2, r0
-	lsls	r2, r2, #31
-	ittee	pl
-	movwpl	r0, #385
-	movwpl	r2, #2695
-	movwmi	r0, #2695
-	movwmi	r2, #385
-	orr	r0, r0, #-2147483648
-	orr	r2, r2, #1073741824
-	str	r0, [ip]
-	adds	r1, r1, #8
-	str	r2, [r6, r7]
-	b	.L113
-.L120:
+	bl	furi_string_cat_printf
+	ldr	r1, [r4, #64]
+	movs	r2, #8
+	mov	r0, r5
+	add	sp, sp, #12
+	@ sp needed
+	pop	{r4, r5, lr}
+	b	subghz_block_cat_dip3
+.L64:
 	.align	2
-.L119:
-	.word	.LC2
-	.word	.LC3
-	.word	.LC4
-	.size	subghz_protocol_encoder_clemsa_deserialize, .-subghz_protocol_encoder_clemsa_deserialize
+.L63:
+	.word	subghz_block_generic_global
+	.word	.LC0
+	.size	subghz_protocol_decoder_clemsa_get_string, .-subghz_protocol_decoder_clemsa_get_string
 	.global	subghz_protocol_clemsa
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC1:
+	.ascii	"Clemsa\000"
 	.section	.rodata.subghz_protocol_clemsa,"a"
 	.align	2
 	.type	subghz_protocol_clemsa, %object
 	.size	subghz_protocol_clemsa, 20
 subghz_protocol_clemsa:
-	.word	.LC0
+	.word	.LC1
 	.byte	1
 	.space	1
 	.short	938
@@ -545,3 +310,19 @@ subghz_protocol_clemsa_decoder:
 	.word	subghz_protocol_decoder_clemsa_deserialize
 	.word	subghz_protocol_decoder_clemsa_get_hash_data
 	.word	0
+	.section	.rodata.subghz_protocol_clemsa_pwm,"a"
+	.align	1
+	.type	subghz_protocol_clemsa_pwm, %object
+	.size	subghz_protocol_clemsa_pwm, 26
+subghz_protocol_clemsa_pwm:
+	.short	385
+	.short	2695
+	.short	2695
+	.short	385
+	.byte	1
+	.space	1
+	.byte	18
+	.space	3
+	.short	21560
+	.short	19250
+	.space	8

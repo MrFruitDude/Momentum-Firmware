@@ -361,6 +361,107 @@ mf_desfire_key_exist:
 	adds	r3, r3, #1
 	b	.L33
 	.size	mf_desfire_key_exist, .-mf_desfire_key_exist
+	.section	.rodata.mf_desfire_fields.str1.1,"aMS",%progbits,1
+.LC6:
+	.ascii	"%s %s\000"
+	.section	.text.mf_desfire_fields,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	mf_desfire_fields, %function
+mf_desfire_fields:
+	@ args = 8, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r3, r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	mov	r4, r3
+	ldrb	r10, [sp, #44]	@ zero_extendqisi2
+	mov	r6, r0
+	mov	r9, r1
+	mov	r7, r2
+	bl	furi_string_alloc
+	ldr	r3, [sp, #40]
+	sub	r8, r4, #8
+	mov	r5, r0
+	add	r8, r8, r3, lsl #3
+.L47:
+	ldr	r3, [r4]
+	ldr	r1, .L50
+	mov	r2, r9
+	mov	r0, r5
+	bl	furi_string_printf
+	mov	r0, r5
+	bl	furi_string_get_cstr
+	mov	r3, r6
+	mov	r1, r0
+	mov	r2, r4
+	mov	r0, r7
+	cmp	r10, #0
+	beq	.L44
+	bl	flipper_format_write_field
+.L49:
+	cmp	r4, r8
+	mov	fp, r0
+	beq	.L46
+	adds	r4, r4, #8
+	cmp	r0, #0
+	bne	.L47
+.L46:
+	mov	r0, r5
+	bl	furi_string_free
+	mov	r0, fp
+	pop	{r3, r4, r5, r6, r7, r8, r9, r10, fp, pc}
+.L44:
+	bl	flipper_format_read_field
+	b	.L49
+.L51:
+	.align	2
+.L50:
+	.word	.LC6
+	.size	mf_desfire_fields, .-mf_desfire_fields
+	.section	.text.mf_desfire_file_type_fields,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	mf_desfire_file_type_fields, %function
+mf_desfire_file_type_fields:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r4, r5, r6, lr}
+	ldrb	r4, [r0]	@ zero_extendqisi2
+	cmp	r4, #1
+	mov	r5, r3
+	bls	.L55
+	subs	r4, r4, #2
+	uxtb	r4, r4
+	cmp	r4, #3
+	bhi	.L56
+	ldr	r3, .L57
+	ldr	r6, .L57+4
+	ldr	r3, [r3, r4, lsl #2]
+	ldrb	r4, [r6, r4]	@ zero_extendqisi2
+.L53:
+	strd	r4, r5, [sp]
+	bl	mf_desfire_fields
+.L54:
+	add	sp, sp, #8
+	@ sp needed
+	pop	{r4, r5, r6, pc}
+.L55:
+	ldr	r3, .L57+8
+	movs	r4, #1
+	b	.L53
+.L56:
+	movs	r0, #1
+	b	.L54
+.L58:
+	.align	2
+.L57:
+	.word	CSWTCH.48
+	.word	CSWTCH.49
+	.word	mf_desfire_file_data_fields
+	.size	mf_desfire_file_type_fields, .-mf_desfire_file_type_fields
 	.section	.text.mf_desfire_version_parse,"ax",%progbits
 	.align	1
 	.global	mf_desfire_version_parse
@@ -378,7 +479,7 @@ mf_desfire_version_parse:
 	bl	bit_buffer_get_size_bytes
 	cmp	r0, #28
 	mov	r2, r0
-	bne	.L45
+	bne	.L61
 	mov	r0, r5
 	mov	r1, r4
 	bl	bit_buffer_write_bytes
@@ -387,11 +488,11 @@ mf_desfire_version_parse:
 	subs	r3, r0, #1
 	rsbs	r0, r3, #0
 	adcs	r0, r0, r3
-.L44:
+.L60:
 	pop	{r3, r4, r5, pc}
-.L45:
+.L61:
 	movs	r0, #0
-	b	.L44
+	b	.L60
 	.size	mf_desfire_version_parse, .-mf_desfire_version_parse
 	.section	.text.mf_desfire_free_memory_parse,"ax",%progbits
 	.align	1
@@ -413,14 +514,14 @@ mf_desfire_free_memory_parse:
 	ite	eq
 	moveq	r6, #1
 	movne	r6, #0
-	bne	.L47
+	bne	.L63
 	add	r1, sp, #4
 	mov	r0, r5
 	bl	bit_buffer_write_bytes
 	ldr	r3, [sp, #4]
 	ubfx	r3, r3, #0, #24
 	str	r3, [r4]
-.L47:
+.L63:
 	mov	r0, r6
 	strb	r6, [r4, #4]
 	add	sp, sp, #8
@@ -447,7 +548,7 @@ mf_desfire_key_settings_parse:
 	ite	eq
 	moveq	r6, #1
 	movne	r6, #0
-	bne	.L49
+	bne	.L65
 	add	r1, sp, #4
 	mov	r0, r5
 	bl	bit_buffer_write_bytes
@@ -467,7 +568,7 @@ mf_desfire_key_settings_parse:
 	ubfx	r3, r3, #4, #4
 	strb	r2, [r4, #5]
 	strb	r3, [r4, #6]
-.L49:
+.L65:
 	mov	r0, r6
 	add	sp, sp, #8
 	@ sp needed
@@ -529,11 +630,11 @@ mf_desfire_key_version_parse:
 	ite	eq
 	moveq	r6, #1
 	movne	r6, #0
-	bne	.L52
+	bne	.L68
 	mov	r1, r5
 	mov	r0, r4
 	bl	bit_buffer_write_bytes
-.L52:
+.L68:
 	mov	r0, r6
 	pop	{r4, r5, r6, pc}
 	.size	mf_desfire_key_version_parse, .-mf_desfire_key_version_parse
@@ -559,13 +660,13 @@ mf_desfire_application_id_parse:
 	ite	cs
 	movcs	r7, #1
 	movcc	r7, #0
-	bcc	.L54
+	bcc	.L70
 	movs	r3, #3
 	subs	r2, r4, #3
 	mov	r1, r6
 	mov	r0, r5
 	bl	bit_buffer_write_bytes_mid
-.L54:
+.L70:
 	mov	r0, r7
 	pop	{r3, r4, r5, r6, r7, pc}
 	.size	mf_desfire_application_id_parse, .-mf_desfire_application_id_parse
@@ -590,30 +691,30 @@ mf_desfire_file_id_parse:
 	ite	cs
 	movcs	r7, #1
 	movcc	r7, #0
-	bcc	.L56
+	bcc	.L72
 	movs	r3, #1
 	mov	r2, r5
 	mov	r1, r6
 	mov	r0, r4
 	bl	bit_buffer_write_bytes_mid
-.L56:
+.L72:
 	mov	r0, r7
 	pop	{r3, r4, r5, r6, r7, pc}
 	.size	mf_desfire_file_id_parse, .-mf_desfire_file_id_parse
 	.section	.rodata.mf_desfire_file_settings_parse.str1.1,"aMS",%progbits,1
-.LC6:
-	.ascii	"File settings size %zu less than minimum %zu\000"
 .LC7:
-	.ascii	"MfDesfire\000"
+	.ascii	"File settings size %zu less than minimum %zu\000"
 .LC8:
-	.ascii	"Unknown file type: %02x\000"
+	.ascii	"MfDesfire\000"
 .LC9:
-	.ascii	"Has additional rights: %d\000"
+	.ascii	"Unknown file type: %02x\000"
 .LC10:
-	.ascii	"Unexpected command length: %zu\000"
+	.ascii	"Has additional rights: %d\000"
 .LC11:
-	.ascii	"%02X \000"
+	.ascii	"Unexpected command length: %zu\000"
 .LC12:
+	.ascii	"%02X \000"
+.LC13:
 	.ascii	"\015\000"
 	.section	.text.mf_desfire_file_settings_parse,"ax",%progbits
 	.align	1
@@ -640,18 +741,18 @@ mf_desfire_file_settings_parse:
 	bl	bit_buffer_get_data
 	cmp	r9, #5
 	mov	r6, r0
-	bhi	.L58
+	bhi	.L74
 	movs	r3, #6
 	str	r3, [sp]
-	ldr	r2, .L76
-	ldr	r1, .L76+4
+	ldr	r2, .L92
+	ldr	r1, .L92+4
 	mov	r3, r9
 	movs	r0, #2
 	bl	furi_log_print_format
-.L59:
+.L75:
 	movs	r0, #0
-	b	.L72
-.L58:
+	b	.L88
+.L74:
 	movs	r2, #17
 	movs	r1, #0
 	add	r0, sp, #12
@@ -669,7 +770,7 @@ mf_desfire_file_settings_parse:
 	strb	r3, [sp, #32]
 	strb	r0, [sp, #62]
 	strh	r2, [sp, #34]	@ movhi
-	bhi	.L60
+	bhi	.L76
 	ldrb	r3, [r6, #6]	@ zero_extendqisi2
 	ldrh	r2, [r6, #4]	@ unaligned
 	strh	r2, [sp, #16]	@ unaligned
@@ -678,14 +779,14 @@ mf_desfire_file_settings_parse:
 	ubfx	r3, r3, #0, #24
 	str	r3, [sp, #64]
 	movs	r4, #7
-.L61:
+.L77:
 	cmp	r7, #0
-	bge	.L68
+	bge	.L84
 	mov	r1, r4
 	mov	r0, r8
 	bl	bit_buffer_get_byte
-	ldr	r2, .L76+8
-	ldr	r1, .L76+4
+	ldr	r2, .L92+8
+	ldr	r1, .L92+4
 	mov	r3, r0
 	mov	r7, r0
 	movs	r0, #5
@@ -695,29 +796,29 @@ mf_desfire_file_settings_parse:
 	add	r3, r3, r1, lsl #1
 	cmp	r3, r9
 	lsl	r2, r1, #1
-	beq	.L69
-	ldr	r2, .L76+12
-	ldr	r1, .L76+4
-	ldr	r5, .L76+16
+	beq	.L85
+	ldr	r2, .L92+12
+	ldr	r1, .L92+4
+	ldr	r5, .L92+16
 	mov	r3, r9
 	movs	r0, #3
 	bl	furi_log_print_format
 	movs	r4, #0
-.L70:
+.L86:
 	mov	r0, r8
 	bl	bit_buffer_get_size_bytes
 	cmp	r0, r4
-	bhi	.L71
-	ldr	r0, .L76+20
+	bhi	.L87
+	ldr	r0, .L92+20
 	bl	puts
-	b	.L59
-.L60:
+	b	.L75
+.L76:
 	cmp	r3, #2
-	bne	.L62
+	bne	.L78
 	adds	r3, r6, #4
 	add	r2, sp, #16
 	add	ip, r6, #12
-.L63:
+.L79:
 	ldr	r0, [r3]	@ unaligned
 	ldr	r1, [r3, #4]	@ unaligned
 	mov	r4, r2
@@ -725,7 +826,7 @@ mf_desfire_file_settings_parse:
 	adds	r3, r3, #8
 	cmp	r3, ip
 	mov	r2, r4
-	bne	.L63
+	bne	.L79
 	ldr	r0, [r3]	@ unaligned
 	str	r0, [r4]
 	ldrb	r3, [r3, #4]	@ zero_extendqisi2
@@ -742,11 +843,11 @@ mf_desfire_file_settings_parse:
 	movne	r3, #1
 	strb	r3, [sp, #76]
 	movs	r4, #17
-	b	.L61
-.L62:
+	b	.L77
+.L78:
 	subs	r2, r3, #3
 	cmp	r2, #1
-	bhi	.L64
+	bhi	.L80
 	ldr	r1, [r6, #8]	@ unaligned
 	ldr	r0, [r6, #4]	@ unaligned
 	add	r3, sp, #16
@@ -764,10 +865,10 @@ mf_desfire_file_settings_parse:
 	orr	r3, r3, r2, lsl #16
 	str	r3, [sp, #72]
 	movs	r4, #13
-	b	.L61
-.L64:
+	b	.L77
+.L80:
 	cmp	r3, #5
-	bne	.L65
+	bne	.L81
 	ldrh	r3, [r6, #4]	@ unaligned
 	strh	r3, [sp, #16]	@ movhi
 	uxtb	r2, r3
@@ -775,7 +876,7 @@ mf_desfire_file_settings_parse:
 	strb	r3, [sp, #65]
 	lsls	r3, r1, #26
 	strb	r2, [sp, #64]
-	bpl	.L73
+	bpl	.L89
 	tst	r2, #2
 	ite	eq
 	moveq	r4, #2
@@ -789,19 +890,19 @@ mf_desfire_file_settings_parse:
 	bl	bit_lib_bytes_to_num_be
 	adds	r4, r4, #4
 	str	r0, [sp, #68]
-.L66:
+.L82:
 	adds	r4, r4, #2
-	b	.L61
-.L73:
+	b	.L77
+.L89:
 	movs	r4, #4
-	b	.L66
-.L65:
-	ldr	r2, .L76+24
-	ldr	r1, .L76+4
+	b	.L82
+.L81:
+	ldr	r2, .L92+24
+	ldr	r1, .L92+4
 	movs	r0, #3
 	bl	furi_log_print_format
-	b	.L59
-.L71:
+	b	.L75
+.L87:
 	mov	r1, r4
 	mov	r0, r8
 	bl	bit_buffer_get_byte
@@ -809,17 +910,17 @@ mf_desfire_file_settings_parse:
 	mov	r0, r5
 	bl	printf
 	adds	r4, r4, #1
-	b	.L70
-.L69:
+	b	.L86
+.L85:
 	cmp	r7, #13
-	bhi	.L59
+	bhi	.L75
 	adds	r1, r6, r4
 	add	r0, sp, #36
 	bl	memcpy
 	ldrb	r3, [sp, #62]	@ zero_extendqisi2
 	add	r7, r7, r3
 	strb	r7, [sp, #62]
-.L68:
+.L84:
 	add	r4, sp, #32
 	ldmia	r4!, {r0, r1, r2, r3}
 	stmia	r5!, {r0, r1, r2, r3}
@@ -828,20 +929,20 @@ mf_desfire_file_settings_parse:
 	ldm	r4, {r0, r1, r2, r3}
 	stm	r5, {r0, r1, r2, r3}
 	movs	r0, #1
-.L72:
+.L88:
 	add	sp, sp, #84
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, pc}
-.L77:
+.L93:
 	.align	2
-.L76:
-	.word	.LC6
+.L92:
 	.word	.LC7
-	.word	.LC9
+	.word	.LC8
 	.word	.LC10
 	.word	.LC11
 	.word	.LC12
-	.word	.LC8
+	.word	.LC13
+	.word	.LC9
 	.size	mf_desfire_file_settings_parse, .-mf_desfire_file_settings_parse
 	.section	.text.mf_desfire_file_data_parse,"ax",%progbits
 	.align	1
@@ -859,7 +960,7 @@ mf_desfire_file_data_parse:
 	mov	r5, r1
 	bl	bit_buffer_get_size_bytes
 	mov	r4, r0
-	cbz	r0, .L79
+	cbz	r0, .L95
 	mov	r1, r0
 	ldr	r0, [r6]
 	bl	simple_array_init
@@ -869,7 +970,7 @@ mf_desfire_file_data_parse:
 	mov	r1, r0
 	mov	r0, r5
 	bl	bit_buffer_write_bytes
-.L79:
+.L95:
 	movs	r0, #1
 	pop	{r4, r5, r6, pc}
 	.size	mf_desfire_file_data_parse, .-mf_desfire_file_data_parse
@@ -893,11 +994,11 @@ mf_desfire_key_index_alloc:
 	bl	stream_size
 	mov	r8, r0
 	cmp	r0, #0
-	beq	.L85
+	beq	.L101
 	bl	memmgr_heap_get_max_free_block
 	add	r3, r8, #772
 	cmp	r0, r3
-	bcc	.L85
+	bcc	.L101
 	mov	r0, #772
 	bl	malloc
 	movs	r2, #1
@@ -907,51 +1008,51 @@ mf_desfire_key_index_alloc:
 	bl	stream_seek
 	str	r0, [sp, #4]
 	cmp	r0, #0
-	beq	.L115
+	beq	.L131
 	movs	r7, #0
 	mov	r4, r7
 	mov	r9, r7
-	b	.L87
-.L101:
+	b	.L103
+.L117:
 	adds	r3, r7, #2
 	add	r7, r7, r0
 	adds	r2, r7, #2
 	add	fp, sp, #56
 	str	r2, [sp, #12]
-.L100:
+.L116:
 	ldrb	r2, [fp], #1	@ zero_extendqisi2
 	cmp	r2, #10
-	beq	.L106
-	cbnz	r4, .L89
+	beq	.L122
+	cbnz	r4, .L105
 	cmp	r2, #13
-	beq	.L89
+	beq	.L105
 	cmp	r2, #58
-	bne	.L90
+	bne	.L106
 	add	r2, r9, #120
 	add	r2, sp, r2
 	cmp	r8, r3
 	strb	r4, [r2, #-96]
-	bcc	.L92
+	bcc	.L108
 	add	r2, sp, #20
 	add	r1, sp, #16
 	add	r0, sp, #24
 	str	r3, [sp, #8]
 	bl	mf_desfire_key_index_parse
 	ldr	r3, [sp, #8]
-	cbz	r0, .L92
+	cbz	r0, .L108
 	ldrd	r0, r2, [sp, #16]
 	mov	r1, r5
 	str	r2, [sp, #8]
 	ldr	r2, [r1], #4
 	mov	lr, #12
-.L94:
+.L110:
 	cmp	r4, r2
-	beq	.L95
+	beq	.L111
 	mul	ip, lr, r4
 	ldr	ip, [r1, ip]
 	cmp	r0, ip
-	bne	.L96
-.L97:
+	bne	.L112
+.L113:
 	ldr	r2, [sp, #8]
 	add	r4, r4, r4, lsl #1
 	add	r4, r4, r2, lsr #5
@@ -962,72 +1063,72 @@ mf_desfire_key_index_alloc:
 	ldr	r1, [r4, #8]
 	orrs	r2, r2, r1
 	str	r2, [r4, #8]
-.L92:
+.L108:
 	ldr	r4, [sp, #4]
-.L89:
+.L105:
 	ldr	r2, [sp, #12]
 	adds	r3, r3, #1
 	cmp	r3, r2
-	bne	.L100
-.L87:
+	bne	.L116
+.L103:
 	movs	r2, #64
 	add	r1, sp, #56
 	mov	r0, r6
 	bl	stream_read
 	cmp	r0, #0
-	bne	.L101
+	bne	.L117
 	cmp	r8, r7
-	beq	.L102
-.L115:
+	beq	.L118
+.L131:
 	movs	r2, #1
 	mov	r1, r10
 	mov	r0, r6
 	bl	stream_seek
-.L103:
+.L119:
 	mov	r0, r5
 	bl	free
-.L85:
+.L101:
 	movs	r5, #0
-	b	.L83
-.L96:
+	b	.L99
+.L112:
 	adds	r4, r4, #1
-	b	.L94
-.L95:
+	b	.L110
+.L111:
 	cmp	r4, #64
-	beq	.L115
+	beq	.L131
 	adds	r1, r4, #1
 	str	r1, [r5]
 	movs	r1, #12
 	mla	r1, r1, r4, r5
 	str	r0, [r1, #4]
-	b	.L97
-.L90:
+	b	.L113
+.L106:
 	cmp	r9, #30
-	bhi	.L89
+	bhi	.L105
 	add	r1, r9, #120
 	add	r1, sp, r1
 	add	r9, r9, #1
 	strb	r2, [r1, #-96]
-	b	.L89
-.L106:
+	b	.L105
+.L122:
 	movs	r4, #0
 	mov	r9, r4
-	b	.L89
-.L102:
+	b	.L105
+.L118:
 	movs	r2, #1
 	mov	r1, r10
 	mov	r0, r6
 	bl	stream_seek
 	cmp	r0, #0
-	beq	.L103
-.L83:
+	beq	.L119
+.L99:
 	mov	r0, r5
 	add	sp, sp, #124
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
 	.size	mf_desfire_key_index_alloc, .-mf_desfire_key_index_alloc
 	.section	.rodata.mf_desfire_version_load.str1.1,"aMS",%progbits,1
-.LC13:
+.LC14:
 	.ascii	"PICC Version\000"
 	.section	.text.mf_desfire_version_load,"ax",%progbits
 	.align	1
@@ -1043,15 +1144,15 @@ mf_desfire_version_load:
 	mov	r2, r0
 	movs	r3, #28
 	mov	r0, r1
-	ldr	r1, .L117
+	ldr	r1, .L133
 	b	flipper_format_read_hex
-.L118:
+.L134:
 	.align	2
-.L117:
-	.word	.LC13
+.L133:
+	.word	.LC14
 	.size	mf_desfire_version_load, .-mf_desfire_version_load
 	.section	.rodata.mf_desfire_free_memory_load.str1.1,"aMS",%progbits,1
-.LC14:
+.LC15:
 	.ascii	"PICC Free Memory\000"
 	.section	.text.mf_desfire_free_memory_load,"ax",%progbits
 	.align	1
@@ -1066,42 +1167,28 @@ mf_desfire_free_memory_load:
 	push	{r4, r5, r6, lr}
 	mov	r4, r0
 	mov	r0, r1
-	ldr	r1, .L121
+	ldr	r1, .L137
 	mov	r5, r2
 	bl	mf_desfire_key_exist
 	strb	r0, [r4, #4]
-	cbz	r0, .L120
+	cbz	r0, .L136
 	mov	r2, r4
 	mov	r0, r5
-	ldr	r1, .L121
+	ldr	r1, .L137
 	pop	{r4, r5, r6, lr}
 	movs	r3, #1
 	b	flipper_format_read_uint32
-.L120:
+.L136:
 	movs	r0, #1
 	pop	{r4, r5, r6, pc}
-.L122:
+.L138:
 	.align	2
-.L121:
-	.word	.LC14
+.L137:
+	.word	.LC15
 	.size	mf_desfire_free_memory_load, .-mf_desfire_free_memory_load
 	.section	.rodata.mf_desfire_key_settings_load.str1.1,"aMS",%progbits,1
-.LC15:
-	.ascii	"Change Key ID\000"
 .LC16:
-	.ascii	"%s %s\000"
-.LC17:
-	.ascii	"Config Changeable\000"
-.LC18:
-	.ascii	"Free Create Delete\000"
-.LC19:
-	.ascii	"Free Directory List\000"
-.LC20:
-	.ascii	"Key Changeable\000"
-.LC21:
 	.ascii	"Flags\000"
-.LC22:
-	.ascii	"Max Keys\000"
 	.section	.text.mf_desfire_key_settings_load,"ax",%progbits
 	.align	1
 	.global	mf_desfire_key_settings_load
@@ -1112,145 +1199,58 @@ mf_desfire_free_memory_load:
 mf_desfire_key_settings_load:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, lr}
-	mov	r7, r1
+	push	{r0, r1, r4, r5, r6, r7, r8, r9, r10, lr}
+	ldr	r8, .L144+8
 	mov	r5, r3
-	mov	r6, r0
-	mov	r8, r2
-	bl	furi_string_alloc
-	ldr	r3, .L141
-	ldr	r1, .L141+4
-	mov	r2, r7
-	mov	r4, r0
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	adds	r2, r6, #4
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	cbnz	r0, .L124
-.L126:
-	movs	r5, #0
-.L125:
-	mov	r0, r4
-	bl	furi_string_free
-	mov	r0, r5
-	pop	{r4, r5, r6, r7, r8, pc}
-.L124:
-	ldr	r3, .L141+8
-	ldr	r1, .L141+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	adds	r2, r6, #3
-	mov	r0, r5
-	bl	flipper_format_read_bool
-	cmp	r0, #0
-	beq	.L126
-	ldr	r3, .L141+12
-	ldr	r1, .L141+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	adds	r2, r6, #2
-	mov	r0, r5
-	bl	flipper_format_read_bool
-	cmp	r0, #0
-	beq	.L126
-	ldr	r3, .L141+16
-	ldr	r1, .L141+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	adds	r2, r6, r3
-	mov	r0, r5
-	bl	flipper_format_read_bool
-	cmp	r0, #0
-	beq	.L126
-	ldr	r3, .L141+20
-	ldr	r1, .L141+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	mov	r2, r6
-	mov	r0, r5
-	bl	flipper_format_read_bool
-	cmp	r0, #0
-	beq	.L126
-	ldr	r1, .L141+4
-	ldr	r3, .L141+24
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
+	mov	r9, #0
+	movs	r3, #5
+	strd	r3, r9, [sp]
+	mov	r4, r2
+	mov	r3, r8
+	mov	r2, r5
+	mov	r7, r0
+	mov	r6, r1
+	bl	mf_desfire_fields
+	cbz	r0, .L140
+	ldr	r2, .L144
+	ldr	r0, .L144+4
+	mov	r1, r6
+	bl	furi_string_alloc_printf
+	mov	r10, r0
 	bl	furi_string_get_cstr
 	mov	r2, r5
 	mov	r1, r0
-	mov	r0, r8
+	mov	r0, r4
 	bl	mf_desfire_key_exist
-	cbnz	r0, .L127
-.L128:
-	ldr	r3, .L141+28
-	ldr	r1, .L141+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	adds	r2, r6, #5
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	mov	r5, r0
-	b	.L125
-.L127:
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	adds	r2, r6, #6
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	bne	.L128
-	b	.L126
-.L142:
+	mov	r4, r0
+	mov	r0, r10
+	bl	furi_string_free
+	rsb	r3, r4, #6
+	adds	r4, r4, #1
+	str	r9, [sp, #4]
+	str	r4, [sp]
+	add	r3, r8, r3, lsl #3
+	mov	r2, r5
+	mov	r1, r6
+	mov	r0, r7
+	bl	mf_desfire_fields
+.L140:
+	add	sp, sp, #8
+	@ sp needed
+	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
+.L145:
 	.align	2
-.L141:
-	.word	.LC15
+.L144:
 	.word	.LC16
-	.word	.LC17
-	.word	.LC18
-	.word	.LC19
-	.word	.LC20
-	.word	.LC21
-	.word	.LC22
+	.word	.LC6
+	.word	mf_desfire_key_fields
 	.size	mf_desfire_key_settings_load, .-mf_desfire_key_settings_load
 	.section	.rodata.mf_desfire_key_version_load.str1.1,"aMS",%progbits,1
-.LC23:
+.LC17:
 	.ascii	"Key\000"
-.LC24:
+.LC18:
 	.ascii	"%s %s %lu %s\000"
-.LC25:
+.LC19:
 	.ascii	"Version\000"
 	.section	.text.mf_desfire_key_version_load,"ax",%progbits
 	.align	1
@@ -1264,12 +1264,12 @@ mf_desfire_key_version_load:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, r5, r6, lr}
 	mov	r4, r3
-	ldr	r3, .L144
+	ldr	r3, .L147
 	str	r3, [sp]
 	mov	r6, r0
 	mov	r3, r2
-	ldr	r0, .L144+4
-	ldr	r2, .L144+8
+	ldr	r0, .L147+4
+	ldr	r2, .L147+8
 	bl	furi_string_alloc_printf
 	mov	r5, r0
 	bl	furi_string_get_cstr
@@ -1285,15 +1285,15 @@ mf_desfire_key_version_load:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L145:
+.L148:
 	.align	2
-.L144:
-	.word	.LC25
-	.word	.LC24
-	.word	.LC23
+.L147:
+	.word	.LC19
+	.word	.LC18
+	.word	.LC17
 	.size	mf_desfire_key_version_load, .-mf_desfire_key_version_load
 	.section	.rodata.mf_desfire_file_count_load.str1.1,"aMS",%progbits,1
-.LC26:
+.LC20:
 	.ascii	"File IDs\000"
 	.section	.text.mf_desfire_file_count_load,"ax",%progbits
 	.align	1
@@ -1308,19 +1308,19 @@ mf_desfire_file_count_load:
 	push	{r0, r1, r4, r5, r6, r7, r8, lr}
 	mov	r7, r0
 	mov	r4, r2
-	ldr	r0, .L155
-	ldr	r2, .L155+4
+	ldr	r0, .L158
+	ldr	r2, .L158+4
 	mov	r5, r3
 	bl	furi_string_alloc_printf
 	mov	r6, r0
-	cbz	r4, .L150
+	cbz	r4, .L153
 	bl	furi_string_get_cstr
 	mov	r2, r5
 	mov	r1, r0
 	mov	r0, r4
 	bl	mf_desfire_key_exist
 	mov	r4, r0
-	cbnz	r0, .L150
+	cbnz	r0, .L153
 	mov	r0, r5
 	bl	flipper_format_get_raw_stream
 	movs	r2, #1
@@ -1328,16 +1328,16 @@ mf_desfire_file_count_load:
 	mov	r8, r0
 	bl	stream_read
 	cmp	r0, #1
-	bne	.L150
+	bne	.L153
 	mov	r2, r4
 	mov	r1, #-1
 	mov	r0, r8
 	bl	stream_seek
-	cbz	r0, .L150
+	cbz	r0, .L153
 	ldrb	r3, [sp, #7]	@ zero_extendqisi2
 	cmp	r3, #10
-	beq	.L151
-.L150:
+	beq	.L154
+.L153:
 	mov	r0, r6
 	bl	furi_string_get_cstr
 	mov	r2, r7
@@ -1345,18 +1345,18 @@ mf_desfire_file_count_load:
 	mov	r0, r5
 	bl	flipper_format_get_value_count
 	mov	r4, r0
-.L151:
+.L154:
 	mov	r0, r6
 	bl	furi_string_free
 	and	r0, r4, #1
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L156:
+.L159:
 	.align	2
-.L155:
-	.word	.LC16
-	.word	.LC26
+.L158:
+	.word	.LC6
+	.word	.LC20
 	.size	mf_desfire_file_count_load, .-mf_desfire_file_count_load
 	.section	.text.mf_desfire_file_ids_load,"ax",%progbits
 	.align	1
@@ -1371,9 +1371,9 @@ mf_desfire_file_ids_load:
 	push	{r3, r4, r5, r6, r7, lr}
 	mov	r6, r0
 	mov	r7, r1
-	ldr	r0, .L158
+	ldr	r0, .L161
 	mov	r1, r2
-	ldr	r2, .L158+4
+	ldr	r2, .L161+4
 	mov	r4, r3
 	bl	furi_string_alloc_printf
 	mov	r5, r0
@@ -1388,39 +1388,15 @@ mf_desfire_file_ids_load:
 	bl	furi_string_free
 	mov	r0, r4
 	pop	{r3, r4, r5, r6, r7, pc}
-.L159:
+.L162:
 	.align	2
-.L158:
-	.word	.LC16
-	.word	.LC26
+.L161:
+	.word	.LC6
+	.word	.LC20
 	.size	mf_desfire_file_ids_load, .-mf_desfire_file_ids_load
 	.section	.rodata.mf_desfire_file_settings_load.str1.1,"aMS",%progbits,1
-.LC27:
-	.ascii	"Type\000"
-.LC28:
-	.ascii	"Communication Settings\000"
-.LC29:
+.LC21:
 	.ascii	"Access Rights\000"
-.LC30:
-	.ascii	"Size\000"
-.LC31:
-	.ascii	"Hi Limit\000"
-.LC32:
-	.ascii	"Lo Limit\000"
-.LC33:
-	.ascii	"Limited Credit Value\000"
-.LC34:
-	.ascii	"Limited Credit Enabled\000"
-.LC35:
-	.ascii	"Max\000"
-.LC36:
-	.ascii	"Cur\000"
-.LC37:
-	.ascii	"Key Option\000"
-.LC38:
-	.ascii	"Key Version\000"
-.LC39:
-	.ascii	"Counter Limit\000"
 	.section	.text.mf_desfire_file_settings_load,"ax",%progbits
 	.align	1
 	.global	mf_desfire_file_settings_load
@@ -1431,256 +1407,67 @@ mf_desfire_file_ids_load:
 mf_desfire_file_settings_load:
 	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, r5, r6, r7, r8, lr}
+	push	{r0, r1, r2, r3, r4, r5, r6, r7, r8, lr}
+	movs	r3, #2
+	mov	r8, #0
+	strd	r3, r8, [sp]
+	ldr	r3, .L179
+	mov	r5, r0
 	mov	r7, r1
 	mov	r6, r2
-	mov	r5, r0
-	bl	furi_string_alloc
-	ldr	r3, .L210
-	ldr	r1, .L210+4
-	mov	r2, r7
+	bl	mf_desfire_fields
+	cbz	r0, .L164
+	ldr	r2, .L179+4
+	ldr	r0, .L179+8
+	mov	r1, r7
+	bl	furi_string_alloc_printf
+	str	r8, [sp, #12]
 	mov	r4, r0
-	bl	furi_string_printf
-	mov	r0, r4
 	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	mov	r2, r5
-	mov	r0, r6
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L161
-	ldr	r3, .L210+8
-	ldr	r1, .L210+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	adds	r2, r5, r3
-	mov	r0, r6
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L161
-	ldr	r1, .L210+4
-	ldr	r3, .L210+12
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	movs	r3, #0
-	mov	r0, r4
-	str	r3, [sp, #4]
-	bl	furi_string_get_cstr
-	add	r2, sp, #4
+	add	r2, sp, #12
 	mov	r1, r0
 	mov	r0, r6
 	bl	flipper_format_get_value_count
-	cmp	r0, #0
-	beq	.L161
-	ldr	r3, [sp, #4]
-	cmp	r3, #0
-	beq	.L161
-	lsls	r3, r3, #31
-	bmi	.L161
+	cbz	r0, .L165
+	ldr	r3, [sp, #12]
+	cbz	r3, .L165
+	ands	r8, r3, #1
+	bne	.L165
 	mov	r0, r4
 	bl	furi_string_get_cstr
-	ldrh	r3, [sp, #4]
+	ldrh	r3, [sp, #12]
 	mov	r1, r0
 	adds	r2, r5, #2
 	mov	r0, r6
 	bl	flipper_format_read_hex
-	mov	r8, r0
-	cmp	r0, #0
-	beq	.L161
-	ldr	r3, [sp, #4]
-	lsrs	r3, r3, #1
-	strb	r3, [r5, #30]
-	ldrb	r3, [r5]	@ zero_extendqisi2
-	cmp	r3, #1
-	bhi	.L162
-	ldr	r3, .L210+16
-	ldr	r1, .L210+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #32
-.L206:
-	mov	r0, r6
-	bl	flipper_format_read_uint32
-	b	.L209
-.L162:
-	cmp	r3, #2
-	bne	.L164
-	ldr	r3, .L210+20
-	ldr	r1, .L210+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #36
-	mov	r0, r6
-	bl	flipper_format_read_uint32
-	cbz	r0, .L161
-	ldr	r3, .L210+24
-	ldr	r1, .L210+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #32
-	mov	r0, r6
-	bl	flipper_format_read_uint32
-	cbz	r0, .L161
-	ldr	r3, .L210+28
-	ldr	r1, .L210+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #40
-	mov	r0, r6
-	bl	flipper_format_read_uint32
-	cbz	r0, .L161
-	ldr	r3, .L210+32
-	ldr	r1, .L210+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #44
-	mov	r0, r6
-	bl	flipper_format_read_bool
-.L209:
-	cbnz	r0, .L163
-.L161:
-	mov	r8, #0
-.L163:
+	cbz	r0, .L165
+	ldr	r2, [sp, #12]
+	lsrs	r2, r2, #1
+	strb	r2, [r5, #30]
 	mov	r0, r4
 	bl	furi_string_free
-	mov	r0, r8
-	add	sp, sp, #8
+	mov	r3, r8
+	mov	r2, r6
+	mov	r1, r7
+	mov	r0, r5
+	bl	mf_desfire_file_type_fields
+.L166:
+	and	r0, r0, #1
+.L164:
+	add	sp, sp, #16
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L164:
-	subs	r2, r3, #3
-	cmp	r2, #1
-	bhi	.L166
-	ldr	r3, .L210+16
-	ldr	r1, .L210+4
-	mov	r2, r7
+.L165:
 	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #32
-	mov	r0, r6
-	bl	flipper_format_read_uint32
-	cmp	r0, #0
-	beq	.L161
-	ldr	r3, .L210+36
-	ldr	r1, .L210+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #36
-	mov	r0, r6
-	bl	flipper_format_read_uint32
-	cmp	r0, #0
-	beq	.L161
-	ldr	r3, .L210+40
-	ldr	r1, .L210+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #40
-	b	.L206
-.L166:
-	cmp	r3, #5
-	bne	.L163
-	ldr	r3, .L210+44
-	ldr	r1, .L210+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #32
-	mov	r0, r6
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L161
-	ldr	r3, .L210+48
-	ldr	r1, .L210+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #33
-	mov	r0, r6
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L161
-	ldr	r3, .L210+52
-	ldr	r1, .L210+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #36
-	b	.L206
-.L211:
+	bl	furi_string_free
+	movs	r0, #0
+	b	.L166
+.L180:
 	.align	2
-.L210:
-	.word	.LC27
-	.word	.LC16
-	.word	.LC28
-	.word	.LC29
-	.word	.LC30
-	.word	.LC31
-	.word	.LC32
-	.word	.LC33
-	.word	.LC34
-	.word	.LC35
-	.word	.LC36
-	.word	.LC37
-	.word	.LC38
-	.word	.LC39
+.L179:
+	.word	mf_desfire_file_fields
+	.word	.LC21
+	.word	.LC6
 	.size	mf_desfire_file_settings_load, .-mf_desfire_file_settings_load
 	.section	.text.mf_desfire_file_data_load,"ax",%progbits
 	.align	1
@@ -1699,19 +1486,19 @@ mf_desfire_file_data_load:
 	mov	r5, r1
 	mov	r4, r3
 	bl	mf_desfire_key_exist
-	cbz	r0, .L217
+	cbz	r0, .L186
 	add	r2, sp, #4
 	mov	r1, r5
 	mov	r0, r4
 	bl	flipper_format_get_value_count
-	cbnz	r0, .L214
-.L216:
+	cbnz	r0, .L183
+.L185:
 	movs	r0, #0
-.L215:
+.L184:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L214:
+.L183:
 	ldr	r1, [sp, #4]
 	ldr	r0, [r6]
 	bl	simple_array_init
@@ -1723,14 +1510,14 @@ mf_desfire_file_data_load:
 	mov	r0, r4
 	bl	flipper_format_read_hex
 	cmp	r0, #0
-	bne	.L215
-	b	.L216
-.L217:
+	bne	.L184
+	b	.L185
+.L186:
 	movs	r0, #1
-	b	.L215
+	b	.L184
 	.size	mf_desfire_file_data_load, .-mf_desfire_file_data_load
 	.section	.rodata.mf_desfire_application_count_load.str1.1,"aMS",%progbits,1
-.LC40:
+.LC22:
 	.ascii	"Application Count\000"
 	.section	.text.mf_desfire_application_count_load,"ax",%progbits
 	.align	1
@@ -1746,15 +1533,15 @@ mf_desfire_application_count_load:
 	mov	r2, r0
 	movs	r3, #1
 	mov	r0, r1
-	ldr	r1, .L219
+	ldr	r1, .L188
 	b	flipper_format_read_uint32
-.L220:
+.L189:
 	.align	2
-.L219:
-	.word	.LC40
+.L188:
+	.word	.LC22
 	.size	mf_desfire_application_count_load, .-mf_desfire_application_count_load
 	.section	.rodata.mf_desfire_application_ids_load.str1.1,"aMS",%progbits,1
-.LC41:
+.LC23:
 	.ascii	"Application IDs\000"
 	.section	.text.mf_desfire_application_ids_load,"ax",%progbits
 	.align	1
@@ -1772,19 +1559,19 @@ mf_desfire_application_ids_load:
 	mov	r4, r0
 	uxth	r3, r1
 	mov	r0, r2
-	ldr	r1, .L222
+	ldr	r1, .L191
 	mov	r2, r4
 	ldr	r4, [sp], #4
 	b	flipper_format_read_hex
-.L223:
+.L192:
 	.align	2
-.L222:
-	.word	.LC41
+.L191:
+	.word	.LC23
 	.size	mf_desfire_application_ids_load, .-mf_desfire_application_ids_load
 	.section	.rodata.mf_desfire_application_load.str1.1,"aMS",%progbits,1
-.LC42:
+.LC24:
 	.ascii	"File\000"
-.LC43:
+.LC25:
 	.ascii	"%s %s %u\000"
 	.section	.text.mf_desfire_application_load,"ax",%progbits
 	.align	1
@@ -1811,18 +1598,18 @@ mf_desfire_application_load:
 	bl	mf_desfire_key_settings_load
 	mov	r5, r0
 	cmp	r0, #0
-	beq	.L225
+	beq	.L194
 	ldrb	fp, [r4, #5]	@ zero_extendqisi2
 	cmp	fp, #0
-	bne	.L226
-.L231:
+	bne	.L195
+.L200:
 	mov	r3, r6
 	mov	r2, r10
 	mov	r1, r8
 	add	r0, sp, #12
 	bl	mf_desfire_file_count_load
 	cmp	r0, #0
-	beq	.L234
+	beq	.L203
 	ldr	r1, [sp, #12]
 	ldr	r0, [r4, #12]
 	bl	simple_array_init
@@ -1834,7 +1621,7 @@ mf_desfire_application_load:
 	bl	mf_desfire_file_ids_load
 	mov	r5, r0
 	cmp	r0, #0
-	beq	.L225
+	beq	.L194
 	ldr	r1, [sp, #12]
 	ldr	r0, [r4, #16]
 	bl	simple_array_init
@@ -1842,18 +1629,18 @@ mf_desfire_application_load:
 	ldr	r0, [r4, #20]
 	bl	simple_array_init
 	movs	r7, #0
-.L232:
+.L201:
 	ldr	r3, [sp, #12]
 	cmp	r3, r7
-	bls	.L235
+	bls	.L204
 	mov	r1, r7
 	ldr	r0, [r4, #12]
 	bl	simple_array_cget
 	ldrb	r3, [r0]	@ zero_extendqisi2
-	ldr	r1, .L250
+	ldr	r1, .L219
 	str	r3, [sp]
 	mov	r2, r8
-	ldr	r3, .L250+4
+	ldr	r3, .L219+4
 	mov	r0, r9
 	bl	furi_string_printf
 	mov	r1, r7
@@ -1866,24 +1653,24 @@ mf_desfire_application_load:
 	mov	r1, r0
 	mov	r0, fp
 	bl	mf_desfire_file_settings_load
-	cbnz	r0, .L233
-.L235:
+	cbnz	r0, .L202
+.L204:
 	ldr	r3, [sp, #12]
 	cmp	r3, r7
-	bne	.L225
-.L234:
+	bne	.L194
+.L203:
 	mov	r0, r9
 	bl	furi_string_free
 	mov	r0, r5
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L226:
+.L195:
 	ldr	r0, [r4, #8]
 	mov	r1, fp
 	bl	simple_array_init
 	movs	r7, #0
-.L230:
+.L199:
 	mov	r1, r7
 	ldr	r0, [r4, #8]
 	bl	simple_array_get
@@ -1891,17 +1678,17 @@ mf_desfire_application_load:
 	mov	r2, r7
 	mov	r1, r8
 	bl	mf_desfire_key_version_load
-	cbz	r0, .L229
+	cbz	r0, .L198
 	adds	r7, r7, #1
 	cmp	fp, r7
-	bhi	.L230
-.L229:
+	bhi	.L199
+.L198:
 	cmp	fp, r7
-	beq	.L231
-.L225:
+	beq	.L200
+.L194:
 	movs	r5, #0
-	b	.L234
-.L233:
+	b	.L203
+.L202:
 	mov	r1, r7
 	ldr	r0, [r4, #20]
 	bl	simple_array_get
@@ -1914,14 +1701,14 @@ mf_desfire_application_load:
 	mov	r0, fp
 	bl	mf_desfire_file_data_load
 	cmp	r0, #0
-	beq	.L235
+	beq	.L204
 	adds	r7, r7, #1
-	b	.L232
-.L251:
+	b	.L201
+.L220:
 	.align	2
-.L250:
-	.word	.LC43
-	.word	.LC42
+.L219:
+	.word	.LC25
+	.word	.LC24
 	.size	mf_desfire_application_load, .-mf_desfire_application_load
 	.section	.text.mf_desfire_version_save,"ax",%progbits
 	.align	1
@@ -1937,12 +1724,12 @@ mf_desfire_version_save:
 	mov	r2, r0
 	movs	r3, #28
 	mov	r0, r1
-	ldr	r1, .L253
+	ldr	r1, .L222
 	b	flipper_format_write_hex
-.L254:
+.L223:
 	.align	2
-.L253:
-	.word	.LC13
+.L222:
+	.word	.LC14
 	.size	mf_desfire_version_save, .-mf_desfire_version_save
 	.section	.text.mf_desfire_free_memory_save,"ax",%progbits
 	.align	1
@@ -1958,17 +1745,17 @@ mf_desfire_free_memory_save:
 	mov	r2, r0
 	mov	r0, r1
 	ldrb	r3, [r2, #4]	@ zero_extendqisi2
-	cbz	r3, .L256
-	ldr	r1, .L257
+	cbz	r3, .L225
+	ldr	r1, .L226
 	movs	r3, #1
 	b	flipper_format_write_uint32
-.L256:
+.L225:
 	movs	r0, #1
 	bx	lr
-.L258:
+.L227:
 	.align	2
-.L257:
-	.word	.LC14
+.L226:
+	.word	.LC15
 	.size	mf_desfire_free_memory_save, .-mf_desfire_free_memory_save
 	.section	.text.mf_desfire_key_settings_save,"ax",%progbits
 	.align	1
@@ -1980,127 +1767,19 @@ mf_desfire_free_memory_save:
 mf_desfire_key_settings_save:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
-	mov	r7, r1
-	mov	r5, r2
-	mov	r6, r0
-	bl	furi_string_alloc
-	ldr	r3, .L278
-	ldr	r1, .L278+4
-	mov	r2, r7
-	mov	r4, r0
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	adds	r2, r6, #4
-	mov	r0, r5
-	bl	flipper_format_write_hex
-	cbnz	r0, .L260
-.L262:
-	movs	r5, #0
-.L261:
-	mov	r0, r4
-	bl	furi_string_free
-	mov	r0, r5
-	pop	{r3, r4, r5, r6, r7, pc}
-.L260:
-	ldr	r3, .L278+8
-	ldr	r1, .L278+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	adds	r2, r6, #3
-	mov	r0, r5
-	bl	flipper_format_write_bool
-	cmp	r0, #0
-	beq	.L262
-	ldr	r3, .L278+12
-	ldr	r1, .L278+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	adds	r2, r6, #2
-	mov	r0, r5
-	bl	flipper_format_write_bool
-	cmp	r0, #0
-	beq	.L262
-	ldr	r3, .L278+16
-	ldr	r1, .L278+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	adds	r2, r6, r3
-	mov	r0, r5
-	bl	flipper_format_write_bool
-	cmp	r0, #0
-	beq	.L262
-	ldr	r3, .L278+20
-	ldr	r1, .L278+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	mov	r2, r6
-	mov	r0, r5
-	bl	flipper_format_write_bool
-	cmp	r0, #0
-	beq	.L262
-	ldr	r3, .L278+24
-	ldr	r1, .L278+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	adds	r2, r6, #6
-	mov	r0, r5
-	bl	flipper_format_write_hex
-	cmp	r0, #0
-	beq	.L262
-	ldr	r3, .L278+28
-	ldr	r1, .L278+4
-	mov	r2, r7
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	adds	r2, r6, #5
-	mov	r0, r5
-	bl	flipper_format_write_hex
-	mov	r5, r0
-	b	.L261
-.L279:
+	push	{r0, r1, r2, lr}
+	mov	ip, #1
+	movs	r3, #7
+	strd	r3, ip, [sp]
+	ldr	r3, .L229
+	bl	mf_desfire_fields
+	add	sp, sp, #12
+	@ sp needed
+	ldr	pc, [sp], #4
+.L230:
 	.align	2
-.L278:
-	.word	.LC15
-	.word	.LC16
-	.word	.LC17
-	.word	.LC18
-	.word	.LC19
-	.word	.LC20
-	.word	.LC21
-	.word	.LC22
+.L229:
+	.word	mf_desfire_key_fields
 	.size	mf_desfire_key_settings_save, .-mf_desfire_key_settings_save
 	.section	.text.mf_desfire_key_version_save,"ax",%progbits
 	.align	1
@@ -2114,12 +1793,12 @@ mf_desfire_key_version_save:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, r5, r6, lr}
 	mov	r4, r3
-	ldr	r3, .L281
+	ldr	r3, .L232
 	str	r3, [sp]
 	mov	r6, r0
 	mov	r3, r2
-	ldr	r0, .L281+4
-	ldr	r2, .L281+8
+	ldr	r0, .L232+4
+	ldr	r2, .L232+8
 	bl	furi_string_alloc_printf
 	mov	r5, r0
 	bl	furi_string_get_cstr
@@ -2135,12 +1814,12 @@ mf_desfire_key_version_save:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L282:
+.L233:
 	.align	2
-.L281:
-	.word	.LC25
-	.word	.LC24
-	.word	.LC23
+.L232:
+	.word	.LC19
+	.word	.LC18
+	.word	.LC17
 	.size	mf_desfire_key_version_save, .-mf_desfire_key_version_save
 	.section	.text.mf_desfire_file_ids_save,"ax",%progbits
 	.align	1
@@ -2155,9 +1834,9 @@ mf_desfire_file_ids_save:
 	push	{r3, r4, r5, r6, r7, lr}
 	mov	r6, r0
 	mov	r7, r1
-	ldr	r0, .L284
+	ldr	r0, .L235
 	mov	r1, r2
-	ldr	r2, .L284+4
+	ldr	r2, .L235+4
 	mov	r4, r3
 	bl	furi_string_alloc_printf
 	mov	r5, r0
@@ -2172,11 +1851,11 @@ mf_desfire_file_ids_save:
 	bl	furi_string_free
 	mov	r0, r4
 	pop	{r3, r4, r5, r6, r7, pc}
-.L285:
+.L236:
 	.align	2
-.L284:
-	.word	.LC16
-	.word	.LC26
+.L235:
+	.word	.LC6
+	.word	.LC20
 	.size	mf_desfire_file_ids_save, .-mf_desfire_file_ids_save
 	.section	.text.mf_desfire_file_settings_save,"ax",%progbits
 	.align	1
@@ -2188,241 +1867,52 @@ mf_desfire_file_ids_save:
 mf_desfire_file_settings_save:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, lr}
-	mov	r8, r1
-	mov	r7, r2
+	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, lr}
+	movs	r3, #2
+	mov	r8, #1
+	strd	r3, r8, [sp]
+	ldr	r3, .L244
 	mov	r5, r0
-	bl	furi_string_alloc
-	ldr	r3, .L322
-	ldr	r1, .L322+4
-	mov	r2, r8
-	mov	r4, r0
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	mov	r2, r5
-	mov	r0, r7
-	bl	flipper_format_write_hex
-	cbnz	r0, .L287
-.L289:
-	movs	r6, #0
-.L288:
-	mov	r0, r4
-	bl	furi_string_free
-	mov	r0, r6
-	pop	{r4, r5, r6, r7, r8, pc}
-.L287:
-	ldr	r3, .L322+8
-	ldr	r1, .L322+4
-	mov	r2, r8
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	adds	r2, r5, r3
-	mov	r0, r7
-	bl	flipper_format_write_hex
-	cmp	r0, #0
-	beq	.L289
-	ldr	r3, .L322+12
-	ldr	r1, .L322+4
-	mov	r2, r8
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
+	mov	r6, r1
+	mov	r7, r2
+	bl	mf_desfire_fields
+	cbz	r0, .L238
+	ldr	r2, .L244+4
+	ldr	r0, .L244+8
+	mov	r1, r6
+	bl	furi_string_alloc_printf
+	mov	r9, r0
 	bl	furi_string_get_cstr
 	ldrb	r3, [r5, #30]	@ zero_extendqisi2
 	mov	r1, r0
-	lsls	r3, r3, #1
+	lsl	r3, r3, r8
 	adds	r2, r5, #2
 	mov	r0, r7
 	bl	flipper_format_write_hex
-	mov	r6, r0
-	cmp	r0, #0
-	beq	.L289
-	ldrb	r3, [r5]	@ zero_extendqisi2
-	cmp	r3, #1
-	bhi	.L290
-	ldr	r3, .L322+16
-	ldr	r1, .L322+4
-	mov	r2, r8
+	mov	r4, r0
+	mov	r0, r9
+	bl	furi_string_free
+	cbz	r4, .L240
+	mov	r3, r8
+	mov	r2, r7
+	mov	r1, r6
+	mov	r0, r5
+	bl	mf_desfire_file_type_fields
+.L239:
+	and	r0, r0, #1
+.L238:
+	add	sp, sp, #12
+	@ sp needed
+	pop	{r4, r5, r6, r7, r8, r9, pc}
+.L240:
 	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #32
-.L320:
-	mov	r0, r7
-	bl	flipper_format_write_uint32
-	b	.L321
-.L290:
-	cmp	r3, #2
-	bne	.L291
-	ldr	r3, .L322+20
-	ldr	r1, .L322+4
-	mov	r2, r8
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #36
-	mov	r0, r7
-	bl	flipper_format_write_uint32
-	cmp	r0, #0
-	beq	.L289
-	ldr	r3, .L322+24
-	ldr	r1, .L322+4
-	mov	r2, r8
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #32
-	mov	r0, r7
-	bl	flipper_format_write_uint32
-	cmp	r0, #0
-	beq	.L289
-	ldr	r3, .L322+28
-	ldr	r1, .L322+4
-	mov	r2, r8
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #40
-	mov	r0, r7
-	bl	flipper_format_write_uint32
-	cmp	r0, #0
-	beq	.L289
-	ldr	r3, .L322+32
-	ldr	r1, .L322+4
-	mov	r2, r8
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #44
-	mov	r0, r7
-	bl	flipper_format_write_bool
-.L321:
-	mov	r6, r0
-	b	.L288
-.L291:
-	subs	r2, r3, #3
-	cmp	r2, #1
-	bhi	.L292
-	ldr	r3, .L322+16
-	ldr	r1, .L322+4
-	mov	r2, r8
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #32
-	mov	r0, r7
-	bl	flipper_format_write_uint32
-	cmp	r0, #0
-	beq	.L289
-	ldr	r3, .L322+36
-	ldr	r1, .L322+4
-	mov	r2, r8
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #36
-	mov	r0, r7
-	bl	flipper_format_write_uint32
-	cmp	r0, #0
-	beq	.L289
-	ldr	r3, .L322+40
-	ldr	r1, .L322+4
-	mov	r2, r8
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #40
-	b	.L320
-.L292:
-	cmp	r3, #5
-	bne	.L288
-	ldr	r3, .L322+44
-	ldr	r1, .L322+4
-	mov	r2, r8
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #32
-	mov	r0, r7
-	bl	flipper_format_write_hex
-	cmp	r0, #0
-	beq	.L289
-	ldr	r3, .L322+48
-	ldr	r1, .L322+4
-	mov	r2, r8
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #33
-	mov	r0, r7
-	bl	flipper_format_write_hex
-	cmp	r0, #0
-	beq	.L289
-	ldr	r3, .L322+52
-	ldr	r1, .L322+4
-	mov	r2, r8
-	mov	r0, r4
-	bl	furi_string_printf
-	mov	r0, r4
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	add	r2, r5, #36
-	b	.L320
-.L323:
+	b	.L239
+.L245:
 	.align	2
-.L322:
-	.word	.LC27
-	.word	.LC16
-	.word	.LC28
-	.word	.LC29
-	.word	.LC30
-	.word	.LC31
-	.word	.LC32
-	.word	.LC33
-	.word	.LC34
-	.word	.LC35
-	.word	.LC36
-	.word	.LC37
-	.word	.LC38
-	.word	.LC39
+.L244:
+	.word	mf_desfire_file_fields
+	.word	.LC21
+	.word	.LC6
 	.size	mf_desfire_file_settings_save, .-mf_desfire_file_settings_save
 	.section	.text.mf_desfire_file_data_save,"ax",%progbits
 	.align	1
@@ -2441,7 +1931,7 @@ mf_desfire_file_data_save:
 	mov	r6, r2
 	bl	simple_array_get_count
 	mov	r4, r0
-	cbz	r0, .L325
+	cbz	r0, .L247
 	ldr	r0, [r5]
 	bl	simple_array_cget_data
 	uxth	r3, r4
@@ -2450,7 +1940,7 @@ mf_desfire_file_data_save:
 	mov	r0, r6
 	pop	{r4, r5, r6, r7, r8, lr}
 	b	flipper_format_write_hex
-.L325:
+.L247:
 	movs	r0, #1
 	pop	{r4, r5, r6, r7, r8, pc}
 	.size	mf_desfire_file_data_save, .-mf_desfire_file_data_save
@@ -2468,12 +1958,12 @@ mf_desfire_application_count_save:
 	mov	r2, r0
 	movs	r3, #1
 	mov	r0, r1
-	ldr	r1, .L327
+	ldr	r1, .L249
 	b	flipper_format_write_uint32
-.L328:
+.L250:
 	.align	2
-.L327:
-	.word	.LC40
+.L249:
+	.word	.LC22
 	.size	mf_desfire_application_count_save, .-mf_desfire_application_count_save
 	.section	.text.mf_desfire_application_ids_save,"ax",%progbits
 	.align	1
@@ -2491,14 +1981,14 @@ mf_desfire_application_ids_save:
 	mov	r4, r0
 	uxth	r3, r1
 	mov	r0, r2
-	ldr	r1, .L330
+	ldr	r1, .L252
 	mov	r2, r4
 	ldr	r4, [sp], #4
 	b	flipper_format_write_hex
-.L331:
+.L253:
 	.align	2
-.L330:
-	.word	.LC41
+.L252:
+	.word	.LC23
 	.size	mf_desfire_application_ids_save, .-mf_desfire_application_ids_save
 	.section	.text.mf_desfire_application_save,"ax",%progbits
 	.align	1
@@ -2520,27 +2010,27 @@ mf_desfire_application_save:
 	mov	r1, r9
 	mov	r0, r5
 	bl	mf_desfire_key_settings_save
-	cbnz	r0, .L333
-.L337:
+	cbnz	r0, .L255
+.L259:
 	movs	r4, #0
-.L334:
+.L256:
 	mov	r0, r8
 	bl	furi_string_free
 	mov	r0, r4
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L333:
+.L255:
 	ldrb	r6, [r5, #5]	@ zero_extendqisi2
 	movs	r4, #0
-.L335:
+.L257:
 	cmp	r4, r6
-	bcc	.L339
-	bne	.L337
+	bcc	.L261
+	bne	.L259
 	ldr	r0, [r5, #12]
 	bl	simple_array_get_count
 	mov	r4, r0
-	cbz	r0, .L346
+	cbz	r0, .L268
 	ldr	r0, [r5, #12]
 	bl	simple_array_get_data
 	mov	r3, r7
@@ -2548,11 +2038,11 @@ mf_desfire_application_save:
 	mov	r1, r4
 	bl	mf_desfire_file_ids_save
 	cmp	r0, #0
-	beq	.L337
-	ldr	fp, .L353+4
+	beq	.L259
+	ldr	fp, .L275+4
 	movs	r6, #0
-	b	.L342
-.L339:
+	b	.L264
+.L261:
 	mov	r1, r4
 	ldr	r0, [r5, #8]
 	bl	simple_array_cget
@@ -2561,13 +2051,13 @@ mf_desfire_application_save:
 	mov	r1, r9
 	bl	mf_desfire_key_version_save
 	cmp	r0, #0
-	beq	.L337
+	beq	.L259
 	adds	r4, r4, #1
-	b	.L335
-.L346:
+	b	.L257
+.L268:
 	mov	r6, r0
-	b	.L341
-.L343:
+	b	.L263
+.L265:
 	mov	r1, r6
 	ldr	r0, [r5, #20]
 	bl	simple_array_cget
@@ -2578,18 +2068,18 @@ mf_desfire_application_save:
 	mov	r1, r0
 	mov	r0, r10
 	bl	mf_desfire_file_data_save
-	cbz	r0, .L341
+	cbz	r0, .L263
 	adds	r6, r6, #1
-.L342:
+.L264:
 	cmp	r6, r4
-	beq	.L341
+	beq	.L263
 	mov	r1, r6
 	ldr	r0, [r5, #12]
 	bl	simple_array_cget
 	ldrb	r3, [r0]	@ zero_extendqisi2
 	str	r3, [sp]
 	mov	r2, r9
-	ldr	r3, .L353
+	ldr	r3, .L275
 	mov	r1, fp
 	mov	r0, r8
 	bl	furi_string_printf
@@ -2604,18 +2094,35 @@ mf_desfire_application_save:
 	mov	r0, r10
 	bl	mf_desfire_file_settings_save
 	cmp	r0, #0
-	bne	.L343
-.L341:
+	bne	.L265
+.L263:
 	subs	r3, r4, r6
 	rsbs	r4, r3, #0
 	adcs	r4, r4, r3
-	b	.L334
-.L354:
+	b	.L256
+.L276:
 	.align	2
-.L353:
-	.word	.LC42
-	.word	.LC43
+.L275:
+	.word	.LC24
+	.word	.LC25
 	.size	mf_desfire_application_save, .-mf_desfire_application_save
+	.section	.rodata.CSWTCH.49,"a"
+	.type	CSWTCH.49, %object
+	.size	CSWTCH.49, 4
+CSWTCH.49:
+	.byte	4
+	.byte	3
+	.byte	3
+	.byte	3
+	.section	.rodata.CSWTCH.48,"a"
+	.align	2
+	.type	CSWTCH.48, %object
+	.size	CSWTCH.48, 16
+CSWTCH.48:
+	.word	mf_desfire_file_value_fields
+	.word	mf_desfire_file_record_fields
+	.word	mf_desfire_file_record_fields
+	.word	mf_desfire_file_mac_fields
 	.global	mf_desfire_application_array_config
 	.section	.rodata.mf_desfire_application_array_config,"a"
 	.align	2
@@ -2676,6 +2183,157 @@ mf_desfire_key_version_array_config:
 	.word	0
 	.word	0
 	.word	1
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC26:
+	.ascii	"Key Option\000"
+.LC27:
+	.ascii	"Key Version\000"
+.LC28:
+	.ascii	"Counter Limit\000"
+	.section	.rodata.mf_desfire_file_mac_fields,"a"
+	.align	2
+	.type	mf_desfire_file_mac_fields, %object
+	.size	mf_desfire_file_mac_fields, 24
+mf_desfire_file_mac_fields:
+	.word	.LC26
+	.byte	2
+	.byte	1
+	.short	32
+	.word	.LC27
+	.byte	2
+	.byte	1
+	.short	33
+	.word	.LC28
+	.byte	5
+	.byte	1
+	.short	36
+	.section	.rodata.str1.1
+.LC29:
+	.ascii	"Size\000"
+.LC30:
+	.ascii	"Max\000"
+.LC31:
+	.ascii	"Cur\000"
+	.section	.rodata.mf_desfire_file_record_fields,"a"
+	.align	2
+	.type	mf_desfire_file_record_fields, %object
+	.size	mf_desfire_file_record_fields, 24
+mf_desfire_file_record_fields:
+	.word	.LC29
+	.byte	5
+	.byte	1
+	.short	32
+	.word	.LC30
+	.byte	5
+	.byte	1
+	.short	36
+	.word	.LC31
+	.byte	5
+	.byte	1
+	.short	40
+	.section	.rodata.str1.1
+.LC32:
+	.ascii	"Hi Limit\000"
+.LC33:
+	.ascii	"Lo Limit\000"
+.LC34:
+	.ascii	"Limited Credit Value\000"
+.LC35:
+	.ascii	"Limited Credit Enabled\000"
+	.section	.rodata.mf_desfire_file_value_fields,"a"
+	.align	2
+	.type	mf_desfire_file_value_fields, %object
+	.size	mf_desfire_file_value_fields, 32
+mf_desfire_file_value_fields:
+	.word	.LC32
+	.byte	5
+	.byte	1
+	.short	36
+	.word	.LC33
+	.byte	5
+	.byte	1
+	.short	32
+	.word	.LC34
+	.byte	5
+	.byte	1
+	.short	40
+	.word	.LC35
+	.byte	7
+	.byte	1
+	.short	44
+	.section	.rodata.mf_desfire_file_data_fields,"a"
+	.align	2
+	.type	mf_desfire_file_data_fields, %object
+	.size	mf_desfire_file_data_fields, 8
+mf_desfire_file_data_fields:
+	.word	.LC29
+	.byte	5
+	.byte	1
+	.short	32
+	.section	.rodata.str1.1
+.LC36:
+	.ascii	"Type\000"
+.LC37:
+	.ascii	"Communication Settings\000"
+	.section	.rodata.mf_desfire_file_fields,"a"
+	.align	2
+	.type	mf_desfire_file_fields, %object
+	.size	mf_desfire_file_fields, 16
+mf_desfire_file_fields:
+	.word	.LC36
+	.byte	2
+	.byte	1
+	.short	0
+	.word	.LC37
+	.byte	2
+	.byte	1
+	.short	1
+	.section	.rodata.str1.1
+.LC38:
+	.ascii	"Change Key ID\000"
+.LC39:
+	.ascii	"Config Changeable\000"
+.LC40:
+	.ascii	"Free Create Delete\000"
+.LC41:
+	.ascii	"Free Directory List\000"
+.LC42:
+	.ascii	"Key Changeable\000"
+.LC43:
+	.ascii	"Max Keys\000"
+	.section	.rodata.mf_desfire_key_fields,"a"
+	.align	2
+	.type	mf_desfire_key_fields, %object
+	.size	mf_desfire_key_fields, 56
+mf_desfire_key_fields:
+	.word	.LC38
+	.byte	2
+	.byte	1
+	.short	4
+	.word	.LC39
+	.byte	7
+	.byte	1
+	.short	3
+	.word	.LC40
+	.byte	7
+	.byte	1
+	.short	2
+	.word	.LC41
+	.byte	7
+	.byte	1
+	.short	1
+	.word	.LC42
+	.byte	7
+	.byte	1
+	.short	0
+	.word	.LC16
+	.byte	2
+	.byte	1
+	.short	6
+	.word	.LC43
+	.byte	2
+	.byte	1
+	.short	5
 @ The same code is also used as:
 	.global	mf_plus_version_load
 	.thumb_set	mf_plus_version_load, mf_desfire_version_load

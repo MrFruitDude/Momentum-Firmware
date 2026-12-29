@@ -1,178 +1,120 @@
 @ int8_t u8g2_font_decode_glyph(u8g2_t*, const uint8_t* glyph_data)
 @
-@ The start is what the compiler makes. The loop reads its bits here instead of with
-@ calls, and skips transparent background without a call.
+@ The fonts of the firmware are stored as columns (scripts/u8g2_column_fonts.py describes the
+@ format). If all of the glyph is visible on a display that is not turned, this draws 4 columns
+@ at a time. The rest goes to the C functions.
+@
+@ The last 4 columns can reach up to 3 columns over the glyph. These are written back unchanged,
+@ and only if they are inside of the window too, so never outside of the frame buffer.
+@ Up to 4 bytes after the glyph are read and not used.
 	.section	.text.u8g2_font_decode_glyph,"ax",%progbits
-	.align	2
+	.align	3
 	.global	u8g2_font_decode_glyph
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	u8g2_font_decode_glyph, %function
-
-	@ \d = next \cnt bits (up to 8)
-	.macro	glyph_bits d, cnt
-	ldrh	r0, [r5]
-	mov	r1, #-1
-	lsrs	r0, r0, r7
-	add	r7, r7, \cnt
-	lsl	r1, r1, \cnt
-	add	r5, r5, r7, lsr #3
-	bic	\d, r0, r1
-	and	r7, r7, #7
-	.endm
-
 u8g2_font_decode_glyph:
-	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	mov	r4, r0
-	sub	sp, sp, #20
-	add	r7, r0, #96
-	bl	u8g2_font_setup_decode
-	ldrb	r1, [r4, #122]
-	ldrsb	r6, [r4, #107]
-	mov	r0, r7
-	bl	u8g2_font_decode_get_signed_bits
-	ldrb	r1, [r4, #123]
-	mov	fp, r0
-	mov	r0, r7
-	bl	u8g2_font_decode_get_signed_bits
-	ldrb	r1, [r4, #124]
-	mov	r10, r0
-	mov	r0, r7
-	bl	u8g2_font_decode_get_signed_bits
-	ldrsb	r9, [r4, #106]
-	str	r0, [sp, #12]
-	cmp	r9, #0
-	ble	.Lglyph_0
-	add	r10, r10, r6
-	ldrb	r8, [r4, #112]
-	ldrh	r0, [r4, #100]
-	rsb	r10, r10, #0
-	sxtb	r10, r10
-	mov	r3, r8
-	mov	r2, r10
-	mov	r1, fp
-	bl	u8g2_add_vector_x
-	mov	r2, r10
-	strh	r0, [r4, #100]
-	mov	r5, r0
-	mov	r3, r8
-	ldrh	r0, [r4, #102]
-	mov	r1, fp
-	bl	u8g2_add_vector_y
-	mov	r2, r0
-	strh	r0, [r4, #102]
-	cmp	r8, #3
-	bhi	.Lglyph_7
-	tbb	[pc, r8]
-.Lglyph_3:
-	.byte	(.Lglyph_6-.Lglyph_3)/2
-	.byte	(.Lglyph_5-.Lglyph_3)/2
-	.byte	(.Lglyph_4-.Lglyph_3)/2
-	.byte	(.Lglyph_2-.Lglyph_3)/2
-	.p2align 1
-.Lglyph_6:
-	add	r3, r5, r9
-	adds	r1, r0, r6
-	uxth	r3, r3
-	uxth	r1, r1
-.Lglyph_1:
-	str	r1, [sp]
-	mov	r0, r4
-	mov	r1, r5
-	bl	u8g2_IsIntersection
-	cmp	r0, #0
-	beq	.Lglyph_0
-	movs	r3, #0
-	strh	r3, [r4, #104]		@ x and y inside the glyph = 0
-	ldr	r5, [r4, #96]		@ r5 = decode_ptr
-	ldrb	r7, [r4, #108]		@ r7 = decode_bit_pos
-	ldrb	r10, [r4, #118]		@ r10 = bits_per_0
-	ldrb	fp, [r4, #119]		@ fp = bits_per_1
-.Lglyph_pair:
-	glyph_bits r8, r10
-	glyph_bits r9, fp
-.Lglyph_repeat:
-	ldrb	r0, [r4, #109]		@ is_transparent
-	cbz	r0, .Lglyph_background
-	mov	r1, r8			@ skip r8 pixels
-	ldrb	r2, [r4, #104]
-	ldrb	r3, [r4, #106]		@ glyph_width
-	subs	r0, r3, r2
-	cmp	r1, r0
-	blo	2f
-	ldrb	r2, [r4, #105]
-1:	subs	r1, r1, r0
-	adds	r2, r2, #1
-	mov	r0, r3
-	cmp	r1, r0
-	bhs	1b
-	strb	r2, [r4, #105]
-	movs	r2, #0
-2:	add	r2, r2, r1
-	strb	r2, [r4, #104]
-.Lglyph_foreground:
-	mov	r0, r4
-	mov	r1, r9
-	movs	r2, #1
-	bl	u8g2_font_decode_len
-	ldrb	r0, [r5]
-	lsrs	r0, r0, r7
-	adds	r7, r7, #1
-	add	r5, r5, r7, lsr #3
-	and	r7, r7, #7
-	lsls	r0, r0, #31
-	bne	.Lglyph_repeat
-	ldrsb	r3, [r4, #105]
-	cmp	r3, r6
-	blt	.Lglyph_pair
-	ldrb	r3, [r4, #110]		@ fg_color
-	str	r5, [r4, #96]
-	strb	r7, [r4, #108]
-	strb	r3, [r4, #146]		@ draw_color
-.Lglyph_0:
-	ldr	r0, [sp, #12]
-	add	sp, sp, #20
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.Lglyph_background:
-	mov	r0, r4
-	mov	r1, r8
-	movs	r2, #0
-	bl	u8g2_font_decode_len
-	b	.Lglyph_foreground
-.Lglyph_5:
-	rsb	r0, r6, #1
-	adds	r3, r5, #1
+	ldrsb	r2, [r0, #117]		@ bbx_mode, bit 7: stored as columns
+	cmp	r2, #0
+	bge	7f
+	ldr	r2, [r1]
+	ands	ip, r2, #0xf0
+	beq	6f			@ a space
+	push	{r2, r4, r5, r6, r7, r8, r9, lr}
+	lsr	ip, ip, #4		@ ip = columns
+	ubfx	lr, r2, #8, #5		@ lr = lines
+	ldrh	r3, [r0, #102]		@ target_y
+	ldrh	r4, [r0, #100]		@ target_x
+	ubfx	r5, r2, #13, #5
+	ubfx	r6, r2, #18, #3
+	subs	r3, r3, r5
+	subs	r4, r4, #1
+	add	r4, r4, r6
+	uxth	r3, r3			@ r3 = first line
+	uxth	r4, r4			@ r4 = first column
+
+	ldrh	r5, [r0, #76]		@ user_y0
+	ldrh	r6, [r0, #78]		@ user_y1
+	add	r7, r3, lr
+	cmp	r3, r5
+	blo	8f
+	cmp	r7, r6
+	bhi	8f
+	ldrh	r5, [r0, #72]		@ user_x0
+	ldrh	r6, [r0, #74]		@ user_x1
+	add	r7, ip, #3
+	bic	r7, r7, #3
+	add	r7, r7, r4
+	cmp	r4, r5
+	blo	8f
+	cmp	r7, r6
+	bhi	8f
+	ldr	r5, [r0, #48]		@ cb
+	movw	r6, #:lower16:u8g2_cb_r0
+	movt	r6, #:upper16:u8g2_cb_r0
+	ldrb	r7, [r0, #112]		@ dir
+	ldrb	r8, [r0, #146]		@ draw_color
+	cmp	r5, r6
+	it	eq
+	cmpeq	r7, #0
+	bne	8f
+	subs	r8, r8, #1		@ r8 = 0 for color 1, all ones for color 0
+	bgt	8f
+
+	ldr	r0, [r0, #52]		@ tile_buf_ptr
+	bic	r5, r3, #7
+	add	r0, r0, r4
+	add	r0, r0, r5, lsl #4	@ r0 = frame buffer, 16 bytes for each line of pixels
+	and	r3, r3, #7		@ r3 = lines to move down
+	add	lr, lr, r3		@ lr = lines from the top of this page to the last one
+	mov	r6, #0x01010101
+	lsl	r7, r6, r3
+	subs	r6, r7, r6		@ r6 = the lowest r3 bits of every byte
+	rsb	r9, r3, #8
+	adds	r1, r1, #3		@ r1 = pixels
+1:	mov	r5, ip			@ r5 = columns left
+	.p2align 3
+2:	ldr	r2, [r1], #4
+	subs	r5, r5, #4
+	bhs	3f
+	rsbs	r4, r5, #0		@ the last ones: remove what is behind the glyph
+	lsls	r4, r4, #3
+	lsls	r2, r2, r4
+	lsrs	r2, r2, r4
+3:	lsl	r4, r2, r3
+	bics	r4, r4, r6
+	ldr	r7, [r0]
+	orrs	r7, r7, r4
+	and	r4, r4, r8
+	eors	r7, r7, r4
+	str	r7, [r0], #4
+	cmp	lr, #8
+	bls	4f
+	lsr	r4, r2, r9		@ the part in the next page
+	ands	r4, r4, r6
+	ldr	r7, [r0, #124]
+	orrs	r7, r7, r4
+	and	r4, r4, r8
+	eors	r7, r7, r4
+	str	r7, [r0, #124]
+4:	cmp	r5, #0
+	bgt	2b
+	sub	lr, lr, #8		@ the next 8 lines of the glyph
+	cmp	lr, r3
+	ble	5f
+	add	r1, r1, r5		@ r5 = -(columns that were too many)
 	add	r0, r0, r5
-	add	r1, r2, r9
-	uxth	r3, r3
-	uxth	r1, r1
-	uxth	r5, r0
-	b	.Lglyph_1
-.Lglyph_4:
-	rsb	r9, r9, #1
-	rsb	r0, r6, #1
-	adds	r3, r5, #1
-	adds	r1, r2, #1
-	add	r9, r9, r5
-	add	r0, r0, r2
-	uxth	r3, r3
-	uxth	r1, r1
-	uxth	r2, r0
-	uxth	r5, r9
-	b	.Lglyph_1
-.Lglyph_2:
-	rsb	r9, r9, #1
-	adds	r3, r5, r6
-	add	r9, r9, r0
-	adds	r1, r0, #1
-	uxth	r3, r3
-	uxth	r1, r1
-	uxth	r2, r9
-	b	.Lglyph_1
-.Lglyph_7:
-	mov	r1, r0
-	mov	r3, r5
-	b	.Lglyph_1
-	.purgem	glyph_bits
+	sub	r0, r0, ip
+	adds	r0, r0, #128
+	b	1b
+5:	ldr	r0, [sp], #4
+	and	r0, r0, #15		@ distance to the next glyph
+	pop	{r4, r5, r6, r7, r8, r9, pc}
+
+6:	and	r0, r2, #15
+	bx	lr
+7:	b	u8g2_font_decode_runs
+8:	pop	{r2, r4, r5, r6, r7, r8, r9, lr}
+	b	u8g2_font_draw_columns
 	.size	u8g2_font_decode_glyph, .-u8g2_font_decode_glyph

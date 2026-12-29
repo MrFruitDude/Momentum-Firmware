@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"magellan.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_magellan_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"Magellan\000"
 	.section	.text.subghz_protocol_encoder_magellan_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_magellan_alloc
@@ -30,31 +27,78 @@
 subghz_protocol_encoder_magellan_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L15
 	movs	r3, #3
-	str	r3, [r0, #8]
-	mov	r3, #256
-	mov	r4, r0
-	str	r3, [r0, #16]
-	mov	r0, #1024
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	mov	r2, #256
+	movs	r1, #72
+	b	subghz_block_encoder_alloc
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_magellan
-	.word	.LC0
 	.size	subghz_protocol_encoder_magellan_alloc, .-subghz_protocol_encoder_magellan_alloc
+	.section	.text.subghz_protocol_encoder_magellan_deserialize,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_encoder_magellan_deserialize
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_encoder_magellan_deserialize, %function
+subghz_protocol_encoder_magellan_deserialize:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r4, r5, r6, lr}
+	movs	r2, #32
+	mov	r4, r0
+	bl	subghz_block_encoder_deserialize
+	mov	r5, r0
+	cbnz	r0, .L19
+	ldr	r3, [r4, #20]
+	ldr	r2, .L21
+	mov	r0, r3
+	movs	r6, #1
+	str	r2, [r0], #8
+	ldr	r2, .L21+4
+	str	r2, [r3, #4]
+	movs	r1, #12
+	movs	r2, #200
+	bl	subghz_block_upload_pairs
+	ldr	r2, .L21+8
+	str	r6, [sp]
+	movs	r3, #4
+	mov	r1, r6
+	bl	subghz_block_upload_edges
+	str	r6, [sp, #4]
+	ldrb	r3, [r4, #52]	@ zero_extendqisi2
+	str	r3, [sp]
+	ldrd	r2, [r4, #32]
+	ldr	r1, .L21+12
+	bl	subghz_block_upload_bits
+	ldr	r2, .L21+16
+	ldr	r3, .L21+20
+	strd	r2, r3, [r0]
+	ldr	r2, [r4, #20]
+	strb	r6, [r4, #4]
+	add	r3, r0, #8
+	subs	r3, r3, r2
+	asrs	r3, r3, #2
+	str	r3, [r4, #16]
+.L19:
+	mov	r0, r5
+	add	sp, sp, #8
+	@ sp needed
+	pop	{r4, r5, r6, pc}
+.L22:
+	.align	2
+.L21:
+	.word	-2147482848
+	.word	1073742024
+	.word	start.0
+	.word	subghz_protocol_magellan_bits
+	.word	-2147483448
+	.word	1073781824
+	.size	subghz_protocol_encoder_magellan_deserialize, .-subghz_protocol_encoder_magellan_deserialize
 	.section	.text.subghz_protocol_decoder_magellan_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_magellan_alloc
@@ -65,65 +109,60 @@ subghz_protocol_encoder_magellan_alloc:
 subghz_protocol_decoder_magellan_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #96
-	bl	malloc
-	ldr	r2, .L18
-	str	r2, [r0]
-	ldr	r2, .L18+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L19:
+	@ link register save eliminated.
+	ldr	r0, .L24
+	movs	r1, #96
+	b	subghz_block_decoder_alloc
+.L25:
 	.align	2
-.L18:
+.L24:
 	.word	subghz_protocol_magellan
-	.word	.LC0
 	.size	subghz_protocol_decoder_magellan_alloc, .-subghz_protocol_decoder_magellan_alloc
 	.section	.rodata.subghz_protocol_decoder_magellan_get_string.str1.1,"aMS",%progbits,1
-.LC1:
+.LC0:
 	.ascii	"Nothing\000"
-.LC2:
+.LC1:
 	.ascii	"Door\000"
-.LC3:
+.LC2:
 	.ascii	"Motion\000"
-.LC4:
+.LC3:
 	.ascii	"Smoke Alarm\000"
-.LC5:
+.LC4:
 	.ascii	"REM1\000"
-.LC6:
+.LC5:
 	.ascii	"Unknown\000"
-.LC7:
+.LC6:
 	.ascii	"Reset\000"
-.LC8:
+.LC7:
 	.ascii	"Arm1\000"
-.LC9:
+.LC8:
 	.ascii	"Sealed\000"
-.LC10:
+.LC9:
 	.ascii	"Btn1\000"
-.LC11:
+.LC10:
 	.ascii	"Alarm\000"
-.LC12:
+.LC11:
 	.ascii	"Btn2\000"
-.LC13:
+.LC12:
 	.ascii	"Tamper\000"
-.LC14:
+.LC13:
 	.ascii	"Btn3\000"
-.LC15:
+.LC14:
 	.ascii	"Alarm + Tamper\000"
-.LC16:
+.LC15:
 	.ascii	"LowBatt\000"
-.LC17:
+.LC16:
 	.ascii	"BattOk\000"
-.LC18:
+.LC17:
 	.ascii	"Learn\000"
-.LC19:
+.LC18:
 	.ascii	"%s %dbit\015\012Key:0x%08lX\015\012Sn:%03ld%03ld, E"
 	.ascii	"vent:0x%02X\015\012Stat:\000"
-.LC20:
+.LC19:
 	.ascii	"Off1\000"
-.LC21:
+.LC20:
 	.ascii	"%s - %s\000"
-.LC22:
+.LC21:
 	.ascii	"REM2\000"
 	.section	.text.subghz_protocol_decoder_magellan_get_string,"ax",%progbits
 	.align	1
@@ -145,7 +184,7 @@ subghz_protocol_decoder_magellan_get_string:
 	lsrs	r1, r1, #8
 	bl	subghz_protocol_blocks_reverse_key
 	movs	r6, #8
-	ldr	r1, .L52
+	ldr	r1, .L56
 	uxth	r3, r0
 	str	r3, [r4, #64]
 	ubfx	r2, r0, #16, #8
@@ -160,126 +199,127 @@ subghz_protocol_decoder_magellan_get_string:
 	ldr	r3, [r4, #48]
 	str	r3, [sp]
 	ldrh	r3, [r4, #68]
-	ldr	r1, .L52+4
+	ldr	r1, .L56+4
 	ldr	r2, [r4, #40]
 	mov	r0, r5
 	bl	furi_string_cat_printf
 	ldrb	r1, [r4, #70]	@ zero_extendqisi2
 	lsrs	r3, r1, #4
 	cmp	r3, #6
-	bhi	.L26
+	bhi	.L30
 	tbb	[pc, r3]
-.L28:
-	.byte	(.L45-.L28)/2
-	.byte	(.L33-.L28)/2
-	.byte	(.L32-.L28)/2
-	.byte	(.L31-.L28)/2
-	.byte	(.L30-.L28)/2
-	.byte	(.L29-.L28)/2
-	.byte	(.L27-.L28)/2
+.L32:
+	.byte	(.L49-.L32)/2
+	.byte	(.L37-.L32)/2
+	.byte	(.L36-.L32)/2
+	.byte	(.L35-.L32)/2
+	.byte	(.L34-.L32)/2
+	.byte	(.L33-.L32)/2
+	.byte	(.L31-.L32)/2
 	.p2align 1
-.L33:
-	ldr	r2, .L52+8
-.L34:
+.L37:
+	ldr	r2, .L56+8
+.L38:
 	and	r1, r1, #15
 	cmp	r1, #11
-	bhi	.L35
+	bhi	.L39
 	tbb	[pc, r1]
-.L37:
-	.byte	(.L44-.L37)/2
-	.byte	(.L43-.L37)/2
-	.byte	(.L42-.L37)/2
-	.byte	(.L41-.L37)/2
-	.byte	(.L35-.L37)/2
-	.byte	(.L35-.L37)/2
-	.byte	(.L35-.L37)/2
-	.byte	(.L35-.L37)/2
-	.byte	(.L40-.L37)/2
-	.byte	(.L46-.L37)/2
-	.byte	(.L38-.L37)/2
-	.byte	(.L36-.L37)/2
+.L41:
+	.byte	(.L48-.L41)/2
+	.byte	(.L47-.L41)/2
+	.byte	(.L46-.L41)/2
+	.byte	(.L45-.L41)/2
+	.byte	(.L39-.L41)/2
+	.byte	(.L39-.L41)/2
+	.byte	(.L39-.L41)/2
+	.byte	(.L39-.L41)/2
+	.byte	(.L44-.L41)/2
+	.byte	(.L50-.L41)/2
+	.byte	(.L42-.L41)/2
+	.byte	(.L40-.L41)/2
 	.p2align 1
-.L32:
-	ldr	r2, .L52+12
-	b	.L34
-.L31:
-	ldr	r2, .L52+16
-	b	.L34
-.L30:
-	ldr	r2, .L52+20
-	b	.L34
-.L29:
-	ldr	r3, .L52+24
-	ldr	r2, .L52+20
-.L39:
-	ldr	r1, .L52+28
+.L36:
+	ldr	r2, .L56+12
+	b	.L38
+.L35:
+	ldr	r2, .L56+16
+	b	.L38
+.L34:
+	ldr	r2, .L56+20
+	b	.L38
+.L33:
+	ldr	r3, .L56+24
+	ldr	r2, .L56+20
+.L43:
+	ldr	r1, .L56+28
 	mov	r0, r5
 	add	sp, sp, #16
 	@ sp needed
 	pop	{r4, r5, r6, lr}
 	b	furi_string_cat_printf
-.L27:
-	ldr	r3, .L52+24
-	ldr	r2, .L52+32
-	b	.L39
-.L26:
-	ldr	r2, .L52+36
-	b	.L34
-.L45:
-	ldr	r2, .L52+40
-	b	.L34
-.L40:
-	ldr	r3, .L52+44
-	b	.L39
+.L31:
+	ldr	r3, .L56+24
+	ldr	r2, .L56+32
+	b	.L43
+.L30:
+	ldr	r2, .L56+36
+	b	.L38
+.L49:
+	ldr	r2, .L56+40
+	b	.L38
 .L44:
+	ldr	r3, .L56+44
+	b	.L43
+.L48:
 	tst	r3, #12
-	ldr	r1, .L52+48
-	ldr	r3, .L52+52
-.L51:
+	ldr	r1, .L56+48
+	ldr	r3, .L56+52
+.L55:
 	it	ne
 	movne	r3, r1
-	b	.L39
-.L43:
+	b	.L43
+.L47:
 	tst	r3, #12
-	ldr	r1, .L52+56
-	ldr	r3, .L52+60
-	b	.L51
-.L42:
-	tst	r3, #12
-	ldr	r1, .L52+64
-	ldr	r3, .L52+68
-	b	.L51
-.L41:
-	tst	r3, #12
-	ldr	r1, .L52+72
-	ldr	r3, .L52+76
-	b	.L51
-.L38:
-	ldr	r3, .L52+80
-	b	.L39
-.L36:
-	ldr	r3, .L52+84
-	b	.L39
-.L35:
-	ldr	r3, .L52+36
-	b	.L39
+	ldr	r1, .L56+56
+	ldr	r3, .L56+60
+	b	.L55
 .L46:
-	ldr	r3, .L52+88
-	b	.L39
-.L53:
+	tst	r3, #12
+	ldr	r1, .L56+64
+	ldr	r3, .L56+68
+	b	.L55
+.L45:
+	tst	r3, #12
+	ldr	r1, .L56+72
+	ldr	r3, .L56+76
+	b	.L55
+.L42:
+	ldr	r3, .L56+80
+	b	.L43
+.L40:
+	ldr	r3, .L56+84
+	b	.L43
+.L39:
+	ldr	r3, .L56+36
+	b	.L43
+.L50:
+	ldr	r3, .L56+88
+	b	.L43
+.L57:
 	.align	2
-.L52:
+.L56:
 	.word	subghz_block_generic_global
-	.word	.LC19
+	.word	.LC18
+	.word	.LC1
 	.word	.LC2
 	.word	.LC3
 	.word	.LC4
-	.word	.LC5
+	.word	.LC19
 	.word	.LC20
 	.word	.LC21
-	.word	.LC22
+	.word	.LC5
+	.word	.LC0
 	.word	.LC6
-	.word	.LC1
 	.word	.LC7
 	.word	.LC8
 	.word	.LC9
@@ -288,108 +328,10 @@ subghz_protocol_decoder_magellan_get_string:
 	.word	.LC12
 	.word	.LC13
 	.word	.LC14
-	.word	.LC15
-	.word	.LC17
-	.word	.LC18
 	.word	.LC16
+	.word	.LC17
+	.word	.LC15
 	.size	subghz_protocol_decoder_magellan_get_string, .-subghz_protocol_decoder_magellan_get_string
-	.section	.rodata.subghz_protocol_encoder_magellan_deserialize.str1.1,"aMS",%progbits,1
-.LC23:
-	.ascii	"Repeat\000"
-	.section	.text.subghz_protocol_encoder_magellan_deserialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_magellan_deserialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_magellan_deserialize, %function
-subghz_protocol_encoder_magellan_deserialize:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, lr}
-	movs	r2, #32
-	mov	r4, r0
-	adds	r0, r0, #24
-	mov	r6, r1
-	bl	subghz_block_generic_deserialize_check_count_bit
-	mov	r5, r0
-	cmp	r0, #0
-	bne	.L54
-	ldr	r1, .L62
-	movs	r3, #1
-	add	r2, r4, #8
-	mov	r0, r6
-	bl	flipper_format_read_uint32
-	ldr	r3, [r4, #20]
-	ldr	r2, .L62+4
-	ldr	r0, .L62+8
-	ldr	r1, .L62+12
-	strd	r2, r0, [r3]
-	add	r6, r3, #104
-	add	r2, r3, #8
-.L56:
-	strd	r1, r0, [r2]
-	adds	r2, r2, #8
-	cmp	r2, r6
-	bne	.L56
-	ldr	r2, .L62+16
-	str	r1, [r3, #104]
-	ldr	r1, .L62+20
-	str	r2, [r3, #116]
-	strd	r2, r1, [r3, #108]
-	ldrb	r2, [r4, #52]	@ zero_extendqisi2
-	add	r7, r3, #120
-	subs	r0, r2, #1
-.L57:
-	adds	r1, r0, #1
-	add	ip, r7, #4
-	bne	.L59
-	lsls	r2, r2, #1
-	add	r1, r2, #30
-	ldr	r0, .L62+12
-	str	r0, [r3, r1, lsl #2]
-	add	r1, r2, #31
-	ldr	r0, .L62+24
-	str	r0, [r3, r1, lsl #2]
-	adds	r2, r2, #32
-	movs	r3, #1
-	str	r2, [r4, #16]
-	strb	r3, [r4, #4]
-.L54:
-	mov	r0, r5
-	pop	{r4, r5, r6, r7, r8, pc}
-.L59:
-	ldrd	r1, r8, [r4, #32]
-	rsb	lr, r0, #32
-	sub	r6, r0, #32
-	lsrs	r1, r1, r0
-	lsl	lr, r8, lr
-	lsr	r6, r8, r6
-	orr	r1, r1, lr
-	orrs	r1, r1, r6
-	lsls	r6, r1, #31
-	ittee	pl
-	movpl	r6, #400
-	movpl	r1, #200
-	movmi	r6, #200
-	movmi	r1, #400
-	orr	r6, r6, #-2147483648
-	orr	r1, r1, #1073741824
-	str	r6, [r7], #8
-	subs	r0, r0, #1
-	str	r1, [ip]
-	b	.L57
-.L63:
-	.align	2
-.L62:
-	.word	.LC23
-	.word	-2147482848
-	.word	1073742024
-	.word	-2147483448
-	.word	1073742224
-	.word	-2147482448
-	.word	1073781824
-	.size	subghz_protocol_encoder_magellan_deserialize, .-subghz_protocol_encoder_magellan_deserialize
 	.section	.text.subghz_protocol_magellan_crc8,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_magellan_crc8
@@ -404,23 +346,23 @@ subghz_protocol_magellan_crc8:
 	mov	r2, r0
 	add	r1, r1, r0
 	movs	r0, #0
-.L65:
+.L59:
 	cmp	r2, r1
-	bne	.L69
+	bne	.L63
 	pop	{r4, pc}
-.L69:
+.L63:
 	ldrb	r3, [r2], #1	@ zero_extendqisi2
 	movs	r4, #8
 	eors	r0, r0, r3
-.L68:
+.L62:
 	tst	r0, #128
 	lsl	r3, r0, #1
 	it	ne
 	eorne	r3, r3, #49
 	subs	r4, r4, #1
 	uxtb	r0, r3
-	bne	.L68
-	b	.L65
+	bne	.L62
+	b	.L59
 	.size	subghz_protocol_magellan_crc8, .-subghz_protocol_magellan_crc8
 	.section	.text.subghz_protocol_decoder_magellan_feed,"ax",%progbits
 	.align	1
@@ -436,91 +378,91 @@ subghz_protocol_decoder_magellan_feed:
 	push	{r0, r1, r2, r4, r5, r6, r7, lr}
 	mov	r4, r0
 	cmp	r3, #4
-	bhi	.L71
+	bhi	.L65
 	tbb	[pc, r3]
-.L74:
-	.byte	(.L78-.L74)/2
-	.byte	(.L77-.L74)/2
-	.byte	(.L76-.L74)/2
-	.byte	(.L75-.L74)/2
-	.byte	(.L73-.L74)/2
+.L68:
+	.byte	(.L72-.L68)/2
+	.byte	(.L71-.L68)/2
+	.byte	(.L70-.L68)/2
+	.byte	(.L69-.L68)/2
+	.byte	(.L67-.L68)/2
 	.p2align 1
-.L78:
-	cbz	r1, .L71
+.L72:
+	cbz	r1, .L65
 	cmp	r2, #199
 	ite	ls
 	rsbls	r3, r2, #200
 	subhi	r3, r2, #200
 	cmp	r3, #99
-	bhi	.L71
+	bhi	.L65
 	movs	r3, #1
 	strd	r3, r2, [r4, #16]
 	movs	r3, #0
-.L123:
+.L117:
 	strh	r3, [r4, #88]	@ movhi
-	b	.L71
-.L77:
-	cbz	r1, .L81
-.L90:
-	str	r2, [r4, #20]
+	b	.L65
 .L71:
+	cbz	r1, .L75
+.L84:
+	str	r2, [r4, #20]
+.L65:
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, pc}
-.L81:
+.L75:
 	ldr	r3, [r4, #20]
 	cmp	r3, #199
 	ite	ls
 	rsbls	r3, r3, #200
 	subhi	r3, r3, #200
 	cmp	r3, #99
-	bhi	.L84
+	bhi	.L78
 	cmp	r2, #199
-	bhi	.L85
+	bhi	.L79
 	rsb	r2, r2, #200
 	cmp	r2, #99
-	bls	.L86
-.L84:
+	bls	.L80
+.L78:
 	movs	r3, #0
-	b	.L122
-.L85:
+	b	.L116
+.L79:
 	sub	r3, r2, #200
 	cmp	r3, #99
-	bhi	.L87
-.L86:
+	bhi	.L81
+.L80:
 	ldrh	r3, [r4, #88]
 	adds	r3, r3, #1
-	b	.L123
-.L87:
+	b	.L117
+.L81:
 	cmp	r2, #400
 	ite	cc
 	rsbcc	r2, r2, #400
 	subcs	r2, r2, #400
 	cmp	r2, #199
-	bhi	.L84
+	bhi	.L78
 	ldrh	r3, [r4, #88]
 	cmp	r3, #10
-	bls	.L84
+	bls	.L78
 	movs	r3, #2
-.L122:
+.L116:
 	str	r3, [r4, #16]
-	b	.L71
-.L76:
+	b	.L65
+.L70:
 	cmp	r1, #0
-	bne	.L90
+	bne	.L84
 	ldr	r3, [r4, #20]
 	cmp	r3, #1200
 	ite	cc
 	rsbcc	r3, r3, #1200
 	subcs	r3, r3, #1200
 	cmp	r3, #300
-	bcs	.L84
+	bcs	.L78
 	cmp	r2, #400
 	ite	cc
 	rsbcc	r2, r2, #400
 	subcs	r2, r2, #400
 	cmp	r2, #199
-	bhi	.L84
+	bhi	.L78
 	movs	r3, #3
 	str	r3, [r4, #16]
 	movs	r2, #0
@@ -528,28 +470,28 @@ subghz_protocol_decoder_magellan_feed:
 	strd	r2, [r4, #24]
 	movs	r3, #0
 	strb	r3, [r4, #32]
-	b	.L71
-.L75:
+	b	.L65
+.L69:
 	cmp	r1, #0
-	beq	.L84
+	beq	.L78
 	str	r2, [r4, #20]
 	movs	r3, #4
-	b	.L122
-.L73:
+	b	.L116
+.L67:
 	cmp	r1, #0
-	bne	.L84
+	bne	.L78
 	ldr	r3, [r4, #20]
 	cmp	r3, #199
-	bhi	.L95
+	bhi	.L89
 	rsb	r3, r3, #200
 	cmp	r3, #99
-	bls	.L96
-.L97:
+	bls	.L90
+.L91:
 	cmp	r2, #1200
-	bcc	.L84
+	bcc	.L78
 	ldrb	r6, [r4, #32]	@ zero_extendqisi2
 	cmp	r6, #32
-	bne	.L107
+	bne	.L101
 	ldrd	r5, r7, [r4, #24]
 	lsrs	r3, r5, #24
 	strb	r3, [sp, #4]
@@ -562,71 +504,94 @@ subghz_protocol_decoder_magellan_feed:
 	bl	subghz_protocol_magellan_crc8
 	and	r3, r5, #255
 	cmp	r3, r0
-	bne	.L107
+	bne	.L101
 	ldr	r3, [r4, #4]
 	strh	r6, [r4, #68]	@ movhi
 	strd	r5, r7, [r4, #48]
-	cbz	r3, .L107
+	cbz	r3, .L101
 	ldr	r1, [r4, #8]
 	mov	r0, r4
 	blx	r3
-.L107:
+.L101:
 	movs	r3, #0
 	movs	r2, #0
 	strd	r2, [r4, #24]
 	movs	r3, #0
 	strb	r3, [r4, #32]
-	b	.L122
-.L95:
+	b	.L116
+.L89:
 	sub	r1, r3, #200
 	cmp	r1, #99
-	bhi	.L98
-.L96:
+	bhi	.L92
+.L90:
 	cmp	r2, #400
-	bcs	.L99
+	bcs	.L93
 	rsb	r2, r2, #400
 	cmp	r2, #99
-	bhi	.L84
-.L100:
+	bhi	.L78
+.L94:
 	movs	r1, #1
-.L125:
+.L119:
 	add	r0, r4, #16
 	bl	subghz_protocol_blocks_add_bit
 	movs	r3, #3
-	b	.L122
-.L99:
+	b	.L116
+.L93:
 	sub	r3, r2, #400
 	cmp	r3, #99
-	bhi	.L97
-	b	.L100
-.L98:
+	bhi	.L91
+	b	.L94
+.L92:
 	cmp	r3, #400
 	ite	cc
 	rsbcc	r3, r3, #400
 	subcs	r3, r3, #400
 	cmp	r3, #99
-	bhi	.L97
+	bhi	.L91
 	cmp	r2, #199
-	bhi	.L104
+	bhi	.L98
 	rsb	r2, r2, #200
 	cmp	r2, #99
-	bhi	.L84
-.L105:
+	bhi	.L78
+.L99:
 	movs	r1, #0
-	b	.L125
-.L104:
+	b	.L119
+.L98:
 	sub	r3, r2, #200
 	cmp	r3, #99
-	bhi	.L97
-	b	.L105
+	bhi	.L91
+	b	.L99
 	.size	subghz_protocol_decoder_magellan_feed, .-subghz_protocol_decoder_magellan_feed
+	.section	.rodata.start.0,"a"
+	.align	1
+	.type	start.0, %object
+	.size	start.0, 8
+start.0:
+	.short	200
+	.short	400
+	.short	1200
+	.short	400
+	.section	.rodata.subghz_protocol_magellan_bits,"a"
+	.align	1
+	.type	subghz_protocol_magellan_bits, %object
+	.size	subghz_protocol_magellan_bits, 10
+subghz_protocol_magellan_bits:
+	.short	400
+	.short	200
+	.short	200
+	.short	400
+	.byte	1
+	.space	1
 	.global	subghz_protocol_magellan
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC22:
+	.ascii	"Magellan\000"
 	.section	.rodata.subghz_protocol_magellan,"a"
 	.align	2
 	.type	subghz_protocol_magellan, %object
 	.size	subghz_protocol_magellan, 20
 subghz_protocol_magellan:
-	.word	.LC0
+	.word	.LC22
 	.byte	1
 	.space	1
 	.short	938

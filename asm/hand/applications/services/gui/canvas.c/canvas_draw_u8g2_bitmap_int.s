@@ -1,9 +1,11 @@
 @ static void canvas_draw_u8g2_bitmap_int(u8g2_t*, uint16_t x, uint16_t y, uint16_t w, uint16_t h,
 @                                         bool mirror, bool rotation, const uint8_t* bitmap)
 @
-@ Not turned and fully visible: 8x8 pixels at a time, straight into the frame buffer.
-@ The same on a display turned by 90 degrees: a line is a column there, 8 pixels at a time.
+@ Not turned: 8x8 pixels at a time, straight into the frame buffer. Hidden lines and columns
+@ are left out before that.
+@ Fully visible on a display turned by 90 degrees: a line is a column there, 8 pixels at a time.
 @ Everything else: pixel by pixel with u8g2_DrawPixel.
+@ The frame buffer always has 128 bytes for 8 lines, see u8g2_DrawPixel.
 	.section	.text.canvas_draw_u8g2_bitmap_int,"ax",%progbits
 	.align	2
 	.syntax unified
@@ -11,7 +13,8 @@
 	.thumb_func
 	.type	canvas_draw_u8g2_bitmap_int, %function
 
-	@ Frame: 0-7 rows of a block, 8 x, 12 y, 16 w, 20 rows of this band, 24 line step x, 28 line step y
+	@ Frame: 0-7 rows of a block, 8 x or place of the band, 12 y, 16 w, 20 rows of this band, 24 line step x, 28 line step y,
+	@ 32 bits to skip in the first block of a line
 	@ then the saved registers, then the arguments of the caller
 	.set	.Lbm_x, 8
 	.set	.Lbm_y, 12
@@ -19,6 +22,7 @@
 	.set	.Lbm_n, 20
 	.set	.Lbm_dx, 24
 	.set	.Lbm_dy, 28
+	.set	.Lbm_skip, 32
 	.set	.Lbm_h, 36 + 36
 	.set	.Lbm_mirror, 36 + 40
 	.set	.Lbm_rotation, 36 + 44
@@ -42,46 +46,62 @@ canvas_draw_u8g2_bitmap_int:
 	orrs	r0, r6, r7
 	bne	.Lbm_pixels
 
-	ldr	r0, [r4, #44]		@ ll_hvline
-	ldr	ip, =u8g2_ll_hvline_vertical_top_lsb
-	cmp	r0, ip
-	bne	.Lbm_pixels
 	cmp	r5, #1
-	bhi	.Lbm_pixels
-	ldrb	r0, [r4, #140]		@ is_page_clip_window_intersection
-	cmp	r0, #0
-	beq	.Lbm_pixels
-	ldrh	r0, [r4, #72]		@ user_x0
-	ldrh	ip, [r4, #74]		@ user_x1
-	cmp	r1, r0
-	blo	.Lbm_pixels
-	add	r0, r1, r3
-	cmp	r0, ip
-	bhi	.Lbm_pixels
-	ldrh	r0, [r4, #76]		@ user_y0
-	ldrh	ip, [r4, #78]		@ user_y1
-	cmp	r2, r0
-	blo	.Lbm_pixels
-	add	r0, r2, r8
-	cmp	r0, ip
 	bhi	.Lbm_pixels
 	ldr	r0, [r4, #48]		@ cb
 	ldr	ip, =u8g2_cb_r0
 	cmp	r0, ip
 	bne	.Lbm_turned
 
+	@ Clip. Below 0x8000 a place above 0x7fff can only mean left of or above 0
+	ldrh	r0, [r4, #74]		@ user_x1
+	ldrh	ip, [r4, #78]		@ user_y1
+	orr	lr, r0, ip
+	orr	lr, lr, r3
+	orr	lr, lr, r8
+	lsrs	lr, lr, #15
+	bne	.Lbm_pixels
+	sxth	r1, r1
+	sxth	r2, r2
+	subs	r0, r0, r1		@ columns up to the end of the window
+	cmp	r3, r0
+	it	gt
+	movgt	r3, r0
+	sub	ip, ip, r2		@ lines up to the end of the window
+	cmp	r8, ip
+	it	gt
+	movgt	r8, ip
+	ldrh	r0, [r4, #76]		@ user_y0
+	subs	r0, r0, r2
+	ittt	gt			@ hidden lines above the window
+	subgt	r8, r8, r0
+	addgt	r2, r2, r0
+	mlagt	r9, r0, fp, r9
+	cmp	r8, #0
+	ble	.Lbm_done
+	ldrh	r0, [r4, #72]		@ user_x0
+	subs	r0, r0, r1
+	it	le
+	movle	r0, #0			@ r0 = hidden columns left of the window
+	add	r1, r1, r0
+	subs	r3, r3, r0
+	ble	.Lbm_done
+	add	r9, r9, r0, lsr #3
+	ands	r0, r0, #7
+	itt	ne
+	lslne	r0, r0, #3
+	orrne	r3, r3, #0x80000000	@ mark for the first block of a line
+	str	r0, [sp, #.Lbm_skip]
+
 	@ Blocks. r4 bitmap column, r5 frame buffer, r6 mask of the rows (0 if transparent),
-	@ r7 all ones to draw inverted, r9 0xCCCC, r10 columns left, fp bytes per line,
+	@ r7 all ones to draw inverted, r9 0xCCCC, r10 columns left (negative: first block
+	@ with hidden columns), fp bytes per line,
 	@ r8 rows left, lr first bit of the band
-	ldrh	r0, [r4, #62]		@ pixel_curr_row
-	ldrh	ip, [r4, #58]		@ pixel_buf_width
 	ldr	r6, [r4, #52]		@ tile_buf_ptr
-	subs	r2, r2, r0
-	uxth	r2, r2
-	lsrs	r0, r2, #3
-	mla	r1, r0, ip, r1
+	bic	r0, r2, #7
 	add	r1, r1, r6
-	strd	r1, ip, [sp, #.Lbm_x]	@ .Lbm_x = place of the band, .Lbm_y = step to the next one
+	add	r1, r1, r0, lsl #4
+	str	r1, [sp, #.Lbm_x]	@ place of the band
 	str	r3, [sp, #.Lbm_w]
 	ldrb	r6, [r4, #145]		@ bitmap_transparency
 	str	r6, [sp, #.Lbm_dx]
@@ -157,7 +177,7 @@ canvas_draw_u8g2_bitmap_int:
 	eors	r1, r1, r2		@ r1 = columns 4-7
 
 	cmp	r10, #8
-	blo	.Lbm_tail
+	blt	.Lbm_tail
 	ldr	r2, [r5]
 	eor	r3, r0, r7
 	orrs	r0, r0, r6
@@ -177,10 +197,10 @@ canvas_draw_u8g2_bitmap_int:
 	subs	r10, r10, #8
 	bhi	.Lbm_block
 .Lbm_band_end:
-	ldrd	r0, ip, [sp, #.Lbm_x]
+	ldr	r0, [sp, #.Lbm_x]
 	ldr	r1, [sp, #.Lbm_n]
 	ldr	r4, [sp, #.Lbm_dy]
-	add	r0, r0, ip
+	adds	r0, r0, #128
 	mla	r4, r1, fp, r4
 	str	r0, [sp, #.Lbm_x]
 	mov	lr, #0
@@ -191,6 +211,8 @@ canvas_draw_u8g2_bitmap_int:
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
 
 .Lbm_empty:
+	cmp	r10, #0
+	bmi	.Lbm_first
 	adds	r5, r5, #8
 	b	.Lbm_next
 
@@ -204,8 +226,32 @@ canvas_draw_u8g2_bitmap_int:
 	bne	1b
 	b	.Lbm_loaded
 
+.Lbm_first:				@ first block, some of its columns are hidden
+	bic	r10, r10, #0x80000000
+	ldr	r3, [sp, #.Lbm_skip]
+	@ r1:r0 >> r3. A shift by 32 to 255 gives 0, also when the count below is negative
+	lsrs	r0, r0, r3
+	rsb	ip, r3, #32
+	lsl	ip, r1, ip
+	orr	r0, r0, ip
+	sub	ip, r3, #32
+	lsr	ip, r1, ip
+	orr	r0, r0, ip
+	lsrs	r1, r1, r3
+	rsb	r3, r3, #64
+	lsrs	r3, r3, #3		@ columns in this block
+	subs	r2, r10, r3
+	itt	ls
+	movls	r3, r10
+	movls	r2, #0
+	mov	r10, r3
+	b	1f
 .Lbm_tail:				@ last 1 to 7 columns
-	ldrb	r2, [r5]
+	cmp	r10, #0
+	bmi	.Lbm_first
+	movs	r2, #0
+1:	str	r2, [sp]		@ columns after these
+2:	ldrb	r2, [r5]
 	eor	r3, r0, r7
 	orr	ip, r0, r6
 	eors	r3, r3, r2
@@ -216,13 +262,32 @@ canvas_draw_u8g2_bitmap_int:
 	orr	r0, r0, r1, lsl #24
 	lsrs	r1, r1, #8
 	subs	r10, r10, #1
-	bne	.Lbm_tail
+	bne	2b
+	ldr	r10, [sp]
+	adds	r4, r4, #1
+	cmp	r10, #0
+	bne	.Lbm_block
 	b	.Lbm_band_end
 
 	@ Turned. r2 first pixel in the column, r4 pixels left in the line, r5 all ones to draw
 	@ inverted, r6 column in the frame buffer, r7 transparent, r8 lines left, r9 bitmap,
-	@ r10 step to the next column (cb_r1: -1, cb_r3: 1), fp step to the next page
+	@ r10 step to the next column (cb_r1: -1, cb_r3: 1)
 .Lbm_turned:
+	ldrh	r0, [r4, #72]		@ user_x0
+	ldrh	ip, [r4, #74]		@ user_x1
+	cmp	r1, r0
+	blo	.Lbm_pixels
+	add	r0, r1, r3
+	cmp	r0, ip
+	bhi	.Lbm_pixels
+	ldrh	r0, [r4, #76]		@ user_y0
+	ldrh	ip, [r4, #78]		@ user_y1
+	cmp	r2, r0
+	blo	.Lbm_pixels
+	add	r0, r2, r8
+	cmp	r0, ip
+	bhi	.Lbm_pixels
+	ldr	r0, [r4, #48]		@ cb
 	ldr	ip, =u8g2_cb_r3
 	cmp	r0, ip
 	beq	1f
@@ -238,7 +303,6 @@ canvas_draw_u8g2_bitmap_int:
 	subs	r1, r0, r1
 	mov	r10, #1
 2:	ldr	r6, [r4, #52]		@ tile_buf_ptr
-	ldrh	fp, [r4, #58]		@ pixel_buf_width
 	ldrb	r7, [r4, #145]		@ bitmap_transparency
 	add	r6, r6, r2
 	subs	r5, r5, #1		@ color 0: -1, color 1: 0
@@ -264,12 +328,14 @@ canvas_draw_u8g2_bitmap_int:
 	cmp	r7, #0
 	it	ne
 	movne	ip, r0			@ ip = pixels to change
+	cmp	ip, #0
+	beq	5f
 	eors	r0, r0, r5
 	and	lr, r2, #7
 	lsl	r0, r0, lr
 	lsl	ip, ip, lr
 	lsrs	r1, r2, #3
-	mla	lr, r1, fp, r6
+	add	lr, r6, r1, lsl #7
 	ldrb	r1, [lr]
 	eor	r3, r1, r0
 	and	r3, r3, ip
@@ -277,12 +343,11 @@ canvas_draw_u8g2_bitmap_int:
 	strb	r1, [lr]
 	lsrs	ip, ip, #8
 	beq	5f
-	add	lr, lr, fp
-	ldrb	r1, [lr]
+	ldrb	r1, [lr, #128]
 	eor	r3, r1, r0, lsr #8
 	and	r3, r3, ip
 	eors	r1, r1, r3
-	strb	r1, [lr]
+	strb	r1, [lr, #128]
 5:	cmp	r10, #0
 	it	mi
 	addmi	r2, r2, #8

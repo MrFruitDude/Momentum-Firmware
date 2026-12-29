@@ -31,6 +31,16 @@ static inline void accumulate_lsb(InfraredCommonDecoder* decoder, bool bit) {
     ++decoder->databit_cnt;
 }
 
+/* Both limits are outside the range. Same result as with float numbers: value is never below tolerance */
+static inline __attribute__((always_inline)) bool
+    infrared_match_preamble(const InfraredTimings* timings, const uint32_t* timing) {
+    const uint32_t tolerance = timings->preamble_tolerance;
+    const uint32_t width = 2 * tolerance - 1;
+
+    return (timing[0] - (timings->preamble_mark - tolerance + 1) < width) &&
+           (timing[1] - (timings->preamble_space - tolerance + 1) < width);
+}
+
 static bool infrared_check_preamble(InfraredCommonDecoder* decoder) {
     furi_assert(decoder);
 
@@ -49,15 +59,7 @@ static bool infrared_check_preamble(InfraredCommonDecoder* decoder) {
     }
 
     while((!result) && (decoder->timings_cnt >= 2)) {
-        float preamble_tolerance = decoder->protocol->timings.preamble_tolerance;
-        uint16_t preamble_mark = decoder->protocol->timings.preamble_mark;
-        uint16_t preamble_space = decoder->protocol->timings.preamble_space;
-
-        if((MATCH_TIMING(decoder->timings[0], preamble_mark, preamble_tolerance)) &&
-           (MATCH_TIMING(decoder->timings[1], preamble_space, preamble_tolerance))) {
-            result = true;
-        }
-
+        result = infrared_match_preamble(&decoder->protocol->timings, decoder->timings);
         decoder->timings_cnt = consume_samples(decoder->timings, decoder->timings_cnt, 2);
     }
 
@@ -217,10 +219,8 @@ InfraredMessage* infrared_common_decoder_check_ready(InfraredCommonDecoder* deco
     return message;
 }
 
-InfraredMessage*
-    infrared_common_decode(InfraredCommonDecoder* decoder, bool level, uint32_t duration) {
-    furi_assert(decoder);
-
+static __attribute__((noinline)) InfraredMessage*
+    infrared_common_decode_any(InfraredCommonDecoder* decoder, bool level, uint32_t duration) {
     InfraredMessage* message = 0;
     InfraredStatus status = InfraredStatusError;
 
@@ -273,6 +273,37 @@ InfraredMessage*
     }
 
     return message;
+}
+
+InfraredMessage*
+    infrared_common_decode(InfraredCommonDecoder* decoder, bool level, uint32_t duration) {
+    furi_assert(decoder);
+
+    /* Most decoders wait for their preamble most of the time: a mark, then its space. This does the same
+     * as the long way below, without its loops. Protocols without a preamble always take the long way. */
+    const InfraredTimings* timings = &decoder->protocol->timings;
+    const uint32_t count = decoder->timings_cnt;
+    if(decoder->level != level && decoder->state == InfraredCommonDecoderStateWaitPreamble &&
+       timings->preamble_mark) {
+        if(count == 0) {
+            decoder->level = level;
+            decoder->timings[0] = duration;
+            decoder->timings_cnt = level; // only a mark stays
+            return NULL;
+        } else if(count == 1 && !level) {
+            decoder->level = level;
+            decoder->timings[1] = duration;
+            decoder->timings_cnt = 0;
+            if(infrared_match_preamble(timings, decoder->timings)) {
+                decoder->state = InfraredCommonDecoderStateDecode;
+                decoder->databit_cnt = 0;
+                decoder->switch_detect = false;
+            }
+            return NULL; // no timing left to decode
+        }
+    }
+
+    return infrared_common_decode_any(decoder, level, duration);
 }
 
 void* infrared_common_decoder_alloc(const InfraredCommonProtocolSpec* protocol) {

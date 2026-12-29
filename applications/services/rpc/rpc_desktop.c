@@ -91,6 +91,13 @@ static void rpc_desktop_on_status_unsubscribe_request(const PB_Main* request, vo
     }
 }
 
+static const RpcHandlerItem rpc_desktop_handlers[] = {
+    {rpc_desktop_on_is_locked_request, PB_Main_desktop_is_locked_request_tag},
+    {rpc_desktop_on_unlock_request, PB_Main_desktop_unlock_request_tag},
+    {rpc_desktop_on_status_subscribe_request, PB_Main_desktop_status_subscribe_request_tag},
+    {rpc_desktop_on_status_unsubscribe_request, PB_Main_desktop_status_unsubscribe_request_tag},
+};
+
 void* rpc_desktop_alloc(RpcSession* session) {
     furi_assert(session);
 
@@ -99,23 +106,7 @@ void* rpc_desktop_alloc(RpcSession* session) {
     rpc_desktop->status_pubsub = desktop_api_get_status_pubsub(rpc_desktop->desktop);
     rpc_desktop->session = session;
 
-    RpcHandler rpc_handler = {
-        .message_handler = NULL,
-        .decode_submessage = NULL,
-        .context = rpc_desktop,
-    };
-
-    rpc_handler.message_handler = rpc_desktop_on_is_locked_request;
-    rpc_add_handler(session, PB_Main_desktop_is_locked_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_desktop_on_unlock_request;
-    rpc_add_handler(session, PB_Main_desktop_unlock_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_desktop_on_status_subscribe_request;
-    rpc_add_handler(session, PB_Main_desktop_status_subscribe_request_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_desktop_on_status_unsubscribe_request;
-    rpc_add_handler(session, PB_Main_desktop_status_unsubscribe_request_tag, &rpc_handler);
+    rpc_add_handlers(session, rpc_desktop, rpc_desktop_handlers, COUNT_OF(rpc_desktop_handlers));
 
     return rpc_desktop;
 }

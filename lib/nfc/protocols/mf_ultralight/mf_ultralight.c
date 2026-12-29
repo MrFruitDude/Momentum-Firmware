@@ -2,6 +2,7 @@
 
 #include <bit_lib/bit_lib.h>
 #include <furi.h>
+#include <flipper_format/flipper_format_fields.h>
 
 #define MF_ULTRALIGHT_PROTOCOL_NAME "NTAG/Ultralight"
 
@@ -24,6 +25,34 @@ typedef struct {
 } MfUltralightFeatures;
 
 static const uint32_t mf_ultralight_data_format_version = 2;
+
+static const FlipperFormatField mf_ultralight_version_fields[] = {
+    FLIPPER_FORMAT_FIELD(
+        MfUltralightData,
+        signature,
+        MF_ULTRALIGHT_SIGNATURE_KEY,
+        Hex,
+        sizeof(MfUltralightSignature)),
+    FLIPPER_FORMAT_FIELD(
+        MfUltralightData,
+        version,
+        MF_ULTRALIGHT_MIFARE_VERSION_KEY,
+        Hex,
+        sizeof(MfUltralightVersion)),
+};
+
+// Counters and tearing flags in the order of the file, the number is part of the key
+static const FlipperFormatField mf_ultralight_counter_fields[] = {
+#define MF_ULTRALIGHT_COUNTER_FIELDS(i)                                             \
+    FLIPPER_FORMAT_FIELD(                                                           \
+        MfUltralightData, counter[i], MF_ULTRALIGHT_COUNTER_KEY " " #i, Uint32, 1), \
+        FLIPPER_FORMAT_FIELD(                                                       \
+            MfUltralightData, tearing_flag[i], MF_ULTRALIGHT_TEARING_KEY " " #i, Hex, 1)
+    MF_ULTRALIGHT_COUNTER_FIELDS(0),
+    MF_ULTRALIGHT_COUNTER_FIELDS(1),
+    MF_ULTRALIGHT_COUNTER_FIELDS(2),
+#undef MF_ULTRALIGHT_COUNTER_FIELDS
+};
 
 static const MfUltralightFeatures mf_ultralight_features[MfUltralightTypeNum] = {
     [MfUltralightTypeOrigin] =
@@ -264,37 +293,14 @@ bool mf_ultralight_load(MfUltralightData* data, FlipperFormat* ff, uint32_t vers
             if(!mf_ultralight_verify(data, temp_str)) break;
         }
 
-        // Read signature
-        if(!flipper_format_read_hex(
-               ff,
-               MF_ULTRALIGHT_SIGNATURE_KEY,
-               data->signature.data,
-               sizeof(MfUltralightSignature)))
-            break;
-        // Read Mifare version
-        if(!flipper_format_read_hex(
-               ff,
-               MF_ULTRALIGHT_MIFARE_VERSION_KEY,
-               (uint8_t*)&data->version,
-               sizeof(MfUltralightVersion)))
+        // Read signature and Mifare version
+        if(!flipper_format_read_fields(
+               ff, mf_ultralight_version_fields, COUNT_OF(mf_ultralight_version_fields), data))
             break;
         // Read counters and tearing flags
-        bool counters_parsed = true;
-        for(size_t i = 0; i < 3; i++) {
-            furi_string_printf(temp_str, "%s %d", MF_ULTRALIGHT_COUNTER_KEY, i);
-            if(!flipper_format_read_uint32(
-                   ff, furi_string_get_cstr(temp_str), &data->counter[i].counter, 1)) {
-                counters_parsed = false;
-                break;
-            }
-            furi_string_printf(temp_str, "%s %d", MF_ULTRALIGHT_TEARING_KEY, i);
-            if(!flipper_format_read_hex(
-                   ff, furi_string_get_cstr(temp_str), &data->tearing_flag[i].data, 1)) {
-                counters_parsed = false;
-                break;
-            }
-        }
-        if(!counters_parsed) break;
+        if(!flipper_format_read_fields(
+               ff, mf_ultralight_counter_fields, COUNT_OF(mf_ultralight_counter_fields), data))
+            break;
         // Read pages
         uint32_t pages_total = 0;
         if(!flipper_format_read_uint32(ff, MF_ULTRALIGHT_PAGES_TOTAL_KEY, &pages_total, 1)) break;
@@ -358,36 +364,14 @@ bool mf_ultralight_save(const MfUltralightData* data, FlipperFormat* ff) {
         const char* device_type_name =
             mf_ultralight_get_device_name_by_type(data->type, NfcDeviceNameTypeFull);
         if(!flipper_format_write_string_cstr(ff, MF_ULTRALIGHT_TYPE_KEY, device_type_name)) break;
-        if(!flipper_format_write_hex(
-               ff,
-               MF_ULTRALIGHT_SIGNATURE_KEY,
-               data->signature.data,
-               sizeof(MfUltralightSignature)))
-            break;
-        if(!flipper_format_write_hex(
-               ff,
-               MF_ULTRALIGHT_MIFARE_VERSION_KEY,
-               (uint8_t*)&data->version,
-               sizeof(MfUltralightVersion)))
+        if(!flipper_format_write_fields(
+               ff, mf_ultralight_version_fields, COUNT_OF(mf_ultralight_version_fields), data))
             break;
 
         // Write conters and tearing flags data
-        bool counters_saved = true;
-        for(size_t i = 0; i < 3; i++) {
-            furi_string_printf(temp_str, "%s %d", MF_ULTRALIGHT_COUNTER_KEY, i);
-            if(!flipper_format_write_uint32(
-                   ff, furi_string_get_cstr(temp_str), &data->counter[i].counter, 1)) {
-                counters_saved = false;
-                break;
-            }
-            furi_string_printf(temp_str, "%s %d", MF_ULTRALIGHT_TEARING_KEY, i);
-            if(!flipper_format_write_hex(
-                   ff, furi_string_get_cstr(temp_str), &data->tearing_flag[i].data, 1)) {
-                counters_saved = false;
-                break;
-            }
-        }
-        if(!counters_saved) break;
+        if(!flipper_format_write_fields(
+               ff, mf_ultralight_counter_fields, COUNT_OF(mf_ultralight_counter_fields), data))
+            break;
 
         // Write pages data
         uint32_t pages_total = data->pages_total;

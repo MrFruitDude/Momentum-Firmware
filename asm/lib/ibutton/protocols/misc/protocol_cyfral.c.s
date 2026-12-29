@@ -224,6 +224,108 @@ protocol_cyfral_decoder_start:
 	strh	r5, [r4]	@ movhi
 	pop	{r3, r4, r5, pc}
 	.size	protocol_cyfral_decoder_start, .-protocol_cyfral_decoder_start
+	.section	.text.protocol_cyfral_decoder_feed,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	protocol_cyfral_decoder_feed, %function
+protocol_cyfral_decoder_feed:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, lr}
+	ldrb	r3, [r0, #5]	@ zero_extendqisi2
+	cbz	r3, .L39
+	cmp	r3, #1
+	bne	.L40
+	cbz	r1, .L43
+	ldr	r3, [r0, #8]
+	ldr	r1, [r0, #16]
+	add	r3, r3, r2
+	cmp	r3, r1
+	mov	r1, #0
+	str	r3, [r0, #8]
+	strb	r1, [r0, #5]
+	bls	.L42
+.L43:
+	bl	protocol_cyfral_decoder_start
+	b	.L40
+.L42:
+	cmp	r2, r3, lsr #1
+	ldrb	r1, [r0, #12]	@ zero_extendqisi2
+	ldrb	r4, [r0, #4]	@ zero_extendqisi2
+	ite	cs
+	movcs	r2, #1
+	movcc	r2, #0
+	orr	r2, r2, r1, lsl #1
+	sxtb	r3, r2
+	and	r2, r2, #15
+	strb	r2, [r0, #12]
+	cbnz	r4, .L61
+	cmp	r2, #1
+	bne	.L40
+	strb	r4, [r0, #12]
+	strb	r2, [r0, #4]
+	b	.L40
+.L39:
+	cmp	r1, #0
+	bne	.L43
+	movs	r3, #1
+	str	r2, [r0, #8]
+	strb	r3, [r0, #5]
+.L40:
+	movs	r3, #0
+.L46:
+	mov	r0, r3
+	pop	{r4, pc}
+.L61:
+	ldrb	r1, [r0, #15]	@ zero_extendqisi2
+	adds	r1, r1, #1
+	uxtb	r1, r1
+	cmp	r1, #3
+	strb	r1, [r0, #15]
+	bls	.L40
+	cmp	r4, #1
+	bne	.L49
+	mvns	r3, r3
+	ands	r3, r3, #15
+	beq	.L50
+	subs	r2, r3, #1
+	tst	r2, r3
+	bne	.L50
+	rbit	r3, r3
+	ldrh	r2, [r0]
+	clz	r3, r3
+	rsb	r3, r3, #3
+	orr	r3, r3, r2, lsl #2
+	strh	r3, [r0]	@ movhi
+.L51:
+	movs	r3, #0
+	strb	r3, [r0, #12]
+	strb	r3, [r0, #15]
+	ldrb	r3, [r0, #14]	@ zero_extendqisi2
+	adds	r3, r3, #1
+	uxtb	r3, r3
+	cmp	r3, #8
+	strb	r3, [r0, #14]
+	bne	.L40
+	movs	r3, #2
+	strb	r3, [r0, #4]
+	b	.L40
+.L50:
+	movs	r3, #0
+	strb	r3, [r0, #13]
+	b	.L51
+.L49:
+	cmp	r1, #4
+	bne	.L43
+	cmp	r2, #1
+	bne	.L43
+	ldrb	r3, [r0, #13]	@ zero_extendqisi2
+	cmp	r3, #0
+	beq	.L43
+	b	.L46
+	.size	protocol_cyfral_decoder_feed, .-protocol_cyfral_decoder_feed
 	.section	.text.protocol_cyfral_free,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -249,207 +351,6 @@ protocol_cyfral_alloc:
 	movs	r0, #28
 	b	malloc
 	.size	protocol_cyfral_alloc, .-protocol_cyfral_alloc
-	.section	.text.protocol_cyfral_decoder_process_bit,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_cyfral_decoder_process_bit, %function
-protocol_cyfral_decoder_process_bit:
-	@ args = 4, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, lr}
-	mov	r4, r0
-	movs	r6, #0
-	strb	r6, [r3]
-	ldrb	r5, [r4, #1]	@ zero_extendqisi2
-	mov	r0, r1
-	cbz	r5, .L41
-	cmp	r5, #1
-	bne	.L42
-	cbz	r1, .L43
-	ldr	r1, [r4, #4]
-	add	r1, r1, r2
-	str	r1, [r4, #4]
-	strb	r5, [r3]
-	ldr	r3, [r4, #12]
-	cmp	r1, r3
-	bhi	.L45
-	cmp	r2, r1, lsr #1
-	ldr	r3, [sp, #16]
-	ite	cs
-	movcs	r2, #1
-	movcc	r2, r6
-	strb	r2, [r3]
-.L44:
-	movs	r3, #0
-	strb	r3, [r4, #1]
-.L43:
-	pop	{r4, r5, r6, pc}
-.L45:
-	mov	r0, r6
-	b	.L44
-.L41:
-	cbnz	r1, .L46
-	movs	r3, #1
-	str	r2, [r4, #4]
-	strb	r3, [r4, #1]
-.L42:
-	movs	r0, #1
-	b	.L43
-.L46:
-	mov	r0, r5
-	b	.L43
-	.size	protocol_cyfral_decoder_process_bit, .-protocol_cyfral_decoder_process_bit
-	.section	.text.protocol_cyfral_decoder_feed,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_cyfral_decoder_feed, %function
-protocol_cyfral_decoder_feed:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, lr}
-	mov	r4, r0
-	sub	sp, sp, #20
-	ldrb	r5, [r4, #4]	@ zero_extendqisi2
-	cmp	r5, #1
-	add	r0, r0, #4
-	beq	.L51
-	cmp	r5, #2
-	beq	.L52
-	cbnz	r5, .L54
-	add	r3, sp, #15
-	str	r3, [sp]
-	add	r3, sp, #14
-	bl	protocol_cyfral_decoder_process_bit
-	cmp	r0, #0
-	beq	.L55
-	ldrb	r3, [sp, #14]	@ zero_extendqisi2
-	cbz	r3, .L54
-	ldrb	r2, [r4, #12]	@ zero_extendqisi2
-	ldrb	r3, [sp, #15]	@ zero_extendqisi2
-	orr	r3, r3, r2, lsl #1
-	and	r3, r3, #15
-	cmp	r3, #1
-	beq	.L57
-	strb	r3, [r4, #12]
-.L54:
-	movs	r0, #0
-.L59:
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, pc}
-.L57:
-	strb	r5, [r4, #12]
-.L85:
-	strb	r3, [r4, #4]
-	b	.L54
-.L51:
-	add	r3, sp, #15
-	str	r3, [sp]
-	add	r3, sp, #14
-	bl	protocol_cyfral_decoder_process_bit
-	cmp	r0, #0
-	beq	.L55
-	ldrb	r3, [sp, #14]	@ zero_extendqisi2
-	cmp	r3, #0
-	beq	.L54
-	ldrb	r2, [r4, #12]	@ zero_extendqisi2
-	ldrb	r3, [sp, #15]	@ zero_extendqisi2
-	orr	r3, r3, r2, lsl #1
-	ldrb	r2, [r4, #15]	@ zero_extendqisi2
-	adds	r2, r2, #1
-	uxtb	r2, r2
-	sxtb	r3, r3
-	cmp	r2, #4
-	strb	r3, [r4, #12]
-	strb	r2, [r4, #15]
-	bne	.L60
-	subs	r3, r3, #7
-	cmp	r3, #7
-	bhi	.L61
-	tbb	[pc, r3]
-.L63:
-	.byte	(.L66-.L63)/2
-	.byte	(.L61-.L63)/2
-	.byte	(.L61-.L63)/2
-	.byte	(.L61-.L63)/2
-	.byte	(.L65-.L63)/2
-	.byte	(.L61-.L63)/2
-	.byte	(.L64-.L63)/2
-	.byte	(.L62-.L63)/2
-	.p2align 1
-.L62:
-	ldrh	r3, [r4]
-	lsls	r3, r3, #2
-	orr	r3, r3, #3
-.L86:
-	strh	r3, [r4]	@ movhi
-.L67:
-	movs	r3, #0
-	strb	r3, [r4, #12]
-	strb	r3, [r4, #15]
-	ldrb	r3, [r4, #14]	@ zero_extendqisi2
-	adds	r3, r3, #1
-	strb	r3, [r4, #14]
-.L60:
-	ldrb	r3, [r4, #14]	@ zero_extendqisi2
-	cmp	r3, #8
-	bne	.L54
-	movs	r3, #2
-	b	.L85
-.L64:
-	ldrh	r3, [r4]
-	lsls	r3, r3, #2
-	orr	r3, r3, #2
-	b	.L86
-.L65:
-	ldrh	r3, [r4]
-	lsls	r3, r3, #2
-	orr	r3, r3, #1
-	b	.L86
-.L66:
-	ldrh	r3, [r4]
-	lsls	r3, r3, #2
-	b	.L86
-.L61:
-	movs	r3, #0
-	strb	r3, [r4, #13]
-	b	.L67
-.L52:
-	add	r3, sp, #15
-	str	r3, [sp]
-	add	r3, sp, #14
-	bl	protocol_cyfral_decoder_process_bit
-	cbz	r0, .L55
-	ldrb	r3, [sp, #14]	@ zero_extendqisi2
-	cmp	r3, #0
-	beq	.L54
-	ldrb	r3, [r4, #12]	@ zero_extendqisi2
-	ldrb	r2, [sp, #15]	@ zero_extendqisi2
-	orr	r2, r2, r3, lsl #1
-	ldrb	r3, [r4, #15]	@ zero_extendqisi2
-	adds	r3, r3, #1
-	uxtb	r3, r3
-	and	r2, r2, #15
-	cmp	r3, #3
-	strb	r2, [r4, #12]
-	strb	r3, [r4, #15]
-	bls	.L54
-	cmp	r3, #4
-	bne	.L55
-	cmp	r2, #1
-	bne	.L55
-	ldrb	r0, [r4, #13]	@ zero_extendqisi2
-	cmp	r0, #0
-	bne	.L59
-.L55:
-	mov	r0, r4
-	bl	protocol_cyfral_decoder_start
-	b	.L54
-	.size	protocol_cyfral_decoder_feed, .-protocol_cyfral_decoder_feed
 	.global	ibutton_protocol_misc_cyfral
 	.section	.rodata.str1.1,"aMS",%progbits,1
 .LC2:

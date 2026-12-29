@@ -1,7 +1,6 @@
 #include "../subghz_i.h"
 #include "subghz/types.h"
 #include "../helpers/subghz_custom_event.h"
-#include <lib/toolbox/value_index.h>
 #include <machine/endian.h>
 #include <toolbox/strint.h>
 #include <lib/subghz/blocks/generic.h>
@@ -34,17 +33,6 @@ static const char* const counter_mode_text[COUNTER_MODE_COUNT] = {
     "Mode 7",
 };
 
-static const int32_t counter_mode_value[COUNTER_MODE_COUNT] = {
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-};
-
 typedef struct {
     char* name;
     uint8_t mode_count;
@@ -64,7 +52,7 @@ static const Protocols protocols[] = {
 void subghz_scene_signal_settings_counter_mode_changed(VariableItem* item) {
     uint8_t index = variable_item_get_current_value_index(item);
     variable_item_set_current_value_text(item, counter_mode_text[index]);
-    counter_mode = counter_mode_value[index];
+    counter_mode = index;
 
     SubGhz* subghz = variable_item_get_context(item);
     const char* file_path = furi_string_get_cstr(subghz->file_path);
@@ -107,11 +95,16 @@ void subghz_scene_signal_settings_byte_input_callback(void* context) {
 void subghz_scene_signal_settings_variable_item_list_enter_callback(void* context, uint32_t index) {
     SubGhz* subghz = context;
 
-    // when we click OK on "Edit counter" item
-    if(index == 1) {
-        submenu_called = 1;
-        furi_string_cat_printf(byte_input_text, "%i", subghz_block_generic_global.cnt_length_bit);
-        furi_string_cat_str(byte_input_text, "-bits counter in HEX");
+    // when we click OK on "Edit counter" (1) or "Edit button" (2) item
+    if(index == 1 || index == 2) {
+        bool is_counter = index == 1;
+        submenu_called = index;
+        furi_string_cat_printf(
+            byte_input_text,
+            "%i-bits %s in HEX",
+            is_counter ? subghz_block_generic_global.cnt_length_bit :
+                         subghz_block_generic_global.btn_length_bit,
+            is_counter ? "counter" : "button");
 
         // Setup byte_input view
         ByteInput* byte_input = subghz->byte_input;
@@ -122,29 +115,20 @@ void subghz_scene_signal_settings_variable_item_list_enter_callback(void* contex
             subghz_scene_signal_settings_byte_input_callback,
             NULL,
             subghz,
-            cnt_byte_ptr,
-            cnt_byte_count);
+            is_counter ? cnt_byte_ptr : btn_byte_ptr,
+            is_counter ? cnt_byte_count : btn_byte_count);
         view_dispatcher_switch_to_view(subghz->view_dispatcher, SubGhzViewIdByteInput);
     }
-    // when we click OK on "Edit button" item
-    if(index == 2) {
-        submenu_called = 2;
-        furi_string_cat_printf(byte_input_text, "%i", subghz_block_generic_global.btn_length_bit);
-        furi_string_cat_str(byte_input_text, "-bits button in HEX");
+}
 
-        // Setup byte_input view
-        ByteInput* byte_input = subghz->byte_input;
-        byte_input_set_header_text(byte_input, furi_string_get_cstr(byte_input_text));
-
-        byte_input_set_result_callback(
-            byte_input,
-            subghz_scene_signal_settings_byte_input_callback,
-            NULL,
-            subghz,
-            btn_byte_ptr,
-            btn_byte_count);
-        view_dispatcher_switch_to_view(subghz->view_dispatcher, SubGhzViewIdByteInput);
-    }
+static void subghz_scene_signal_settings_set_item(
+    VariableItem* item,
+    uint8_t index,
+    const char* text,
+    bool is_locked) {
+    variable_item_set_current_value_index(item, index);
+    variable_item_set_current_value_text(item, text);
+    variable_item_set_locked(item, is_locked, "Not available\nfor this\nprotocol !");
 }
 
 void subghz_scene_signal_settings_on_enter(void* context) {
@@ -212,10 +196,9 @@ void subghz_scene_signal_settings_on_enter(void* context) {
         mode_count,
         subghz_scene_signal_settings_counter_mode_changed,
         subghz);
-    value_index = value_index_int32(counter_mode, counter_mode_value, mode_count);
-    variable_item_set_current_value_index(item, value_index);
-    variable_item_set_current_value_text(item, counter_mode_text[value_index]);
-    variable_item_set_locked(item, (counter_mode == 0xff), "Not available\nfor this\nprotocol !");
+    value_index = counter_mode < mode_count ? counter_mode : 0;
+    subghz_scene_signal_settings_set_item(
+        item, value_index, counter_mode_text[value_index], counter_mode == 0xff);
     //
 
     SubGhzProtocolDecoderBase* decoder = subghz_txrx_get_decoder(subghz->txrx);
@@ -254,9 +237,8 @@ void subghz_scene_signal_settings_on_enter(void* context) {
     }
 
     item = variable_item_list_add(variable_item_list, "Edit Counter", 1, NULL, subghz);
-    variable_item_set_current_value_index(item, 0);
-    variable_item_set_current_value_text(item, furi_string_get_cstr(tmp_text));
-    variable_item_set_locked(item, (counter_not_available), "Not available\nfor this\nprotocol !");
+    subghz_scene_signal_settings_set_item(
+        item, 0, furi_string_get_cstr(tmp_text), counter_not_available);
     //
 
     // ### Button edit section ###
@@ -271,9 +253,8 @@ void subghz_scene_signal_settings_on_enter(void* context) {
     }
 
     item = variable_item_list_add(variable_item_list, "Edit Button", 1, NULL, subghz);
-    variable_item_set_current_value_index(item, 0);
-    variable_item_set_current_value_text(item, furi_string_get_cstr(tmp_text));
-    variable_item_set_locked(item, (button_not_available), "Not available\nfor this\nprotocol !");
+    subghz_scene_signal_settings_set_item(
+        item, 0, furi_string_get_cstr(tmp_text), button_not_available);
     //
 
     furi_assert(cnt_byte_ptr);

@@ -2,6 +2,7 @@
 #include "furi_hal_nfc_tech_i.h"
 
 #include <furi.h>
+#include <furi_hal_cortex.h>
 #include <furi_hal_resources.h>
 
 #include <digital_signal/presets/nfc/iso14443_3a_signal.h>
@@ -11,7 +12,11 @@
 // Prevent FDT timer from starting
 #define FURI_HAL_NFC_ISO14443A_LISTENER_FDT_COMP_FC (INT32_MAX)
 
+// Shortest time between the end of a frame and the answer: 1172 / 13.56 MHz
+#define FURI_HAL_NFC_ISO14443A_LISTENER_MIN_ANSWER_US (87)
+
 static Iso14443_3aSignal* iso14443_3a_signal = NULL;
+static uint32_t furi_hal_nfc_iso14443a_listener_rx_end = 0;
 
 static FuriHalNfcError furi_hal_nfc_iso14443a_common_init(const FuriHalSpiBusHandle* handle) {
     // Common NFC-A settings, 106 kbps
@@ -120,6 +125,9 @@ static FuriHalNfcEvent furi_hal_nfc_iso14443_3a_listener_wait_event(uint32_t tim
     FuriHalNfcEvent event = furi_hal_nfc_wait_event_common(timeout_ms);
     const FuriHalSpiBusHandle* handle = &furi_hal_spi_bus_handle_nfc;
 
+    if(event & FuriHalNfcEventRxEnd) {
+        furi_hal_nfc_iso14443a_listener_rx_end = DWT->CYCCNT;
+    }
     if(event & FuriHalNfcEventListenerActive) {
         st25r3916_set_reg_bits(
             handle, ST25R3916_REG_PASSIVE_TARGET, ST25R3916_REG_PASSIVE_TARGET_d_106_ac_a);
@@ -285,6 +293,12 @@ FuriHalNfcError furi_hal_nfc_iso14443a_listener_tx_custom_parity(
     furi_check(iso14443_3a_signal);
 
     const FuriHalSpiBusHandle* handle = &furi_hal_spi_bus_handle_nfc;
+
+    // The answer usually takes longer to make. Readers ignore it if it comes too early.
+    const uint32_t min_ticks = FURI_HAL_NFC_ISO14443A_LISTENER_MIN_ANSWER_US *
+                               furi_hal_cortex_instructions_per_microsecond();
+    while(DWT->CYCCNT - furi_hal_nfc_iso14443a_listener_rx_end < min_ticks) {
+    }
 
     st25r3916_direct_cmd(handle, ST25R3916_CMD_TRANSPARENT_MODE);
     // Reconfigure gpio for Transparent mode

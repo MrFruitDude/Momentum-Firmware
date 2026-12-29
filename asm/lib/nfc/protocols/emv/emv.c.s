@@ -170,24 +170,6 @@ emv_verify:
 .LC7:
 	.ascii	"AID\000"
 .LC8:
-	.ascii	"Application interchange profile\000"
-.LC9:
-	.ascii	"Country code\000"
-.LC10:
-	.ascii	"Currency code\000"
-.LC11:
-	.ascii	"Expiration year\000"
-.LC12:
-	.ascii	"Expiration month\000"
-.LC13:
-	.ascii	"Expiration day\000"
-.LC14:
-	.ascii	"Effective year\000"
-.LC15:
-	.ascii	"Effective month\000"
-.LC16:
-	.ascii	"Effective day\000"
-.LC17:
 	.ascii	"PIN try counter\000"
 	.section	.text.emv_load,"ax",%progbits
 	.align	1
@@ -213,7 +195,7 @@ emv_load:
 	cmp	r0, #0
 	beq	.L13
 	mov	r2, r6
-	ldr	r1, .L60
+	ldr	r1, .L36
 	mov	r0, r5
 	bl	flipper_format_read_string
 	mov	r0, r6
@@ -222,7 +204,7 @@ emv_load:
 	addw	r0, r4, #630
 	bl	strcpy
 	mov	r2, r6
-	ldr	r1, .L60+4
+	ldr	r1, .L36+4
 	mov	r0, r5
 	bl	flipper_format_read_string
 	mov	r0, r6
@@ -231,7 +213,7 @@ emv_load:
 	add	r0, r4, #596
 	bl	strcpy
 	mov	r2, r6
-	ldr	r1, .L60+8
+	ldr	r1, .L36+8
 	mov	r0, r5
 	bl	flipper_format_read_string
 	mov	r0, r6
@@ -239,98 +221,44 @@ emv_load:
 	mov	r1, r0
 	addw	r0, r4, #613
 	bl	strcpy
-	ldr	r1, .L60+12
+	ldr	r1, .L36+12
 	movs	r3, #1
 	add	r2, sp, #4
 	mov	r0, r5
+	add	r7, r4, #8
 	bl	flipper_format_read_uint32
 	cmp	r0, #0
 	beq	.L13
 	ldr	r3, [sp, #4]
 	strb	r3, [r4, #665]
-	ldr	r1, .L60+16
+	ldr	r1, .L36+16
 	uxth	r3, r3
 	addw	r2, r4, #655
 	mov	r0, r5
 	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L13
-	ldr	r1, .L60+20
+	cbz	r0, .L13
+	ldr	r1, .L36+20
 	movs	r3, #1
 	add	r2, sp, #8
 	mov	r0, r5
 	bl	flipper_format_read_uint32
-	cmp	r0, #0
-	beq	.L13
+	cbz	r0, .L13
 	ldr	r3, [sp, #8]
 	strb	r3, [r4, #593]
-	ldr	r1, .L60+24
+	ldr	r1, .L36+24
 	uxth	r3, r3
 	addw	r2, r4, #577
 	mov	r0, r5
 	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L13
-	ldr	r1, .L60+28
-	movs	r3, #2
-	addw	r2, r4, #594
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L13
-	ldr	r1, .L60+32
-	movs	r3, #2
-	add	r2, r4, #672
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L13
-	ldr	r1, .L60+36
-	movs	r3, #2
-	addw	r2, r4, #674
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L13
-	ldr	r1, .L60+40
-	movs	r3, #1
-	add	r2, r4, #668
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L13
-	ldr	r1, .L60+44
-	movs	r3, #1
-	addw	r2, r4, #667
-	mov	r0, r5
-	bl	flipper_format_read_hex
 	cbz	r0, .L13
-	ldr	r1, .L60+48
-	movs	r3, #1
-	addw	r2, r4, #666
+	ldr	r1, .L36+28
+	mov	r3, r7
+	movs	r2, #9
 	mov	r0, r5
-	bl	flipper_format_read_hex
-	cbz	r0, .L13
-	ldr	r1, .L60+52
-	movs	r3, #1
-	addw	r2, r4, #671
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	cbz	r0, .L13
-	ldr	r1, .L60+56
-	movs	r3, #1
-	addw	r2, r4, #670
-	mov	r0, r5
-	bl	flipper_format_read_hex
-	cbz	r0, .L13
-	ldr	r1, .L60+60
-	movs	r3, #1
-	addw	r2, r4, #669
-	mov	r0, r5
-	bl	flipper_format_read_hex
+	bl	flipper_format_read_fields
 	cbz	r0, .L13
 	mov	r0, r5
-	ldr	r1, .L60+64
+	ldr	r1, .L36+32
 	movs	r3, #1
 	add	r2, sp, #12
 	bl	flipper_format_read_uint32
@@ -348,9 +276,9 @@ emv_load:
 .L13:
 	movs	r5, #0
 	b	.L14
-.L61:
+.L37:
 	.align	2
-.L60:
+.L36:
 	.word	.LC1
 	.word	.LC2
 	.word	.LC3
@@ -358,19 +286,11 @@ emv_load:
 	.word	.LC5
 	.word	.LC6
 	.word	.LC7
+	.word	emv_fields
 	.word	.LC8
-	.word	.LC9
-	.word	.LC10
-	.word	.LC11
-	.word	.LC12
-	.word	.LC13
-	.word	.LC14
-	.word	.LC15
-	.word	.LC16
-	.word	.LC17
 	.size	emv_load, .-emv_load
 	.section	.rodata.emv_save.str1.1,"aMS",%progbits,1
-.LC18:
+.LC9:
 	.ascii	"EMV specific data:\012\000"
 	.section	.text.emv_save,"ax",%progbits
 	.align	1
@@ -380,154 +300,95 @@ emv_load:
 	.thumb_func
 	.type	emv_save, %function
 emv_save:
-	@ args = 0, pretend = 0, frame = 1200
+	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, lr}
-	sub	sp, sp, #1200
+	push	{r0, r1, r2, r4, r5, r6, r7, lr}
 	mov	r5, r0
 	mov	r4, r1
 	bl	furi_string_alloc
-	add	r1, r5, #8
-	mov	r6, r0
-	mov	r2, #1192
-	add	r0, sp, #8
-	bl	memcpy
-	ldr	r0, [r5]
 	mov	r1, r4
+	mov	r6, r0
+	ldr	r0, [r5]
 	bl	iso14443_4a_save
 	cmp	r0, #0
-	beq	.L63
-	ldr	r1, .L119
+	beq	.L39
+	ldr	r1, .L71
 	mov	r0, r4
 	bl	flipper_format_write_comment_cstr
 	cmp	r0, #0
-	beq	.L63
-	ldr	r1, .L119+4
-	addw	r2, sp, #630
+	beq	.L39
+	ldr	r1, .L71+4
+	addw	r2, r5, #630
+	mov	r0, r4
+	add	r7, r5, #8
+	bl	flipper_format_write_string_cstr
+	cmp	r0, #0
+	beq	.L39
+	ldr	r1, .L71+8
+	add	r2, r5, #596
 	mov	r0, r4
 	bl	flipper_format_write_string_cstr
 	cmp	r0, #0
-	beq	.L63
-	ldr	r1, .L119+8
-	add	r2, sp, #596
+	beq	.L39
+	ldr	r1, .L71+12
+	addw	r2, r5, #613
 	mov	r0, r4
 	bl	flipper_format_write_string_cstr
-	cmp	r0, #0
-	beq	.L63
-	ldr	r1, .L119+12
-	addw	r2, sp, #613
-	mov	r0, r4
-	bl	flipper_format_write_string_cstr
-	cmp	r0, #0
-	beq	.L63
-	ldrb	r3, [sp, #665]	@ zero_extendqisi2
+	cbz	r0, .L39
+	ldrb	r3, [r5, #665]	@ zero_extendqisi2
 	str	r3, [sp]
-	ldr	r1, .L119+16
+	ldr	r1, .L71+16
 	movs	r3, #1
 	mov	r2, sp
 	mov	r0, r4
 	bl	flipper_format_write_uint32
-	cmp	r0, #0
-	beq	.L63
+	cbz	r0, .L39
 	ldrh	r3, [sp]
-	ldr	r1, .L119+20
-	addw	r2, sp, #655
+	ldr	r1, .L71+20
+	addw	r2, r5, #655
 	mov	r0, r4
 	bl	flipper_format_write_hex
-	cmp	r0, #0
-	beq	.L63
-	ldrb	r3, [sp, #593]	@ zero_extendqisi2
+	cbz	r0, .L39
+	ldrb	r3, [r5, #593]	@ zero_extendqisi2
 	str	r3, [sp, #4]
-	ldr	r1, .L119+24
+	ldr	r1, .L71+24
 	movs	r3, #1
 	add	r2, sp, #4
 	mov	r0, r4
 	bl	flipper_format_write_uint32
-	cmp	r0, #0
-	beq	.L63
+	cbz	r0, .L39
 	ldrh	r3, [sp, #4]
-	ldr	r1, .L119+28
-	addw	r2, sp, #577
+	ldr	r1, .L71+28
+	addw	r2, r5, #577
 	mov	r0, r4
 	bl	flipper_format_write_hex
-	cmp	r0, #0
-	beq	.L63
-	ldr	r1, .L119+32
-	movs	r3, #2
-	addw	r2, sp, #594
+	cbz	r0, .L39
+	ldr	r1, .L71+32
+	mov	r3, r7
+	movs	r2, #9
 	mov	r0, r4
-	bl	flipper_format_write_hex
-	cmp	r0, #0
-	beq	.L63
-	ldr	r1, .L119+36
-	movs	r3, #2
-	add	r2, sp, #672
+	bl	flipper_format_write_fields
+	cbz	r0, .L39
 	mov	r0, r4
-	bl	flipper_format_write_hex
-	cmp	r0, #0
-	beq	.L63
-	ldr	r1, .L119+40
-	movs	r3, #2
-	addw	r2, sp, #674
-	mov	r0, r4
-	bl	flipper_format_write_hex
-	cbz	r0, .L63
-	ldr	r1, .L119+44
+	ldr	r1, .L71+36
 	movs	r3, #1
-	add	r2, sp, #668
-	mov	r0, r4
-	bl	flipper_format_write_hex
-	cbz	r0, .L63
-	ldr	r1, .L119+48
-	movs	r3, #1
-	addw	r2, sp, #667
-	mov	r0, r4
-	bl	flipper_format_write_hex
-	cbz	r0, .L63
-	ldr	r1, .L119+52
-	movs	r3, #1
-	addw	r2, sp, #666
-	mov	r0, r4
-	bl	flipper_format_write_hex
-	cbz	r0, .L63
-	ldr	r1, .L119+56
-	movs	r3, #1
-	addw	r2, sp, #671
-	mov	r0, r4
-	bl	flipper_format_write_hex
-	cbz	r0, .L63
-	ldr	r1, .L119+60
-	movs	r3, #1
-	addw	r2, sp, #670
-	mov	r0, r4
-	bl	flipper_format_write_hex
-	cbz	r0, .L63
-	ldr	r1, .L119+64
-	movs	r3, #1
-	addw	r2, sp, #669
-	mov	r0, r4
-	bl	flipper_format_write_hex
-	cbz	r0, .L63
-	mov	r0, r4
-	ldr	r1, .L119+68
-	movs	r3, #1
-	add	r2, sp, #676
+	add	r2, r5, #676
 	bl	flipper_format_write_uint32
 	mov	r4, r0
-	cbnz	r0, .L64
-.L63:
+	cbnz	r0, .L40
+.L39:
 	movs	r4, #0
-.L64:
+.L40:
 	mov	r0, r6
 	bl	furi_string_free
 	mov	r0, r4
-	add	sp, sp, #1200
+	add	sp, sp, #12
 	@ sp needed
-	pop	{r4, r5, r6, pc}
-.L120:
+	pop	{r4, r5, r6, r7, pc}
+.L72:
 	.align	2
-.L119:
-	.word	.LC18
+.L71:
+	.word	.LC9
 	.word	.LC1
 	.word	.LC2
 	.word	.LC3
@@ -535,16 +396,8 @@ emv_save:
 	.word	.LC5
 	.word	.LC6
 	.word	.LC7
+	.word	emv_fields
 	.word	.LC8
-	.word	.LC9
-	.word	.LC10
-	.word	.LC11
-	.word	.LC12
-	.word	.LC13
-	.word	.LC14
-	.word	.LC15
-	.word	.LC16
-	.word	.LC17
 	.size	emv_save, .-emv_save
 	.section	.text.emv_is_equal,"ax",%progbits
 	.align	1
@@ -562,14 +415,14 @@ emv_is_equal:
 	ldr	r0, [r0]
 	ldr	r1, [r1]
 	bl	iso14443_4a_is_equal
-	cbz	r0, .L122
+	cbz	r0, .L74
 	mov	r2, #1192
 	add	r1, r5, #8
 	add	r0, r4, #8
 	bl	memcmp
 	clz	r0, r0
 	lsrs	r0, r0, #5
-.L122:
+.L74:
 	pop	{r3, r4, r5, pc}
 	.size	emv_is_equal, .-emv_is_equal
 	.section	.text.emv_get_uid,"ax",%progbits
@@ -600,6 +453,66 @@ emv_set_uid:
 	ldr	r0, [r0]
 	b	iso14443_4a_set_uid
 	.size	emv_set_uid, .-emv_set_uid
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC10:
+	.ascii	"Application interchange profile\000"
+.LC11:
+	.ascii	"Country code\000"
+.LC12:
+	.ascii	"Currency code\000"
+.LC13:
+	.ascii	"Expiration year\000"
+.LC14:
+	.ascii	"Expiration month\000"
+.LC15:
+	.ascii	"Expiration day\000"
+.LC16:
+	.ascii	"Effective year\000"
+.LC17:
+	.ascii	"Effective month\000"
+.LC18:
+	.ascii	"Effective day\000"
+	.section	.rodata.emv_fields,"a"
+	.align	2
+	.type	emv_fields, %object
+	.size	emv_fields, 72
+emv_fields:
+	.word	.LC10
+	.byte	2
+	.byte	2
+	.short	586
+	.word	.LC11
+	.byte	2
+	.byte	2
+	.short	664
+	.word	.LC12
+	.byte	2
+	.byte	2
+	.short	666
+	.word	.LC13
+	.byte	2
+	.byte	1
+	.short	660
+	.word	.LC14
+	.byte	2
+	.byte	1
+	.short	659
+	.word	.LC15
+	.byte	2
+	.byte	1
+	.short	658
+	.word	.LC16
+	.byte	2
+	.byte	1
+	.short	663
+	.word	.LC17
+	.byte	2
+	.byte	1
+	.short	662
+	.word	.LC18
+	.byte	2
+	.byte	1
+	.short	661
 	.global	nfc_device_emv
 	.section	.rodata.nfc_device_emv,"a"
 	.align	2

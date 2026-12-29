@@ -32,22 +32,22 @@ infrared_decoder_pioneer_interpret:
 	ldrh	r3, [r0, #52]
 	ldrb	r1, [r2, #29]	@ zero_extendqisi2
 	cmp	r1, r3
-	beq	.L3
+	beq	.L2
 	ldrb	r2, [r2, #30]	@ zero_extendqisi2
 	cmp	r2, r3
-	bne	.L7
-.L3:
+	bne	.L6
+.L2:
 	ldr	r3, [r0, #54]
 	mvns	r2, r3
 	uxtb	r2, r2
 	ubfx	r1, r3, #8, #8
 	cmp	r2, r1
-	bne	.L7
+	bne	.L6
 	mvn	r1, r3, lsr #16
 	uxtb	r1, r1
 	cmp	r1, r3, lsr #24
 	lsr	r2, r3, #16
-	bne	.L7
+	bne	.L6
 	uxtb	r3, r3
 	str	r3, [r0, #36]
 	movs	r1, #13
@@ -58,25 +58,7 @@ infrared_decoder_pioneer_interpret:
 	strb	r3, [r0, #44]
 	movs	r0, #1
 	bx	lr
-.L7:
+.L6:
 	movs	r0, #0
 	bx	lr
 	.size	infrared_decoder_pioneer_interpret, .-infrared_decoder_pioneer_interpret
-	.section	.text.infrared_decoder_pioneer_alloc,"ax",%progbits
-	.align	1
-	.global	infrared_decoder_pioneer_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_decoder_pioneer_alloc, %function
-infrared_decoder_pioneer_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, .L9
-	b	infrared_common_decoder_alloc
-.L10:
-	.align	2
-.L9:
-	.word	infrared_protocol_pioneer
-	.size	infrared_decoder_pioneer_alloc, .-infrared_decoder_pioneer_alloc

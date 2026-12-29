@@ -3,6 +3,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #include "../blocks/custom_btn_i.h"
@@ -35,6 +36,27 @@ typedef enum {
     Hay21DecoderStepSaveDuration,
     Hay21DecoderStepCheckDuration,
 } Hay21DecoderStep;
+
+static const SubGhzBlockPwm subghz_protocol_hay21_pwm = {
+    .bits =
+        {
+            .pulse =
+                {
+                    {subghz_protocol_hay21_const.te_short, subghz_protocol_hay21_const.te_long},
+                    {subghz_protocol_hay21_const.te_long, subghz_protocol_hay21_const.te_short},
+                },
+            .level = true,
+        },
+    .count_bit = subghz_protocol_hay21_const.min_count_bit_for_found,
+    .last =
+        {
+            subghz_protocol_hay21_const.te_long * 6,
+            subghz_protocol_hay21_const.te_long * 6,
+        },
+};
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderHay21);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderHay21);
 
 const SubGhzProtocolDecoder subghz_protocol_hay21_decoder = {
     .alloc = subghz_protocol_decoder_hay21_alloc,
@@ -72,16 +94,8 @@ const SubGhzProtocol subghz_protocol_hay21 = {
 
 void* subghz_protocol_encoder_hay21_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderHay21* instance = malloc(sizeof(SubGhzProtocolEncoderHay21));
-
-    instance->base.protocol = &subghz_protocol_hay21;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 64;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_hay21, sizeof(SubGhzProtocolEncoderHay21), 64, 3);
 }
 
 void subghz_protocol_encoder_hay21_free(void* context) {
@@ -152,26 +166,7 @@ static void subghz_protocol_encoder_hay21_get_upload(SubGhzProtocolEncoderHay21*
 
     // Counter increment
     // Check for OFEX (overflow experimental) mode
-    if(furi_hal_subghz_get_rolling_counter_mult() != -0x7FFFFFFF) {
-        // standart counter mode. PULL data from subghz_block_generic_global variables
-        if(!subghz_block_generic_global_counter_override_get(&instance->generic.cnt)) {
-            // if counter_override_get return FALSE then counter was not changed and we increase counter by standart mult value
-            if((instance->generic.cnt + furi_hal_subghz_get_rolling_counter_mult()) > 0xF) {
-                instance->generic.cnt = 0;
-            } else {
-                instance->generic.cnt += furi_hal_subghz_get_rolling_counter_mult();
-            }
-        }
-    } else {
-        // OFEX mode
-        if((instance->generic.cnt + 0x1) > 0xF) {
-            instance->generic.cnt = 0;
-        } else if(instance->generic.cnt >= 0x1 && instance->generic.cnt != 0xE) {
-            instance->generic.cnt = 0xE;
-        } else {
-            instance->generic.cnt++;
-        }
-    }
+    subghz_block_counter_next(&instance->generic.cnt, 0, 0xF, false);
 
     // Reconstruction of the data
     instance->generic.data =
@@ -179,39 +174,7 @@ static void subghz_protocol_encoder_hay21_get_upload(SubGhzProtocolEncoderHay21*
          instance->generic.cnt << 1) |
         0b1;
 
-    size_t index = 0;
-
-    // Send key and GAP between parcels
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            // Send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_hay21_const.te_long);
-            if(i == 1) {
-                //Send gap if bit was last
-                instance->encoder.upload[index++] =
-                    level_duration_make(false, (uint32_t)subghz_protocol_hay21_const.te_long * 6);
-            } else {
-                instance->encoder.upload[index++] =
-                    level_duration_make(false, (uint32_t)subghz_protocol_hay21_const.te_short);
-            }
-        } else {
-            // Send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_hay21_const.te_short);
-            if(i == 1) {
-                //Send gap if bit was last
-                instance->encoder.upload[index++] =
-                    level_duration_make(false, (uint32_t)subghz_protocol_hay21_const.te_long * 6);
-            } else {
-                instance->encoder.upload[index++] =
-                    level_duration_make(false, (uint32_t)subghz_protocol_hay21_const.te_long);
-            }
-        }
-    }
-
-    instance->encoder.size_upload = index;
-    return;
+    subghz_block_encoder_upload(instance, &subghz_protocol_hay21_pwm, 1);
 }
 
 /** 
@@ -266,34 +229,17 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderHay21* instance = context;
     SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
     do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_hay21_const.min_count_bit_for_found);
+        ret = subghz_block_encoder_deserialize(
+            instance, flipper_format, subghz_protocol_hay21_const.min_count_bit_for_found);
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
 
         subghz_protocol_hay21_remote_controller(&instance->generic);
         subghz_protocol_encoder_hay21_get_upload(instance);
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> i * 8) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to add Key");
-            break;
-        }
+        if(!subghz_block_encoder_save(instance, flipper_format)) break;
 
-        instance->encoder.is_running = true;
     } while(false);
 
     return ret;
@@ -324,10 +270,7 @@ LevelDuration subghz_protocol_encoder_hay21_yield(void* context) {
 
 void* subghz_protocol_decoder_hay21_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderHay21* instance = malloc(sizeof(SubGhzProtocolDecoderHay21));
-    instance->base.protocol = &subghz_protocol_hay21;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(&subghz_protocol_hay21, sizeof(SubGhzProtocolDecoderHay21));
 }
 
 void subghz_protocol_decoder_hay21_free(void* context) {

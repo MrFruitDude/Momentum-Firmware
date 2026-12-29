@@ -306,79 +306,35 @@ protocol_viking_render_data:
 	.thumb_func
 	.type	protocol_viking_write_data, %function
 protocol_viking_write_data:
-	@ args = 0, pretend = 0, frame = 8
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, r7, r8, lr}
+	push	{r0, r1, r4, r5, r6, lr}
 	mov	r4, r0
 	mov	r5, r1
-	adds	r7, r4, #4
+	adds	r6, r4, #4
 	bl	protocol_viking_encoder_start
 	movs	r3, #24
-	movs	r1, #0
 	str	r3, [sp]
 	movs	r2, #32
-	mov	r3, r7
+	mov	r3, r6
+	movs	r1, #0
 	mov	r0, r4
 	bl	bit_lib_copy_bits
 	mov	r0, r4
 	bl	protocol_viking_encoder_start
-	ldrb	r1, [r5]	@ zero_extendqisi2
-	cbnz	r1, .L22
-	ldr	r3, .L28
-	str	r3, [r5, #4]
-	movs	r2, #32
-	mov	r0, r7
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r5, #8]
-	mov	r1, r2
-	mov	r0, r7
-	bl	bit_lib_get_bits_32
-	movs	r3, #3
-	str	r0, [r5, #12]
-	str	r3, [r5, #36]
-.L23:
-	movs	r0, #1
-.L24:
-	add	sp, sp, #16
+	ldr	r2, .L22
+	ldr	r1, .L22+4
+	mov	r3, r6
+	mov	r0, r5
+	add	sp, sp, #8
 	@ sp needed
-	pop	{r4, r5, r6, r7, r8, pc}
-.L22:
-	cmp	r1, #1
-	mov	r4, #0
-	bne	.L26
-	strd	r4, r4, [sp, #8]
-	ldr	r3, .L28+4
-	str	r3, [r5, #20]
-.L25:
-	ubfx	r6, r4, #5, #3
-	add	r3, sp, #16
-	add	r6, r3, r6, lsl #2
-	rsb	r1, r4, #63
-	ldr	r3, [r6, #-8]
-	mov	r0, r7
-	lsl	r8, r3, #1
-	bl	bit_lib_get_bit
-	adds	r4, r4, #1
-	orr	r0, r0, r8
-	cmp	r4, #64
-	str	r0, [r6, #-8]
-	bne	.L25
-	ldr	r3, [sp, #12]
-	str	r3, [r5, #24]
-	ldr	r3, [sp, #8]
-	str	r3, [r5, #28]
-	movs	r3, #112
-	strh	r3, [r5, #68]	@ movhi
-	b	.L23
-.L26:
-	mov	r0, r4
-	b	.L24
-.L29:
+	pop	{r4, r5, r6, lr}
+	b	lfrfid_protocol_write
+.L23:
 	.align	2
-.L28:
-	.word	557120
+.L22:
 	.word	98383
+	.word	557120
 	.size	protocol_viking_write_data, .-protocol_viking_write_data
 	.global	protocol_viking
 	.section	.rodata.str1.1,"aMS",%progbits,1

@@ -21,6 +21,7 @@
 @
 @ Horizontal: 4 pixels at a time. Vertical: up to 8 pixels at a time.
 @ Every byte becomes (byte | or) ^ xor. Color 0 uses both, 1 only or, 2 only xor.
+@ The frame buffer always has 128 bytes for 8 lines, see u8g2_DrawPixel.
 	.section	.text.u8g2_ll_hvline_vertical_top_lsb,"ax",%progbits
 	.align	2
 	.global	u8g2_ll_hvline_vertical_top_lsb
@@ -29,17 +30,14 @@
 	.thumb_func
 	.type	u8g2_ll_hvline_vertical_top_lsb, %function
 u8g2_ll_hvline_vertical_top_lsb:
-	push	{r4, r5, r6, r7, lr}
-	ldr	r7, [r0]		@ display_info
+	push	{r4, r5, r6, r7}
 	ldr	r6, [r0, #52]		@ tile_buf_ptr
-	ldrb	r7, [r7, #16]		@ tile_width
 	ldrb	r5, [r0, #146]		@ draw_color
 	bic	r4, r2, #7
-	mul	r7, r7, r4
 	add	r1, r1, r6
-	uxtah	r1, r1, r7		@ r1 = first byte
+	add	r1, r1, r4, lsl #4	@ r1 = first byte
 	and	r2, r2, #7		@ r2 = first bit
-	ldrb	r7, [sp, #20]		@ dir
+	ldrb	r7, [sp, #16]		@ dir
 	cbz	r3, 9f
 	@ r4 = or, r5 = xor, each all ones or zero
 	cmp	r5, #1
@@ -63,7 +61,8 @@ u8g2_ll_hvline_vertical_top_lsb:
 	strb	r2, [r1], #1
 	subs	r3, r3, #1
 	bne	1b
-9:	pop	{r4, r5, r6, r7, pc}
+9:	pop	{r4, r5, r6, r7}
+	bx	lr
 
 2:	tst	r1, #3
 	beq	3f
@@ -82,10 +81,9 @@ u8g2_ll_hvline_vertical_top_lsb:
 	bhs	4b
 	adds	r3, r3, #4
 	bne	1b
-	pop	{r4, r5, r6, r7, pc}
+	b	9b
 
-5:	ldrh	r0, [r0, #58]		@ pixel_buf_width
-	add	r3, r3, r2		@ r3 = end bit, counted from this byte
+5:	add	r3, r3, r2		@ r3 = end bit, counted from this byte
 	movs	r6, #255
 	lsls	r6, r6, r2		@ r6 = bits to draw in this byte
 	mov	ip, #-1
@@ -93,17 +91,17 @@ u8g2_ll_hvline_vertical_top_lsb:
 	bhs	7f
 	lsl	r2, ip, r3
 	bics	r6, r6, r2
-7:	and	lr, r6, r4
+7:	and	r0, r6, r4
 	ldrb	r2, [r1]
 	and	r7, r6, r5
-	orr	r2, r2, lr
+	orrs	r2, r2, r0
 	eors	r2, r2, r7
 	strb	r2, [r1]
-	add	r1, r1, r0
+	adds	r1, r1, #128
 	movs	r6, #255
 	subs	r3, r3, #8
 	bhi	6b
-	pop	{r4, r5, r6, r7, pc}
+	b	9b
 	.size	u8g2_ll_hvline_vertical_top_lsb, .-u8g2_ll_hvline_vertical_top_lsb
 	.section	.text.u8g2_ll_hvline_horizontal_right_lsb,"ax",%progbits
 	.align	1

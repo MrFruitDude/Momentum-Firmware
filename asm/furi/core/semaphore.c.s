@@ -1,5 +1,5 @@
 @ Main firmware build of furi/core/semaphore.c
-@ hand-written: -
+@ hand-written: furi_semaphore_acquire furi_semaphore_release
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -121,134 +121,115 @@ furi_semaphore_free:
 	pop	{r4, lr}
 	b	free
 	.size	furi_semaphore_free, .-furi_semaphore_free
+@ FuriStatus furi_semaphore_acquire(FuriSemaphore* instance, uint32_t timeout)
+@
+@ The usual way (from a thread, and it works) runs straight through.
 	.section	.text.furi_semaphore_acquire,"ax",%progbits
-	.align	1
+	.align	3
 	.global	furi_semaphore_acquire
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	furi_semaphore_acquire, %function
 furi_semaphore_acquire:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r4, r5, lr}
-	mov	r4, r1
-	mov	r5, r0
-	cbnz	r0, .L30
-	mov	ip, #2
-	.syntax unified
-	sukima133:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L30:
-	.syntax unified
-	MRS r3, ipsr
-	.thumb
-	.syntax unified
-	cbz	r3, .L31
-	cbnz	r1, .L37
-	add	r2, sp, #4
-	str	r1, [sp, #4]
-	bl	xQueueReceiveFromISR
-	cmp	r0, #1
-	beq	.L33
-.L36:
-	mvn	r0, #2
-.L29:
-	add	sp, sp, #12
-	@ sp needed
-	pop	{r4, r5, pc}
-.L33:
-	ldr	r3, [sp, #4]
-	cbz	r3, .L35
-	mov	r3, #-536813568
-	mov	r2, #268435456
-	str	r2, [r3, #3332]
-	.syntax unified
-	dsb
-	isb
-	.thumb
-	.syntax unified
-.L35:
-	add	r0, r5, #80
-	movs	r1, #2
-	bl	furi_event_loop_link_notify
-	movs	r0, #0
-	b	.L29
-.L31:
+	cbz	r0, 5f
+	push	{r3, r4, r5, lr}
+	mrs	r3, ipsr
+	mov	r4, r0
+	mov	r5, r1
+	cbnz	r3, 3f
 	bl	xQueueSemaphoreTake
 	cmp	r0, #1
-	beq	.L35
-	cmp	r4, #0
-	beq	.L36
-	mvn	r0, #1
-	b	.L29
-.L37:
-	mvn	r0, #3
-	b	.L29
+	bne	2f
+1:	ldr	r3, [r4, #84]		@ does somebody listen? See furi_event_loop_link_notify.s
+	mrs	r2, basepri
+	orrs	r3, r3, r2
+	bne	8f
+	movs	r0, #0
+	pop	{r3, r4, r5, pc}
+8:	add	r0, r4, #80		@ event_loop_link
+	movs	r1, #2			@ FuriEventLoopEventOut
+	bl	furi_event_loop_link_notify
+	movs	r0, #0
+	pop	{r3, r4, r5, pc}
+2:	cmp	r5, #0
+	ite	ne
+	mvnne	r0, #1			@ FuriStatusErrorTimeout
+	mvneq	r0, #2			@ FuriStatusErrorResource
+	pop	{r3, r4, r5, pc}
+
+3:	cbnz	r1, 4f			@ in an interrupt
+	str	r1, [sp]		@ yield = false
+	mov	r2, sp
+	bl	xQueueReceiveFromISR
+	cmp	r0, #1
+	bne	2b			@ timeout is 0 here
+	ldr	r3, [sp]
+	cmp	r3, #0
+	beq	1b
+	mov	r3, #0xe000e000
+	mov	r2, #0x10000000		@ switch threads after the interrupt
+	str	r2, [r3, #0xd04]
+	dsb
+	isb
+	b	1b
+4:	mvn	r0, #3			@ FuriStatusErrorParameter
+	pop	{r3, r4, r5, pc}
+5:	mov	ip, #2			@ furi_check failed
+	bl	__furi_crash_implementation
 	.size	furi_semaphore_acquire, .-furi_semaphore_acquire
+@ FuriStatus furi_semaphore_release(FuriSemaphore* instance)
+@
+@ The usual way (from a thread, and it works) runs straight through.
 	.section	.text.furi_semaphore_release,"ax",%progbits
-	.align	1
+	.align	3
 	.global	furi_semaphore_release
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	furi_semaphore_release, %function
 furi_semaphore_release:
-	@ args = 0, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, lr}
+	cbz	r0, 4f
+	push	{r2, r3, r4, lr}
+	mrs	r3, ipsr
 	mov	r4, r0
-	cbnz	r0, .L46
-	mov	ip, #2
-	.syntax unified
-	sukima213:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L46:
-	.syntax unified
-	MRS r3, ipsr
-	.thumb
-	.syntax unified
-	cbz	r3, .L47
-	movs	r3, #0
-	add	r1, sp, #4
-	str	r3, [sp, #4]
-	bl	xQueueGiveFromISR
+	cbnz	r3, 3f
+	movs	r1, #0
+	movs	r2, #0
+	bl	xQueueGenericSend	@ r3 = 0: queueSEND_TO_BACK
 	cmp	r0, #1
-	beq	.L48
-.L52:
-	mvn	r0, #2
-.L45:
-	add	sp, sp, #8
-	@ sp needed
-	pop	{r4, pc}
-.L48:
-	ldr	r3, [sp, #4]
-	cbz	r3, .L51
-	mov	r3, #-536813568
-	mov	r2, #268435456
-	str	r2, [r3, #3332]
-	.syntax unified
-	dsb
-	isb
-	.thumb
-	.syntax unified
-.L51:
-	add	r0, r4, #80
-	movs	r1, #1
+	bne	2f
+1:	ldr	r3, [r4, #80]		@ does somebody listen? See furi_event_loop_link_notify.s
+	mrs	r2, basepri
+	orrs	r3, r3, r2
+	bne	8f
+	movs	r0, #0
+	pop	{r2, r3, r4, pc}
+8:	add	r0, r4, #80		@ event_loop_link
+	movs	r1, #1			@ FuriEventLoopEventIn
 	bl	furi_event_loop_link_notify
 	movs	r0, #0
-	b	.L45
-.L47:
-	mov	r2, r3
-	mov	r1, r3
-	bl	xQueueGenericSend
+	pop	{r2, r3, r4, pc}
+2:	mvn	r0, #2			@ FuriStatusErrorResource
+	pop	{r2, r3, r4, pc}
+
+3:	movs	r3, #0			@ in an interrupt
+	str	r3, [sp]		@ yield = false
+	mov	r1, sp
+	bl	xQueueGiveFromISR
 	cmp	r0, #1
-	beq	.L51
-	b	.L52
+	bne	2b
+	ldr	r3, [sp]
+	cmp	r3, #0
+	beq	1b
+	mov	r3, #0xe000e000
+	mov	r2, #0x10000000		@ switch threads after the interrupt
+	str	r2, [r3, #0xd04]
+	dsb
+	isb
+	b	1b
+4:	mov	ip, #2			@ furi_check failed
+	bl	__furi_crash_implementation
 	.size	furi_semaphore_release, .-furi_semaphore_release
 	.section	.text.furi_semaphore_get_count,"ax",%progbits
 	.align	1

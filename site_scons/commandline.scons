@@ -86,6 +86,11 @@ vars.AddVariables(
         help="Build the main firmware from the assembly in asm/, 0 only to make asm/ again",
         default=True,
     ),
+    BoolVariable(
+        "MACHINE",
+        help="Use the machine code in machine/ as it is, 0 to link the assembly in asm/ instead",
+        default=True,
+    ),
     EnumVariable(
         "TARGET_HW",
         help="Hardware target",

@@ -1,7 +1,7 @@
 #include <furi.h>
 #include <toolbox/protocols/protocol.h>
 #include <bit_lib/bit_lib.h>
-#include "lfrfid_protocols.h"
+#include "lfrfid_protocols_i.h"
 
 #define INDALA224_PREAMBLE_BIT_SIZE  (30)
 #define INDALA224_PREAMBLE_DATA_SIZE (4)
@@ -175,55 +175,12 @@ static void protocol_indala224_render_data_internal(
     ProtocolIndala224* protocol,
     FuriString* result,
     bool brief) {
-    if(brief) {
-        furi_string_printf(
-            result,
-            "Raw: %02X%02X%02X%02X\n"
-            "     %02X%02X%02X%02X...",
-            protocol->data[0],
-            protocol->data[1],
-            protocol->data[2],
-            protocol->data[3],
-            protocol->data[4],
-            protocol->data[5],
-            protocol->data[6],
-            protocol->data[7]);
-    } else {
-        furi_string_printf(
-            result,
-            "Raw: %02X%02X%02X%02X %02X%02X%02X%02X\n"
-            "%02X%02X%02X%02X %02X%02X%02X%02X\n"
-            "%02X%02X%02X%02X %02X%02X%02X%02X\n"
-            "%02X%02X%02X%02X",
-            protocol->data[0],
-            protocol->data[1],
-            protocol->data[2],
-            protocol->data[3],
-            protocol->data[4],
-            protocol->data[5],
-            protocol->data[6],
-            protocol->data[7],
-            protocol->data[8],
-            protocol->data[9],
-            protocol->data[10],
-            protocol->data[11],
-            protocol->data[12],
-            protocol->data[13],
-            protocol->data[14],
-            protocol->data[15],
-            protocol->data[16],
-            protocol->data[17],
-            protocol->data[18],
-            protocol->data[19],
-            protocol->data[20],
-            protocol->data[21],
-            protocol->data[22],
-            protocol->data[23],
-            protocol->data[24],
-            protocol->data[25],
-            protocol->data[26],
-            protocol->data[27]);
+    furi_string_set(result, "Raw: ");
+    for(size_t i = 0; i < (brief ? 8 : INDALA224_DECODED_DATA_SIZE); i++) {
+        if(i && i % 4 == 0) furi_string_cat(result, brief ? "\n     " : i % 8 ? " " : "\n");
+        furi_string_cat_printf(result, "%02X", protocol->data[i]);
     }
+    if(brief) furi_string_cat(result, "...");
 }
 
 void protocol_indala224_render_data(ProtocolIndala224* protocol, FuriString* result) {
@@ -235,25 +192,14 @@ void protocol_indala224_render_brief_data(ProtocolIndala224* protocol, FuriStrin
 }
 
 bool protocol_indala224_write_data(ProtocolIndala224* protocol, void* data) {
-    LFRFIDWriteRequest* request = (LFRFIDWriteRequest*)data;
-    bool result = false;
-
-    if(request->write_type == LFRFIDWriteTypeT5577) {
-        // Config: PSK2, RF/32, 7 data blocks (matches Proxmark3 T55X7_INDALA_224_CONFIG_BLOCK)
-        // T5577 data blocks contain raw data bits; the chip handles PSK2 modulation.
-        request->t5577.block[0] = LFRFID_T5577_BITRATE_RF_32 | LFRFID_T5577_MODULATION_PSK2 |
-                                  (7 << LFRFID_T5577_MAXBLOCK_SHIFT);
-        request->t5577.block[1] = bit_lib_get_bits_32(protocol->data, 0, 32);
-        request->t5577.block[2] = bit_lib_get_bits_32(protocol->data, 32, 32);
-        request->t5577.block[3] = bit_lib_get_bits_32(protocol->data, 64, 32);
-        request->t5577.block[4] = bit_lib_get_bits_32(protocol->data, 96, 32);
-        request->t5577.block[5] = bit_lib_get_bits_32(protocol->data, 128, 32);
-        request->t5577.block[6] = bit_lib_get_bits_32(protocol->data, 160, 32);
-        request->t5577.block[7] = bit_lib_get_bits_32(protocol->data, 192, 32);
-        request->t5577.blocks_to_write = 8;
-        result = true;
-    }
-    return result;
+    // Config: PSK2, RF/32, 7 data blocks (matches Proxmark3 T55X7_INDALA_224_CONFIG_BLOCK)
+    // T5577 data blocks contain raw data bits; the chip handles PSK2 modulation.
+    return lfrfid_protocol_write(
+        data,
+        LFRFID_T5577_BITRATE_RF_32 | LFRFID_T5577_MODULATION_PSK2 |
+            (7 << LFRFID_T5577_MAXBLOCK_SHIFT),
+        0,
+        protocol->data);
 }
 
 const ProtocolBase protocol_indala224 = {

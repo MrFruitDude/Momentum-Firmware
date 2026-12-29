@@ -208,6 +208,112 @@ protocol_indala224_encoder_start:
 	strb	r2, [r3, #93]
 	pop	{r4, pc}
 	.size	protocol_indala224_encoder_start, .-protocol_indala224_encoder_start
+	.section	.rodata.protocol_indala224_render_data_internal.str1.1,"aMS",%progbits,1
+.LC0:
+	.ascii	"\012     \000"
+.LC1:
+	.ascii	"\012\000"
+.LC2:
+	.ascii	" \000"
+.LC3:
+	.ascii	"Raw: \000"
+.LC4:
+	.ascii	"%02X\000"
+.LC5:
+	.ascii	"...\000"
+	.section	.text.protocol_indala224_render_data_internal,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	protocol_indala224_render_data_internal, %function
+protocol_indala224_render_data_internal:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r3, r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	mov	r4, r1
+	mov	r5, r0
+	mov	r6, r2
+	ldr	r1, .L32
+	ldr	r9, .L32+12
+	ldr	r10, .L32+16
+	ldr	fp, .L32+20
+	mov	r0, r4
+	bl	furi_string_set_str
+	cmp	r6, #0
+	ite	ne
+	movne	r8, #8
+	moveq	r8, #28
+	adds	r5, r5, #63
+	movs	r7, #0
+.L25:
+	ldrb	r2, [r5, #1]!	@ zero_extendqisi2
+	mov	r1, r9
+	mov	r0, r4
+	adds	r7, r7, #1
+	bl	furi_string_cat_printf
+	cmp	r8, r7
+	bne	.L28
+	cbz	r6, .L24
+	mov	r0, r4
+	ldr	r1, .L32+4
+	pop	{r3, r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	b	furi_string_cat_str
+.L28:
+	lsls	r3, r7, #30
+	bne	.L25
+	cbnz	r6, .L30
+	tst	r7, #7
+	ldr	r1, .L32+8
+	it	ne
+	movne	r1, fp
+.L27:
+	mov	r0, r4
+	bl	furi_string_cat_str
+	b	.L25
+.L30:
+	mov	r1, r10
+	b	.L27
+.L24:
+	pop	{r3, r4, r5, r6, r7, r8, r9, r10, fp, pc}
+.L33:
+	.align	2
+.L32:
+	.word	.LC3
+	.word	.LC5
+	.word	.LC1
+	.word	.LC4
+	.word	.LC0
+	.word	.LC2
+	.size	protocol_indala224_render_data_internal, .-protocol_indala224_render_data_internal
+	.section	.text.protocol_indala224_render_data,"ax",%progbits
+	.align	1
+	.global	protocol_indala224_render_data
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	protocol_indala224_render_data, %function
+protocol_indala224_render_data:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	movs	r2, #0
+	b	protocol_indala224_render_data_internal
+	.size	protocol_indala224_render_data, .-protocol_indala224_render_data
+	.section	.text.protocol_indala224_render_brief_data,"ax",%progbits
+	.align	1
+	.global	protocol_indala224_render_brief_data
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	protocol_indala224_render_brief_data, %function
+protocol_indala224_render_brief_data:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	movs	r2, #1
+	b	protocol_indala224_render_data_internal
+	.size	protocol_indala224_render_brief_data, .-protocol_indala224_render_brief_data
 	.section	.text.protocol_indala224_write_data,"ax",%progbits
 	.align	1
 	.global	protocol_indala224_write_data
@@ -218,58 +324,16 @@ protocol_indala224_encoder_start:
 protocol_indala224_write_data:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
-	mov	r4, r1
-	ldrb	r1, [r1]	@ zero_extendqisi2
-	cbnz	r1, .L26
-	ldr	r3, .L27
-	str	r3, [r4, #4]
-	add	r5, r0, #64
-	movs	r2, #32
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	mov	r1, r2
-	str	r0, [r4, #8]
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #12]
-	movs	r1, #64
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #16]
-	movs	r1, #96
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #20]
-	movs	r1, #128
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #24]
-	movs	r1, #160
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #28]
-	movs	r1, #192
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r3, #8
-	str	r0, [r4, #32]
-	str	r3, [r4, #36]
-	movs	r0, #1
-.L25:
-	pop	{r3, r4, r5, pc}
-.L26:
-	movs	r0, #0
-	b	.L25
-.L28:
+	@ link register save eliminated.
+	mov	r3, r0
+	adds	r3, r3, #64
+	mov	r0, r1
+	movs	r2, #0
+	ldr	r1, .L37
+	b	lfrfid_protocol_write
+.L38:
 	.align	2
-.L27:
+.L37:
 	.word	532704
 	.size	protocol_indala224_write_data, .-protocol_indala224_write_data
 	.section	.text.protocol_indala224_decoder_feed_internal,"ax",%progbits
@@ -287,19 +351,19 @@ protocol_indala224_decoder_feed_internal:
 	push	{r4, r5, r6, r7, r8, lr}
 	mov	r8, r0
 	mov	r4, r2
-	bls	.L30
-.L38:
+	bls	.L40
+.L48:
 	movs	r5, #0
-.L31:
+.L41:
 	mov	r0, r5
 	pop	{r4, r5, r6, r7, r8, pc}
-.L30:
+.L40:
 	movs	r7, #0
 	movs	r3, #255
 	udiv	r6, r1, r3
-.L32:
+.L42:
 	cmp	r7, r6
-	beq	.L38
+	beq	.L48
 	mov	r2, r8
 	movs	r1, #32
 	mov	r0, r4
@@ -308,48 +372,48 @@ protocol_indala224_decoder_feed_internal:
 	mov	r0, r4
 	bl	protocol_indala224_check_preamble
 	mov	r5, r0
-	cbnz	r0, .L33
-.L35:
+	cbnz	r0, .L43
+.L45:
 	adds	r7, r7, #1
-	b	.L32
-.L33:
+	b	.L42
+.L43:
 	movs	r1, #224
 	mov	r0, r4
 	bl	protocol_indala224_check_preamble
 	cmp	r0, #0
-	bne	.L31
+	bne	.L41
 	movs	r2, #8
 	movs	r1, #224
 	mov	r0, r4
 	bl	bit_lib_get_bits
 	cmp	r0, #127
-	bne	.L35
+	bne	.L45
 	movs	r2, #8
 	movs	r1, #232
 	mov	r0, r4
 	bl	bit_lib_get_bits
 	cmp	r0, #255
-	bne	.L35
+	bne	.L45
 	movs	r2, #8
 	movs	r1, #240
 	mov	r0, r4
 	bl	bit_lib_get_bits
 	cmp	r0, #255
-	bne	.L35
+	bne	.L45
 	movs	r2, #6
 	movs	r1, #248
 	mov	r0, r4
 	bl	bit_lib_get_bits
 	cmp	r0, #63
-	bne	.L35
-	b	.L31
+	bne	.L45
+	b	.L41
 	.size	protocol_indala224_decoder_feed_internal, .-protocol_indala224_decoder_feed_internal
 	.section	.rodata.protocol_indala224_decoder_feed.str1.1,"aMS",%progbits,1
-.LC0:
+.LC6:
 	.ascii	"Positive\000"
-.LC1:
+.LC7:
 	.ascii	"Indala224\000"
-.LC2:
+.LC8:
 	.ascii	"Negative\000"
 	.section	.text.protocol_indala224_decoder_feed,"ax",%progbits
 	.align	1
@@ -366,173 +430,50 @@ protocol_indala224_decoder_feed:
 	mov	r4, r0
 	mov	r6, r1
 	mov	r5, r2
-	bhi	.L40
-.L44:
+	bhi	.L50
+.L54:
 	movs	r0, #0
-.L41:
+.L51:
 	pop	{r3, r4, r5, r6, r7, pc}
-.L40:
+.L50:
 	mov	r2, r0
 	mov	r1, r5
 	mov	r0, r6
 	bl	protocol_indala224_decoder_feed_internal
-	cbz	r0, .L42
+	cbz	r0, .L52
 	mov	r1, r4
 	add	r0, r4, #64
 	bl	protocol_indala224_decoder_save
-	ldr	r2, .L49
-.L48:
-	ldr	r1, .L49+4
+	ldr	r2, .L59
+.L58:
+	ldr	r1, .L59+4
 	movs	r0, #5
 	bl	furi_log_print_format
 	movs	r0, #1
-	b	.L41
-.L42:
+	b	.L51
+.L52:
 	add	r7, r4, #32
 	mov	r2, r7
 	mov	r1, r5
 	eor	r0, r6, #1
 	bl	protocol_indala224_decoder_feed_internal
 	cmp	r0, #0
-	beq	.L44
+	beq	.L54
 	mov	r1, r7
 	add	r0, r4, #64
 	bl	protocol_indala224_decoder_save
-	ldr	r2, .L49+8
-	b	.L48
-.L50:
+	ldr	r2, .L59+8
+	b	.L58
+.L60:
 	.align	2
-.L49:
-	.word	.LC0
-	.word	.LC1
-	.word	.LC2
+.L59:
+	.word	.LC6
+	.word	.LC7
+	.word	.LC8
 	.size	protocol_indala224_decoder_feed, .-protocol_indala224_decoder_feed
-	.section	.rodata.protocol_indala224_render_brief_data.str1.1,"aMS",%progbits,1
-.LC3:
-	.ascii	"Raw: %02X%02X%02X%02X\012     %02X%02X%02X%02X...\000"
-	.section	.text.protocol_indala224_render_brief_data,"ax",%progbits
-	.align	1
-	.global	protocol_indala224_render_brief_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_indala224_render_brief_data, %function
-protocol_indala224_render_brief_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, lr}
-	mov	r2, r0
-	mov	r0, r1
-	ldrb	r3, [r2, #71]	@ zero_extendqisi2
-	str	r3, [sp, #20]
-	ldrb	r3, [r2, #70]	@ zero_extendqisi2
-	str	r3, [sp, #16]
-	ldrb	r3, [r2, #69]	@ zero_extendqisi2
-	str	r3, [sp, #12]
-	ldrb	r3, [r2, #68]	@ zero_extendqisi2
-	str	r3, [sp, #8]
-	ldrb	r3, [r2, #67]	@ zero_extendqisi2
-	str	r3, [sp, #4]
-	ldrb	r3, [r2, #66]	@ zero_extendqisi2
-	str	r3, [sp]
-	ldrb	r3, [r2, #65]	@ zero_extendqisi2
-	ldr	r1, .L52
-	ldrb	r2, [r2, #64]	@ zero_extendqisi2
-	bl	furi_string_printf
-	add	sp, sp, #28
-	@ sp needed
-	ldr	pc, [sp], #4
-.L53:
-	.align	2
-.L52:
-	.word	.LC3
-	.size	protocol_indala224_render_brief_data, .-protocol_indala224_render_brief_data
-	.section	.rodata.protocol_indala224_render_data.str1.1,"aMS",%progbits,1
-.LC4:
-	.ascii	"Raw: %02X%02X%02X%02X %02X%02X%02X%02X\012%02X%02X%"
-	.ascii	"02X%02X %02X%02X%02X%02X\012%02X%02X%02X%02X %02X%0"
-	.ascii	"2X%02X%02X\012%02X%02X%02X%02X\000"
-	.section	.text.protocol_indala224_render_data,"ax",%progbits
-	.align	1
-	.global	protocol_indala224_render_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_indala224_render_data, %function
-protocol_indala224_render_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{lr}
-	mov	r2, r0
-	sub	sp, sp, #108
-	ldrb	r3, [r2, #91]	@ zero_extendqisi2
-	str	r3, [sp, #100]
-	ldrb	r3, [r2, #90]	@ zero_extendqisi2
-	str	r3, [sp, #96]
-	ldrb	r3, [r2, #89]	@ zero_extendqisi2
-	str	r3, [sp, #92]
-	ldrb	r3, [r2, #88]	@ zero_extendqisi2
-	str	r3, [sp, #88]
-	ldrb	r3, [r2, #87]	@ zero_extendqisi2
-	str	r3, [sp, #84]
-	ldrb	r3, [r2, #86]	@ zero_extendqisi2
-	str	r3, [sp, #80]
-	ldrb	r3, [r2, #85]	@ zero_extendqisi2
-	str	r3, [sp, #76]
-	ldrb	r3, [r2, #84]	@ zero_extendqisi2
-	str	r3, [sp, #72]
-	ldrb	r3, [r2, #83]	@ zero_extendqisi2
-	str	r3, [sp, #68]
-	ldrb	r3, [r2, #82]	@ zero_extendqisi2
-	str	r3, [sp, #64]
-	ldrb	r3, [r2, #81]	@ zero_extendqisi2
-	str	r3, [sp, #60]
-	ldrb	r3, [r2, #80]	@ zero_extendqisi2
-	str	r3, [sp, #56]
-	ldrb	r3, [r2, #79]	@ zero_extendqisi2
-	str	r3, [sp, #52]
-	ldrb	r3, [r2, #78]	@ zero_extendqisi2
-	str	r3, [sp, #48]
-	ldrb	r3, [r2, #77]	@ zero_extendqisi2
-	str	r3, [sp, #44]
-	ldrb	r3, [r2, #76]	@ zero_extendqisi2
-	str	r3, [sp, #40]
-	ldrb	r3, [r2, #75]	@ zero_extendqisi2
-	str	r3, [sp, #36]
-	ldrb	r3, [r2, #74]	@ zero_extendqisi2
-	str	r3, [sp, #32]
-	ldrb	r3, [r2, #73]	@ zero_extendqisi2
-	str	r3, [sp, #28]
-	ldrb	r3, [r2, #72]	@ zero_extendqisi2
-	str	r3, [sp, #24]
-	ldrb	r3, [r2, #71]	@ zero_extendqisi2
-	str	r3, [sp, #20]
-	ldrb	r3, [r2, #70]	@ zero_extendqisi2
-	str	r3, [sp, #16]
-	ldrb	r3, [r2, #69]	@ zero_extendqisi2
-	str	r3, [sp, #12]
-	ldrb	r3, [r2, #68]	@ zero_extendqisi2
-	str	r3, [sp, #8]
-	ldrb	r3, [r2, #67]	@ zero_extendqisi2
-	str	r3, [sp, #4]
-	ldrb	r3, [r2, #66]	@ zero_extendqisi2
-	str	r3, [sp]
-	ldrb	r3, [r2, #65]	@ zero_extendqisi2
-	ldrb	r2, [r2, #64]	@ zero_extendqisi2
-	mov	r0, r1
-	ldr	r1, .L55
-	bl	furi_string_printf
-	add	sp, sp, #108
-	@ sp needed
-	ldr	pc, [sp], #4
-.L56:
-	.align	2
-.L55:
-	.word	.LC4
-	.size	protocol_indala224_render_data, .-protocol_indala224_render_data
 	.global	protocol_indala224
 	.section	.rodata.str1.1,"aMS",%progbits,1
-.LC5:
+.LC9:
 	.ascii	"Motorola\000"
 	.section	.rodata.protocol_indala224,"a"
 	.align	2
@@ -540,8 +481,8 @@ protocol_indala224_render_data:
 	.size	protocol_indala224, 64
 protocol_indala224:
 	.word	28
-	.word	.LC1
-	.word	.LC5
+	.word	.LC7
+	.word	.LC9
 	.word	2
 	.byte	6
 	.space	3

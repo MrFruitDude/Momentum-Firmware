@@ -185,23 +185,25 @@ rpc_system_property_get_callback:
 	.thumb_func
 	.type	rpc_system_property_alloc, %function
 rpc_system_property_alloc:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, lr}
-	ldr	r3, .L14
-	str	r0, [sp, #12]
-	movs	r4, #0
-	add	r2, sp, #4
-	movs	r1, #61
-	str	r4, [sp, #4]
-	str	r3, [sp, #8]
-	bl	rpc_add_handler
-	mov	r0, r4
-	add	sp, sp, #16
-	@ sp needed
-	pop	{r4, pc}
+	push	{r3, lr}
+	mov	r1, r0
+	ldr	r2, .L14
+	movs	r3, #1
+	bl	rpc_add_handlers
+	movs	r0, #0
+	pop	{r3, pc}
 .L15:
 	.align	2
 .L14:
-	.word	rpc_system_property_get_process
+	.word	rpc_property_handlers
 	.size	rpc_system_property_alloc, .-rpc_system_property_alloc
+	.section	.rodata.rpc_property_handlers,"a"
+	.align	2
+	.type	rpc_property_handlers, %object
+	.size	rpc_property_handlers, 8
+rpc_property_handlers:
+	.word	rpc_system_property_get_process
+	.short	61
+	.space	2

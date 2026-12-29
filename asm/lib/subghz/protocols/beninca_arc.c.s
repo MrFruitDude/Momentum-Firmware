@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"beninca_arc.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_beninca_arc_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"Beninca ARC\000"
 	.section	.text.subghz_protocol_encoder_beninca_arc_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_beninca_arc_alloc
@@ -31,75 +28,23 @@ subghz_protocol_encoder_beninca_arc_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, lr}
+	mov	r2, #800
 	mov	r5, r0
-	movs	r0, #80
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	movs	r3, #1
+	movs	r1, #80
+	ldr	r0, .L15
+	bl	subghz_block_encoder_alloc
 	mov	r4, r0
 	mov	r0, r5
 	bl	subghz_environment_get_keystore
-	movs	r3, #1
-	str	r3, [r4, #8]
-	mov	r3, #800
 	str	r0, [r4, #72]
-	str	r3, [r4, #16]
-	mov	r0, #3200
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
 	mov	r0, r4
 	pop	{r3, r4, r5, pc}
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_beninca_arc
-	.word	.LC0
 	.size	subghz_protocol_encoder_beninca_arc_alloc, .-subghz_protocol_encoder_beninca_arc_alloc
-	.section	.text.subghz_protocol_decoder_beninca_arc_alloc,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_beninca_arc_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_beninca_arc_alloc, %function
-subghz_protocol_decoder_beninca_arc_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
-	mov	r5, r0
-	movs	r0, #96
-	bl	malloc
-	ldr	r3, .L18
-	str	r3, [r0]
-	ldr	r3, .L18+4
-	str	r3, [r0, #40]
-	mov	r4, r0
-	mov	r0, r5
-	bl	subghz_environment_get_keystore
-	movs	r3, #0
-	str	r0, [r4, #88]
-	str	r3, [r4, #16]
-	mov	r0, r4
-	pop	{r3, r4, r5, pc}
-.L19:
-	.align	2
-.L18:
-	.word	subghz_protocol_beninca_arc
-	.word	.LC0
-	.size	subghz_protocol_decoder_beninca_arc_alloc, .-subghz_protocol_decoder_beninca_arc_alloc
-	.section	.rodata.subghz_protocol_decoder_beninca_arc_serialize.str1.1,"aMS",%progbits,1
-.LC1:
-	.ascii	"Rewind error\000"
-.LC2:
-	.ascii	"BenincaARC\000"
-.LC3:
-	.ascii	"Data\000"
-.LC4:
-	.ascii	"Unable to add Data\000"
 	.section	.text.subghz_protocol_decoder_beninca_arc_serialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_beninca_arc_serialize
@@ -108,63 +53,11 @@ subghz_protocol_decoder_beninca_arc_alloc:
 	.thumb_func
 	.type	subghz_protocol_decoder_beninca_arc_serialize, %function
 subghz_protocol_decoder_beninca_arc_serialize:
-	@ args = 0, pretend = 0, frame = 8
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r4, r5, r6, r7, lr}
-	mov	r5, r0
+	@ link register save eliminated.
 	adds	r0, r0, #40
-	mov	r6, r1
-	bl	subghz_block_generic_serialize
-	movs	r3, #0
-	strd	r3, r3, [sp]
-	ldrd	ip, r7, [r5, #56]
-	mov	r4, r0
-	add	r5, sp, #8
-.L23:
-	rsb	r0, r3, #32
-	sub	r1, r3, #32
-	lsr	r2, ip, r3
-	lsl	r0, r7, r0
-	orrs	r2, r2, r0
-	lsr	r1, r7, r1
-	adds	r3, r3, #8
-	orrs	r2, r2, r1
-	cmp	r3, #64
-	strb	r2, [r5, #-1]!
-	bne	.L23
-	mov	r0, r6
-	bl	flipper_format_rewind
-	cbnz	r0, .L24
-	ldr	r2, .L29
-.L28:
-	ldr	r1, .L29+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r4, #9
-.L22:
-	mov	r0, r4
-	add	sp, sp, #12
-	@ sp needed
-	pop	{r4, r5, r6, r7, pc}
-.L24:
-	cmp	r4, #0
-	bne	.L22
-	ldr	r1, .L29+8
-	movs	r3, #8
-	mov	r2, sp
-	mov	r0, r6
-	bl	flipper_format_insert_or_update_hex
-	cmp	r0, #0
-	bne	.L22
-	ldr	r2, .L29+12
-	b	.L28
-.L30:
-	.align	2
-.L29:
-	.word	.LC1
-	.word	.LC2
-	.word	.LC3
-	.word	.LC4
+	b	subghz_block_generic_serialize_data_2
 	.size	subghz_protocol_decoder_beninca_arc_serialize, .-subghz_protocol_decoder_beninca_arc_serialize
 	.section	.text.get_subghz_protocol_beninca_arc_aes_key,"ax",%progbits
 	.align	1
@@ -181,20 +74,20 @@ get_subghz_protocol_beninca_arc_aes_key:
 	ldr	r6, [r0]
 	movs	r3, #0
 	movs	r5, #24
-.L32:
+.L21:
 	cmp	r3, r6
-	beq	.L37
+	beq	.L26
 	ldr	r2, [r0, #8]
 	mla	r2, r5, r3, r2
 	adds	r3, r3, #1
 	ldrh	r1, [r2, #16]
 	cmp	r1, #9
-	bne	.L32
+	bne	.L21
 	ldrd	r3, r2, [r2, #8]
-.L33:
+.L22:
 	subs	r7, r4, #1
 	movs	r1, #56
-.L35:
+.L24:
 	rsb	r6, r1, #32
 	sub	r5, r1, #32
 	lsr	r0, r3, r1
@@ -205,12 +98,12 @@ get_subghz_protocol_beninca_arc_aes_key:
 	orrs	r0, r0, r5
 	cmn	r1, #8
 	strb	r0, [r7, #1]!
-	bne	.L35
+	bne	.L24
 	rev	r1, r2
 	rev	r3, r3
 	adds	r4, r4, #7
 	movs	r2, #56
-.L36:
+.L25:
 	rsb	r6, r2, #32
 	sub	r5, r2, #32
 	lsr	r0, r1, r2
@@ -221,12 +114,12 @@ get_subghz_protocol_beninca_arc_aes_key:
 	orrs	r0, r0, r5
 	cmn	r2, #8
 	strb	r0, [r4, #1]!
-	bne	.L36
+	bne	.L25
 	pop	{r3, r4, r5, r6, r7, pc}
-.L37:
+.L26:
 	movs	r3, #0
 	mov	r2, r3
-	b	.L33
+	b	.L22
 	.size	get_subghz_protocol_beninca_arc_aes_key, .-get_subghz_protocol_beninca_arc_aes_key
 	.section	.text.subghz_protocol_beninca_arc_encrypt,"ax",%progbits
 	.align	1
@@ -276,7 +169,7 @@ subghz_protocol_beninca_arc_encrypt:
 	ldrd	r6, r2, [r4, #8]
 	ldrd	r0, r3, [r4, #16]
 	mov	r1, sp
-.L42:
+.L31:
 	ldrb	r7, [r1], #1	@ zero_extendqisi2
 	lsls	r2, r2, #8
 	adds	r5, r5, #1
@@ -288,7 +181,7 @@ subghz_protocol_beninca_arc_encrypt:
 	cmp	r5, #8
 	orr	r3, r3, r0, lsr #24
 	orr	r0, r7, r0, lsl #8
-	bne	.L42
+	bne	.L31
 	strd	r6, r2, [r4, #8]
 	strd	r0, r3, [r4, #16]
 	add	sp, sp, #212
@@ -313,7 +206,7 @@ subghz_protocol_beninca_arc_decrypt:
 	mov	r6, r1
 	movs	r3, #56
 	mov	r7, r5
-.L45:
+.L34:
 	rsb	r0, r3, #32
 	sub	r1, r3, #32
 	lsr	r2, r9, r3
@@ -332,7 +225,7 @@ subghz_protocol_beninca_arc_decrypt:
 	orrs	r2, r2, r1
 	cmn	r3, #8
 	strb	r2, [r5, #7]
-	bne	.L45
+	bne	.L34
 	movs	r1, #16
 	mov	r0, r7
 	bl	reverse_bits_in_bytes
@@ -366,10 +259,10 @@ subghz_protocol_beninca_arc_decrypt:
 	uxth	r3, r3
 	str	r3, [r4, #40]
 	bl	subghz_custom_btn_get_original
-	cbnz	r0, .L46
+	cbnz	r0, .L35
 	ldrb	r0, [r4, #30]	@ zero_extendqisi2
 	bl	subghz_custom_btn_set_original
-.L46:
+.L35:
 	movs	r0, #2
 	bl	subghz_custom_btn_set_max
 	mov	r0, r5
@@ -379,20 +272,14 @@ subghz_protocol_beninca_arc_decrypt:
 	pop	{r4, r5, r6, r7, r8, r9, pc}
 	.size	subghz_protocol_beninca_arc_decrypt, .-subghz_protocol_beninca_arc_decrypt
 	.section	.rodata.subghz_protocol_encoder_beninca_arc_deserialize.str1.1,"aMS",%progbits,1
-.LC5:
-	.ascii	"Deserialize error\000"
-.LC6:
-	.ascii	"Repeat\000"
-.LC7:
-	.ascii	"Missing Data\000"
-.LC8:
+.LC0:
 	.ascii	"Button sucessfully changed to 0x%X\000"
-.LC9:
+.LC1:
+	.ascii	"BenincaARC\000"
+.LC2:
 	.ascii	"Key\000"
-.LC10:
-	.ascii	"Unable to update Key\000"
-.LC11:
-	.ascii	"Unable to update Data\000"
+.LC3:
+	.ascii	"Data\000"
 	.section	.text.subghz_protocol_encoder_beninca_arc_deserialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_beninca_arc_deserialize
@@ -401,288 +288,180 @@ subghz_protocol_beninca_arc_decrypt:
 	.thumb_func
 	.type	subghz_protocol_encoder_beninca_arc_deserialize, %function
 subghz_protocol_encoder_beninca_arc_deserialize:
-	@ args = 0, pretend = 0, frame = 24
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	add	r3, r0, #24
-	sub	sp, sp, #28
+	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	movs	r2, #0
 	mov	r4, r0
-	mov	r0, r3
-	mov	r5, r1
-	str	r3, [sp, #8]
-	bl	subghz_block_generic_deserialize
-	mov	r6, r0
-	cbz	r0, .L49
-	ldr	r2, .L95
-.L94:
-	ldr	r1, .L95+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	mov	r6, #-1
-.L48:
-	mov	r0, r6
-	add	sp, sp, #28
+	mov	r8, r1
+	bl	subghz_block_encoder_deserialize
+	mov	r7, r0
+	cbz	r0, .L38
+.L40:
+	mov	r7, #-1
+.L37:
+	mov	r0, r7
+	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L49:
-	ldr	r1, .L95+8
-	movs	r3, #1
-	add	r2, r4, #8
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	mov	r0, r5
-	bl	flipper_format_rewind
-	cbnz	r0, .L51
-.L64:
-	ldr	r2, .L95+12
-	b	.L94
-.L51:
-	ldr	r1, .L95+16
-	movs	r3, #8
-	add	r2, sp, #16
-	mov	r0, r5
-	strd	r6, r6, [sp, #16]
-	bl	flipper_format_read_hex
-	cbnz	r0, .L52
-	ldr	r2, .L95+20
-	b	.L94
-.L52:
-	ldrd	r0, r3, [r4, #40]
-	add	r1, sp, #16
-	movs	r2, #8
-.L53:
-	ldrb	r7, [r1], #1	@ zero_extendqisi2
-	subs	r2, r2, #1
-	lsls	r3, r3, #8
-	ands	r2, r2, #255
-	orr	r3, r3, r0, lsr #24
-	orr	r0, r7, r0, lsl #8
-	bne	.L53
-	strd	r0, r3, [r4, #40]
+.L38:
+	add	fp, r4, #24
+	mov	r1, r8
+	mov	r0, fp
+	bl	subghz_block_read_data_2
+	cmp	r0, #0
+	beq	.L40
 	ldr	r1, [r4, #72]
-	ldr	r0, [sp, #8]
+	mov	r0, fp
 	bl	subghz_protocol_beninca_arc_decrypt
-	bl	furi_hal_subghz_get_rolling_counter_mult
-	ldr	r3, .L95+24
-	cmp	r0, r3
-	beq	.L54
+	mov	r3, r7
+	mov	r2, #-1
+	mov	r1, r7
 	add	r0, r4, #56
-	bl	subghz_block_generic_global_counter_override_get
-	cbnz	r0, .L55
-	bl	furi_hal_subghz_get_rolling_counter_mult
-	bl	furi_hal_subghz_get_rolling_counter_mult
+	bl	subghz_block_counter_add
+	cbnz	r0, .L41
 	ldr	r3, [r4, #56]
-	add	r3, r3, r0
-.L93:
+	adds	r3, r3, #1
 	str	r3, [r4, #56]
-.L55:
+.L41:
 	bl	subghz_custom_btn_get
-	mov	r7, r0
+	mov	r5, r0
 	bl	subghz_custom_btn_get_original
 	mov	r3, r0
-	cbz	r7, .L56
-	cmp	r7, #1
-	bne	.L57
+	cbz	r5, .L42
+	cmp	r5, #1
+	bne	.L43
 	cmp	r0, #2
-	beq	.L70
+	beq	.L46
 	cmp	r0, #4
-	beq	.L71
+	beq	.L47
 	cmp	r0, #0
 	it	eq
 	moveq	r3, #4
-.L56:
+.L42:
 	mov	r0, r4
 	strb	r3, [r0, #54]!
 	bl	subghz_block_generic_global_button_override_get
-	cbz	r0, .L58
+	cbz	r0, .L44
 	ldrb	r3, [r4, #54]	@ zero_extendqisi2
-	ldr	r2, .L95+28
-	ldr	r1, .L95+4
+	ldr	r2, .L71
+	ldr	r1, .L71+4
 	movs	r0, #5
 	bl	furi_log_print_format
-.L58:
-	movw	r7, #1028
-	mov	r8, #2
-	mov	fp, #0
-.L63:
-	mov	r2, r8
-	mov	r3, fp
+.L44:
+	mov	r9, #0
+	movs	r6, #2
+	mov	r5, r9
+.L45:
+	mov	r2, r6
+	mov	r3, r9
 	ldr	r1, [r4, #72]
-	ldr	r0, [sp, #8]
+	mov	r0, fp
 	bl	subghz_protocol_beninca_arc_encrypt
-	ldr	r3, [r4, #32]
-	str	r3, [sp, #12]
-	ldr	r9, [r4, #36]
-	ldr	r2, [r4, #20]
-	subw	r3, r7, #1028
-	str	r3, [sp, #4]
-	movs	r3, #63
-.L60:
-	ldr	r1, [sp, #4]
-	add	r10, r2, r1
-	adds	r1, r1, #4
-	mov	r0, r1
-	ldr	r1, [sp, #12]
-	rsb	lr, r3, #32
-	sub	ip, r3, #32
-	lsrs	r1, r1, r3
-	lsl	lr, r9, lr
-	lsr	ip, r9, ip
-	orr	r1, r1, lr
-	orr	r1, r1, ip
-	lsls	r1, r1, #31
-	ittee	pl
-	movpl	ip, #600
-	movpl	r1, #300
-	movmi	ip, #300
-	movmi	r1, #600
-	orr	r1, r1, #1073741824
-	orr	ip, ip, #-2147483648
-	str	ip, [r10]
-	str	r1, [r2, r0]
-	ldr	r1, [sp, #4]
-	subs	r3, r3, #1
-	adds	r1, r1, #8
-	str	r1, [sp, #4]
-	adds	r1, r3, #1
-	bne	.L60
-	ldr	r3, [r4, #40]
-	ldr	r9, [r4, #44]
-	str	r3, [sp, #4]
-	sub	r1, r7, #516
-	add	r1, r1, r2
-	movs	r3, #63
-.L62:
-	ldr	r0, [sp, #4]
-	rsb	lr, r3, #32
-	sub	ip, r3, #32
-	lsrs	r0, r0, r3
-	lsl	lr, r9, lr
-	lsr	ip, r9, ip
-	orr	r0, r0, lr
-	orr	r0, r0, ip
-	lsls	r0, r0, #31
-	add	r10, r1, #4
-	ittee	pl
-	movpl	ip, #600
-	movpl	r0, #300
-	movmi	ip, #300
-	movmi	r0, #600
-	orr	ip, ip, #-2147483648
-	orr	r0, r0, #1073741824
-	subs	r3, r3, #1
-	str	ip, [r1], #8
-	str	r0, [r10]
-	bcs	.L62
-	adds	r3, r2, r7
-	ldr	r1, .L95+32
-	str	r1, [r3, #-4]
-	ldr	r3, .L95+36
-	str	r3, [r2, r7]
-	adds	r8, r8, #2
-	add	r7, r7, #1032
-	movw	r3, #4124
-	adc	fp, fp, #0
-	cmp	r7, r3
-	bne	.L63
-	movw	r3, #774
-	str	r3, [r4, #16]
-	mov	r0, r5
-	bl	flipper_format_rewind
+	mov	r10, #1
+	movs	r3, #64
+	ldr	r0, [r4, #20]
+	ldr	r1, .L71+8
+	strd	r3, r10, [sp]
+	add	r0, r0, r5, lsl #2
+	ldrd	r2, [r4, #32]
+	bl	subghz_block_upload_bits
+	movs	r3, #64
+	str	r10, [sp, #4]
+	str	r3, [sp]
+	ldrd	r2, [r4, #40]
+	ldr	r1, .L71+8
+	bl	subghz_block_upload_bits
+	ldr	r3, .L71+12
+	ldr	r2, .L71+16
+	strd	r2, r3, [r0]
+	ldr	r3, [r4, #20]
+	adds	r6, r6, #2
+	add	r5, r0, #8
+	sub	r5, r5, r3
+	adc	r9, r9, #0
+	sub	r3, r6, #8
+	orrs	r3, r3, r9
+	asr	r5, r5, #2
+	bne	.L45
+	str	r5, [r4, #16]
+	mov	r0, r8
+	bl	subghz_block_rewind
 	cmp	r0, #0
-	beq	.L64
-	ldrd	r8, lr, [r4, #32]
-	add	r7, sp, #24
-	mov	ip, r7
-	movs	r3, #0
-.L65:
-	rsb	r0, r3, #32
-	sub	r1, r3, #32
-	lsr	r2, r8, r3
-	lsl	r0, lr, r0
-	orrs	r2, r2, r0
-	lsr	r1, lr, r1
-	adds	r3, r3, #8
-	orrs	r2, r2, r1
-	cmp	r3, #64
-	strb	r2, [ip, #-1]!
-	bne	.L65
-	ldr	r1, .L95+40
-	movs	r3, #8
-	add	r2, sp, #16
-	mov	r0, r5
-	bl	flipper_format_update_hex
-	cbnz	r0, .L66
-	ldr	r2, .L95+44
-	b	.L94
-.L54:
-	ldr	r3, [r4, #56]
-	adds	r3, r3, #1
-	b	.L93
-.L57:
-	cmp	r7, #2
-	bne	.L56
+	beq	.L40
+	ldrd	r2, [r4, #32]
+	ldr	r1, .L71+20
+	mov	r0, r8
+	bl	subghz_block_update_hex64
+	cmp	r0, #0
+	beq	.L40
+	ldrd	r2, [r4, #40]
+	ldr	r1, .L71+24
+	mov	r0, r8
+	bl	subghz_block_update_hex64
+	cmp	r0, #0
+	beq	.L40
+	strb	r10, [r4, #4]
+	b	.L37
+.L43:
+	cmp	r5, #2
+	bne	.L42
 	cmp	r0, #2
-	beq	.L74
+	beq	.L50
 	cmp	r0, #4
-	beq	.L74
+	beq	.L50
 	cmp	r0, #0
 	it	eq
 	moveq	r3, #2
-	b	.L56
-.L70:
+	b	.L42
+.L46:
 	movs	r3, #4
-	b	.L56
-.L71:
+	b	.L42
+.L47:
 	movs	r3, #2
-	b	.L56
-.L74:
+	b	.L42
+.L50:
 	movs	r3, #0
-	b	.L56
-.L66:
-	ldrd	lr, ip, [r4, #40]
-	movs	r3, #0
-.L67:
-	rsb	r0, r3, #32
-	sub	r1, r3, #32
-	lsr	r2, lr, r3
-	lsl	r0, ip, r0
-	orrs	r2, r2, r0
-	lsr	r1, ip, r1
-	adds	r3, r3, #8
-	orrs	r2, r2, r1
-	cmp	r3, #64
-	strb	r2, [r7, #-1]!
-	bne	.L67
-	ldr	r1, .L95+16
-	movs	r3, #8
-	add	r2, sp, #16
-	mov	r0, r5
-	bl	flipper_format_update_hex
-	cbnz	r0, .L68
-	ldr	r2, .L95+48
-	b	.L94
-.L68:
-	movs	r3, #1
-	strb	r3, [r4, #4]
-	b	.L48
-.L96:
+	b	.L42
+.L72:
 	.align	2
-.L95:
-	.word	.LC5
-	.word	.LC2
-	.word	.LC6
+.L71:
+	.word	.LC0
 	.word	.LC1
-	.word	.LC3
-	.word	.LC7
-	.word	-2147483647
-	.word	.LC8
-	.word	-2147483348
+	.word	subghz_protocol_beninca_arc_bits
 	.word	1073750824
-	.word	.LC9
-	.word	.LC10
-	.word	.LC11
+	.word	-2147483348
+	.word	.LC2
+	.word	.LC3
 	.size	subghz_protocol_encoder_beninca_arc_deserialize, .-subghz_protocol_encoder_beninca_arc_deserialize
+	.section	.text.subghz_protocol_decoder_beninca_arc_alloc,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_decoder_beninca_arc_alloc
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_decoder_beninca_arc_alloc, %function
+subghz_protocol_decoder_beninca_arc_alloc:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r3, r4, r5, lr}
+	movs	r1, #96
+	mov	r5, r0
+	ldr	r0, .L74
+	bl	subghz_block_decoder_alloc
+	mov	r4, r0
+	mov	r0, r5
+	bl	subghz_environment_get_keystore
+	movs	r3, #0
+	str	r0, [r4, #88]
+	str	r3, [r4, #16]
+	mov	r0, r4
+	pop	{r3, r4, r5, pc}
+.L75:
+	.align	2
+.L74:
+	.word	subghz_protocol_beninca_arc
+	.size	subghz_protocol_decoder_beninca_arc_alloc, .-subghz_protocol_decoder_beninca_arc_alloc
 	.section	.text.subghz_protocol_decoder_beninca_arc_feed,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_beninca_arc_feed
@@ -697,46 +476,46 @@ subghz_protocol_decoder_beninca_arc_feed:
 	cmp	r3, #1
 	push	{r4, r6, r7, lr}
 	mov	r4, r0
-	beq	.L98
+	beq	.L77
 	cmp	r3, #2
-	beq	.L99
-	cbnz	r3, .L97
-	cbnz	r1, .L97
+	beq	.L78
+	cbnz	r3, .L76
+	cbnz	r1, .L76
 	cmp	r2, #9600
 	ite	cc
 	rsbcc	r2, r2, #9600
 	subcs	r2, r2, #9600
 	movw	r3, #2324
 	cmp	r2, r3
-	bhi	.L97
+	bhi	.L76
 	movs	r3, #0
 	movs	r2, #0
 	strd	r2, [r0, #24]
 	movs	r3, #0
 	strb	r3, [r0, #32]
-.L129:
+.L108:
 	movs	r3, #1
-	b	.L127
-.L98:
-	cbz	r1, .L105
+	b	.L106
+.L77:
+	cbz	r1, .L84
 	movs	r3, #2
 	str	r3, [r0, #16]
 	ldrb	r3, [r0, #32]	@ zero_extendqisi2
 	str	r2, [r0, #20]
 	cmp	r3, #64
-	bne	.L106
+	bne	.L85
 	ldrd	r2, r3, [r0, #24]
 	orrs	r1, r2, r3
-	beq	.L97
+	beq	.L76
 	strd	r2, r3, [r0, #48]
 	movs	r2, #0
 	movs	r3, #0
 	strd	r2, [r0, #24]
-.L97:
+.L76:
 	pop	{r4, r6, r7, pc}
-.L106:
+.L85:
 	cmp	r3, #128
-	bne	.L97
+	bne	.L76
 	ldrd	r6, [r0, #24]
 	strh	r3, [r0, #68]	@ movhi
 	movs	r3, #0
@@ -744,68 +523,68 @@ subghz_protocol_decoder_beninca_arc_feed:
 	ldr	r3, [r0, #4]
 	strd	r6, [r0, #56]
 	cmp	r3, #0
-	beq	.L97
+	beq	.L76
 	pop	{r4, r6, r7, lr}
 	ldr	r1, [r0, #8]
 	bx	r3	@ indirect register sibling call
-.L99:
-	cbnz	r1, .L105
+.L78:
+	cbnz	r1, .L84
 	ldr	r3, [r0, #20]
 	cmp	r3, #300
-	bcs	.L107
+	bcs	.L86
 	rsb	r3, r3, #300
 	cmp	r3, #154
-	bls	.L108
-.L105:
+	bls	.L87
+.L84:
 	movs	r3, #0
-.L127:
+.L106:
 	str	r3, [r4, #16]
-	b	.L97
-.L107:
+	b	.L76
+.L86:
 	sub	r1, r3, #300
 	cmp	r1, #154
-	bhi	.L109
+	bhi	.L88
 	cmp	r2, #600
-	bcs	.L110
+	bcs	.L89
 	rsb	r1, r2, #600
 	cmp	r1, #154
-	bhi	.L112
-.L111:
+	bhi	.L91
+.L90:
 	movs	r1, #1
-.L128:
+.L107:
 	add	r0, r4, #16
 	bl	subghz_protocol_blocks_add_bit
-	b	.L129
-.L108:
+	b	.L108
+.L87:
 	cmp	r2, #600
-	bcs	.L110
+	bcs	.L89
 	rsb	r2, r2, #600
-.L125:
+.L104:
 	cmp	r2, #154
-	bhi	.L105
-	b	.L111
-.L110:
+	bhi	.L84
+	b	.L90
+.L89:
 	sub	r2, r2, #600
-	b	.L125
-.L109:
+	b	.L104
+.L88:
 	cmp	r3, #600
-	bcs	.L114
-.L112:
+	bcs	.L93
+.L91:
 	rsb	r3, r3, #600
-.L115:
+.L94:
 	cmp	r3, #154
-	bhi	.L105
+	bhi	.L84
 	cmp	r2, #300
 	ite	cc
 	rsbcc	r2, r2, #300
 	subcs	r2, r2, #300
 	cmp	r2, #154
-	bhi	.L105
+	bhi	.L84
 	movs	r1, #0
-	b	.L128
-.L114:
+	b	.L107
+.L93:
 	sub	r3, r3, #600
-	b	.L115
+	b	.L94
 	.size	subghz_protocol_decoder_beninca_arc_feed, .-subghz_protocol_decoder_beninca_arc_feed
 	.section	.text.subghz_protocol_decoder_beninca_arc_deserialize,"ax",%progbits
 	.align	1
@@ -815,65 +594,28 @@ subghz_protocol_decoder_beninca_arc_feed:
 	.thumb_func
 	.type	subghz_protocol_decoder_beninca_arc_deserialize, %function
 subghz_protocol_decoder_beninca_arc_deserialize:
-	@ args = 0, pretend = 0, frame = 8
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, r5, r6, lr}
+	push	{r4, r5, r6, lr}
+	add	r5, r0, #40
 	movs	r2, #128
-	mov	r5, r0
-	adds	r0, r0, #40
+	mov	r0, r5
 	mov	r6, r1
 	bl	subghz_block_generic_deserialize_check_count_bit
 	mov	r4, r0
-	cbnz	r0, .L131
-	mov	r0, r6
-	bl	flipper_format_rewind
-	cbnz	r0, .L133
-	ldr	r2, .L140
-.L139:
-	ldr	r1, .L140+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r4, #9
-.L131:
+	cbnz	r0, .L110
+	mov	r1, r6
+	mov	r0, r5
+	bl	subghz_block_read_data_2
+	cmp	r0, #0
+	it	eq
+	mvneq	r4, #9
+.L110:
 	mov	r0, r4
-	add	sp, sp, #8
-	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L133:
-	ldr	r1, .L140+8
-	movs	r3, #8
-	mov	r2, sp
-	mov	r0, r6
-	strd	r4, r4, [sp]
-	bl	flipper_format_read_hex
-	cbnz	r0, .L135
-	ldr	r2, .L140+12
-	b	.L139
-.L135:
-	ldrd	r0, r3, [r5, #56]
-	mov	r1, sp
-	mov	r2, r4
-.L136:
-	adds	r2, r2, #1
-	ldrb	r6, [r1], #1	@ zero_extendqisi2
-	uxtb	r2, r2
-	lsls	r3, r3, #8
-	cmp	r2, #8
-	orr	r3, r3, r0, lsr #24
-	orr	r0, r6, r0, lsl #8
-	bne	.L136
-	strd	r0, r3, [r5, #56]
-	b	.L131
-.L141:
-	.align	2
-.L140:
-	.word	.LC1
-	.word	.LC2
-	.word	.LC3
-	.word	.LC7
 	.size	subghz_protocol_decoder_beninca_arc_deserialize, .-subghz_protocol_decoder_beninca_arc_deserialize
 	.section	.rodata.subghz_protocol_decoder_beninca_arc_get_string.str1.1,"aMS",%progbits,1
-.LC12:
+.LC4:
 	.ascii	"%s %db\015\012Key1:%08llX\015\012Key2:%08llX\015\012"
 	.ascii	"Sn:%08lX Btn:%02X\015\012Mc:%0lX Cnt:%0lX\015\012Fx"
 	.ascii	":%04lX\000"
@@ -894,7 +636,7 @@ subghz_protocol_decoder_beninca_arc_get_string:
 	adds	r0, r0, #40
 	ldr	r1, [r0, #48]
 	bl	subghz_protocol_beninca_arc_decrypt
-	ldr	r3, .L143
+	ldr	r3, .L114
 	ldr	r1, [r4, #72]
 	str	r1, [r3]
 	movs	r2, #1
@@ -915,7 +657,7 @@ subghz_protocol_decoder_beninca_arc_get_string:
 	strd	r2, [sp, #8]
 	ldrd	r2, [r4, #48]
 	strd	r2, [sp]
-	ldr	r1, .L143+4
+	ldr	r1, .L114+4
 	ldrh	r3, [r4, #68]
 	ldr	r2, [r6]
 	mov	r0, r5
@@ -923,15 +665,12 @@ subghz_protocol_decoder_beninca_arc_get_string:
 	add	sp, sp, #40
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L144:
+.L115:
 	.align	2
-.L143:
+.L114:
 	.word	subghz_block_generic_global
-	.word	.LC12
+	.word	.LC4
 	.size	subghz_protocol_decoder_beninca_arc_get_string, .-subghz_protocol_decoder_beninca_arc_get_string
-	.section	.rodata.subghz_protocol_beninca_arc_create_data.str1.1,"aMS",%progbits,1
-.LC13:
-	.ascii	"Unable to add Data2\000"
 	.section	.text.subghz_protocol_beninca_arc_create_data,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_beninca_arc_create_data
@@ -940,88 +679,53 @@ subghz_protocol_decoder_beninca_arc_get_string:
 	.thumb_func
 	.type	subghz_protocol_beninca_arc_create_data, %function
 subghz_protocol_beninca_arc_create_data:
-	@ args = 8, pretend = 0, frame = 8
+	@ args = 8, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r4, r5, r6, r7, lr}
+	push	{r4, r5, r6, lr}
 	strb	r3, [r0, #54]
-	ldr	r3, [sp, #32]
+	ldr	r3, [sp, #16]
 	str	r3, [r0, #56]
 	movw	r3, #43605
 	str	r3, [r0, #64]
-	add	r5, r0, #24
+	add	r6, r0, #24
 	movs	r3, #128
-	mov	r4, r0
+	mov	r5, r1
 	str	r2, [r0, #48]
-	strh	r3, [r0, #52]	@ movhi
-	mov	r6, r1
-	movs	r3, #0
 	ldr	r1, [r0, #72]
+	strh	r3, [r0, #52]	@ movhi
 	movs	r2, #1
-	mov	r0, r5
-	bl	subghz_protocol_beninca_arc_encrypt
-	mov	r0, r5
-	ldr	r2, [sp, #36]
-	mov	r1, r6
-	bl	subghz_block_generic_serialize
 	movs	r3, #0
-	strd	r3, r3, [sp]
-	ldrd	ip, r7, [r4, #40]
-	mov	r5, r0
-	add	r4, sp, #8
-.L146:
-	rsb	r0, r3, #32
-	sub	r1, r3, #32
-	lsr	r2, ip, r3
-	lsl	r0, r7, r0
-	orrs	r2, r2, r0
-	lsr	r1, r7, r1
-	adds	r3, r3, #8
-	orrs	r2, r2, r1
-	cmp	r3, #64
-	strb	r2, [r4, #-1]!
-	bne	.L146
 	mov	r0, r6
-	bl	flipper_format_rewind
-	cbnz	r0, .L147
-	ldr	r2, .L152
-.L151:
-	ldr	r1, .L152+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r5, #9
-.L148:
-	clz	r0, r5
+	bl	subghz_protocol_beninca_arc_encrypt
+	ldr	r2, [sp, #20]
+	mov	r1, r5
+	mov	r0, r6
+	bl	subghz_block_generic_serialize_data_2
+	clz	r0, r0
 	lsrs	r0, r0, #5
-	add	sp, sp, #12
-	@ sp needed
-	pop	{r4, r5, r6, r7, pc}
-.L147:
-	cmp	r5, #0
-	bne	.L148
-	ldr	r1, .L152+8
-	movs	r3, #8
-	mov	r2, sp
-	mov	r0, r6
-	bl	flipper_format_insert_or_update_hex
-	cmp	r0, #0
-	bne	.L148
-	ldr	r2, .L152+12
-	b	.L151
-.L153:
-	.align	2
-.L152:
-	.word	.LC1
-	.word	.LC2
-	.word	.LC3
-	.word	.LC13
+	pop	{r4, r5, r6, pc}
 	.size	subghz_protocol_beninca_arc_create_data, .-subghz_protocol_beninca_arc_create_data
+	.section	.rodata.subghz_protocol_beninca_arc_bits,"a"
+	.align	1
+	.type	subghz_protocol_beninca_arc_bits, %object
+	.size	subghz_protocol_beninca_arc_bits, 10
+subghz_protocol_beninca_arc_bits:
+	.short	600
+	.short	300
+	.short	300
+	.short	600
+	.byte	1
+	.space	1
 	.global	subghz_protocol_beninca_arc
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC5:
+	.ascii	"Beninca ARC\000"
 	.section	.rodata.subghz_protocol_beninca_arc,"a"
 	.align	2
 	.type	subghz_protocol_beninca_arc, %object
 	.size	subghz_protocol_beninca_arc, 20
 subghz_protocol_beninca_arc:
-	.word	.LC0
+	.word	.LC5
 	.byte	2
 	.space	1
 	.short	938
@@ -1055,3 +759,8 @@ subghz_protocol_beninca_arc_decoder:
 	.word	subghz_protocol_decoder_beninca_arc_deserialize
 	.word	subghz_protocol_decoder_beninca_arc_get_hash_data
 	.word	0
+@ The same code is also used as:
+	.global	subghz_protocol_decoder_jarolift_serialize
+	.thumb_set	subghz_protocol_decoder_jarolift_serialize, subghz_protocol_decoder_beninca_arc_serialize
+	.global	subghz_protocol_decoder_kinggates_stylo_4k_serialize
+	.thumb_set	subghz_protocol_decoder_kinggates_stylo_4k_serialize, subghz_protocol_decoder_beninca_arc_serialize

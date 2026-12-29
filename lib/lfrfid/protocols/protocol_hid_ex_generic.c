@@ -2,7 +2,7 @@
 #include <toolbox/protocols/protocol.h>
 #include <lfrfid/tools/fsk_demod.h>
 #include <lfrfid/tools/fsk_osc.h>
-#include "lfrfid_protocols.h"
+#include "lfrfid_protocols_i.h"
 #include <bit_lib/bit_lib.h>
 
 #define JITTER_TIME (20)
@@ -168,28 +168,18 @@ LevelDuration protocol_hid_ex_generic_encoder_yield(ProtocolHIDEx* protocol) {
 }
 
 bool protocol_hid_ex_generic_write_data(ProtocolHIDEx* protocol, void* data) {
-    LFRFIDWriteRequest* request = (LFRFIDWriteRequest*)data;
-    bool result = false;
-
     // Correct protocol data by redecoding
     protocol_hid_ex_generic_encoder_start(protocol);
     protocol_hid_ex_generic_decode(protocol->encoded_data, protocol->data);
 
     protocol_hid_ex_generic_encoder_start(protocol);
 
-    if(request->write_type == LFRFIDWriteTypeT5577) {
-        request->t5577.block[0] = LFRFID_T5577_MODULATION_FSK2a | LFRFID_T5577_BITRATE_RF_50 |
-                                  (6 << LFRFID_T5577_MAXBLOCK_SHIFT);
-        request->t5577.block[1] = bit_lib_get_bits_32(protocol->encoded_data, 0, 32);
-        request->t5577.block[2] = bit_lib_get_bits_32(protocol->encoded_data, 32, 32);
-        request->t5577.block[3] = bit_lib_get_bits_32(protocol->encoded_data, 64, 32);
-        request->t5577.block[4] = bit_lib_get_bits_32(protocol->encoded_data, 96, 32);
-        request->t5577.block[5] = bit_lib_get_bits_32(protocol->encoded_data, 128, 32);
-        request->t5577.block[6] = bit_lib_get_bits_32(protocol->encoded_data, 160, 32);
-        request->t5577.blocks_to_write = 7;
-        result = true;
-    }
-    return result;
+    return lfrfid_protocol_write(
+        data,
+        LFRFID_T5577_MODULATION_FSK2a | LFRFID_T5577_BITRATE_RF_50 |
+            (6 << LFRFID_T5577_MAXBLOCK_SHIFT),
+        0,
+        protocol->encoded_data);
 }
 
 void protocol_hid_ex_generic_render_data(ProtocolHIDEx* protocol, FuriString* result) {

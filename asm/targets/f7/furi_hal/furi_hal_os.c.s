@@ -1,5 +1,5 @@
 @ Main firmware build of targets/f7/furi_hal/furi_hal_os.c
-@ hand-written: -
+@ hand-written: furi_hal_os_tick
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -84,24 +84,36 @@ furi_hal_os_init:
 	.word	.LC0
 	.word	.LC1
 	.size	furi_hal_os_init, .-furi_hal_os_init
+@ void furi_hal_os_tick(void)
+@
+@ xPortSysTickHandler is part of this function. xSchedulerRunning belongs to tasks.c,
+@ vTaskSuspendAll.s makes it visible. It is set once, before the first task starts.
 	.section	.text.furi_hal_os_tick,"ax",%progbits
-	.align	1
+	.align	3
 	.global	furi_hal_os_tick
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	furi_hal_os_tick, %function
 furi_hal_os_tick:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
+	movw	r3, #:lower16:xSchedulerRunning
+	movt	r3, #:upper16:xSchedulerRunning
+	ldr	r3, [r3]
+	cbz	r3, 2f
 	push	{r3, lr}
-	bl	xTaskGetSchedulerState
-	cmp	r0, #1
-	beq	.L6
-	pop	{r3, lr}
-	b	xPortSysTickHandler
-.L6:
+	mov	r3, #80			@ configMAX_SYSCALL_INTERRUPT_PRIORITY
+	msr	basepri, r3
+	isb
+	dsb
+	bl	xTaskIncrementTick
+	cbz	r0, 1f
+	mov	r3, #0xe000e000
+	mov	r2, #0x10000000		@ PENDSVSET
+	str	r2, [r3, #0xd04]	@ ICSR
+1:	movs	r3, #0
+	msr	basepri, r3
 	pop	{r3, pc}
+2:	bx	lr
 	.size	furi_hal_os_tick, .-furi_hal_os_tick
 	.section	.text.vPortSuppressTicksAndSleep,"ax",%progbits
 	.align	1

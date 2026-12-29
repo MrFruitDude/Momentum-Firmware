@@ -49,21 +49,3 @@ infrared_encoder_rca_reset:
 	strb	r3, [r4, #6]
 	pop	{r3, r4, r5, pc}
 	.size	infrared_encoder_rca_reset, .-infrared_encoder_rca_reset
-	.section	.text.infrared_encoder_rca_alloc,"ax",%progbits
-	.align	1
-	.global	infrared_encoder_rca_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	infrared_encoder_rca_alloc, %function
-infrared_encoder_rca_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r0, .L3
-	b	infrared_common_encoder_alloc
-.L4:
-	.align	2
-.L3:
-	.word	infrared_protocol_rca
-	.size	infrared_encoder_rca_alloc, .-infrared_encoder_rca_alloc

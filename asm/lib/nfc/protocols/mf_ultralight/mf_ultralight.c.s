@@ -44,22 +44,14 @@ mf_ultralight_alloc:
 .LC2:
 	.ascii	"NTAG/Ultralight type\000"
 .LC3:
-	.ascii	"Signature\000"
+	.ascii	"Pages total\000"
 .LC4:
-	.ascii	"Mifare version\000"
+	.ascii	"Pages read\000"
 .LC5:
-	.ascii	"Counter\000"
+	.ascii	"Page\000"
 .LC6:
 	.ascii	"%s %d\000"
 .LC7:
-	.ascii	"Tearing\000"
-.LC8:
-	.ascii	"Pages total\000"
-.LC9:
-	.ascii	"Pages read\000"
-.LC10:
-	.ascii	"Page\000"
-.LC11:
 	.ascii	"Failed authentication attempts\000"
 	.section	.text.mf_ultralight_save,"ax",%progbits
 	.align	1
@@ -71,11 +63,11 @@ mf_ultralight_alloc:
 mf_ultralight_save:
 	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	push	{r0, r1, r4, r5, r6, r7, r8, r9, r10, lr}
 	mov	r4, r1
 	mov	r5, r0
 	cbnz	r0, .L3
-.L49:
+.L39:
 	mov	ip, #2
 	.syntax unified
 	sukima30:
@@ -84,7 +76,7 @@ mf_ultralight_save:
 	bl	__furi_crash_implementation
 .L3:
 	cmp	r1, #0
-	beq	.L49
+	beq	.L39
 	bl	furi_string_alloc
 	mov	r1, r4
 	mov	r6, r0
@@ -92,121 +84,80 @@ mf_ultralight_save:
 	bl	iso14443_3a_save
 	cmp	r0, #0
 	beq	.L5
-	ldr	r1, .L50
+	ldr	r1, .L40
 	mov	r0, r4
 	bl	flipper_format_write_comment_cstr
 	cmp	r0, #0
 	beq	.L5
-	ldr	r2, .L50+4
-	ldr	r1, .L50+8
+	ldr	r2, .L40+4
+	ldr	r1, .L40+8
 	movs	r3, #1
 	mov	r0, r4
 	bl	flipper_format_write_uint32
 	cmp	r0, #0
 	beq	.L5
 	ldrb	r3, [r5, #4]	@ zero_extendqisi2
-	ldr	r1, .L50+12
+	ldr	r1, .L40+12
 	movs	r2, #12
 	muls	r3, r2, r3
-	ldr	r2, .L50+16
+	ldr	r2, .L40+16
 	mov	r0, r4
 	ldr	r2, [r2, r3]
 	bl	flipper_format_write_string_cstr
-	cmp	r0, #0
-	beq	.L5
-	ldr	r1, .L50+20
-	movs	r3, #32
-	add	r2, r5, #13
-	mov	r0, r4
-	bl	flipper_format_write_hex
-	cmp	r0, #0
-	beq	.L5
-	ldr	r1, .L50+24
-	movs	r3, #8
-	adds	r2, r5, #5
-	mov	r0, r4
-	bl	flipper_format_write_hex
-	cmp	r0, #0
-	beq	.L5
-	ldr	r10, .L50+40
-	ldr	r9, .L50+44
-	ldr	fp, .L50+48
-	add	r8, r5, #48
-	movs	r7, #0
-.L7:
-	mov	r3, r7
-	mov	r2, r10
-	mov	r1, r9
-	mov	r0, r6
-	bl	furi_string_printf
-	mov	r0, r6
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	mov	r2, r8
-	mov	r0, r4
-	bl	flipper_format_write_uint32
-	cmp	r0, #0
-	beq	.L5
-	mov	r3, r7
-	mov	r2, fp
-	mov	r1, r9
-	mov	r0, r6
-	bl	furi_string_printf
-	mov	r0, r6
-	bl	furi_string_get_cstr
-	add	r2, r5, #60
-	mov	r1, r0
-	movs	r3, #1
-	add	r2, r2, r7
-	mov	r0, r4
-	bl	flipper_format_write_hex
 	cbz	r0, .L5
-	adds	r7, r7, #1
-	cmp	r7, #3
-	add	r8, r8, #4
-	bne	.L7
+	ldr	r1, .L40+20
+	mov	r3, r5
+	movs	r2, #2
+	mov	r0, r4
+	bl	flipper_format_write_fields
+	cbz	r0, .L5
+	ldr	r1, .L40+24
+	mov	r3, r5
+	movs	r2, #6
+	mov	r0, r4
+	bl	flipper_format_write_fields
+	cbz	r0, .L5
 	ldrh	r3, [r5, #2106]
 	str	r3, [sp]
 	ldrh	r3, [r5, #2104]
 	str	r3, [sp, #4]
-	ldr	r1, .L50+28
+	ldr	r1, .L40+28
 	movs	r3, #1
 	mov	r2, sp
 	mov	r0, r4
 	bl	flipper_format_write_uint32
 	cbz	r0, .L5
-	ldr	r1, .L50+32
+	ldr	r1, .L40+32
 	movs	r3, #1
 	add	r2, sp, #4
 	mov	r0, r4
 	bl	flipper_format_write_uint32
 	cbz	r0, .L5
-	ldr	r9, .L50+52
-	ldr	r10, .L50+44
+	ldr	r9, .L40+40
+	ldr	r10, .L40+44
 	add	r8, r5, #63
 	movs	r7, #0
-.L9:
+.L6:
 	ldrh	r3, [r5, #2106]
 	cmp	r3, r7
-	bhi	.L10
+	bhi	.L7
 	mov	r0, r4
-	ldr	r1, .L50+36
+	ldr	r1, .L40+36
 	movs	r3, #1
 	addw	r2, r5, #2108
 	bl	flipper_format_write_uint32
 	mov	r4, r0
-	cbnz	r0, .L12
+	cbnz	r0, .L9
 .L5:
 	movs	r4, #0
-.L12:
+.L9:
 	mov	r0, r6
 	bl	furi_string_free
 	mov	r0, r4
-	add	sp, sp, #12
+	add	sp, sp, #8
 	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L10:
+	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
+.L7:
 	mov	r3, r7
 	mov	r2, r9
 	mov	r1, r10
@@ -223,24 +174,22 @@ mf_ultralight_save:
 	cmp	r0, #0
 	beq	.L5
 	adds	r7, r7, #1
-	b	.L9
-.L51:
+	b	.L6
+.L41:
 	.align	2
-.L50:
+.L40:
 	.word	.LC0
 	.word	mf_ultralight_data_format_version
 	.word	.LC1
 	.word	.LC2
 	.word	mf_ultralight_features
+	.word	mf_ultralight_version_fields
+	.word	mf_ultralight_counter_fields
 	.word	.LC3
 	.word	.LC4
-	.word	.LC8
-	.word	.LC9
-	.word	.LC11
+	.word	.LC7
 	.word	.LC5
 	.word	.LC6
-	.word	.LC7
-	.word	.LC10
 	.size	mf_ultralight_save, .-mf_ultralight_save
 	.section	.text.mf_ultralight_get_device_name.part.0,"ax",%progbits
 	.align	1
@@ -255,7 +204,7 @@ mf_ultralight_get_device_name.part.0:
 	push	{r3, lr}
 	mov	ip, #2
 	.syntax unified
-	sukima250:
+	sukima198:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -280,35 +229,35 @@ mf_ultralight_get_device_name:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L54
+	cbnz	r0, .L44
 	mov	ip, #2
 	.syntax unified
-	sukima263:
+	sukima211:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L54:
+.L44:
 	ldrb	r3, [r0, #4]	@ zero_extendqisi2
 	cmp	r3, #11
-	bls	.L55
+	bls	.L45
 	bl	mf_ultralight_get_device_name.part.0
-.L55:
+.L45:
 	cmp	r1, #1
-	bne	.L56
+	bne	.L46
 	subs	r2, r3, #3
 	uxtb	r2, r2
 	cmp	r2, #1
 	it	ls
 	movls	r3, #0
-.L56:
+.L46:
 	movs	r2, #12
 	muls	r3, r2, r3
-	ldr	r2, .L57
+	ldr	r2, .L47
 	ldr	r0, [r2, r3]
 	pop	{r3, pc}
-.L58:
+.L48:
 	.align	2
-.L57:
+.L47:
 	.word	mf_ultralight_features
 	.size	mf_ultralight_get_device_name, .-mf_ultralight_get_device_name
 	.section	.text.mf_ultralight_get_base_data,"ax",%progbits
@@ -322,9 +271,9 @@ mf_ultralight_get_base_data:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L60
+	cbnz	r0, .L50
 	bl	mf_ultralight_get_base_data.part.0
-.L60:
+.L50:
 	ldr	r0, [r0]
 	pop	{r3, pc}
 	.size	mf_ultralight_get_base_data, .-mf_ultralight_get_base_data
@@ -340,9 +289,9 @@ mf_ultralight_free:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
 	mov	r4, r0
-	cbnz	r0, .L62
+	cbnz	r0, .L52
 	bl	mf_ultralight_free.part.0
-.L62:
+.L52:
 	ldr	r0, [r0]
 	bl	iso14443_3a_free
 	mov	r0, r4
@@ -360,9 +309,9 @@ mf_ultralight_reset:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L64
+	cbnz	r0, .L54
 	bl	mf_ultralight_reset.part.0
-.L64:
+.L54:
 	pop	{r3, lr}
 	ldr	r0, [r0]
 	b	iso14443_3a_reset
@@ -380,17 +329,17 @@ mf_ultralight_copy:
 	push	{r3, r4, r5, lr}
 	mov	r4, r1
 	mov	r5, r0
-	cbnz	r0, .L66
-.L70:
+	cbnz	r0, .L56
+.L60:
 	mov	ip, #2
 	.syntax unified
-	sukima371:
+	sukima319:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L66:
+.L56:
 	cmp	r1, #0
-	beq	.L70
+	beq	.L60
 	ldr	r1, [r1]
 	ldr	r0, [r0]
 	bl	iso14443_3a_copy
@@ -419,11 +368,11 @@ mf_ultralight_copy:
 	add	r2, r5, #13
 	add	r3, r4, #13
 	add	r1, r4, #45
-.L68:
+.L58:
 	ldr	r0, [r3], #4	@ unaligned
 	str	r0, [r2], #4	@ unaligned
 	cmp	r3, r1
-	bne	.L68
+	bne	.L58
 	ldrh	r3, [r4, #2104]
 	strh	r3, [r5, #2104]	@ movhi
 	ldrh	r3, [r4, #2106]
@@ -445,37 +394,37 @@ mf_ultralight_verify:
 	push	{r4, r5, r6, r7, r8, lr}
 	mov	r6, r1
 	mov	r5, r0
-	cbnz	r0, .L72
+	cbnz	r0, .L62
 	mov	ip, #2
 	.syntax unified
-	sukima439:
+	sukima387:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L72:
-	cbnz	r1, .L76
+.L62:
+	cbnz	r1, .L66
 	bl	mf_ultralight_verify.part.0
-.L76:
-	ldr	r8, .L78
+.L66:
+	ldr	r8, .L68
 	movs	r4, #0
 	movs	r7, #12
-.L73:
+.L63:
 	mul	r3, r7, r4
 	mov	r0, r6
 	ldr	r1, [r8, r3]
 	bl	furi_string_equal_str
-	cbz	r0, .L74
+	cbz	r0, .L64
 	strb	r4, [r5, #4]
-.L75:
+.L65:
 	pop	{r4, r5, r6, r7, r8, pc}
-.L74:
+.L64:
 	adds	r4, r4, #1
 	cmp	r4, #12
-	bne	.L73
-	b	.L75
-.L79:
+	bne	.L63
+	b	.L65
+.L69:
 	.align	2
-.L78:
+.L68:
 	.word	mf_ultralight_features
 	.size	mf_ultralight_verify, .-mf_ultralight_verify
 	.section	.text.mf_ultralight_load,"ax",%progbits
@@ -493,17 +442,17 @@ mf_ultralight_load:
 	sub	sp, sp, #20
 	mov	r7, r2
 	mov	r5, r0
-	cbnz	r0, .L81
-.L128:
+	cbnz	r0, .L71
+.L108:
 	mov	ip, #2
 	.syntax unified
-	sukima499:
+	sukima447:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L81:
+.L71:
 	cmp	r1, #0
-	beq	.L128
+	beq	.L108
 	bl	furi_string_alloc
 	mov	r2, r7
 	mov	r6, r0
@@ -511,75 +460,36 @@ mf_ultralight_load:
 	ldr	r0, [r5]
 	bl	iso14443_3a_load
 	cmp	r0, #0
-	beq	.L83
+	beq	.L73
 	movs	r3, #0
 	str	r3, [sp, #4]
-	ldr	r1, .L129
+	ldr	r1, .L109
 	movs	r3, #1
 	add	r2, sp, #4
 	mov	r0, r4
 	bl	flipper_format_read_uint32
 	cmp	r0, #0
-	beq	.L84
-.L87:
+	beq	.L74
+.L77:
 	ldr	r3, [sp, #4]
 	cmp	r3, #1
-	bhi	.L85
-.L86:
-	ldr	r1, .L129+4
-	movs	r3, #32
-	add	r2, r5, #13
+	bhi	.L75
+.L76:
+	ldr	r1, .L109+4
+	mov	r3, r5
+	movs	r2, #2
 	mov	r0, r4
-	bl	flipper_format_read_hex
+	bl	flipper_format_read_fields
 	cmp	r0, #0
-	beq	.L83
-	ldr	r1, .L129+8
-	movs	r3, #8
-	adds	r2, r5, #5
+	beq	.L73
+	ldr	r1, .L109+8
+	mov	r3, r5
+	movs	r2, #6
 	mov	r0, r4
-	bl	flipper_format_read_hex
+	bl	flipper_format_read_fields
 	cmp	r0, #0
-	beq	.L83
-	ldr	r10, .L129+28
-	ldr	r9, .L129+32
-	ldr	fp, .L129+36
-	add	r8, r5, #48
-	movs	r7, #0
-.L90:
-	mov	r3, r7
-	mov	r2, r10
-	mov	r1, r9
-	mov	r0, r6
-	bl	furi_string_printf
-	mov	r0, r6
-	bl	furi_string_get_cstr
-	movs	r3, #1
-	mov	r1, r0
-	mov	r2, r8
-	mov	r0, r4
-	bl	flipper_format_read_uint32
-	cmp	r0, #0
-	beq	.L83
-	mov	r3, r7
-	mov	r2, fp
-	mov	r1, r9
-	mov	r0, r6
-	bl	furi_string_printf
-	mov	r0, r6
-	bl	furi_string_get_cstr
-	add	r2, r5, #60
-	mov	r1, r0
-	movs	r3, #1
-	add	r2, r2, r7
-	mov	r0, r4
-	bl	flipper_format_read_hex
-	cmp	r0, #0
-	beq	.L83
-	adds	r7, r7, #1
-	cmp	r7, #3
-	add	r8, r8, #4
-	bne	.L90
-	ldr	r1, .L129+12
+	beq	.L73
+	ldr	r1, .L109+12
 	mov	r8, #0
 	movs	r3, #1
 	add	r2, sp, #8
@@ -587,75 +497,75 @@ mf_ultralight_load:
 	str	r8, [sp, #8]
 	bl	flipper_format_read_uint32
 	mov	r7, r0
-	cbz	r0, .L83
+	cbz	r0, .L73
 	ldr	r3, [sp, #4]
 	str	r8, [sp, #12]
 	cmp	r3, #1
-	bhi	.L92
+	bhi	.L79
 	ldr	r3, [sp, #8]
 	str	r3, [sp, #12]
-.L93:
+.L80:
 	ldr	r2, [sp, #12]
 	ldr	r3, [sp, #8]
 	strh	r3, [r5, #2106]	@ movhi
 	cmp	r2, #510
 	strh	r2, [r5, #2104]	@ movhi
-	bhi	.L83
+	bhi	.L73
 	cmp	r3, #510
-	bhi	.L83
-	ldr	r10, .L129+40
-	ldr	fp, .L129+32
+	bhi	.L73
+	ldr	r10, .L109+28
+	ldr	fp, .L109+32
 	add	r9, r5, #63
 	mov	r8, #0
-.L94:
+.L81:
 	ldr	r3, [sp, #8]
 	cmp	r3, r8
-	bhi	.L95
-	ldr	r1, .L129+16
+	bhi	.L82
+	ldr	r1, .L109+16
 	movs	r3, #1
 	addw	r2, r5, #2108
 	mov	r0, r4
 	bl	flipper_format_read_uint32
-	cbnz	r0, .L97
+	cbnz	r0, .L84
 	str	r0, [r5, #2108]
-.L97:
+.L84:
 	mov	r0, r6
 	bl	furi_string_free
 	mov	r0, r7
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L84:
+.L74:
 	mov	r0, r4
 	bl	flipper_format_rewind
 	cmp	r0, #0
-	bne	.L87
-.L83:
+	bne	.L77
+.L73:
 	movs	r7, #0
-	b	.L97
-.L85:
-	ldr	r1, .L129+20
+	b	.L84
+.L75:
+	ldr	r1, .L109+20
 	mov	r2, r6
 	mov	r0, r4
 	bl	flipper_format_read_string
 	cmp	r0, #0
-	beq	.L83
+	beq	.L73
 	mov	r1, r6
 	mov	r0, r5
 	bl	mf_ultralight_verify
 	cmp	r0, #0
-	bne	.L86
-	b	.L83
-.L92:
-	ldr	r1, .L129+24
+	bne	.L76
+	b	.L73
+.L79:
+	ldr	r1, .L109+24
 	movs	r3, #1
 	add	r2, sp, #12
 	mov	r0, r4
 	bl	flipper_format_read_uint32
 	cmp	r0, #0
-	beq	.L83
-	b	.L93
-.L95:
+	beq	.L73
+	b	.L80
+.L82:
 	mov	r3, r8
 	mov	r2, r10
 	mov	r1, fp
@@ -670,23 +580,21 @@ mf_ultralight_load:
 	bl	flipper_format_read_hex
 	add	r9, r9, #4
 	cmp	r0, #0
-	beq	.L83
+	beq	.L73
 	add	r8, r8, #1
-	b	.L94
-.L130:
+	b	.L81
+.L110:
 	.align	2
-.L129:
+.L109:
 	.word	.LC1
+	.word	mf_ultralight_version_fields
+	.word	mf_ultralight_counter_fields
 	.word	.LC3
-	.word	.LC4
-	.word	.LC8
-	.word	.LC11
+	.word	.LC7
 	.word	.LC2
-	.word	.LC9
+	.word	.LC4
 	.word	.LC5
 	.word	.LC6
-	.word	.LC7
-	.word	.LC10
 	.size	mf_ultralight_load, .-mf_ultralight_load
 	.section	.text.mf_ultralight_is_equal,"ax",%progbits
 	.align	1
@@ -701,86 +609,86 @@ mf_ultralight_is_equal:
 	push	{r4, r5, r6, r7, r8, lr}
 	mov	r6, r1
 	mov	r4, r0
-	cbnz	r0, .L132
-.L156:
+	cbnz	r0, .L112
+.L136:
 	mov	ip, #2
 	.syntax unified
-	sukima763:
+	sukima659:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L132:
+.L112:
 	cmp	r1, #0
-	beq	.L156
+	beq	.L136
 	ldr	r1, [r1]
 	ldr	r0, [r0]
 	bl	iso14443_3a_is_equal
 	mov	r5, r0
 	cmp	r0, #0
-	beq	.L148
+	beq	.L128
 	ldrb	r2, [r4, #4]	@ zero_extendqisi2
 	ldrb	r3, [r6, #4]	@ zero_extendqisi2
 	cmp	r2, r3
-	bne	.L147
+	bne	.L127
 	ldrh	r2, [r4, #2104]
 	ldrh	r3, [r6, #2104]
 	cmp	r2, r3
-	bne	.L147
+	bne	.L127
 	ldrh	r2, [r4, #2106]
 	ldrh	r3, [r6, #2106]
 	cmp	r2, r3
-	bne	.L147
+	bne	.L127
 	ldr	r2, [r4, #2108]
 	ldr	r3, [r6, #2108]
 	cmp	r2, r3
-	bne	.L147
+	bne	.L127
 	movs	r2, #8
 	adds	r1, r6, #5
 	adds	r0, r4, #5
 	bl	memcmp
-	cbnz	r0, .L147
+	cbnz	r0, .L127
 	movs	r2, #32
 	add	r1, r6, #13
 	add	r0, r4, #13
 	bl	memcmp
-	cbnz	r0, .L147
+	cbnz	r0, .L127
 	movs	r7, #48
-.L135:
+.L115:
 	movs	r2, #4
 	adds	r1, r6, r7
 	adds	r0, r4, r7
 	bl	memcmp
-	cbnz	r0, .L147
+	cbnz	r0, .L127
 	adds	r7, r7, #4
 	cmp	r7, #60
-	bne	.L135
+	bne	.L115
 	add	r3, r4, #59
 	add	r2, r6, #59
 	add	r1, r4, #62
-.L137:
+.L117:
 	ldrb	r7, [r3, #1]!	@ zero_extendqisi2
 	ldrb	r0, [r2, #1]!	@ zero_extendqisi2
 	cmp	r7, r0
-	bne	.L147
+	bne	.L127
 	cmp	r1, r3
-	bne	.L137
+	bne	.L117
 	movs	r7, #63
 	movw	r8, #2103
-.L138:
+.L118:
 	movs	r2, #4
 	adds	r1, r6, r7
 	adds	r0, r4, r7
 	bl	memcmp
-	cbnz	r0, .L147
+	cbnz	r0, .L127
 	adds	r7, r7, #4
 	cmp	r7, r8
-	bne	.L138
-.L148:
+	bne	.L118
+.L128:
 	mov	r0, r5
 	pop	{r4, r5, r6, r7, r8, pc}
-.L147:
+.L127:
 	movs	r5, #0
-	b	.L148
+	b	.L128
 	.size	mf_ultralight_is_equal, .-mf_ultralight_is_equal
 	.section	.text.mf_ultralight_get_uid,"ax",%progbits
 	.align	1
@@ -793,9 +701,9 @@ mf_ultralight_get_uid:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L158
+	cbnz	r0, .L138
 	bl	mf_ultralight_get_uid.part.0
-.L158:
+.L138:
 	pop	{r3, lr}
 	ldr	r0, [r0]
 	b	iso14443_3a_get_uid
@@ -813,17 +721,17 @@ mf_ultralight_set_uid:
 	push	{r3, r4, r5, lr}
 	mov	r5, r1
 	mov	r4, r0
-	cbnz	r0, .L160
+	cbnz	r0, .L140
 	mov	ip, #2
 	.syntax unified
-	sukima906:
+	sukima802:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L160:
+.L140:
 	ldr	r0, [r0]
 	bl	iso14443_3a_set_uid
-	cbz	r0, .L161
+	cbz	r0, .L141
 	mov	r2, r4
 	ldr	r3, [r2], #63
 	ldrh	r1, [r3]	@ unaligned
@@ -847,7 +755,7 @@ mf_ultralight_set_uid:
 	ldrb	r2, [r5, #6]	@ zero_extendqisi2
 	eors	r3, r3, r2
 	strb	r3, [r4, #71]
-.L161:
+.L141:
 	pop	{r3, r4, r5, pc}
 	.size	mf_ultralight_set_uid, .-mf_ultralight_set_uid
 	.section	.text.mf_ultralight_get_type_by_version,"ax",%progbits
@@ -861,89 +769,89 @@ mf_ultralight_get_type_by_version:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L166
+	cbnz	r0, .L146
 	mov	ip, #2
 	.syntax unified
-	sukima955:
+	sukima851:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L166:
+.L146:
 	ldrb	r3, [r0, #6]	@ zero_extendqisi2
 	cmp	r3, #11
-	beq	.L174
+	beq	.L154
 	cmp	r3, #15
-	beq	.L173
-	bhi	.L168
-	cbz	r3, .L174
+	beq	.L153
+	bhi	.L148
+	cbz	r3, .L154
 	cmp	r3, #14
-	beq	.L175
+	beq	.L155
 	ldrb	r2, [r0, #3]	@ zero_extendqisi2
 	cmp	r2, #5
-	bne	.L181
+	bne	.L161
 	ldrb	r2, [r0, #4]	@ zero_extendqisi2
 	cmp	r2, #2
-	bne	.L181
+	bne	.L161
 	ldrb	r2, [r0, #5]	@ zero_extendqisi2
 	cmp	r2, #1
-	bne	.L170
-.L169:
+	bne	.L150
+.L149:
 	cmp	r3, #21
 	ite	ne
 	movne	r0, #0
 	moveq	r0, #9
-.L167:
+.L147:
 	pop	{r3, pc}
-.L168:
+.L148:
 	cmp	r3, #17
-	beq	.L178
+	beq	.L158
 	ldrb	r2, [r0, #3]	@ zero_extendqisi2
 	cmp	r2, #5
-	bne	.L171
+	bne	.L151
 	ldrb	r2, [r0, #4]	@ zero_extendqisi2
 	cmp	r2, #2
-	bne	.L171
+	bne	.L151
 	ldrb	r2, [r0, #5]	@ zero_extendqisi2
 	cmp	r2, #1
-	bne	.L170
+	bne	.L150
 	cmp	r3, #19
-	bne	.L169
+	bne	.L149
 	movs	r0, #8
-	b	.L167
-.L170:
+	b	.L147
+.L150:
 	cmp	r2, #2
-	bne	.L181
+	bne	.L161
 	cmp	r3, #19
-	beq	.L182
+	beq	.L162
 	cmp	r3, #21
 	ite	ne
 	movne	r0, #0
 	moveq	r0, #11
-	b	.L167
-.L171:
+	b	.L147
+.L151:
 	cmp	r3, #19
 	ite	ne
 	movne	r0, #0
 	moveq	r0, #7
-	b	.L167
-.L173:
+	b	.L147
+.L153:
 	movs	r0, #5
-	b	.L167
-.L174:
+	b	.L147
+.L154:
 	movs	r0, #3
-	b	.L167
-.L175:
+	b	.L147
+.L155:
 	movs	r0, #4
-	b	.L167
-.L178:
+	b	.L147
+.L158:
 	movs	r0, #6
-	b	.L167
-.L181:
+	b	.L147
+.L161:
 	movs	r0, #0
-	b	.L167
-.L182:
+	b	.L147
+.L162:
 	movs	r0, #10
-	b	.L167
+	b	.L147
 	.size	mf_ultralight_get_type_by_version, .-mf_ultralight_get_type_by_version
 	.section	.text.mf_ultralight_get_pages_total,"ax",%progbits
 	.align	1
@@ -957,22 +865,22 @@ mf_ultralight_get_pages_total:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	cmp	r0, #11
 	push	{r3, lr}
-	bls	.L189
+	bls	.L169
 	mov	ip, #2
 	.syntax unified
-	sukima1080:
+	sukima976:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L189:
-	ldr	r3, .L190
+.L169:
+	ldr	r3, .L170
 	movs	r2, #12
 	mla	r3, r2, r0, r3
 	ldrh	r0, [r3, #4]
 	pop	{r3, pc}
-.L191:
+.L171:
 	.align	2
-.L190:
+.L170:
 	.word	mf_ultralight_features
 	.size	mf_ultralight_get_pages_total, .-mf_ultralight_get_pages_total
 	.section	.text.mf_ultralight_get_feature_support_set,"ax",%progbits
@@ -987,17 +895,17 @@ mf_ultralight_get_feature_support_set:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	cmp	r0, #11
 	push	{r3, lr}
-	bls	.L193
+	bls	.L173
 	bl	mf_ultralight_get_feature_support_set.part.0
-.L193:
-	ldr	r3, .L194
+.L173:
+	ldr	r3, .L174
 	movs	r2, #12
 	mla	r3, r2, r0, r3
 	ldr	r0, [r3, #8]
 	pop	{r3, pc}
-.L195:
+.L175:
 	.align	2
-.L194:
+.L174:
 	.word	mf_ultralight_features
 	.size	mf_ultralight_get_feature_support_set, .-mf_ultralight_get_feature_support_set
 	.section	.text.mf_ultralight_detect_protocol,"ax",%progbits
@@ -1011,27 +919,27 @@ mf_ultralight_detect_protocol:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L197
+	cbnz	r0, .L177
 	mov	ip, #2
 	.syntax unified
-	sukima1141:
+	sukima1037:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L197:
+.L177:
 	ldrb	r3, [r0, #11]	@ zero_extendqisi2
 	cmp	r3, #68
-	bne	.L200
+	bne	.L180
 	ldrb	r3, [r0, #12]	@ zero_extendqisi2
-	cbnz	r3, .L200
+	cbnz	r3, .L180
 	ldrb	r0, [r0, #13]	@ zero_extendqisi2
 	clz	r0, r0
 	lsrs	r0, r0, #5
-.L198:
+.L178:
 	pop	{r3, pc}
-.L200:
+.L180:
 	movs	r0, #0
-	b	.L198
+	b	.L178
 	.size	mf_ultralight_detect_protocol, .-mf_ultralight_detect_protocol
 	.section	.text.mf_ultralight_get_config_page_num,"ax",%progbits
 	.align	1
@@ -1045,17 +953,17 @@ mf_ultralight_get_config_page_num:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	cmp	r0, #11
 	push	{r3, lr}
-	bls	.L202
+	bls	.L182
 	bl	mf_ultralight_get_config_page_num.part.0
-.L202:
-	ldr	r3, .L203
+.L182:
+	ldr	r3, .L183
 	movs	r2, #12
 	mla	r3, r2, r0, r3
 	ldrh	r0, [r3, #6]
 	pop	{r3, pc}
-.L204:
+.L184:
 	.align	2
-.L203:
+.L183:
 	.word	mf_ultralight_features
 	.size	mf_ultralight_get_config_page_num, .-mf_ultralight_get_config_page_num
 	.section	.text.mf_ultralight_get_write_end_page,"ax",%progbits
@@ -1071,34 +979,34 @@ mf_ultralight_get_write_end_page:
 	cmp	r0, #11
 	push	{r4, lr}
 	mov	r4, r0
-	bls	.L206
+	bls	.L186
 	mov	ip, #2
 	.syntax unified
-	sukima1212:
+	sukima1108:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L206:
+.L186:
 	bl	mf_ultralight_get_config_page_num
 	subs	r3, r4, #5
 	cmp	r3, #2
 	uxtb	r0, r0
-	bhi	.L207
+	bhi	.L187
 	subs	r0, r0, #1
 	uxtb	r0, r0
-.L208:
+.L188:
 	pop	{r4, pc}
-.L207:
+.L187:
 	tst	r4, #253
 	itttt	eq
-	ldreq	r3, .L209
+	ldreq	r3, .L189
 	moveq	r2, #12
 	mlaeq	r3, r2, r4, r3
 	ldrbeq	r0, [r3, #4]	@ zero_extendqisi2
-	b	.L208
-.L210:
+	b	.L188
+.L190:
 	.align	2
-.L209:
+.L189:
 	.word	mf_ultralight_features
 	.size	mf_ultralight_get_write_end_page, .-mf_ultralight_get_write_end_page
 	.section	.text.mf_ultralight_get_pwd_page_num,"ax",%progbits
@@ -1113,21 +1021,21 @@ mf_ultralight_get_pwd_page_num:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	cmp	r0, #11
 	push	{r3, lr}
-	bls	.L212
+	bls	.L192
 	bl	mf_ultralight_get_pwd_page_num.part.0
-.L212:
-	ldr	r3, .L217
+.L192:
+	ldr	r3, .L197
 	movs	r2, #12
 	mla	r3, r2, r0, r3
 	ldrb	r0, [r3, #6]	@ zero_extendqisi2
-	cbz	r0, .L213
+	cbz	r0, .L193
 	adds	r0, r0, #2
 	uxtb	r0, r0
-.L213:
+.L193:
 	pop	{r3, pc}
-.L218:
+.L198:
 	.align	2
-.L217:
+.L197:
 	.word	mf_ultralight_features
 	.size	mf_ultralight_get_pwd_page_num, .-mf_ultralight_get_pwd_page_num
 	.section	.text.mf_ultralight_is_page_pwd_or_pack,"ax",%progbits
@@ -1143,19 +1051,19 @@ mf_ultralight_is_page_pwd_or_pack:
 	push	{r4, lr}
 	mov	r4, r1
 	bl	mf_ultralight_get_pwd_page_num
-	cbz	r0, .L220
+	cbz	r0, .L200
 	cmp	r0, r4
-	beq	.L222
+	beq	.L202
 	adds	r0, r0, #1
 	uxtb	r0, r0
 	subs	r3, r0, r4
 	rsbs	r0, r3, #0
 	adcs	r0, r0, r3
-.L220:
+.L200:
 	pop	{r4, pc}
-.L222:
+.L202:
 	movs	r0, #1
-	b	.L220
+	b	.L200
 	.size	mf_ultralight_is_page_pwd_or_pack, .-mf_ultralight_is_page_pwd_or_pack
 	.section	.text.mf_ultralight_support_feature,"ax",%progbits
 	.align	1
@@ -1185,35 +1093,35 @@ mf_ultralight_get_config_page:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
-	cbnz	r0, .L225
+	cbnz	r0, .L205
 	mov	ip, #2
 	.syntax unified
-	sukima1349:
+	sukima1245:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L225:
-	cbnz	r1, .L226
+.L205:
+	cbnz	r1, .L206
 	bl	mf_ultralight_get_config_page.part.0
-.L226:
+.L206:
 	ldrb	r2, [r0, #4]	@ zero_extendqisi2
-	ldr	r3, .L229
+	ldr	r3, .L209
 	movs	r4, #12
 	mla	r3, r4, r2, r3
 	ldrh	r3, [r3, #6]
-	cbz	r3, .L228
+	cbz	r3, .L208
 	add	r0, r0, r3, lsl #2
 	adds	r0, r0, #63
 	str	r0, [r1]
 	movs	r0, #1
-.L227:
+.L207:
 	pop	{r4, pc}
-.L228:
+.L208:
 	mov	r0, r3
-	b	.L227
-.L230:
+	b	.L207
+.L210:
 	.align	2
-.L229:
+.L209:
 	.word	mf_ultralight_features
 	.size	mf_ultralight_get_config_page, .-mf_ultralight_get_config_page
 	.section	.text.mf_ultralight_is_all_data_read,"ax",%progbits
@@ -1228,34 +1136,34 @@ mf_ultralight_is_all_data_read:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, r4, r5, lr}
 	mov	r4, r0
-	cbnz	r0, .L232
+	cbnz	r0, .L212
 	mov	ip, #2
 	.syntax unified
-	sukima1404:
+	sukima1300:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L232:
+.L212:
 	ldrh	r2, [r0, #2104]
 	ldrh	r3, [r0, #2106]
 	cmp	r2, r3
-	bne	.L237
+	bne	.L217
 	ldrb	r5, [r0, #4]	@ zero_extendqisi2
 	mov	r0, r5
 	bl	mf_ultralight_get_feature_support_set
 	cmp	r5, #2
-	bne	.L234
+	bne	.L214
 	lsls	r2, r0, #16
-	bmi	.L239
-.L234:
+	bmi	.L219
+.L214:
 	lsls	r3, r0, #23
-	bpl	.L239
+	bpl	.L219
 	movs	r3, #0
 	add	r1, sp, #4
 	mov	r0, r4
 	str	r3, [sp, #4]
 	bl	mf_ultralight_get_config_page
-	cbz	r0, .L233
+	cbz	r0, .L213
 	ldr	r5, [sp, #4]
 	movs	r1, #4
 	add	r0, r5, #8
@@ -1264,21 +1172,21 @@ mf_ultralight_is_all_data_read:
 	mov	r4, r0
 	add	r0, r5, #12
 	bl	bit_lib_bytes_to_num_be
-	cbnz	r4, .L239
+	cbnz	r4, .L219
 	uxth	r0, r0
 	subs	r0, r0, #0
 	it	ne
 	movne	r0, #1
-.L233:
+.L213:
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, pc}
-.L237:
+.L217:
 	movs	r0, #0
-	b	.L233
-.L239:
+	b	.L213
+.L219:
 	movs	r0, #1
-	b	.L233
+	b	.L213
 	.size	mf_ultralight_is_all_data_read, .-mf_ultralight_is_all_data_read
 	.section	.text.mf_ultralight_is_counter_configured,"ax",%progbits
 	.align	1
@@ -1291,33 +1199,33 @@ mf_ultralight_is_counter_configured:
 	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, lr}
-	cbnz	r0, .L245
+	cbnz	r0, .L225
 	mov	ip, #2
 	.syntax unified
-	sukima1484:
+	sukima1380:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L245:
+.L225:
 	ldrb	r3, [r0, #4]	@ zero_extendqisi2
 	subs	r3, r3, #5
 	movs	r2, #0
 	cmp	r3, #2
 	str	r2, [sp, #4]
-	bhi	.L247
+	bhi	.L227
 	add	r1, sp, #4
 	bl	mf_ultralight_get_config_page
-	cbz	r0, .L246
+	cbz	r0, .L226
 	ldr	r3, [sp, #4]
 	ldrb	r0, [r3, #4]	@ zero_extendqisi2
 	ubfx	r0, r0, #4, #1
-.L246:
+.L226:
 	add	sp, sp, #12
 	@ sp needed
 	ldr	pc, [sp], #4
-.L247:
+.L227:
 	movs	r0, #1
-	b	.L246
+	b	.L226
 	.size	mf_ultralight_is_counter_configured, .-mf_ultralight_is_counter_configured
 	.section	.text.mf_ultralight_3des_shift_data,"ax",%progbits
 	.align	1
@@ -1331,14 +1239,14 @@ mf_ultralight_3des_shift_data:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, lr}
 	mov	r4, r0
-	cbnz	r0, .L252
+	cbnz	r0, .L232
 	mov	ip, #2
 	.syntax unified
-	sukima1531:
+	sukima1427:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L252:
+.L232:
 	mov	r1, r0
 	movs	r2, #7
 	ldrb	r5, [r1], #1	@ zero_extendqisi2
@@ -1357,18 +1265,18 @@ mf_ultralight_3des_key_valid:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L254
-.L256:
+	cbnz	r0, .L234
+.L236:
 	mov	ip, #2
 	.syntax unified
-	sukima1555:
+	sukima1451:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L254:
+.L234:
 	ldrb	r3, [r0, #4]	@ zero_extendqisi2
 	cmp	r3, #2
-	bne	.L256
+	bne	.L236
 	ldrh	r3, [r0, #2106]
 	ldrh	r0, [r0, #2104]
 	subs	r3, r3, #4
@@ -1388,18 +1296,18 @@ mf_ultralight_3des_get_key:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L258
-.L260:
+	cbnz	r0, .L238
+.L240:
 	mov	ip, #2
 	.syntax unified
-	sukima1587:
+	sukima1483:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L258:
+.L238:
 	ldrb	r3, [r0, #4]	@ zero_extendqisi2
 	cmp	r3, #2
-	bne	.L260
+	bne	.L240
 	adds	r0, r0, #239
 	pop	{r3, pc}
 	.size	mf_ultralight_3des_get_key, .-mf_ultralight_3des_get_key
@@ -1419,23 +1327,23 @@ mf_ultralight_3des_encrypt:
 	mov	r5, r2
 	mov	r6, r3
 	mov	r4, r0
-	cbnz	r0, .L262
-.L268:
+	cbnz	r0, .L242
+.L248:
 	mov	ip, #2
 	.syntax unified
-	sukima1618:
+	sukima1514:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L262:
+.L242:
 	cmp	r1, #0
-	beq	.L268
+	beq	.L248
 	cmp	r2, #0
-	beq	.L268
+	beq	.L248
 	cmp	r3, #0
-	beq	.L268
+	beq	.L248
 	cmp	r8, #0
-	beq	.L268
+	beq	.L248
 	bl	mbedtls_des3_set2key_enc
 	strd	r6, r8, [sp, #32]
 	mov	r3, r5
@@ -1461,23 +1369,23 @@ mf_ultralight_3des_decrypt:
 	mov	r5, r2
 	mov	r6, r3
 	mov	r4, r0
-	cbnz	r0, .L270
-.L276:
+	cbnz	r0, .L250
+.L256:
 	mov	ip, #2
 	.syntax unified
-	sukima1661:
+	sukima1557:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L270:
+.L250:
 	cmp	r1, #0
-	beq	.L276
+	beq	.L256
 	cmp	r2, #0
-	beq	.L276
+	beq	.L256
 	cmp	r3, #0
-	beq	.L276
+	beq	.L256
 	cmp	r8, #0
-	beq	.L276
+	beq	.L256
 	bl	mbedtls_des3_set2key_dec
 	strd	r6, r8, [sp, #32]
 	mov	r3, r5
@@ -1489,14 +1397,14 @@ mf_ultralight_3des_decrypt:
 	.size	mf_ultralight_3des_decrypt, .-mf_ultralight_3des_decrypt
 	.global	nfc_device_mf_ultralight
 	.section	.rodata.str1.1,"aMS",%progbits,1
-.LC12:
+.LC8:
 	.ascii	"NTAG/Ultralight\000"
 	.section	.rodata.nfc_device_mf_ultralight,"a"
 	.align	2
 	.type	nfc_device_mf_ultralight, %object
 	.size	nfc_device_mf_ultralight, 52
 nfc_device_mf_ultralight:
-	.word	.LC12
+	.word	.LC8
 	.word	mf_ultralight_alloc
 	.word	mf_ultralight_free
 	.word	mf_ultralight_reset
@@ -1510,83 +1418,143 @@ nfc_device_mf_ultralight:
 	.word	mf_ultralight_set_uid
 	.word	mf_ultralight_get_base_data
 	.section	.rodata.str1.1
-.LC13:
+.LC9:
 	.ascii	"Mifare Ultralight\000"
-.LC14:
+.LC10:
 	.ascii	"NTAG203\000"
-.LC15:
+.LC11:
 	.ascii	"Mifare Ultralight C\000"
-.LC16:
+.LC12:
 	.ascii	"Mifare Ultralight 11\000"
-.LC17:
+.LC13:
 	.ascii	"Mifare Ultralight 21\000"
-.LC18:
+.LC14:
 	.ascii	"NTAG213\000"
-.LC19:
+.LC15:
 	.ascii	"NTAG215\000"
-.LC20:
+.LC16:
 	.ascii	"NTAG216\000"
-.LC21:
+.LC17:
 	.ascii	"NTAG I2C 1K\000"
-.LC22:
+.LC18:
 	.ascii	"NTAG I2C 2K\000"
-.LC23:
+.LC19:
 	.ascii	"NTAG I2C Plus 1K\000"
-.LC24:
+.LC20:
 	.ascii	"NTAG I2C Plus 2K\000"
 	.section	.rodata.mf_ultralight_features,"a"
 	.align	2
 	.type	mf_ultralight_features, %object
 	.size	mf_ultralight_features, 144
 mf_ultralight_features:
-	.word	.LC13
+	.word	.LC9
 	.short	16
 	.short	0
 	.word	128
-	.word	.LC14
+	.word	.LC10
 	.short	42
 	.short	0
 	.word	8320
-	.word	.LC15
+	.word	.LC11
 	.short	48
 	.short	0
 	.word	32896
-	.word	.LC16
+	.word	.LC12
 	.short	20
 	.short	16
 	.word	959
-	.word	.LC17
+	.word	.LC13
 	.short	41
 	.short	37
 	.word	17343
-	.word	.LC18
+	.word	.LC14
 	.short	45
 	.short	41
 	.word	22935
-	.word	.LC19
+	.word	.LC15
 	.short	135
 	.short	131
 	.word	22935
-	.word	.LC20
+	.word	.LC16
 	.short	231
 	.short	227
 	.word	22935
-	.word	.LC21
+	.word	.LC17
 	.short	231
 	.short	0
 	.word	17425
-	.word	.LC22
+	.word	.LC18
 	.short	485
 	.short	0
 	.word	17425
-	.word	.LC23
+	.word	.LC19
 	.short	236
 	.short	227
 	.word	17747
-	.word	.LC24
+	.word	.LC20
 	.short	492
 	.short	227
 	.word	17747
+	.section	.rodata.str1.1
+.LC21:
+	.ascii	"Counter 0\000"
+.LC22:
+	.ascii	"Tearing 0\000"
+.LC23:
+	.ascii	"Counter 1\000"
+.LC24:
+	.ascii	"Tearing 1\000"
+.LC25:
+	.ascii	"Counter 2\000"
+.LC26:
+	.ascii	"Tearing 2\000"
+	.section	.rodata.mf_ultralight_counter_fields,"a"
+	.align	2
+	.type	mf_ultralight_counter_fields, %object
+	.size	mf_ultralight_counter_fields, 48
+mf_ultralight_counter_fields:
+	.word	.LC21
+	.byte	5
+	.byte	1
+	.short	48
+	.word	.LC22
+	.byte	2
+	.byte	1
+	.short	60
+	.word	.LC23
+	.byte	5
+	.byte	1
+	.short	52
+	.word	.LC24
+	.byte	2
+	.byte	1
+	.short	61
+	.word	.LC25
+	.byte	5
+	.byte	1
+	.short	56
+	.word	.LC26
+	.byte	2
+	.byte	1
+	.short	62
+	.section	.rodata.str1.1
+.LC27:
+	.ascii	"Signature\000"
+.LC28:
+	.ascii	"Mifare version\000"
+	.section	.rodata.mf_ultralight_version_fields,"a"
+	.align	2
+	.type	mf_ultralight_version_fields, %object
+	.size	mf_ultralight_version_fields, 16
+mf_ultralight_version_fields:
+	.word	.LC27
+	.byte	2
+	.byte	32
+	.short	13
+	.word	.LC28
+	.byte	2
+	.byte	8
+	.short	5
 	.section	.rodata.mf_ultralight_data_format_version,"a"
 	.align	2
 	.type	mf_ultralight_data_format_version, %object

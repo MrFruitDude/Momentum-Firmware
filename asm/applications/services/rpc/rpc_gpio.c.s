@@ -362,69 +362,19 @@ rpc_system_gpio_read_pin:
 	.thumb_func
 	.type	rpc_system_gpio_alloc, %function
 rpc_system_gpio_alloc:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, lr}
-	sub	sp, sp, #20
-	mov	r4, r0
-	ldr	r3, .L42
-	str	r0, [sp, #12]
-	movs	r5, #0
-	add	r2, sp, #4
-	movs	r1, #51
-	str	r3, [sp, #8]
-	str	r5, [sp, #4]
-	bl	rpc_add_handler
-	ldr	r3, .L42+4
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #57
-	bl	rpc_add_handler
-	ldr	r3, .L42+8
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #55
-	bl	rpc_add_handler
-	ldr	r3, .L42+12
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #53
-	bl	rpc_add_handler
-	ldr	r3, .L42+16
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #52
-	bl	rpc_add_handler
-	ldr	r3, .L42+20
-	str	r3, [sp, #8]
-	add	r2, sp, #4
-	mov	r0, r4
-	movs	r1, #72
-	bl	rpc_add_handler
-	ldr	r3, .L42+24
-	str	r3, [sp, #8]
-	mov	r0, r4
-	add	r2, sp, #4
-	movs	r1, #74
-	bl	rpc_add_handler
-	mov	r0, r5
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, pc}
+	push	{r3, lr}
+	mov	r1, r0
+	ldr	r2, .L42
+	movs	r3, #7
+	bl	rpc_add_handlers
+	movs	r0, #0
+	pop	{r3, pc}
 .L43:
 	.align	2
 .L42:
-	.word	rpc_system_gpio_set_pin_mode
-	.word	rpc_system_gpio_write_pin
-	.word	rpc_system_gpio_read_pin
-	.word	rpc_system_gpio_get_pin_mode
-	.word	rpc_system_gpio_set_input_pull
-	.word	rpc_system_gpio_get_otg_mode
-	.word	rpc_system_gpio_set_otg_mode
+	.word	rpc_gpio_handlers
 	.size	rpc_system_gpio_alloc, .-rpc_system_gpio_alloc
 	.section	.rodata.CSWTCH.6,"a"
 	.align	2
@@ -439,3 +389,29 @@ CSWTCH.6:
 	.word	gpio_ext_pa4
 	.word	gpio_ext_pa6
 	.word	gpio_ext_pa7
+	.section	.rodata.rpc_gpio_handlers,"a"
+	.align	2
+	.type	rpc_gpio_handlers, %object
+	.size	rpc_gpio_handlers, 56
+rpc_gpio_handlers:
+	.word	rpc_system_gpio_set_pin_mode
+	.short	51
+	.space	2
+	.word	rpc_system_gpio_write_pin
+	.short	57
+	.space	2
+	.word	rpc_system_gpio_read_pin
+	.short	55
+	.space	2
+	.word	rpc_system_gpio_get_pin_mode
+	.short	53
+	.space	2
+	.word	rpc_system_gpio_set_input_pull
+	.short	52
+	.space	2
+	.word	rpc_system_gpio_get_otg_mode
+	.short	72
+	.space	2
+	.word	rpc_system_gpio_set_otg_mode
+	.short	74
+	.space	2

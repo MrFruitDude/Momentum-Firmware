@@ -47,17 +47,8 @@ InfraredStatus infrared_encoder_sirc_encode_repeat(
     return InfraredStatusOk;
 }
 
-void* infrared_encoder_sirc_alloc(void) {
-    return infrared_common_encoder_alloc(&infrared_protocol_sirc);
-}
-
-void infrared_encoder_sirc_free(void* encoder_ptr) {
-    infrared_common_encoder_free(encoder_ptr);
-}
-
-InfraredStatus infrared_encoder_sirc_encode(void* encoder_ptr, uint32_t* duration, bool* level) {
-    InfraredCommonEncoder* encoder = encoder_ptr;
-
+InfraredStatus
+    infrared_encoder_sirc_encode(InfraredCommonEncoder* encoder, uint32_t* duration, bool* level) {
     InfraredStatus status = infrared_common_encode(encoder, duration, level);
     if((status == InfraredStatusOk) && (encoder->bits_encoded == encoder->bits_to_encode)) {
         furi_assert(!*level);

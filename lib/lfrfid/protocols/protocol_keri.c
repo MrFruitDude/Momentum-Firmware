@@ -1,7 +1,7 @@
 #include <furi.h>
 #include <toolbox/protocols/protocol.h>
 #include <bit_lib/bit_lib.h>
-#include "lfrfid_protocols.h"
+#include "lfrfid_protocols_i.h"
 
 #define KERI_PREAMBLE_BIT_SIZE  (33)
 #define KERI_PREAMBLE_DATA_SIZE (5)
@@ -249,24 +249,16 @@ void protocol_keri_render_brief_data(ProtocolKeri* protocol, FuriString* result)
 }
 
 bool protocol_keri_write_data(ProtocolKeri* protocol, void* data) {
-    LFRFIDWriteRequest* request = (LFRFIDWriteRequest*)data;
-    bool result = false;
-
     // Start bit should be always set
     protocol->data[0] |= (1 << 7);
     protocol_keri_encoder_start(protocol);
 
-    if(request->write_type == LFRFIDWriteTypeT5577) {
-        request->t5577.block[0] = LFRFID_T5577_TESTMODE_DISABLED | LFRFID_T5577_X_MODE |
-                                  LFRFID_T5577_MODULATION_PSK1 | LFRFID_T5577_PSKCF_RF_2 |
-                                  (2 << LFRFID_T5577_MAXBLOCK_SHIFT);
-        request->t5577.block[0] |= 0xF << 18;
-        request->t5577.block[1] = bit_lib_get_bits_32(protocol->encoded_data, 0, 32);
-        request->t5577.block[2] = bit_lib_get_bits_32(protocol->encoded_data, 32, 32);
-        request->t5577.blocks_to_write = 3;
-        result = true;
-    }
-    return result;
+    return lfrfid_protocol_write(
+        data,
+        LFRFID_T5577_TESTMODE_DISABLED | LFRFID_T5577_X_MODE | LFRFID_T5577_MODULATION_PSK1 |
+            LFRFID_T5577_PSKCF_RF_2 | (2 << LFRFID_T5577_MAXBLOCK_SHIFT) | (0xF << 18),
+        0,
+        protocol->encoded_data);
 }
 
 const ProtocolBase protocol_keri = {

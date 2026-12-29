@@ -4,6 +4,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 /*
@@ -13,21 +14,6 @@
  */
 
 #define TAG "SubGhzProtocolSmc5326"
-
-#define DIP_P 0b11 //(+)
-#define DIP_O 0b10 //(0)
-#define DIP_N 0b00 //(-)
-
-#define DIP_PATTERN "%c%c%c%c%c%c%c%c"
-#define SHOW_DIP_P(dip, check_dip)                         \
-    ((((dip >> 0xE) & 0x3) == check_dip) ? '*' : '_'),     \
-        ((((dip >> 0xC) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0xA) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0x8) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0x6) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0x4) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0x2) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0x0) & 0x3) == check_dip) ? '*' : '_')
 
 static const SubGhzBlockConst subghz_protocol_smc5326_const = {
     .te_short = 300,
@@ -60,6 +46,9 @@ typedef enum {
     SMC5326DecoderStepSaveDuration,
     SMC5326DecoderStepCheckDuration,
 } SMC5326DecoderStep;
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderSMC5326);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderSMC5326);
 
 const SubGhzProtocolDecoder subghz_protocol_smc5326_decoder = {
     .alloc = subghz_protocol_decoder_smc5326_alloc,
@@ -98,16 +87,8 @@ const SubGhzProtocol subghz_protocol_smc5326 = {
 
 void* subghz_protocol_encoder_smc5326_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderSMC5326* instance = malloc(sizeof(SubGhzProtocolEncoderSMC5326));
-
-    instance->base.protocol = &subghz_protocol_smc5326;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 128;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_smc5326, sizeof(SubGhzProtocolEncoderSMC5326), 128, 3);
 }
 
 void subghz_protocol_encoder_smc5326_free(void* context) {
@@ -117,45 +98,15 @@ void subghz_protocol_encoder_smc5326_free(void* context) {
     free(instance);
 }
 
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderSMC5326 instance
- * @return true On success
- */
-static bool subghz_protocol_encoder_smc5326_get_upload(SubGhzProtocolEncoderSMC5326* instance) {
-    furi_assert(instance);
-
-    size_t index = 0;
-    size_t size_upload = (instance->generic.data_count_bit * 2) + 2;
-    if(size_upload > instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
-        return false;
-    } else {
-        instance->encoder.size_upload = size_upload;
-    }
-
-    //Send key data
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)instance->te * 3);
-            instance->encoder.upload[index++] = level_duration_make(false, (uint32_t)instance->te);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] = level_duration_make(true, (uint32_t)instance->te);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)instance->te * 3);
-        }
-    }
-
-    //Send Stop bit
-    instance->encoder.upload[index++] = level_duration_make(true, (uint32_t)instance->te);
-    //Send PT_GUARD
-    instance->encoder.upload[index++] = level_duration_make(false, (uint32_t)instance->te * 25);
-
-    return true;
-}
+static const SubGhzBlockPwm subghz_protocol_smc5326_pwm = {
+    .bits =
+        {
+            .pulse = {{1, 3}, {3, 1}},
+            .level = true,
+        },
+    .tail = 2,
+    .edge = {1, 25},
+};
 
 SubGhzProtocolStatus
     subghz_protocol_encoder_smc5326_deserialize(void* context, FlipperFormat* flipper_format) {
@@ -170,25 +121,12 @@ SubGhzProtocolStatus
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            ret = SubGhzProtocolStatusErrorParserOthers;
-            break;
-        }
-        if(!flipper_format_read_uint32(flipper_format, "TE", (uint32_t*)&instance->te, 1)) {
-            FURI_LOG_E(TAG, "Missing TE");
-            ret = SubGhzProtocolStatusErrorParserTe;
-            break;
-        }
+        ret = subghz_block_read_te(flipper_format, &instance->te);
+        if(ret != SubGhzProtocolStatusOk) break;
         // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
+        subghz_block_encoder_read_repeat(instance, flipper_format);
 
-        if(!subghz_protocol_encoder_smc5326_get_upload(instance)) {
-            ret = SubGhzProtocolStatusErrorEncoderGetUpload;
-            break;
-        }
-        instance->encoder.is_running = true;
+        ret = subghz_block_encoder_start(instance, &subghz_protocol_smc5326_pwm, instance->te);
     } while(false);
 
     return ret;
@@ -219,10 +157,8 @@ LevelDuration subghz_protocol_encoder_smc5326_yield(void* context) {
 
 void* subghz_protocol_decoder_smc5326_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderSMC5326* instance = malloc(sizeof(SubGhzProtocolDecoderSMC5326));
-    instance->base.protocol = &subghz_protocol_smc5326;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_smc5326, sizeof(SubGhzProtocolDecoderSMC5326));
 }
 
 void subghz_protocol_decoder_smc5326_free(void* context) {
@@ -346,16 +282,8 @@ SubGhzProtocolStatus
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            ret = SubGhzProtocolStatusErrorParserOthers;
-            break;
-        }
-        if(!flipper_format_read_uint32(flipper_format, "TE", (uint32_t*)&instance->te, 1)) {
-            FURI_LOG_E(TAG, "Missing TE");
-            ret = SubGhzProtocolStatusErrorParserTe;
-            break;
-        }
+        ret = subghz_block_read_te(flipper_format, &instance->te);
+        if(ret != SubGhzProtocolStatusOk) break;
     } while(false);
 
     return ret;
@@ -379,15 +307,16 @@ void subghz_protocol_decoder_smc5326_get_string(void* context, FuriString* outpu
     furi_string_cat_printf(
         output,
         "%s %ubit\r\n"
-        "Key:%07lX         Te:%luus\r\n"
-        "  +:   " DIP_PATTERN "\r\n"
-        "  o:   " DIP_PATTERN "    ",
+        "Key:%07lX         Te:%luus\r\n",
         instance->generic.protocol_name,
         instance->generic.data_count_bit,
         (uint32_t)(instance->generic.data & 0x1FFFFFF),
-        instance->te,
-        SHOW_DIP_P(data, DIP_P),
-        SHOW_DIP_P(data, DIP_O));
+        instance->te);
+    subghz_block_cat_dip3_line(output, data, 8, '+');
+    furi_string_cat(output, "\r\n");
+    subghz_block_cat_dip3_line(output, data, 8, 'o');
+    furi_string_cat(output, "    ");
     subghz_protocol_smc5326_get_event_serialize(instance->generic.data >> 1, output);
-    furi_string_cat_printf(output, "  -:   " DIP_PATTERN "\r\n", SHOW_DIP_P(data, DIP_N));
+    subghz_block_cat_dip3_line(output, data, 8, '-');
+    furi_string_cat(output, "\r\n");
 }

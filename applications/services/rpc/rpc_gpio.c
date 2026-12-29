@@ -232,35 +232,20 @@ void rpc_system_gpio_set_otg_mode(const PB_Main* request, void* context) {
     rpc_send_and_release_empty(session, request->command_id, PB_CommandStatus_OK);
 }
 
+static const RpcHandlerItem rpc_gpio_handlers[] = {
+    {rpc_system_gpio_set_pin_mode, PB_Main_gpio_set_pin_mode_tag},
+    {rpc_system_gpio_write_pin, PB_Main_gpio_write_pin_tag},
+    {rpc_system_gpio_read_pin, PB_Main_gpio_read_pin_tag},
+    {rpc_system_gpio_get_pin_mode, PB_Main_gpio_get_pin_mode_tag},
+    {rpc_system_gpio_set_input_pull, PB_Main_gpio_set_input_pull_tag},
+    {rpc_system_gpio_get_otg_mode, PB_Main_gpio_get_otg_mode_tag},
+    {rpc_system_gpio_set_otg_mode, PB_Main_gpio_set_otg_mode_tag},
+};
+
 void* rpc_system_gpio_alloc(RpcSession* session) {
     furi_assert(session);
 
-    RpcHandler rpc_handler = {
-        .message_handler = NULL,
-        .decode_submessage = NULL,
-        .context = session,
-    };
-
-    rpc_handler.message_handler = rpc_system_gpio_set_pin_mode;
-    rpc_add_handler(session, PB_Main_gpio_set_pin_mode_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_gpio_write_pin;
-    rpc_add_handler(session, PB_Main_gpio_write_pin_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_gpio_read_pin;
-    rpc_add_handler(session, PB_Main_gpio_read_pin_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_gpio_get_pin_mode;
-    rpc_add_handler(session, PB_Main_gpio_get_pin_mode_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_gpio_set_input_pull;
-    rpc_add_handler(session, PB_Main_gpio_set_input_pull_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_gpio_get_otg_mode;
-    rpc_add_handler(session, PB_Main_gpio_get_otg_mode_tag, &rpc_handler);
-
-    rpc_handler.message_handler = rpc_system_gpio_set_otg_mode;
-    rpc_add_handler(session, PB_Main_gpio_set_otg_mode_tag, &rpc_handler);
+    rpc_add_handlers(session, session, rpc_gpio_handlers, COUNT_OF(rpc_gpio_handlers));
 
     return NULL;
 }

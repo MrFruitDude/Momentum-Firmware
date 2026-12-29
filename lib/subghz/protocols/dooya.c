@@ -3,6 +3,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolDooya"
@@ -36,6 +37,29 @@ typedef enum {
     DooyaDecoderStepSaveDuration,
     DooyaDecoderStepCheckDuration,
 } DooyaDecoderStep;
+
+static const SubGhzBlockPwm subghz_protocol_dooya_pwm = {
+    .bits =
+        {
+            .pulse =
+                {
+                    {subghz_protocol_dooya_const.te_short, subghz_protocol_dooya_const.te_long},
+                    {subghz_protocol_dooya_const.te_long, subghz_protocol_dooya_const.te_short},
+                },
+            .level = true,
+        },
+    .count_bit = subghz_protocol_dooya_const.min_count_bit_for_found,
+    .head = 3,
+    .edge =
+        {
+            subghz_protocol_dooya_const.te_long * 12,
+            subghz_protocol_dooya_const.te_short * 13,
+            subghz_protocol_dooya_const.te_long * 2,
+        },
+};
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderDooya);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderDooya);
 
 const SubGhzProtocolDecoder subghz_protocol_dooya_decoder = {
     .alloc = subghz_protocol_decoder_dooya_alloc,
@@ -74,16 +98,8 @@ const SubGhzProtocol subghz_protocol_dooya = {
 
 void* subghz_protocol_encoder_dooya_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderDooya* instance = malloc(sizeof(SubGhzProtocolEncoderDooya));
-
-    instance->base.protocol = &subghz_protocol_dooya;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 128;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_dooya, sizeof(SubGhzProtocolEncoderDooya), 128, 3);
 }
 
 void subghz_protocol_encoder_dooya_free(void* context) {
@@ -93,85 +109,22 @@ void subghz_protocol_encoder_dooya_free(void* context) {
     free(instance);
 }
 
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderDooya instance
- * @return true On success
- */
-static bool subghz_protocol_encoder_dooya_get_upload(SubGhzProtocolEncoderDooya* instance) {
-    furi_assert(instance);
-
-    size_t index = 0;
-    size_t size_upload = (instance->generic.data_count_bit * 2) + 2;
-    if(size_upload > instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
-        return false;
-    } else {
-        instance->encoder.size_upload = size_upload;
-    }
-
-    //Send header
-    if(bit_read(instance->generic.data, 0)) {
-        instance->encoder.upload[index++] = level_duration_make(
-            false,
-            (uint32_t)subghz_protocol_dooya_const.te_long * 12 +
-                subghz_protocol_dooya_const.te_long);
-    } else {
-        instance->encoder.upload[index++] = level_duration_make(
-            false,
-            (uint32_t)subghz_protocol_dooya_const.te_long * 12 +
-                subghz_protocol_dooya_const.te_short);
-    }
-
-    //Send start bit
-    instance->encoder.upload[index++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_dooya_const.te_short * 13);
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_dooya_const.te_long * 2);
-
-    //Send key data
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_dooya_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_dooya_const.te_short);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_dooya_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_dooya_const.te_long);
-        }
-    }
-    return true;
-}
-
 SubGhzProtocolStatus
     subghz_protocol_encoder_dooya_deserialize(void* context, FlipperFormat* flipper_format) {
     furi_assert(context);
     SubGhzProtocolEncoderDooya* instance = context;
-    SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
-    do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_dooya_const.min_count_bit_for_found);
-        if(ret != SubGhzProtocolStatusOk) {
-            break;
-        }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
-
-        if(!subghz_protocol_encoder_dooya_get_upload(instance)) {
-            ret = SubGhzProtocolStatusErrorEncoderGetUpload;
-            break;
-        }
-        instance->encoder.is_running = true;
-    } while(false);
-
+    // One pulse less is sent than there is room for
+    instance->encoder.size_upload = 128;
+    SubGhzProtocolStatus ret =
+        subghz_block_encoder_deserialize_pwm(context, flipper_format, &subghz_protocol_dooya_pwm);
+    if(ret == SubGhzProtocolStatusOk) {
+        // The pause in front of the start bit comes after the last bit
+        instance->encoder.upload[0].duration += bit_read(instance->generic.data, 0) ?
+                                                    subghz_protocol_dooya_const.te_long :
+                                                    subghz_protocol_dooya_const.te_short;
+        // The upload ends before the last low pulse, it is part of that pause
+        instance->encoder.size_upload--;
+    }
     return ret;
 }
 
@@ -200,10 +153,7 @@ LevelDuration subghz_protocol_encoder_dooya_yield(void* context) {
 
 void* subghz_protocol_decoder_dooya_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderDooya* instance = malloc(sizeof(SubGhzProtocolDecoderDooya));
-    instance->base.protocol = &subghz_protocol_dooya;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(&subghz_protocol_dooya, sizeof(SubGhzProtocolDecoderDooya));
 }
 
 void subghz_protocol_decoder_dooya_free(void* context) {

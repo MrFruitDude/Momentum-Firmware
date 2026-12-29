@@ -90,6 +90,89 @@ animation_storage_cast_align:
 	.word	.LC3
 	.word	.LC4
 	.size	animation_storage_cast_align, .-animation_storage_cast_align
+	.section	.rodata.animation_storage_read_manifest_values.str1.1,"aMS",%progbits,1
+.LC5:
+	.ascii	"Min butthurt\000"
+.LC6:
+	.ascii	"Max butthurt\000"
+.LC7:
+	.ascii	"Min level\000"
+.LC8:
+	.ascii	"Max level\000"
+.LC9:
+	.ascii	"Weight\000"
+	.section	.text.animation_storage_read_manifest_values,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	animation_storage_read_manifest_values, %function
+animation_storage_read_manifest_values:
+	@ args = 0, pretend = 0, frame = 8
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r2, r4, r5, lr}
+	movs	r3, #1
+	mov	r4, r1
+	add	r2, sp, #4
+	ldr	r1, .L27
+	mov	r5, r0
+	bl	flipper_format_read_uint32
+	cbnz	r0, .L12
+.L14:
+	movs	r0, #0
+.L13:
+	add	sp, sp, #12
+	@ sp needed
+	pop	{r4, r5, pc}
+.L12:
+	ldr	r3, [sp, #4]
+	strb	r3, [r4, #4]
+	ldr	r1, .L27+4
+	movs	r3, #1
+	add	r2, sp, #4
+	mov	r0, r5
+	bl	flipper_format_read_uint32
+	cmp	r0, #0
+	beq	.L14
+	ldr	r3, [sp, #4]
+	strb	r3, [r4, #5]
+	ldr	r1, .L27+8
+	movs	r3, #1
+	add	r2, sp, #4
+	mov	r0, r5
+	bl	flipper_format_read_uint32
+	cmp	r0, #0
+	beq	.L14
+	ldr	r3, [sp, #4]
+	strb	r3, [r4, #6]
+	ldr	r1, .L27+12
+	movs	r3, #1
+	add	r2, sp, #4
+	mov	r0, r5
+	bl	flipper_format_read_uint32
+	cmp	r0, #0
+	beq	.L14
+	ldr	r3, [sp, #4]
+	strb	r3, [r4, #7]
+	ldr	r1, .L27+16
+	movs	r3, #1
+	add	r2, sp, #4
+	mov	r0, r5
+	bl	flipper_format_read_uint32
+	cmp	r0, #0
+	beq	.L14
+	ldr	r3, [sp, #4]
+	strb	r3, [r4, #8]
+	b	.L13
+.L28:
+	.align	2
+.L27:
+	.word	.LC5
+	.word	.LC6
+	.word	.LC7
+	.word	.LC8
+	.word	.LC9
+	.size	animation_storage_read_manifest_values, .-animation_storage_read_manifest_values
 	.section	.text.animation_storage_free_bubbles.part.0,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -103,31 +186,31 @@ animation_storage_free_bubbles.part.0:
 	movs	r4, #0
 	mov	r5, r0
 	mov	r7, r4
-.L12:
+.L30:
 	ldrb	r3, [r5, #4]	@ zero_extendqisi2
 	ldr	r0, [r5]
 	cmp	r4, r3
-	bge	.L13
+	bge	.L31
 	ldr	r3, [r0, r4, lsl #2]
 	lsl	r8, r4, #2
 	add	r6, r0, r4, lsl #2
-	cbnz	r3, .L14
-.L13:
+	cbnz	r3, .L32
+.L31:
 	bl	free
 	movs	r3, #0
 	str	r3, [r5]
 	pop	{r4, r5, r6, r7, r8, pc}
-.L15:
+.L33:
 	add	r6, r3, #16
-.L14:
+.L32:
 	ldr	r3, [r6]
 	ldr	r2, [r3, #16]
 	cmp	r2, #0
-	bne	.L15
+	bne	.L33
 	ldr	r0, [r3, #4]
-	cbz	r0, .L16
+	cbz	r0, .L34
 	bl	free
-.L16:
+.L34:
 	ldr	r3, [r5]
 	ldr	r0, [r6]
 	ldr	r3, [r3, r8]
@@ -136,7 +219,7 @@ animation_storage_free_bubbles.part.0:
 	addeq	r4, r4, #1
 	bl	free
 	str	r7, [r6]
-	b	.L12
+	b	.L30
 	.size	animation_storage_free_bubbles.part.0, .-animation_storage_free_bubbles.part.0
 	.section	.text.animation_storage_free_animation,"ax",%progbits
 	.align	1
@@ -150,100 +233,100 @@ animation_storage_free_animation:
 	push	{r4, r5, r6, lr}
 	mov	r4, r0
 	ldr	r0, [r0]
-	cbz	r0, .L25
+	cbz	r0, .L43
 	ldr	r3, [r0]
-	cbz	r3, .L27
+	cbz	r3, .L45
 	bl	animation_storage_free_bubbles.part.0
-.L27:
+.L45:
 	ldr	r6, [r4]
 	movs	r5, #0
-.L28:
+.L46:
 	ldrb	r3, [r6, #12]	@ zero_extendqisi2
 	ldr	r0, [r6, #16]
 	cmp	r5, r3
-	blt	.L30
+	blt	.L48
 	bl	free
 	ldr	r3, [r4]
 	ldr	r0, [r3, #20]
-	cbz	r0, .L31
+	cbz	r0, .L49
 	bl	free
-.L31:
+.L49:
 	ldr	r0, [r4]
 	bl	free
 	movs	r3, #0
 	str	r3, [r4]
-.L25:
+.L43:
 	pop	{r4, r5, r6, pc}
-.L30:
+.L48:
 	ldr	r0, [r0, r5, lsl #2]
-	cbz	r0, .L29
+	cbz	r0, .L47
 	bl	free
-.L29:
+.L47:
 	adds	r5, r5, #1
-	b	.L28
+	b	.L46
 	.size	animation_storage_free_animation, .-animation_storage_free_animation
 	.section	.rodata.animation_storage_load_animation.str1.1,"aMS",%progbits,1
-.LC5:
-	.ascii	"storage\000"
-.LC6:
-	.ascii	"%s/%s/meta.txt\000"
-.LC7:
-	.ascii	"Flipper Animation\000"
-.LC8:
-	.ascii	"Width\000"
-.LC9:
-	.ascii	"Height\000"
 .LC10:
-	.ascii	"Passive frames\000"
+	.ascii	"storage\000"
 .LC11:
-	.ascii	"Active frames\000"
+	.ascii	"%s/%s/meta.txt\000"
 .LC12:
-	.ascii	"Frames order\000"
+	.ascii	"Flipper Animation\000"
 .LC13:
-	.ascii	"Error loading animation: frames order\000"
+	.ascii	"Width\000"
 .LC14:
-	.ascii	"AnimationStorage\000"
+	.ascii	"Height\000"
 .LC15:
-	.ascii	"%s/%s/frame_%d.bm\000"
+	.ascii	"Passive frames\000"
 .LC16:
-	.ascii	"Can't open file '%s'\000"
+	.ascii	"Active frames\000"
 .LC17:
-	.ascii	"Filesize %llu, max: %zu (width %u, height %u)\000"
+	.ascii	"Frames order\000"
 .LC18:
-	.ascii	"Read failed: '%s'\000"
+	.ascii	"Error loading animation: frames order\000"
 .LC19:
-	.ascii	"Load '%s' failed, %ux%u, size: %llu\000"
+	.ascii	"AnimationStorage\000"
 .LC20:
-	.ascii	"Active cycles\000"
+	.ascii	"%s/%s/frame_%d.bm\000"
 .LC21:
-	.ascii	"Frame rate\000"
+	.ascii	"Can't open file '%s'\000"
 .LC22:
-	.ascii	"Duration\000"
+	.ascii	"Filesize %llu, max: %zu (width %u, height %u)\000"
 .LC23:
-	.ascii	"Active cooldown\000"
+	.ascii	"Read failed: '%s'\000"
 .LC24:
-	.ascii	"Bubble slots\000"
+	.ascii	"Load '%s' failed, %ux%u, size: %llu\000"
 .LC25:
-	.ascii	"Slot\000"
+	.ascii	"Active cycles\000"
 .LC26:
-	.ascii	"X\000"
+	.ascii	"Frame rate\000"
 .LC27:
-	.ascii	"Y\000"
+	.ascii	"Duration\000"
 .LC28:
-	.ascii	"Text\000"
+	.ascii	"Active cooldown\000"
 .LC29:
-	.ascii	"\012\000"
+	.ascii	"Bubble slots\000"
 .LC30:
-	.ascii	"\\n\000"
+	.ascii	"Slot\000"
 .LC31:
-	.ascii	"AlignH\000"
+	.ascii	"X\000"
 .LC32:
-	.ascii	"AlignV\000"
+	.ascii	"Y\000"
 .LC33:
-	.ascii	"StartFrame\000"
+	.ascii	"Text\000"
 .LC34:
-	.ascii	"EndFrame\000"
+	.ascii	"\012\000"
 .LC35:
+	.ascii	"\\n\000"
+.LC36:
+	.ascii	"AlignH\000"
+.LC37:
+	.ascii	"AlignV\000"
+.LC38:
+	.ascii	"StartFrame\000"
+.LC39:
+	.ascii	"EndFrame\000"
+.LC40:
 	.ascii	"Failed to load animation bubbles\000"
 	.section	.text.animation_storage_load_animation,"ax",%progbits
 	.align	1
@@ -262,7 +345,7 @@ animation_storage_load_animation:
 	bl	malloc
 	mov	r5, r0
 	str	r0, [sp, #60]
-	ldr	r0, .L152
+	ldr	r0, .L170
 	strd	r6, r6, [sp, #64]
 	bl	furi_record_open
 	mov	r7, r0
@@ -276,10 +359,10 @@ animation_storage_load_animation:
 	mov	r0, r7
 	bl	storage_sd_status
 	cmp	r0, #0
-	bne	.L46
-	ldr	r1, .L152+4
+	bne	.L64
+	ldr	r1, .L170+4
 	ldr	r3, [sp, #48]
-	ldr	r2, .L152+8
+	ldr	r2, .L170+8
 	mov	r0, r9
 	bl	furi_string_printf
 	mov	r0, r9
@@ -288,117 +371,117 @@ animation_storage_load_animation:
 	mov	r0, r4
 	bl	flipper_format_buffered_file_open_existing
 	cmp	r0, #0
-	beq	.L46
+	beq	.L64
 	add	r2, sp, #72
 	mov	r1, r9
 	mov	r0, r4
 	bl	flipper_format_read_header
 	cmp	r0, #0
-	beq	.L46
-	ldr	r1, .L152+12
+	beq	.L64
+	ldr	r1, .L170+12
 	mov	r0, r9
 	bl	furi_string_cmp_str
 	mov	r10, r0
 	cmp	r0, #0
-	bne	.L46
-	ldr	r1, .L152+16
+	bne	.L64
+	ldr	r1, .L170+16
 	movs	r3, #1
 	add	r2, sp, #68
 	mov	r0, r4
 	bl	flipper_format_read_uint32
-	cbz	r0, .L46
-	ldr	r1, .L152+20
+	cbz	r0, .L64
+	ldr	r1, .L170+20
 	movs	r3, #1
 	add	r2, sp, #64
 	mov	r0, r4
 	bl	flipper_format_read_uint32
-	cbz	r0, .L46
-	ldr	r1, .L152+24
+	cbz	r0, .L64
+	ldr	r1, .L170+24
 	movs	r3, #1
 	add	r2, sp, #72
 	mov	r0, r4
 	bl	flipper_format_read_uint32
-	cbz	r0, .L46
+	cbz	r0, .L64
 	ldr	r3, [sp, #72]
 	strb	r3, [r5, #24]
-	ldr	r1, .L152+28
+	ldr	r1, .L170+28
 	movs	r3, #1
 	add	r2, sp, #72
 	mov	r0, r4
 	bl	flipper_format_read_uint32
-	cbz	r0, .L46
+	cbz	r0, .L64
 	ldrb	r6, [sp, #72]	@ zero_extendqisi2
-	ldr	r1, .L152+32
+	ldr	r1, .L170+32
 	strb	r6, [r5, #25]
 	add	r2, sp, #76
 	mov	r0, r4
 	ldrb	r8, [r5, #24]	@ zero_extendqisi2
 	str	r10, [sp, #76]
 	bl	flipper_format_get_value_count
-	cbz	r0, .L46
+	cbz	r0, .L64
 	ldr	r3, [sp, #76]
 	add	r6, r6, r8
 	uxtb	r6, r6
 	cmp	r6, r3
-	beq	.L54
-	ldr	r2, .L152+36
-	ldr	r1, .L152+40
+	beq	.L72
+	ldr	r2, .L170+36
+	ldr	r1, .L170+40
 	movs	r0, #2
 	bl	furi_log_print_format
-.L46:
+.L64:
 	mov	r0, r9
 	bl	furi_string_free
 	mov	r0, r4
 	bl	flipper_format_free
-.L55:
+.L73:
 	add	r0, sp, #60
 	bl	animation_storage_free_animation
-	b	.L88
-.L153:
+	b	.L106
+.L171:
 	.align	2
-.L152:
-	.word	.LC5
-	.word	.LC6
-	.word	ANIMATION_DIR
-	.word	.LC7
-	.word	.LC8
-	.word	.LC9
+.L170:
 	.word	.LC10
 	.word	.LC11
+	.word	ANIMATION_DIR
 	.word	.LC12
 	.word	.LC13
 	.word	.LC14
-.L54:
+	.word	.LC15
+	.word	.LC16
+	.word	.LC17
+	.word	.LC18
+	.word	.LC19
+.L72:
 	lsls	r0, r6, #2
 	bl	malloc
-	ldr	r1, .L154
+	ldr	r1, .L172
 	mov	fp, r0
 	mov	r2, r0
 	mov	r3, r6
 	mov	r0, r4
 	bl	flipper_format_read_uint32
 	cmp	r0, #0
-	beq	.L69
+	beq	.L87
 	mov	r0, r6
 	bl	malloc
 	movs	r3, #0
 	str	r0, [r5, #20]
-.L57:
+.L75:
 	cmp	r6, r3
-	bgt	.L58
+	bgt	.L76
 	ldrb	r3, [r5, #25]	@ zero_extendqisi2
 	ldrb	r6, [r5, #24]	@ zero_extendqisi2
 	ldrd	ip, r1, [sp, #64]
 	add	r6, r6, r3
 	movs	r3, #0
 	mov	r0, r3
-.L59:
+.L77:
 	cmp	r3, r6
-	blt	.L60
+	blt	.L78
 	cmp	r0, r6
-	bcs	.L69
+	bcs	.L87
 	cmp	r0, #255
-	bhi	.L69
+	bhi	.L87
 	uxtb	r3, r1
 	str	r3, [sp, #28]
 	adds	r0, r0, #1
@@ -432,44 +515,44 @@ animation_storage_load_animation:
 	mov	r7, r0
 	str	r3, [sp, #40]
 	mov	r8, r6
-.L61:
+.L79:
 	ldrb	r2, [r5, #12]	@ zero_extendqisi2
 	cmp	r6, r2
-	blt	.L67
+	blt	.L85
 	ldr	r3, [sp, #44]
 	cmp	r3, #0
-	beq	.L63
+	beq	.L81
 	ldr	r3, [r5, #16]
 	cmp	r3, #0
-	beq	.L151
+	beq	.L169
 	add	r2, r3, r2, lsl #2
-.L71:
+.L89:
 	cmp	r2, r3
-	bne	.L72
+	bne	.L90
 	ldr	r0, [sp, #24]
 	bl	storage_file_free
 	mov	r0, r7
 	bl	furi_string_free
-	ldr	r1, .L154+4
+	ldr	r1, .L172+4
 	movs	r3, #1
 	add	r2, sp, #72
 	mov	r0, r4
 	bl	flipper_format_read_uint32
 	cmp	r0, #0
-	beq	.L69
+	beq	.L87
 	ldr	r3, [sp, #72]
 	strb	r3, [r5, #26]
-	ldr	r1, .L154+8
+	ldr	r1, .L172+8
 	movs	r3, #1
 	add	r2, sp, #72
 	mov	r0, r4
 	bl	flipper_format_read_uint32
 	cmp	r0, #0
-	beq	.L69
-	ldr	r3, .L154+12
+	beq	.L87
+	ldr	r3, .L172+12
 	ldr	r2, [sp, #72]
 	ldr	r3, [r3, #32]
-	ldr	r1, .L154+16
+	ldr	r1, .L172+16
 	muls	r2, r3, r2
 	cmp	r2, #99
 	mov	r3, #100
@@ -483,167 +566,167 @@ animation_storage_load_animation:
 	mov	r0, r4
 	bl	flipper_format_read_uint32
 	cmp	r0, #0
-	beq	.L69
+	beq	.L87
 	ldr	r3, [sp, #72]
 	strh	r3, [r5, #28]	@ movhi
-	ldr	r1, .L154+20
+	ldr	r1, .L172+20
 	movs	r3, #1
 	add	r2, sp, #72
 	mov	r0, r4
 	bl	flipper_format_read_uint32
 	cmp	r0, #0
-	beq	.L69
+	beq	.L87
 	ldr	r3, [sp, #72]
 	strh	r3, [r5, #30]	@ movhi
 	bl	furi_string_alloc
-	ldr	r1, .L154+24
+	ldr	r1, .L172+24
 	mov	r6, r0
 	movs	r3, #1
 	add	r2, sp, #80
 	mov	r0, r4
 	bl	flipper_format_read_uint32
 	cmp	r0, #0
-	beq	.L83
+	beq	.L101
 	ldr	r7, [sp, #80]
 	cmp	r7, #20
-	bhi	.L83
+	bhi	.L101
 	strb	r7, [r5, #4]
 	cmp	r7, #0
-	beq	.L75
+	beq	.L93
 	lsls	r0, r7, #2
 	bl	malloc
 	movs	r3, #0
 	str	r0, [r5]
 	str	r3, [sp, #84]
-.L76:
+.L94:
 	movs	r0, #20
 	ldr	r8, [r5]
 	bl	malloc
 	str	r0, [r8, r10, lsl #2]
 	add	r10, r10, #1
 	cmp	r10, r7
-	blt	.L76
+	blt	.L94
 	ldr	r3, [r5]
-	ldr	r10, .L154+80
+	ldr	r10, .L172+80
 	ldr	r7, [r3]
 	mov	r8, #-1
-.L82:
-	ldr	r1, .L154+28
+.L100:
+	ldr	r1, .L172+28
 	movs	r3, #1
 	add	r2, sp, #84
 	mov	r0, r4
 	bl	flipper_format_read_int32
 	cmp	r0, #0
-	beq	.L77
+	beq	.L95
 	ldr	r3, [sp, #84]
-	cbz	r3, .L78
+	cbz	r3, .L96
 	cmp	r8, #-1
-	beq	.L77
-.L78:
+	beq	.L95
+.L96:
 	cmp	r3, r8
-	bne	.L79
+	bne	.L97
 	movs	r0, #20
 	bl	malloc
 	str	r0, [r7, #16]
 	mov	r7, r0
-.L80:
+.L98:
 	ldrb	r3, [r5, #4]	@ zero_extendqisi2
 	cmp	r8, r3
-	bge	.L77
+	bge	.L95
 	movs	r3, #1
 	add	r2, sp, #80
 	mov	r1, r10
 	mov	r0, r4
 	bl	flipper_format_read_uint32
 	cmp	r0, #0
-	beq	.L77
+	beq	.L95
 	ldr	r3, [sp, #80]
 	strb	r3, [r7]
-	ldr	r1, .L154+32
+	ldr	r1, .L172+32
 	movs	r3, #1
 	add	r2, sp, #80
 	mov	r0, r4
 	bl	flipper_format_read_uint32
 	cmp	r0, #0
-	beq	.L77
+	beq	.L95
 	ldr	r3, [sp, #80]
-	ldr	r1, .L154+36
+	ldr	r1, .L172+36
 	strb	r3, [r7, #1]
 	mov	r2, r6
 	mov	r0, r4
 	bl	flipper_format_read_string
 	cmp	r0, #0
-	beq	.L77
+	beq	.L95
 	mov	r0, r6
 	bl	furi_string_size
 	cmp	r0, #100
-	bhi	.L77
-	ldr	r2, .L154+40
-	ldr	r1, .L154+44
+	bhi	.L95
+	ldr	r2, .L172+40
+	ldr	r1, .L172+44
 	mov	r0, r6
 	bl	furi_string_replace_all_str
 	mov	r0, r6
 	bl	furi_string_get_cstr
 	bl	strdup
-	ldr	r1, .L154+48
+	ldr	r1, .L172+48
 	str	r0, [r7, #4]
 	mov	r2, r6
 	mov	r0, r4
 	bl	flipper_format_read_string
 	cmp	r0, #0
-	beq	.L77
+	beq	.L95
 	add	r1, r7, #8
 	mov	r0, r6
 	bl	animation_storage_cast_align
 	cmp	r0, #0
-	beq	.L77
-	ldr	r1, .L154+52
+	beq	.L95
+	ldr	r1, .L172+52
 	mov	r2, r6
 	mov	r0, r4
 	bl	flipper_format_read_string
 	cmp	r0, #0
-	beq	.L77
+	beq	.L95
 	add	r1, r7, #9
 	mov	r0, r6
 	bl	animation_storage_cast_align
 	cmp	r0, #0
-	beq	.L77
-	ldr	r1, .L154+56
+	beq	.L95
+	ldr	r1, .L172+56
 	movs	r3, #1
 	add	r2, sp, #80
 	mov	r0, r4
 	bl	flipper_format_read_uint32
 	cmp	r0, #0
-	beq	.L77
+	beq	.L95
 	ldr	r3, [sp, #80]
 	strb	r3, [r7, #12]
-	ldr	r1, .L154+60
+	ldr	r1, .L172+60
 	movs	r3, #1
 	add	r2, sp, #80
 	mov	r0, r4
 	bl	flipper_format_read_uint32
 	cmp	r0, #0
-	beq	.L77
+	beq	.L95
 	ldr	r3, [sp, #80]
 	strb	r3, [r7, #13]
-	b	.L82
-.L58:
+	b	.L100
+.L76:
 	ldr	r2, [r5, #20]
 	ldr	r1, [fp, r3, lsl #2]
 	strb	r1, [r2, r3]
 	adds	r3, r3, #1
-	b	.L57
-.L60:
+	b	.L75
+.L78:
 	ldr	r2, [fp, r3, lsl #2]
 	cmp	r0, r2
 	it	cc
 	movcc	r0, r2
 	adds	r3, r3, #1
-	b	.L59
-.L67:
+	b	.L77
+.L85:
 	ldr	r3, [sp, #48]
-	ldr	r2, .L154+64
-	ldr	r1, .L154+68
+	ldr	r2, .L172+64
+	ldr	r1, .L172+68
 	str	r6, [sp]
 	mov	r0, r7
 	bl	furi_string_printf
@@ -655,41 +738,41 @@ animation_storage_load_animation:
 	ldr	r0, [sp, #24]
 	bl	storage_file_open
 	str	r0, [sp, #44]
-	cbnz	r0, .L62
+	cbnz	r0, .L80
 	mov	r0, r7
 	bl	furi_string_get_cstr
-	ldr	r2, .L154+72
+	ldr	r2, .L172+72
 	mov	r3, r0
-.L148:
-	ldr	r1, .L154+76
+.L166:
+	ldr	r1, .L172+76
 	movs	r0, #2
 	bl	furi_log_print_format
-	b	.L63
-.L155:
+	b	.L81
+.L173:
 	.align	2
-.L154:
-	.word	.LC12
-	.word	.LC20
-	.word	.LC21
-	.word	momentum_settings
-	.word	.LC22
-	.word	.LC23
-	.word	.LC24
+.L172:
+	.word	.LC17
 	.word	.LC25
+	.word	.LC26
+	.word	momentum_settings
 	.word	.LC27
 	.word	.LC28
 	.word	.LC29
 	.word	.LC30
-	.word	.LC31
 	.word	.LC32
 	.word	.LC33
 	.word	.LC34
+	.word	.LC35
+	.word	.LC36
+	.word	.LC37
+	.word	.LC38
+	.word	.LC39
 	.word	ANIMATION_DIR
-	.word	.LC15
-	.word	.LC16
-	.word	.LC14
-	.word	.LC26
-.L62:
+	.word	.LC20
+	.word	.LC21
+	.word	.LC19
+	.word	.LC31
+.L80:
 	ldr	r0, [sp, #24]
 	bl	storage_file_size
 	ldr	r3, [sp, #40]
@@ -699,7 +782,7 @@ animation_storage_load_animation:
 	cmp	r2, r0
 	sbcs	r3, r3, r1
 	mov	r8, r0
-	bcs	.L64
+	bcs	.L82
 	ldr	r3, [sp, #36]
 	str	r3, [sp, #16]
 	ldr	r3, [sp, #28]
@@ -707,12 +790,12 @@ animation_storage_load_animation:
 	ldr	r3, [sp, #40]
 	str	r0, [sp]
 	str	r1, [sp, #4]
-	ldr	r2, .L156
-	ldr	r1, .L156+4
+	ldr	r2, .L174
+	ldr	r1, .L174+4
 	str	r3, [sp, #8]
 	movs	r0, #2
 	bl	furi_log_print_format
-.L63:
+.L81:
 	mov	r0, r7
 	bl	furi_string_get_cstr
 	ldr	r2, [sp, #32]
@@ -720,29 +803,29 @@ animation_storage_load_animation:
 	ldr	r2, [sp, #36]
 	str	r2, [sp, #4]
 	ldr	r2, [sp, #28]
-	ldr	r1, .L156+4
+	ldr	r1, .L174+4
 	str	r2, [sp]
 	mov	r3, r0
-	ldr	r2, .L156+8
+	ldr	r2, .L174+8
 	str	r8, [sp, #8]
 	movs	r0, #2
 	bl	furi_log_print_format
 	ldr	r0, [sp, #24]
 	bl	storage_file_free
 	mov	r0, r7
-.L150:
+.L168:
 	bl	furi_string_free
-.L69:
+.L87:
 	mov	r0, r9
 	bl	furi_string_free
 	mov	r0, r4
 	bl	flipper_format_free
 	cmp	fp, #0
-	beq	.L55
+	beq	.L73
 	mov	r0, fp
 	bl	free
-	b	.L55
-.L64:
+	b	.L73
+.L82:
 	ldr	r3, [r5, #16]
 	str	r3, [sp, #52]
 	bl	malloc
@@ -757,42 +840,42 @@ animation_storage_load_animation:
 	cmp	r3, #0
 	it	eq
 	cmpeq	r8, r0
-	beq	.L66
+	beq	.L84
 	mov	r0, r7
 	bl	furi_string_get_cstr
-	ldr	r2, .L156+12
+	ldr	r2, .L174+12
 	mov	r3, r0
-	b	.L148
-.L66:
+	b	.L166
+.L84:
 	ldr	r0, [sp, #24]
 	bl	storage_file_close
 	adds	r6, r6, #1
-	b	.L61
-.L72:
+	b	.L79
+.L90:
 	ldr	r1, [r3], #4
 	cmp	r1, #0
-	bne	.L71
-.L151:
+	bne	.L89
+.L169:
 	mov	ip, #2
 	.syntax unified
-	sukima865:
+	sukima952:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L79:
+.L97:
 	add	r2, r8, #1
 	cmp	r3, r2
-	bne	.L77
+	bne	.L95
 	sxtb	r8, r3
 	ldr	r3, [r5]
 	ldr	r7, [r3, r8, lsl #2]
-	b	.L80
-.L77:
+	b	.L98
+.L95:
 	ldrb	r3, [r5, #4]	@ zero_extendqisi2
 	add	r8, r8, #1
 	cmp	r8, r3
-	bne	.L83
-.L75:
+	bne	.L101
+.L93:
 	mov	r0, r6
 	bl	furi_string_free
 	mov	r0, r9
@@ -800,56 +883,56 @@ animation_storage_load_animation:
 	mov	r0, r4
 	bl	flipper_format_free
 	cmp	fp, #0
-	bne	.L87
-.L88:
+	bne	.L105
+.L106:
 	ldr	r0, [sp, #60]
 	add	sp, sp, #92
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L83:
+.L101:
 	ldr	r3, [r5]
-	cbnz	r3, .L85
-.L149:
+	cbnz	r3, .L103
+.L167:
 	mov	r0, r6
-	b	.L150
-.L85:
-	ldr	r2, .L156+16
-	ldr	r1, .L156+4
+	b	.L168
+.L103:
+	ldr	r2, .L174+16
+	ldr	r1, .L174+4
 	movs	r0, #2
 	bl	furi_log_print_format
 	ldr	r3, [r5]
 	cmp	r3, #0
-	beq	.L149
+	beq	.L167
 	mov	r0, r5
 	bl	animation_storage_free_bubbles.part.0
-	b	.L149
-.L87:
+	b	.L167
+.L105:
 	mov	r0, fp
 	bl	free
-	b	.L88
-.L157:
+	b	.L106
+.L175:
 	.align	2
-.L156:
-	.word	.LC17
-	.word	.LC14
+.L174:
+	.word	.LC22
 	.word	.LC19
-	.word	.LC18
-	.word	.LC35
+	.word	.LC24
+	.word	.LC23
+	.word	.LC40
 	.size	animation_storage_load_animation, .-animation_storage_load_animation
 	.section	.rodata.animation_handler_select_manifest.str1.1,"aMS",%progbits,1
-.LC36:
-	.ascii	"/ext/asset_packs\000"
-.LC37:
-	.ascii	"%s/%s/Anims\000"
-.LC38:
-	.ascii	"%s/manifest.txt\000"
-.LC39:
-	.ascii	"Custom manifest selected\000"
-.LC40:
-	.ascii	"Custom manifest does not exist!\000"
 .LC41:
-	.ascii	"/ext/dolphin\000"
+	.ascii	"/ext/asset_packs\000"
 .LC42:
+	.ascii	"%s/%s/Anims\000"
+.LC43:
+	.ascii	"%s/manifest.txt\000"
+.LC44:
+	.ascii	"Custom manifest selected\000"
+.LC45:
+	.ascii	"Custom manifest does not exist!\000"
+.LC46:
+	.ascii	"/ext/dolphin\000"
+.LC47:
 	.ascii	"Base manifest selected\000"
 	.section	.text.animation_handler_select_manifest,"ax",%progbits
 	.align	1
@@ -865,22 +948,22 @@ animation_handler_select_manifest:
 	bl	furi_string_alloc
 	mov	r4, r0
 	bl	furi_string_alloc
-	ldr	r3, .L165
+	ldr	r3, .L183
 	ldrb	r2, [r3]	@ zero_extendqisi2
 	mov	r5, r0
 	cmp	r2, #0
-	beq	.L159
-	ldr	r2, .L165+4
-	ldr	r1, .L165+8
+	beq	.L177
+	ldr	r2, .L183+4
+	ldr	r1, .L183+8
 	mov	r0, r4
 	bl	furi_string_printf
 	mov	r0, r4
 	bl	furi_string_get_cstr
-	ldr	r1, .L165+12
+	ldr	r1, .L183+12
 	mov	r2, r0
 	mov	r0, r5
 	bl	furi_string_printf
-	ldr	r0, .L165+16
+	ldr	r0, .L183+16
 	bl	furi_record_open
 	mov	r6, r0
 	mov	r0, r5
@@ -889,68 +972,68 @@ animation_handler_select_manifest:
 	mov	r1, r0
 	mov	r0, r6
 	bl	storage_common_stat
-	cbnz	r0, .L160
+	cbnz	r0, .L178
 	movs	r0, #4
-	ldr	r2, .L165+20
-	ldr	r1, .L165+24
+	ldr	r2, .L183+20
+	ldr	r1, .L183+24
 	bl	furi_log_print_format
-	ldr	r0, .L165+16
+	ldr	r0, .L183+16
 	bl	furi_record_close
-.L161:
+.L179:
 	mov	r0, r4
 	bl	furi_string_get_cstr
 	movs	r2, #56
 	mov	r1, r0
-	ldr	r0, .L165+28
+	ldr	r0, .L183+28
 	bl	strlcpy
 	mov	r0, r5
 	bl	furi_string_get_cstr
 	movs	r2, #69
 	mov	r1, r0
-	ldr	r0, .L165+32
+	ldr	r0, .L183+32
 	bl	strlcpy
 	mov	r0, r5
 	bl	furi_string_free
 	mov	r0, r4
 	pop	{r4, r5, r6, lr}
 	b	furi_string_free
-.L160:
+.L178:
 	movs	r0, #2
-	ldr	r2, .L165+36
-	ldr	r1, .L165+24
+	ldr	r2, .L183+36
+	ldr	r1, .L183+24
 	bl	furi_log_print_format
-	ldr	r0, .L165+16
+	ldr	r0, .L183+16
 	bl	furi_record_close
-.L159:
-	ldr	r1, .L165+40
+.L177:
+	ldr	r1, .L183+40
 	mov	r0, r4
 	bl	furi_string_set_str
 	mov	r0, r4
 	bl	furi_string_get_cstr
-	ldr	r1, .L165+12
+	ldr	r1, .L183+12
 	mov	r2, r0
 	mov	r0, r5
 	bl	furi_string_printf
-	ldr	r2, .L165+44
-	ldr	r1, .L165+24
+	ldr	r2, .L183+44
+	ldr	r1, .L183+24
 	movs	r0, #4
 	bl	furi_log_print_format
-	b	.L161
-.L166:
+	b	.L179
+.L184:
 	.align	2
-.L165:
+.L183:
 	.word	momentum_settings
-	.word	.LC36
-	.word	.LC37
-	.word	.LC38
-	.word	.LC5
-	.word	.LC39
-	.word	.LC14
-	.word	ANIMATION_DIR
-	.word	ANIMATION_MANIFEST_FILE
-	.word	.LC40
 	.word	.LC41
 	.word	.LC42
+	.word	.LC43
+	.word	.LC10
+	.word	.LC44
+	.word	.LC19
+	.word	ANIMATION_DIR
+	.word	ANIMATION_MANIFEST_FILE
+	.word	.LC45
+	.word	.LC46
+	.word	.LC47
 	.size	animation_handler_select_manifest, .-animation_handler_select_manifest
 	.section	.text.animation_storage_get_meta,"ax",%progbits
 	.align	1
@@ -979,13 +1062,13 @@ animation_storage_cache_animation:
 	ldrb	r3, [r0, #4]	@ zero_extendqisi2
 	push	{r4, lr}
 	mov	r4, r0
-	cbz	r3, .L168
+	cbz	r3, .L186
 	ldr	r3, [r0]
-	cbnz	r3, .L168
+	cbnz	r3, .L186
 	ldr	r0, [r0, #8]
 	bl	animation_storage_load_animation
 	str	r0, [r4]
-.L168:
+.L186:
 	pop	{r4, pc}
 	.size	animation_storage_cache_animation, .-animation_storage_cache_animation
 	.section	.text.animation_storage_get_bubble_animation,"ax",%progbits
@@ -1018,35 +1101,25 @@ animation_storage_free_storage_animation:
 	mov	r4, r0
 	ldr	r0, [r0]
 	ldrb	r3, [r0, #4]	@ zero_extendqisi2
-	cbz	r3, .L175
+	cbz	r3, .L193
 	bl	animation_storage_free_animation
 	ldr	r3, [r4]
 	ldr	r0, [r3, #8]
-	cbz	r0, .L176
+	cbz	r0, .L194
 	bl	free
-.L176:
+.L194:
 	ldr	r0, [r4]
 	bl	free
-.L175:
+.L193:
 	movs	r3, #0
 	str	r3, [r4]
 	pop	{r4, pc}
 	.size	animation_storage_free_storage_animation, .-animation_storage_free_storage_animation
 	.section	.rodata.animation_storage_fill_animation_list.str1.1,"aMS",%progbits,1
-.LC43:
-	.ascii	"Flipper Animation Manifest\000"
-.LC44:
-	.ascii	"Name\000"
-.LC45:
-	.ascii	"Min butthurt\000"
-.LC46:
-	.ascii	"Max butthurt\000"
-.LC47:
-	.ascii	"Min level\000"
 .LC48:
-	.ascii	"Max level\000"
+	.ascii	"Flipper Animation Manifest\000"
 .LC49:
-	.ascii	"Weight\000"
+	.ascii	"Name\000"
 	.section	.text.animation_storage_fill_animation_list,"ax",%progbits
 	.align	1
 	.global	animation_storage_fill_animation_list
@@ -1057,20 +1130,20 @@ animation_storage_free_storage_animation:
 animation_storage_fill_animation_list:
 	@ args = 0, pretend = 0, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	push	{r4, r5, r6, r7, r8, r9, lr}
 	ldr	r4, [r0]
 	sub	sp, sp, #20
-	mov	r6, r0
-.L184:
+	mov	r5, r0
+.L202:
 	cmp	r4, #0
-	bne	.L185
+	bne	.L203
 	bl	animation_handler_select_manifest
-	ldr	r0, .L221
+	ldr	r0, .L227
 	bl	furi_record_open
 	mov	r8, r0
 	bl	flipper_format_buffered_file_alloc
 	movs	r1, #1
-	mov	r5, r0
+	mov	r6, r0
 	bl	flipper_format_set_strict_mode
 	bl	furi_string_alloc
 	mov	r7, r0
@@ -1078,150 +1151,103 @@ animation_storage_fill_animation_list:
 	str	r4, [sp, #12]
 	bl	storage_sd_status
 	cmp	r0, #0
-	bne	.L190
-	ldr	r1, .L221+4
-	mov	r0, r5
+	bne	.L208
+	ldr	r1, .L227+4
+	mov	r0, r6
 	bl	flipper_format_buffered_file_open_existing
 	cmp	r0, #0
-	beq	.L190
+	beq	.L208
 	add	r2, sp, #8
 	mov	r1, r7
-	mov	r0, r5
+	mov	r0, r6
 	bl	flipper_format_read_header
-	cmp	r0, #0
-	beq	.L190
-	ldr	r1, .L221+8
+	cbz	r0, .L208
+	ldr	r1, .L227+8
 	mov	r0, r7
 	bl	furi_string_cmp_str
-	cmp	r0, #0
-	bne	.L190
-	ldr	r8, .L221+32
-	ldr	r9, .L221+36
-	ldr	r10, .L221+40
-.L189:
+	cbnz	r0, .L208
+	ldr	r9, .L227+20
+	mov	r8, #1
+.L207:
 	movs	r0, #20
 	bl	malloc
-	mov	fp, #1
 	movs	r3, #0
 	mov	r4, r0
 	str	r0, [sp, #12]
-	strb	fp, [r0, #4]
+	strb	r8, [r0, #4]
 	str	r3, [r0]
 	str	r3, [r0, #8]
 	mov	r2, r7
-	mov	r1, r8
-	mov	r0, r5
+	mov	r1, r9
+	mov	r0, r6
 	bl	flipper_format_read_string
-	cmp	r0, #0
-	beq	.L187
+	cbz	r0, .L205
 	mov	r0, r7
 	bl	furi_string_get_cstr
 	bl	strdup
-	mov	r3, fp
-	str	r0, [r4, #8]
-	add	r2, sp, #8
-	mov	r1, r9
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	cmp	r0, #0
-	beq	.L187
-	ldr	r3, [sp, #8]
-	strb	r3, [r4, #12]
-	add	r2, sp, #8
-	mov	r3, fp
-	mov	r1, r10
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	cbz	r0, .L187
-	ldr	r3, [sp, #8]
-	strb	r3, [r4, #13]
-	ldr	r1, .L221+12
-	mov	r3, fp
-	add	r2, sp, #8
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	cbz	r0, .L187
-	ldr	r3, [sp, #8]
-	strb	r3, [r4, #14]
-	ldr	r1, .L221+16
-	mov	r3, fp
-	add	r2, sp, #8
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	cbz	r0, .L187
-	ldr	r3, [sp, #8]
-	strb	r3, [r4, #15]
-	ldr	r1, .L221+20
-	mov	r3, fp
-	add	r2, sp, #8
-	mov	r0, r5
-	bl	flipper_format_read_uint32
-	cbz	r0, .L187
-	ldr	r3, [sp, #8]
-	strb	r3, [r4, #16]
+	mov	r1, r4
+	str	r0, [r1, #8]!
+	mov	r0, r6
+	bl	animation_storage_read_manifest_values
+	cbz	r0, .L205
 	movs	r0, #8
 	bl	malloc
-	cbnz	r0, .L188
-.L192:
+	cbnz	r0, .L206
+.L210:
 	bl	abort
-.L185:
+.L203:
 	ldr	r4, [r4]
-	b	.L184
-.L188:
-	ldr	r3, [r6]
+	b	.L202
+.L206:
+	ldr	r3, [r5]
 	str	r3, [r0]
-	str	r0, [r6]
+	str	r0, [r5]
 	str	r4, [r0, #4]
-	b	.L189
-.L187:
+	b	.L207
+.L205:
 	add	r0, sp, #12
 	bl	animation_storage_free_storage_animation
-.L190:
+.L208:
 	mov	r0, r7
 	bl	furi_string_free
-	mov	r0, r5
+	mov	r0, r6
 	bl	flipper_format_free
-	ldr	r3, .L221+24
-	ldr	r7, .L221+28
+	ldr	r3, .L227+12
+	ldr	r7, .L227+16
 	ldr	r3, [r3]
 	str	r3, [sp, #4]
-	movs	r5, #0
-.L191:
+	movs	r6, #0
+.L209:
 	ldr	r3, [sp, #4]
-	cmp	r3, r5
-	bhi	.L193
-	ldr	r0, .L221
+	cmp	r3, r6
+	bhi	.L211
+	ldr	r0, .L227
 	add	sp, sp, #20
 	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	pop	{r4, r5, r6, r7, r8, r9, lr}
 	b	furi_record_close
-.L193:
+.L211:
 	movs	r0, #8
 	bl	malloc
 	mov	r4, r7
 	adds	r7, r7, #20
 	cmp	r0, #0
-	beq	.L192
-	ldr	r3, [r6]
+	beq	.L210
+	ldr	r3, [r5]
 	str	r3, [r0]
-	str	r0, [r6]
+	str	r0, [r5]
 	str	r4, [r0, #4]
-	adds	r5, r5, #1
-	b	.L191
-.L222:
+	adds	r6, r6, #1
+	b	.L209
+.L228:
 	.align	2
-.L221:
-	.word	.LC5
+.L227:
+	.word	.LC10
 	.word	ANIMATION_MANIFEST_FILE
-	.word	.LC43
-	.word	.LC47
 	.word	.LC48
-	.word	.LC49
 	.word	dolphin_internal_size
 	.word	dolphin_internal
-	.word	.LC44
-	.word	.LC45
-	.word	.LC46
+	.word	.LC49
 	.size	animation_storage_fill_animation_list, .-animation_storage_fill_animation_list
 	.section	.text.animation_storage_find_animation,"ax",%progbits
 	.align	1
@@ -1233,209 +1259,164 @@ animation_storage_fill_animation_list:
 animation_storage_find_animation:
 	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
-	ldr	r3, .L264
+	ldr	r3, .L258
 	push	{r0, r1, r4, r5, r6, r7, r8, lr}
-	ldr	r5, .L264+4
+	ldr	r5, .L258+4
 	ldr	r6, [r3]
 	mov	r7, r0
 	movs	r4, #0
 	mov	r8, r5
-.L224:
+.L230:
 	cmp	r6, r4
-	bne	.L227
-	ldr	r3, .L264+8
-	ldr	r5, .L264+12
+	bne	.L233
+	ldr	r3, .L258+8
+	ldr	r5, .L258+12
 	ldr	r6, [r3]
 	movs	r4, #0
 	mov	r8, r5
-.L228:
+.L234:
 	cmp	r6, r4
-	bne	.L230
+	bne	.L236
 	movs	r0, #20
 	bl	malloc
-	movs	r6, #1
-	strb	r6, [r0, #4]
-	mov	r5, r0
+	movs	r5, #1
+	strb	r5, [r0, #4]
+	mov	r6, r0
 	str	r0, [sp]
 	bl	animation_handler_select_manifest
-	ldr	r0, .L264+16
+	ldr	r0, .L258+16
 	bl	furi_record_open
 	mov	r8, r0
 	bl	flipper_format_buffered_file_alloc
-	mov	r1, r6
+	mov	r1, r5
 	mov	r4, r0
 	bl	flipper_format_set_strict_mode
 	bl	furi_string_alloc
-	mov	r6, r0
+	mov	r5, r0
 	mov	r0, r8
 	bl	storage_sd_status
 	cmp	r0, #0
-	bne	.L231
-	ldr	r1, .L264+20
+	bne	.L237
+	ldr	r1, .L258+20
 	mov	r0, r4
 	bl	flipper_format_buffered_file_open_existing
 	cmp	r0, #0
-	beq	.L231
+	beq	.L237
 	add	r2, sp, #4
-	mov	r1, r6
+	mov	r1, r5
 	mov	r0, r4
 	bl	flipper_format_read_header
 	cmp	r0, #0
-	beq	.L231
-	ldr	r1, .L264+24
-	mov	r0, r6
+	beq	.L237
+	ldr	r1, .L258+24
+	mov	r0, r5
 	bl	furi_string_cmp_str
 	mov	r1, r0
 	cmp	r0, #0
-	bne	.L231
-	str	r0, [r5, #8]
+	bne	.L237
+	str	r0, [r6, #8]
 	mov	r0, r4
 	bl	flipper_format_set_strict_mode
-	ldr	r8, .L264+48
-.L234:
-	mov	r2, r6
+	ldr	r8, .L258+28
+.L240:
+	mov	r2, r5
 	mov	r1, r8
 	mov	r0, r4
 	bl	flipper_format_read_string
 	cmp	r0, #0
-	bne	.L232
-.L235:
+	bne	.L238
+.L241:
 	mov	r1, r7
-	mov	r0, r6
+	mov	r0, r5
 	bl	furi_string_cmp_str
 	cmp	r0, #0
-	bne	.L231
+	bne	.L237
 	movs	r1, #1
 	mov	r0, r4
 	bl	flipper_format_set_strict_mode
-	mov	r0, r6
+	mov	r0, r5
 	bl	furi_string_get_cstr
 	bl	strdup
-	ldr	r1, .L264+28
-	str	r0, [r5, #8]
-	movs	r3, #1
-	add	r2, sp, #4
+	mov	r1, r6
+	str	r0, [r1, #8]!
 	mov	r0, r4
-	bl	flipper_format_read_uint32
-	cmp	r0, #0
-	beq	.L231
-	ldr	r3, [sp, #4]
-	strb	r3, [r5, #12]
-	ldr	r1, .L264+32
-	movs	r3, #1
-	add	r2, sp, #4
-	mov	r0, r4
-	bl	flipper_format_read_uint32
-	cmp	r0, #0
-	beq	.L231
-	ldr	r3, [sp, #4]
-	strb	r3, [r5, #13]
-	ldr	r1, .L264+36
-	movs	r3, #1
-	add	r2, sp, #4
-	mov	r0, r4
-	bl	flipper_format_read_uint32
-	cmp	r0, #0
-	beq	.L231
-	ldr	r3, [sp, #4]
-	strb	r3, [r5, #14]
-	ldr	r1, .L264+40
-	movs	r3, #1
-	add	r2, sp, #4
-	mov	r0, r4
-	bl	flipper_format_read_uint32
-	cmp	r0, #0
-	beq	.L231
-	ldr	r3, [sp, #4]
-	strb	r3, [r5, #15]
-	ldr	r1, .L264+44
-	movs	r3, #1
-	add	r2, sp, #4
-	mov	r0, r4
-	bl	flipper_format_read_uint32
-	cbz	r0, .L231
-	ldr	r3, [sp, #4]
-	strb	r3, [r5, #16]
-	mov	r0, r6
+	bl	animation_storage_read_manifest_values
+	cbz	r0, .L237
+	mov	r0, r5
 	bl	furi_string_free
 	mov	r0, r4
 	bl	flipper_format_free
-	ldr	r0, .L264+16
+	ldr	r0, .L258+16
 	bl	furi_record_close
 	mov	r0, r7
 	bl	animation_storage_load_animation
-	str	r0, [r5]
-	cbnz	r0, .L238
-.L236:
+	str	r0, [r6]
+	cbnz	r0, .L244
+.L242:
 	mov	r0, sp
 	bl	animation_storage_free_storage_animation
-	b	.L238
-.L227:
+	b	.L244
+.L233:
 	ldr	r0, [r5, #8]
 	mov	r1, r7
 	bl	strcmp
 	adds	r5, r5, #20
-	cbnz	r0, .L225
-.L263:
+	cbnz	r0, .L231
+.L257:
 	movs	r3, #20
 	mla	r3, r3, r4, r8
 	str	r3, [sp]
-.L238:
+.L244:
 	ldr	r0, [sp]
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L225:
+.L231:
 	adds	r4, r4, #1
-	b	.L224
-.L230:
+	b	.L230
+.L236:
 	ldr	r0, [r5, #8]
 	mov	r1, r7
 	bl	strcmp
 	adds	r5, r5, #20
 	cmp	r0, #0
-	beq	.L263
+	beq	.L257
 	adds	r4, r4, #1
-	b	.L228
-.L232:
+	b	.L234
+.L238:
 	mov	r1, r7
-	mov	r0, r6
+	mov	r0, r5
 	bl	furi_string_cmp_str
 	cmp	r0, #0
-	bne	.L234
-	b	.L235
-.L231:
-	ldr	r0, [r5, #8]
-	cbnz	r0, .L237
-.L262:
-	mov	r0, r6
+	bne	.L240
+	b	.L241
+.L237:
+	ldr	r0, [r6, #8]
+	cbnz	r0, .L243
+.L256:
+	mov	r0, r5
 	bl	furi_string_free
 	mov	r0, r4
 	bl	flipper_format_free
-	ldr	r0, .L264+16
+	ldr	r0, .L258+16
 	bl	furi_record_close
-	b	.L236
-.L237:
+	b	.L242
+.L243:
 	bl	free
 	movs	r3, #0
-	str	r3, [r5, #8]
-	b	.L262
-.L265:
+	str	r3, [r6, #8]
+	b	.L256
+.L259:
 	.align	2
-.L264:
+.L258:
 	.word	dolphin_blocking_size
 	.word	dolphin_blocking
 	.word	dolphin_internal_size
 	.word	dolphin_internal
-	.word	.LC5
+	.word	.LC10
 	.word	ANIMATION_MANIFEST_FILE
-	.word	.LC43
-	.word	.LC45
-	.word	.LC46
-	.word	.LC47
 	.word	.LC48
 	.word	.LC49
-	.word	.LC44
 	.size	animation_storage_find_animation, .-animation_storage_find_animation
 	.global	ANIMATION_MANIFEST_FILE
 	.section	.bss.ANIMATION_MANIFEST_FILE,"aw",%nobits

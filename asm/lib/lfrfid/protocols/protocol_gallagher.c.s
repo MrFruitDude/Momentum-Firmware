@@ -494,83 +494,61 @@ protocol_gallagher_encoder_start:
 	.thumb_func
 	.type	protocol_gallagher_write_data, %function
 protocol_gallagher_write_data:
-	@ args = 0, pretend = 0, frame = 16
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r2, r3, r4, r5, r6, r7, r8, lr}
-	mov	r6, r0
+	push	{r4, r5, r6, lr}
+	mov	r4, r0
 	mov	r5, r1
 	bl	protocol_gallagher_encoder_start
-	mov	r0, r6
-	bl	protocol_gallagher_decode
-	mov	r0, r6
-	bl	protocol_gallagher_encoder_start
-	ldrb	r1, [r5]	@ zero_extendqisi2
-	cbnz	r1, .L43
-	ldr	r3, .L49
-	str	r3, [r5, #4]
-	adds	r6, r6, #8
-	movs	r2, #32
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	mov	r1, r2
-	str	r0, [r5, #8]
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r5, #12]
-	movs	r1, #64
-	mov	r0, r6
-	bl	bit_lib_get_bits_32
-	movs	r3, #4
-	str	r0, [r5, #16]
-	str	r3, [r5, #36]
-.L44:
-	movs	r0, #1
-.L45:
-	add	sp, sp, #16
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, pc}
-.L43:
-	cmp	r1, #1
-	mov	r4, #0
-	bne	.L47
-	strd	r4, r4, [sp, #4]
-	ldr	r3, .L49+4
-	str	r3, [r5, #20]
-	str	r4, [sp, #12]
-	adds	r6, r6, #8
-.L46:
-	ubfx	r7, r4, #5, #3
-	add	r3, sp, #16
-	add	r7, r3, r7, lsl #2
-	rsb	r1, r4, #96
-	ldr	r3, [r7, #-12]
-	mov	r0, r6
-	lsl	r8, r3, #1
-	bl	bit_lib_get_bit
-	adds	r4, r4, #1
-	orr	r0, r0, r8
-	cmp	r4, #96
-	str	r0, [r7, #-12]
-	bne	.L46
-	ldr	r3, [sp, #12]
-	str	r3, [r5, #24]
-	ldr	r3, [sp, #8]
-	str	r3, [r5, #28]
-	ldr	r3, [sp, #4]
-	str	r3, [r5, #32]
-	movs	r3, #240
-	strh	r3, [r5, #68]	@ movhi
-	b	.L44
-.L47:
 	mov	r0, r4
-	b	.L45
+	bl	protocol_gallagher_decode
+	mov	r0, r4
+	adds	r4, r4, #8
+	bl	protocol_gallagher_encoder_start
+	ldr	r2, .L49
+	ldr	r1, .L49+4
+	mov	r3, r4
+	mov	r0, r5
+	bl	lfrfid_protocol_write
+	mov	r6, r0
+	cbz	r0, .L43
+	ldrb	r1, [r5]	@ zero_extendqisi2
+	cmp	r1, #1
+	bne	.L43
+	movs	r2, #32
+	mov	r0, r4
+	bl	bit_lib_get_bits_32
+	.syntax unified
+	rbit r0, r0
+	.thumb
+	.syntax unified
+	movs	r2, #32
+	str	r0, [r5, #24]
+	movs	r1, #33
+	mov	r0, r4
+	bl	bit_lib_get_bits_32
+	.syntax unified
+	rbit r0, r0
+	.thumb
+	.syntax unified
+	movs	r2, #32
+	str	r0, [r5, #28]
+	movs	r1, #65
+	mov	r0, r4
+	bl	bit_lib_get_bits_32
+	.syntax unified
+	rbit r0, r0
+	.thumb
+	.syntax unified
+	str	r0, [r5, #32]
+.L43:
+	mov	r0, r6
+	pop	{r4, r5, r6, pc}
 .L50:
 	.align	2
 .L49:
-	.word	557152
 	.word	114767
+	.word	557152
 	.size	protocol_gallagher_write_data, .-protocol_gallagher_write_data
 	.global	protocol_gallagher
 	.section	.rodata.str1.1,"aMS",%progbits,1

@@ -221,40 +221,6 @@ protocol_metakom_alloc:
 	movs	r0, #68
 	b	malloc
 	.size	protocol_metakom_alloc, .-protocol_metakom_alloc
-	.section	.text.metakom_process_bit.constprop.0,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	metakom_process_bit.constprop.0, %function
-metakom_process_bit.constprop.0:
-	@ args = 4, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, lr}
-	ldrb	r4, [r0, #55]	@ zero_extendqisi2
-	cbz	r4, .L35
-	cmp	r4, #1
-	bne	.L36
-	cbnz	r1, .L36
-	ldr	r5, [sp, #16]
-	ldr	r6, [r0, #4]
-	str	r6, [r5]
-	str	r2, [r3]
-	strb	r1, [r0, #55]
-	mov	r0, r4
-.L37:
-	pop	{r4, r5, r6, pc}
-.L35:
-	cbnz	r1, .L38
-.L36:
-	movs	r0, #0
-	b	.L37
-.L38:
-	movs	r3, #1
-	str	r2, [r0, #4]
-	strb	r3, [r0, #55]
-	b	.L36
-	.size	metakom_process_bit.constprop.0, .-metakom_process_bit.constprop.0
 	.section	.text.protocol_metakom_decoder_feed,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -262,191 +228,119 @@ metakom_process_bit.constprop.0:
 	.thumb_func
 	.type	protocol_metakom_decoder_feed, %function
 protocol_metakom_decoder_feed:
-	@ args = 0, pretend = 0, frame = 8
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, lr}
-	mov	r4, r0
-	movs	r3, #0
-	sub	sp, sp, #20
-	strd	r3, r3, [sp, #8]
-	ldrb	r3, [r4, #60]	@ zero_extendqisi2
-	adds	r0, r0, #4
-	cmp	r3, #4
-	bhi	.L40
-	tbb	[pc, r3]
-.L42:
-	.byte	(.L46-.L42)/2
-	.byte	(.L45-.L42)/2
-	.byte	(.L44-.L42)/2
-	.byte	(.L43-.L42)/2
-	.byte	(.L41-.L42)/2
-	.p2align 1
-.L46:
-	add	r3, sp, #12
-	str	r3, [sp]
-	add	r3, sp, #8
-	bl	metakom_process_bit.constprop.0
-	cbz	r0, .L40
-	ldrb	r3, [r4, #12]	@ zero_extendqisi2
-	ldrd	r2, r0, [sp, #8]
-	add	r1, r4, r3, lsl #2
+	push	{r3, r4, r5, r6, r7, lr}
+	ldrb	r5, [r0, #59]	@ zero_extendqisi2
+	cbz	r5, .L35
+	cmp	r5, #1
+	bne	.L36
+	cbnz	r1, .L36
+	ldrb	r6, [r0, #60]	@ zero_extendqisi2
+	ldr	ip, [r0, #8]
+	strb	r1, [r0, #59]
+	cbnz	r6, .L56
+	ldrb	r3, [r0, #12]	@ zero_extendqisi2
+	add	r1, r0, r3, lsl #2
 	adds	r3, r3, #1
 	uxtb	r3, r3
-	add	r2, r2, r0
+	add	r2, r2, ip
 	cmp	r3, #10
 	str	r2, [r1, #16]
-	strb	r3, [r4, #12]
-	bne	.L40
-	ldr	r3, [r4, #4]
-	add	r2, r4, #12
-	add	r1, r4, #52
-.L49:
-	ldr	r0, [r2, #4]!
+	strb	r3, [r0, #12]
+	bne	.L36
+	ldr	r3, [r0, #4]
+	add	r2, r0, #12
+	add	r1, r0, #52
+.L41:
+	ldr	r4, [r2, #4]!
 	cmp	r2, r1
-	add	r3, r3, r0
-	bne	.L49
+	add	r3, r3, r4
+	bne	.L41
 	movs	r2, #10
 	udiv	r3, r3, r2
-	str	r3, [r4, #4]
+	str	r3, [r0, #4]
 	movs	r3, #1
-.L82:
-	strb	r3, [r4, #60]
-.L40:
+.L57:
+	strb	r3, [r0, #60]
+	b	.L36
+.L35:
+	cbz	r1, .L36
+	movs	r3, #1
+	str	r2, [r0, #8]
+	strb	r3, [r0, #59]
+.L36:
 	movs	r0, #0
-.L50:
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, pc}
-.L45:
-	add	r3, sp, #12
-	str	r3, [sp]
-	add	r3, sp, #8
-	bl	metakom_process_bit.constprop.0
-	cmp	r0, #0
-	beq	.L40
-	ldrb	r3, [r4, #57]	@ zero_extendqisi2
-	ldr	r1, [r4, #4]
-	ldr	r2, [sp, #8]
-	adds	r3, r3, #1
-	uxtb	r3, r3
-	cmp	r1, r2
-	strb	r3, [r4, #57]
-	bcs	.L51
-	movs	r3, #0
-	strb	r3, [r4, #57]
+.L42:
+	pop	{r3, r4, r5, r6, r7, pc}
+.L56:
+	ldrb	r4, [r0, #57]	@ zero_extendqisi2
+	ldr	r7, [r0, #4]
+	adds	r4, r4, #1
+	uxtb	r4, r4
+	cmp	r6, #1
+	strb	r4, [r0, #57]
+	bne	.L43
+	cmp	r2, r7
+	bls	.L44
+	strb	r1, [r0, #57]
 	movs	r3, #2
-	b	.L82
-.L51:
-	cmp	r3, #40
-	bls	.L40
-.L54:
-	mov	r0, r4
-	bl	protocol_metakom_decoder_start
-	b	.L40
+	b	.L57
 .L44:
-	add	r3, sp, #12
-	str	r3, [sp]
-	add	r3, sp, #8
-	bl	metakom_process_bit.constprop.0
-	cmp	r0, #0
-	beq	.L40
-	ldr	r2, [sp, #12]
-	ldr	r1, [r4, #4]
-	ldrb	r3, [r4, #56]	@ zero_extendqisi2
-	cmp	r2, r1, lsr #1
-	ldrb	r2, [r4, #57]	@ zero_extendqisi2
-	lsl	r3, r3, #1
-	add	r2, r2, #1
-	it	cs
-	orrcs	r3, r3, #1
-	uxtb	r2, r2
-	uxtb	r3, r3
-	cmp	r2, #3
-	strb	r3, [r4, #56]
-	strb	r2, [r4, #57]
-	bne	.L40
-	cmp	r3, #2
-	bne	.L54
-	movs	r3, #0
-	strh	r3, [r4, #56]	@ movhi
-	strb	r2, [r4, #60]
-	b	.L40
+	cmp	r4, #40
+	bls	.L36
+.L47:
+	bl	protocol_metakom_decoder_start
+	b	.L36
 .L43:
-	add	r3, sp, #12
-	str	r3, [sp]
-	add	r3, sp, #8
-	bl	metakom_process_bit.constprop.0
-	cmp	r0, #0
-	beq	.L40
-	ldr	r2, [sp, #12]
-	ldr	r1, [r4, #4]
-	ldrb	r3, [r4, #56]	@ zero_extendqisi2
-	cmp	r2, r1, lsr #1
-	ldrb	r2, [r4, #57]	@ zero_extendqisi2
-	lsl	r3, r3, #1
-	add	r2, r2, #1
-	it	cs
-	orrcs	r3, r3, #1
-	uxtb	r2, r2
+	cmp	ip, r7, lsr #1
+	ldrb	lr, [r0, #56]	@ zero_extendqisi2
+	ite	cs
+	movcs	r3, #1
+	movcc	r3, #0
+	orr	r3, r3, lr, lsl #1
 	uxtb	r3, r3
-	cmp	r2, #8
-	strb	r3, [r4, #56]
-	strb	r2, [r4, #57]
-	bne	.L40
-	movs	r0, #0
-	mov	r2, r0
-.L58:
-	asr	r5, r3, r0
-	lsls	r5, r5, #31
-	it	mi
-	addmi	r2, r2, #1
-	add	r0, r0, #1
-	it	mi
-	uxtbmi	r2, r2
-	cmp	r0, #8
-	bne	.L58
-	lsls	r2, r2, #31
-	bmi	.L54
-	ldr	r2, [r4]
-	orr	r3, r3, r2, lsl #8
-	str	r3, [r4]
-	ldrb	r3, [r4, #58]	@ zero_extendqisi2
+	cmp	r6, #3
+	strb	r3, [r0, #56]
+	bne	.L45
+	cmp	r4, #8
+	bne	.L36
+	ldr	r4, .L58
+	eor	r5, r3, r3, lsr #4
+	and	r5, r5, #15
+	asrs	r4, r4, r5
+	lsls	r4, r4, #31
+	bpl	.L47
+	ldr	r4, [r0]
+	strh	r1, [r0, #56]	@ movhi
+	orr	r3, r3, r4, lsl #8
+	str	r3, [r0]
+	ldrb	r3, [r0, #58]	@ zero_extendqisi2
 	adds	r3, r3, #1
 	uxtb	r3, r3
-	movs	r2, #0
 	cmp	r3, #4
-	strb	r3, [r4, #58]
-	strh	r2, [r4, #56]	@ movhi
-	bne	.L40
-	ldr	r2, [sp, #8]
-	cmp	r1, r2
-	bcc	.L82
-	b	.L54
-.L41:
-	add	r3, sp, #12
-	str	r3, [sp]
-	add	r3, sp, #8
-	bl	metakom_process_bit.constprop.0
-	cmp	r0, #0
-	beq	.L40
-	ldr	r2, [sp, #12]
-	ldr	r1, [r4, #4]
-	ldrb	r3, [r4, #56]	@ zero_extendqisi2
-	cmp	r2, r1, lsr #1
-	ldrb	r2, [r4, #57]	@ zero_extendqisi2
-	lsl	r3, r3, #1
-	add	r2, r2, #1
-	it	cs
-	orrcs	r3, r3, #1
-	uxtb	r2, r2
-	uxtb	r3, r3
-	cmp	r2, #3
-	strb	r3, [r4, #56]
-	strb	r2, [r4, #57]
-	bne	.L40
+	strb	r3, [r0, #58]
+	bne	.L36
+	cmp	r2, r7
+	bls	.L47
+	b	.L57
+.L45:
+	cmp	r4, #3
+	bne	.L36
 	cmp	r3, #2
-	beq	.L50
-	b	.L54
+	bne	.L47
+	cmp	r6, #4
+	beq	.L48
+	strh	r1, [r0, #56]	@ movhi
+	strb	r4, [r0, #60]
+	b	.L36
+.L48:
+	mov	r0, r5
+	b	.L42
+.L59:
+	.align	2
+.L58:
+	.word	-27031
 	.size	protocol_metakom_decoder_feed, .-protocol_metakom_decoder_feed
 	.global	ibutton_protocol_misc_metakom
 	.section	.rodata.str1.1,"aMS",%progbits,1

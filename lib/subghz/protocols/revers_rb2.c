@@ -1,10 +1,10 @@
 #include "revers_rb2.h"
 #include <lib/toolbox/manchester_decoder.h>
-#include <lib/toolbox/manchester_encoder.h>
 #include "../blocks/const.h"
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolRevers_RB2"
@@ -37,6 +37,9 @@ typedef enum {
     Revers_RB2DecoderStepHeader,
     Revers_RB2DecoderStepDecoderData,
 } Revers_RB2DecoderStep;
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderRevers_RB2);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderRevers_RB2);
 
 const SubGhzProtocolDecoder subghz_protocol_revers_rb2_decoder = {
     .alloc = subghz_protocol_decoder_revers_rb2_alloc,
@@ -74,16 +77,8 @@ const SubGhzProtocol subghz_protocol_revers_rb2 = {
 
 void* subghz_protocol_encoder_revers_rb2_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderRevers_RB2* instance = malloc(sizeof(SubGhzProtocolEncoderRevers_RB2));
-
-    instance->base.protocol = &subghz_protocol_revers_rb2;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 256;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_revers_rb2, sizeof(SubGhzProtocolEncoderRevers_RB2), 256, 3);
 }
 
 void subghz_protocol_encoder_revers_rb2_free(void* context) {
@@ -93,34 +88,6 @@ void subghz_protocol_encoder_revers_rb2_free(void* context) {
     free(instance);
 }
 
-static LevelDuration
-    subghz_protocol_encoder_revers_rb2_add_duration_to_upload(ManchesterEncoderResult result) {
-    LevelDuration data = {.duration = 0, .level = 0};
-    switch(result) {
-    case ManchesterEncoderResultShortLow:
-        data.duration = subghz_protocol_revers_rb2_const.te_short;
-        data.level = false;
-        break;
-    case ManchesterEncoderResultLongLow:
-        data.duration = subghz_protocol_revers_rb2_const.te_long;
-        data.level = false;
-        break;
-    case ManchesterEncoderResultLongHigh:
-        data.duration = subghz_protocol_revers_rb2_const.te_long;
-        data.level = true;
-        break;
-    case ManchesterEncoderResultShortHigh:
-        data.duration = subghz_protocol_revers_rb2_const.te_short;
-        data.level = true;
-        break;
-
-    default:
-        furi_crash("SubGhz: ManchesterEncoderResult is incorrect.");
-        break;
-    }
-    return level_duration_make(data.level, data.duration);
-}
-
 /**
  * Generating an upload from data.
  * @param instance Pointer to a SubGhzProtocolEncoderRevers_RB2 instance
@@ -128,30 +95,15 @@ static LevelDuration
 static void
     subghz_protocol_encoder_revers_rb2_get_upload(SubGhzProtocolEncoderRevers_RB2* instance) {
     furi_assert(instance);
-    size_t index = 0;
-
-    ManchesterEncoderState enc_state;
-    manchester_encoder_reset(&enc_state);
-    ManchesterEncoderResult result;
-
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(!manchester_encoder_advance(
-               &enc_state, bit_read(instance->generic.data, i - 1), &result)) {
-            instance->encoder.upload[index++] =
-                subghz_protocol_encoder_revers_rb2_add_duration_to_upload(result);
-            manchester_encoder_advance(
-                &enc_state, bit_read(instance->generic.data, i - 1), &result);
-        }
-        instance->encoder.upload[index++] =
-            subghz_protocol_encoder_revers_rb2_add_duration_to_upload(result);
-    }
-    instance->encoder.upload[index] = subghz_protocol_encoder_revers_rb2_add_duration_to_upload(
-        manchester_encoder_finish(&enc_state));
-    if(level_duration_get_level(instance->encoder.upload[index])) {
-        index++;
-    }
-    instance->encoder.upload[index++] = level_duration_make(false, (uint32_t)320);
-    instance->encoder.size_upload = index;
+    LevelDuration* upload = instance->encoder.upload;
+    upload = subghz_block_upload_manchester(
+        upload,
+        0,
+        instance->generic.data,
+        instance->generic.data_count_bit,
+        subghz_protocol_revers_rb2_const.te_short);
+    upload = subghz_block_upload_pause(upload, 320);
+    instance->encoder.size_upload = upload - instance->encoder.upload;
 }
 
 /** 
@@ -170,16 +122,11 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderRevers_RB2* instance = context;
     SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
     do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_revers_rb2_const.min_count_bit_for_found);
+        ret = subghz_block_encoder_deserialize(
+            instance, flipper_format, subghz_protocol_revers_rb2_const.min_count_bit_for_found);
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
 
         subghz_protocol_revers_rb2_remote_controller(&instance->generic);
         subghz_protocol_encoder_revers_rb2_get_upload(instance);
@@ -214,10 +161,8 @@ LevelDuration subghz_protocol_encoder_revers_rb2_yield(void* context) {
 
 void* subghz_protocol_decoder_revers_rb2_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderRevers_RB2* instance = malloc(sizeof(SubGhzProtocolDecoderRevers_RB2));
-    instance->base.protocol = &subghz_protocol_revers_rb2;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_revers_rb2, sizeof(SubGhzProtocolDecoderRevers_RB2));
 }
 
 void subghz_protocol_decoder_revers_rb2_free(void* context) {

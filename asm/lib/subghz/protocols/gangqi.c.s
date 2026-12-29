@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"gangqi.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_gangqi_alloc.str1.1,"aMS",%progbits,1
-.LC17:
-	.ascii	"GangQi\000"
 	.section	.text.subghz_protocol_encoder_gangqi_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_gangqi_alloc
@@ -30,70 +27,17 @@
 subghz_protocol_encoder_gangqi_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L15
 	movs	r3, #3
-	str	r3, [r0, #8]
-	mov	r3, #256
-	mov	r4, r0
-	str	r3, [r0, #16]
-	mov	r0, #1024
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	mov	r2, #256
+	movs	r1, #72
+	b	subghz_block_encoder_alloc
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_gangqi
-	.word	.LC17
 	.size	subghz_protocol_encoder_gangqi_alloc, .-subghz_protocol_encoder_gangqi_alloc
-	.section	.text.subghz_protocol_decoder_gangqi_alloc,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_gangqi_alloc
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_gangqi_alloc, %function
-subghz_protocol_decoder_gangqi_alloc:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #88
-	bl	malloc
-	ldr	r2, .L18
-	str	r2, [r0]
-	ldr	r2, .L18+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L19:
-	.align	2
-.L18:
-	.word	subghz_protocol_gangqi
-	.word	.LC17
-	.size	subghz_protocol_decoder_gangqi_alloc, .-subghz_protocol_decoder_gangqi_alloc
-	.section	.text.subghz_protocol_decoder_gangqi_deserialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_decoder_gangqi_deserialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_decoder_gangqi_deserialize, %function
-subghz_protocol_decoder_gangqi_deserialize:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	movs	r2, #34
-	adds	r0, r0, #40
-	b	subghz_block_generic_deserialize_check_count_bit
-	.size	subghz_protocol_decoder_gangqi_deserialize, .-subghz_protocol_decoder_gangqi_deserialize
 	.section	.text.subghz_protocol_gangqi_remote_controller,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -113,248 +57,33 @@ subghz_protocol_gangqi_remote_controller:
 	str	r3, [r0, #24]
 	mov	r4, r0
 	bl	subghz_custom_btn_get_original
-	cbnz	r0, .L24
+	cbnz	r0, .L20
 	ldrb	r0, [r4, #30]	@ zero_extendqisi2
 	bl	subghz_custom_btn_set_original
-.L24:
+.L20:
 	pop	{r4, lr}
 	movs	r0, #3
 	b	subghz_custom_btn_set_max
 	.size	subghz_protocol_gangqi_remote_controller, .-subghz_protocol_gangqi_remote_controller
-	.section	.rodata.subghz_protocol_encoder_gangqi_deserialize.str1.1,"aMS",%progbits,1
-.LC18:
-	.ascii	"Repeat\000"
-.LC19:
-	.ascii	"Button sucessfully changed to 0x%X\000"
-.LC20:
-	.ascii	"SubGhzProtocolGangQi\000"
-.LC21:
-	.ascii	"Rewind error\000"
-.LC22:
-	.ascii	"Key\000"
-.LC23:
-	.ascii	"Unable to add Key\000"
-	.section	.text.subghz_protocol_encoder_gangqi_deserialize,"ax",%progbits
+	.section	.text.subghz_protocol_decoder_gangqi_alloc,"ax",%progbits
 	.align	1
-	.global	subghz_protocol_encoder_gangqi_deserialize
+	.global	subghz_protocol_decoder_gangqi_alloc
 	.syntax unified
 	.thumb
 	.thumb_func
-	.type	subghz_protocol_encoder_gangqi_deserialize, %function
-subghz_protocol_encoder_gangqi_deserialize:
-	@ args = 0, pretend = 0, frame = 16
+	.type	subghz_protocol_decoder_gangqi_alloc, %function
+subghz_protocol_decoder_gangqi_alloc:
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	add	r4, r0, #24
-	sub	sp, sp, #20
-	mov	r5, r0
-	movs	r2, #34
-	mov	r0, r4
-	mov	r7, r1
-	bl	subghz_block_generic_deserialize_check_count_bit
-	str	r0, [sp, #4]
-	cmp	r0, #0
-	bne	.L25
-	movs	r3, #1
-	ldr	r1, .L62
-	add	r2, r5, #8
-	mov	r0, r7
-	bl	flipper_format_read_uint32
-	mov	r0, r4
-	bl	subghz_protocol_gangqi_remote_controller
-	bl	subghz_custom_btn_get
-	mov	r4, r0
-	bl	subghz_custom_btn_get_original
-	mov	r3, r0
-	cbz	r4, .L27
-	cmp	r4, #1
-	bne	.L28
-	subs	r2, r0, #7
-	cmp	r2, #7
-	bhi	.L27
-	tbb	[pc, r2]
-.L30:
-	.byte	(.L45-.L30)/2
-	.byte	(.L27-.L30)/2
-	.byte	(.L27-.L30)/2
-	.byte	(.L27-.L30)/2
-	.byte	(.L45-.L30)/2
-	.byte	(.L27-.L30)/2
-	.byte	(.L46-.L30)/2
-	.byte	(.L45-.L30)/2
-	.p2align 1
-.L28:
-	cmp	r4, #2
-	bne	.L32
-	cmp	r0, #11
-	beq	.L46
-	bhi	.L33
-	cmp	r0, #7
-	it	eq
-	moveq	r3, #14
-.L27:
-	mov	r0, r5
-	strb	r3, [r0, #54]!
-	bl	subghz_block_generic_global_button_override_get
-	cbz	r0, .L35
-	ldrb	r3, [r5, #54]	@ zero_extendqisi2
-	ldr	r2, .L62+4
-	ldr	r1, .L62+8
-	movs	r0, #5
-	bl	furi_log_print_format
-.L35:
-	ldrd	r3, r6, [r5, #32]
-	ldrb	r0, [r5, #54]	@ zero_extendqisi2
-	ldrb	r8, [r5, #52]	@ zero_extendqisi2
-	lsrs	r1, r3, #18
-	orn	r2, r0, #47
-	orr	r1, r1, r6, lsl #14
-	rsb	r2, r2, #200
-	subs	r2, r2, r1
-	bic	r3, r3, #16320
-	sub	r2, r2, r1, lsr #8
-	bic	r3, r3, #63
-	and	r2, r2, #255
-	orr	r3, r3, r0, lsl #10
-	orr	r3, r3, r2, lsl #2
-	str	r3, [r5, #32]
-	mov	r4, r8
-	movs	r2, #0
-.L36:
-	cmp	r4, #0
-	bne	.L40
-	lsl	r3, r8, #1
-	str	r3, [r5, #16]
-	mov	r0, r7
-	bl	flipper_format_rewind
-	cmp	r0, #0
-	bne	.L41
-	ldr	r2, .L62+12
-.L61:
-	ldr	r1, .L62+8
-	movs	r0, #2
-	bl	furi_log_print_format
-.L25:
-	ldr	r0, [sp, #4]
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L33:
-	sub	r2, r0, #13
-	uxtb	r2, r2
-	cmp	r2, #1
-	it	ls
-	movls	r3, #11
-	b	.L27
-.L32:
-	cmp	r4, #3
-	bne	.L27
-	cmp	r0, #11
-	beq	.L48
-	bhi	.L34
-	cmp	r0, #7
-	it	eq
-	moveq	r3, #11
-	b	.L27
-.L34:
-	sub	r2, r0, #13
-	uxtb	r2, r2
-	cmp	r2, #1
-	it	ls
-	movls	r3, #7
-	b	.L27
-.L45:
-	movs	r3, #13
-	b	.L27
-.L46:
-	movs	r3, #14
-	b	.L27
-.L48:
-	movs	r3, #7
-	b	.L27
-.L37:
-	cmp	r4, #1
-	beq	.L51
-	mov	r4, #500
-	mov	r1, #1200
-.L39:
-	orr	r4, r4, #-2147483648
-	orr	r1, r1, #1073741824
-	str	r4, [fp]
-	str	r1, [ip, r10]
-	mov	r4, r0
-.L40:
-	subs	r0, r4, #1
-	rsb	r9, r4, #33
-	sub	lr, r4, #33
-	lsr	r1, r3, r0
-	lsl	r9, r6, r9
-	orr	r1, r1, r9
-	lsr	lr, r6, lr
-	ldr	ip, [r5, #20]
-	orr	r1, r1, lr
-	tst	r1, #1
-	add	fp, ip, r2
-	add	r10, r2, #4
-	uxtb	r4, r4
-	add	r2, r2, #8
-	beq	.L37
-	cmp	r4, #1
-	beq	.L50
-	mov	r4, #1200
-	mov	r1, #500
-	b	.L39
-.L50:
-	mov	r1, #1200
-.L38:
-	orr	r1, r1, #-2147483648
-	str	r1, [fp]
-	ldr	r1, .L62+16
-	str	r1, [ip, r10]
-	mov	r4, r0
-	b	.L36
-.L51:
-	mov	r1, #500
-	b	.L38
-.L41:
-	strd	r4, r4, [sp, #8]
-	ldrd	ip, r6, [r5, #32]
-	add	r0, sp, #16
-.L42:
-	rsb	r1, r4, #32
-	sub	r2, r4, #32
-	lsr	r3, ip, r4
-	lsl	r1, r6, r1
-	orrs	r3, r3, r1
-	lsr	r2, r6, r2
-	adds	r4, r4, #8
-	orrs	r3, r3, r2
-	cmp	r4, #64
-	strb	r3, [r0, #-1]!
-	bne	.L42
-	movs	r3, #8
-	ldr	r1, .L62+20
-	add	r2, sp, r3
-	mov	r0, r7
-	bl	flipper_format_update_hex
-	cbnz	r0, .L43
-	ldr	r2, .L62+24
-	b	.L61
-.L43:
-	movs	r3, #1
-	strb	r3, [r5, #4]
-	b	.L25
-.L63:
+	@ link register save eliminated.
+	ldr	r0, .L22
+	movs	r1, #88
+	b	subghz_block_decoder_alloc
+.L23:
 	.align	2
-.L62:
-	.word	.LC18
-	.word	.LC19
-	.word	.LC20
-	.word	.LC21
-	.word	1073744024
-	.word	.LC22
-	.word	.LC23
-	.size	subghz_protocol_encoder_gangqi_deserialize, .-subghz_protocol_encoder_gangqi_deserialize
+.L22:
+	.word	subghz_protocol_gangqi
+	.size	subghz_protocol_decoder_gangqi_alloc, .-subghz_protocol_decoder_gangqi_alloc
 	.section	.text.subghz_protocol_decoder_gangqi_feed,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_gangqi_feed
@@ -370,11 +99,11 @@ subghz_protocol_decoder_gangqi_feed:
 	str	r2, [sp, #4]
 	cmp	r3, #1
 	mov	r4, r0
-	beq	.L65
+	beq	.L25
 	cmp	r3, #2
-	beq	.L66
-	cbnz	r3, .L64
-	cbnz	r1, .L64
+	beq	.L26
+	cbnz	r3, .L24
+	cbnz	r1, .L24
 	ldr	r3, [sp, #4]
 	cmp	r3, #2400
 	ldr	r3, [sp, #4]
@@ -382,39 +111,39 @@ subghz_protocol_decoder_gangqi_feed:
 	rsbcc	r3, r3, #2400
 	subcs	r3, r3, #2400
 	cmp	r3, #600
-	bcs	.L64
+	bcs	.L24
 	movs	r3, #0
 	movs	r2, #0
 	strd	r2, [r0, #24]
 	movs	r3, #0
 	strb	r3, [r0, #32]
-.L98:
+.L58:
 	movs	r3, #1
-	b	.L96
-.L65:
-	cbz	r1, .L70
+	b	.L56
+.L25:
+	cbz	r1, .L30
 	ldr	r3, [sp, #4]
 	str	r3, [r0, #20]
 	movs	r3, #2
-.L96:
+.L56:
 	str	r3, [r4, #16]
-.L64:
+.L24:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, pc}
-.L70:
+.L30:
 	movs	r3, #0
-	b	.L96
-.L66:
+	b	.L56
+.L26:
 	cmp	r1, #0
-	bne	.L70
+	bne	.L30
 	ldr	r3, [r0, #20]
 	cmp	r3, #500
-	bcs	.L71
+	bcs	.L31
 	rsb	r1, r3, #500
 	cmp	r1, #199
-	bls	.L72
-.L73:
+	bls	.L32
+.L33:
 	ldr	r3, [sp, #4]
 	cmp	r3, #2400
 	ldr	r3, [sp, #4]
@@ -422,47 +151,47 @@ subghz_protocol_decoder_gangqi_feed:
 	rsbcc	r3, r3, #2400
 	subcs	r3, r3, #2400
 	cmp	r3, #600
-	bcs	.L70
+	bcs	.L30
 	cmp	r1, #199
-	bhi	.L83
+	bhi	.L43
 	movs	r1, #0
 	add	r0, r4, #16
 	bl	subghz_protocol_blocks_add_bit
-.L83:
+.L43:
 	ldr	r3, [r4, #20]
 	cmp	r3, #1200
 	ite	cc
 	rsbcc	r3, r3, #1200
 	subcs	r3, r3, #1200
 	cmp	r3, #199
-	bhi	.L86
+	bhi	.L46
 	movs	r1, #1
 	add	r0, r4, #16
 	bl	subghz_protocol_blocks_add_bit
-.L86:
+.L46:
 	ldrb	r3, [r4, #32]	@ zero_extendqisi2
 	cmp	r3, #34
-	bne	.L88
+	bne	.L48
 	ldrd	r0, [r4, #24]
 	strh	r3, [r4, #68]	@ movhi
 	ldr	r3, [r4, #4]
 	strd	r0, [r4, #48]
-	cbz	r3, .L88
+	cbz	r3, .L48
 	ldr	r1, [r4, #8]
 	mov	r0, r4
 	blx	r3
-.L88:
+.L48:
 	movs	r3, #0
 	movs	r2, #0
 	strd	r2, [r4, #24]
 	movs	r3, #0
 	strb	r3, [r4, #32]
-	b	.L96
-.L71:
+	b	.L56
+.L31:
 	sub	r1, r3, #500
 	cmp	r1, #199
-	bhi	.L74
-.L72:
+	bhi	.L34
+.L32:
 	ldr	r2, [sp, #4]
 	cmp	r2, #1200
 	ldr	r2, [sp, #4]
@@ -470,19 +199,19 @@ subghz_protocol_decoder_gangqi_feed:
 	rsbcc	r2, r2, #1200
 	subcs	r2, r2, #1200
 	cmp	r2, #199
-	bhi	.L74
+	bhi	.L34
 	movs	r1, #0
-.L97:
+.L57:
 	add	r0, r4, #16
 	bl	subghz_protocol_blocks_add_bit
-	b	.L98
-.L74:
+	b	.L58
+.L34:
 	cmp	r3, #1200
 	ite	cc
 	rsbcc	r3, r3, #1200
 	subcs	r3, r3, #1200
 	cmp	r3, #199
-	bhi	.L73
+	bhi	.L33
 	ldr	r3, [sp, #4]
 	cmp	r3, #500
 	ldr	r3, [sp, #4]
@@ -490,14 +219,29 @@ subghz_protocol_decoder_gangqi_feed:
 	rsbcc	r3, r3, #500
 	subcs	r3, r3, #500
 	cmp	r3, #199
-	bhi	.L73
+	bhi	.L33
 	movs	r1, #1
-	b	.L97
+	b	.L57
 	.size	subghz_protocol_decoder_gangqi_feed, .-subghz_protocol_decoder_gangqi_feed
+	.section	.text.subghz_protocol_decoder_gangqi_deserialize,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_decoder_gangqi_deserialize
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_decoder_gangqi_deserialize, %function
+subghz_protocol_decoder_gangqi_deserialize:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	@ link register save eliminated.
+	movs	r2, #34
+	adds	r0, r0, #40
+	b	subghz_block_generic_deserialize_check_count_bit
+	.size	subghz_protocol_decoder_gangqi_deserialize, .-subghz_protocol_decoder_gangqi_deserialize
 	.section	.rodata.subghz_protocol_decoder_gangqi_get_string.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"Unknown\000"
-.LC25:
+.LC18:
 	.ascii	"%s %db\015\012Key: 0x%X%08lX\015\012Serial: 0x%05lX"
 	.ascii	"\015\012Sum: 0x%02X   Sum2: 0x%02X\015\012Btn: 0x%0"
 	.ascii	"1X - %s\015\012\000"
@@ -519,7 +263,7 @@ subghz_protocol_decoder_gangqi_get_string:
 	bl	subghz_protocol_gangqi_remote_controller
 	ldrd	lr, r2, [r4, #48]
 	ldrb	r7, [r4, #70]	@ zero_extendqisi2
-	ldr	r5, .L104
+	ldr	r5, .L65
 	ldrh	r10, [r4, #68]
 	ldr	fp, [r4, #64]
 	lsr	r3, lr, #18
@@ -527,7 +271,7 @@ subghz_protocol_decoder_gangqi_get_string:
 	orn	r6, r7, #47
 	add	r6, r6, r3
 	add	r6, r6, r3, lsr #8
-	ldr	r3, .L104+4
+	ldr	r3, .L65+4
 	mov	r1, #260
 	strb	r7, [r3, #11]
 	strh	r1, [r3, #14]	@ movhi
@@ -550,9 +294,9 @@ subghz_protocol_decoder_gangqi_get_string:
 	and	r6, r6, #255
 	ite	ls
 	ldrls	r3, [r3, #-64]
-	ldrhi	r3, .L104+8
+	ldrhi	r3, .L65+8
 	ldr	r2, [sp, #36]
-	ldr	r1, .L104+12
+	ldr	r1, .L65+12
 	str	r9, [sp]
 	rsb	ip, r6, #200
 	adds	r6, r6, #2
@@ -567,14 +311,144 @@ subghz_protocol_decoder_gangqi_get_string:
 	add	sp, sp, #108
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L105:
+.L66:
 	.align	2
-.L104:
+.L65:
 	.word	.LANCHOR0
 	.word	subghz_block_generic_global
 	.word	.LC0
-	.word	.LC25
+	.word	.LC18
 	.size	subghz_protocol_decoder_gangqi_get_string, .-subghz_protocol_decoder_gangqi_get_string
+	.section	.rodata.subghz_protocol_encoder_gangqi_deserialize.str1.1,"aMS",%progbits,1
+.LC19:
+	.ascii	"Button sucessfully changed to 0x%X\000"
+.LC20:
+	.ascii	"SubGhzProtocolGangQi\000"
+	.section	.text.subghz_protocol_encoder_gangqi_deserialize,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_encoder_gangqi_deserialize
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_encoder_gangqi_deserialize, %function
+subghz_protocol_encoder_gangqi_deserialize:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r3, r4, r5, r6, r7, lr}
+	movs	r2, #34
+	mov	r4, r0
+	mov	r6, r1
+	bl	subghz_block_encoder_deserialize
+	mov	r5, r0
+	cmp	r0, #0
+	bne	.L67
+	add	r0, r4, #24
+	bl	subghz_protocol_gangqi_remote_controller
+	bl	subghz_custom_btn_get
+	mov	r7, r0
+	bl	subghz_custom_btn_get_original
+	mov	r3, r0
+	cbz	r7, .L69
+	cmp	r7, #1
+	bne	.L70
+	subs	r2, r0, #7
+	cmp	r2, #7
+	bhi	.L69
+	tbb	[pc, r2]
+.L72:
+	.byte	(.L78-.L72)/2
+	.byte	(.L69-.L72)/2
+	.byte	(.L69-.L72)/2
+	.byte	(.L69-.L72)/2
+	.byte	(.L78-.L72)/2
+	.byte	(.L69-.L72)/2
+	.byte	(.L79-.L72)/2
+	.byte	(.L78-.L72)/2
+	.p2align 1
+.L70:
+	cmp	r7, #2
+	bne	.L74
+	cmp	r0, #11
+	beq	.L79
+	bhi	.L75
+	cmp	r0, #7
+	it	eq
+	moveq	r3, #14
+.L69:
+	mov	r0, r4
+	strb	r3, [r0, #54]!
+	bl	subghz_block_generic_global_button_override_get
+	cbz	r0, .L77
+	ldrb	r3, [r4, #54]	@ zero_extendqisi2
+	ldr	r2, .L90
+	ldr	r1, .L90+4
+	movs	r0, #5
+	bl	furi_log_print_format
+.L77:
+	ldrd	r3, r0, [r4, #32]
+	ldrb	r7, [r4, #54]	@ zero_extendqisi2
+	lsrs	r1, r3, #18
+	orn	r2, r7, #47
+	orr	r1, r1, r0, lsl #14
+	rsb	r2, r2, #200
+	subs	r2, r2, r1
+	bic	r3, r3, #16320
+	sub	r2, r2, r1, lsr #8
+	bic	r3, r3, #63
+	and	r2, r2, #255
+	orr	r3, r3, r7, lsl #10
+	orr	r3, r3, r2, lsl #2
+	ldr	r1, .L90+8
+	str	r3, [r4, #32]
+	movs	r2, #1
+	mov	r0, r4
+	bl	subghz_block_encoder_upload
+	mov	r1, r6
+	mov	r0, r4
+	bl	subghz_block_encoder_save
+.L67:
+	mov	r0, r5
+	pop	{r3, r4, r5, r6, r7, pc}
+.L75:
+	sub	r2, r0, #13
+	uxtb	r2, r2
+	cmp	r2, #1
+	it	ls
+	movls	r3, #11
+	b	.L69
+.L74:
+	cmp	r7, #3
+	bne	.L69
+	cmp	r0, #11
+	beq	.L81
+	bhi	.L76
+	cmp	r0, #7
+	it	eq
+	moveq	r3, #11
+	b	.L69
+.L76:
+	sub	r2, r0, #13
+	uxtb	r2, r2
+	cmp	r2, #1
+	it	ls
+	movls	r3, #7
+	b	.L69
+.L78:
+	movs	r3, #13
+	b	.L69
+.L79:
+	movs	r3, #14
+	b	.L69
+.L81:
+	movs	r3, #7
+	b	.L69
+.L91:
+	.align	2
+.L90:
+	.word	.LC19
+	.word	.LC20
+	.word	subghz_protocol_gangqi_pwm
+	.size	subghz_protocol_encoder_gangqi_deserialize, .-subghz_protocol_encoder_gangqi_deserialize
 	.section	.rodata.str1.1,"aMS",%progbits,1
 .LC1:
 	.ascii	"Exit settings\000"
@@ -607,12 +481,14 @@ subghz_protocol_decoder_gangqi_get_string:
 .LC15:
 	.ascii	"0xF\000"
 	.global	subghz_protocol_gangqi
+.LC21:
+	.ascii	"GangQi\000"
 	.section	.rodata.subghz_protocol_gangqi,"a"
 	.align	2
 	.type	subghz_protocol_gangqi, %object
 	.size	subghz_protocol_gangqi, 20
 subghz_protocol_gangqi:
-	.word	.LC17
+	.word	.LC21
 	.byte	1
 	.space	1
 	.short	938
@@ -647,10 +523,26 @@ subghz_protocol_gangqi_decoder:
 	.word	subghz_protocol_decoder_gangqi_deserialize
 	.word	subghz_protocol_decoder_gangqi_get_hash_data
 	.word	0
+	.section	.rodata.subghz_protocol_gangqi_pwm,"a"
+	.align	1
+	.type	subghz_protocol_gangqi_pwm, %object
+	.size	subghz_protocol_gangqi_pwm, 26
+subghz_protocol_gangqi_pwm:
+	.short	500
+	.short	1200
+	.short	1200
+	.short	500
+	.byte	1
+	.space	1
+	.byte	34
+	.space	3
+	.short	2200
+	.short	2200
+	.space	8
 	.section	.rodata
 	.align	2
 	.set	.LANCHOR0,. + 0
-.LC24:
+.LC17:
 	.word	.LC0
 	.word	.LC1
 	.word	.LC2

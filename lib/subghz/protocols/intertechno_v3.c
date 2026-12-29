@@ -4,13 +4,10 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolIntertechnoV3"
-
-#define CH_PATTERN "%c%c%c%c"
-#define CNT_TO_CH(ch) \
-    (ch & 0x8 ? '1' : '0'), (ch & 0x4 ? '1' : '0'), (ch & 0x2 ? '1' : '0'), (ch & 0x1 ? '1' : '0')
 
 #define INTERTECHNO_V3_DIMMING_COUNT_BIT 36
 
@@ -44,6 +41,9 @@ typedef enum {
     IntertechnoV3DecoderStepCheckDuration,
     IntertechnoV3DecoderStepEndDuration,
 } IntertechnoV3DecoderStep;
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderIntertechno_V3);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderIntertechno_V3);
 
 const SubGhzProtocolDecoder subghz_protocol_intertechno_v3_decoder = {
     .alloc = subghz_protocol_decoder_intertechno_v3_alloc,
@@ -82,17 +82,8 @@ const SubGhzProtocol subghz_protocol_intertechno_v3 = {
 
 void* subghz_protocol_encoder_intertechno_v3_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderIntertechno_V3* instance =
-        malloc(sizeof(SubGhzProtocolEncoderIntertechno_V3));
-
-    instance->base.protocol = &subghz_protocol_intertechno_v3;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 256;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_intertechno_v3, sizeof(SubGhzProtocolEncoderIntertechno_V3), 256, 3);
 }
 
 void subghz_protocol_encoder_intertechno_v3_free(void* context) {
@@ -102,62 +93,41 @@ void subghz_protocol_encoder_intertechno_v3_free(void* context) {
     free(instance);
 }
 
+static const SubGhzBlockPwmBits subghz_protocol_intertechno_v3_bits = {
+    .pulse =
+        {{subghz_protocol_intertechno_v3_const.te_short,
+          subghz_protocol_intertechno_v3_const.te_short},
+         {subghz_protocol_intertechno_v3_const.te_short,
+          subghz_protocol_intertechno_v3_const.te_long}},
+    .level = true,
+};
+
 /**
  * Generating an upload from data.
  * @param instance Pointer to a SubGhzProtocolEncoderIntertechno_V3 instance
  * @return true On success
  */
-static bool subghz_protocol_encoder_intertechno_v3_get_upload(
+static void subghz_protocol_encoder_intertechno_v3_get_upload(
     SubGhzProtocolEncoderIntertechno_V3* instance) {
     furi_assert(instance);
-    size_t index = 0;
-
-    //Send header
-    instance->encoder.upload[index++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_intertechno_v3_const.te_short);
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_intertechno_v3_const.te_short * 38);
-    //Send sync
-    instance->encoder.upload[index++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_intertechno_v3_const.te_short);
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_intertechno_v3_const.te_short * 10);
-    //Send key data
+    static const uint16_t start[] = {
+        subghz_protocol_intertechno_v3_const.te_short,
+        subghz_protocol_intertechno_v3_const.te_short * 38,
+        subghz_protocol_intertechno_v3_const.te_short,
+        subghz_protocol_intertechno_v3_const.te_short * 10,
+    };
+    LevelDuration* upload =
+        subghz_block_upload_edges(instance->encoder.upload, true, start, COUNT_OF(start), 1);
     for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if((instance->generic.data_count_bit == INTERTECHNO_V3_DIMMING_COUNT_BIT) && (i == 9)) {
-            //send bit dimm
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_intertechno_v3_const.te_short);
-            instance->encoder.upload[index++] = level_duration_make(
-                false, (uint32_t)subghz_protocol_intertechno_v3_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_intertechno_v3_const.te_short);
-            instance->encoder.upload[index++] = level_duration_make(
-                false, (uint32_t)subghz_protocol_intertechno_v3_const.te_short);
-        } else if(bit_read(instance->generic.data, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_intertechno_v3_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_intertechno_v3_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_intertechno_v3_const.te_short);
-            instance->encoder.upload[index++] = level_duration_make(
-                false, (uint32_t)subghz_protocol_intertechno_v3_const.te_short);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_intertechno_v3_const.te_short);
-            instance->encoder.upload[index++] = level_duration_make(
-                false, (uint32_t)subghz_protocol_intertechno_v3_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_intertechno_v3_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_intertechno_v3_const.te_long);
-        }
+        // Every bit is sent as two: 1 as 10, 0 as 01
+        uint32_t pair = bit_read(instance->generic.data, i - 1) ? 2 : 1;
+        // The bit that says that the level follows is sent as 00
+        if(instance->generic.data_count_bit == INTERTECHNO_V3_DIMMING_COUNT_BIT && i == 9)
+            pair = 0;
+        upload =
+            subghz_block_upload_bits(upload, &subghz_protocol_intertechno_v3_bits, pair, 2, 1);
     }
-    instance->encoder.size_upload = index;
-    return true;
+    instance->encoder.size_upload = upload - instance->encoder.upload;
 }
 
 SubGhzProtocolStatus subghz_protocol_encoder_intertechno_v3_deserialize(
@@ -179,13 +149,9 @@ SubGhzProtocolStatus subghz_protocol_encoder_intertechno_v3_deserialize(
             break;
         }
         // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
+        subghz_block_encoder_read_repeat(instance, flipper_format);
 
-        if(!subghz_protocol_encoder_intertechno_v3_get_upload(instance)) {
-            ret = SubGhzProtocolStatusErrorEncoderGetUpload;
-            break;
-        }
+        subghz_protocol_encoder_intertechno_v3_get_upload(instance);
         instance->encoder.is_running = true;
     } while(false);
 
@@ -218,11 +184,8 @@ LevelDuration subghz_protocol_encoder_intertechno_v3_yield(void* context) {
 
 void* subghz_protocol_decoder_intertechno_v3_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderIntertechno_V3* instance =
-        malloc(sizeof(SubGhzProtocolDecoderIntertechno_V3));
-    instance->base.protocol = &subghz_protocol_intertechno_v3;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_intertechno_v3, sizeof(SubGhzProtocolDecoderIntertechno_V3));
 }
 
 void subghz_protocol_decoder_intertechno_v3_free(void* context) {
@@ -468,20 +431,17 @@ void subghz_protocol_decoder_intertechno_v3_get_string(void* context, FuriString
             subghz_block_generic_global.btn_is_available = false;
             subghz_block_generic_global.btn_length_bit = 1;
         } else {
-            furi_string_cat_printf(
-                output,
-                "Ch:" CH_PATTERN " Btn:%s\r\n",
-                CNT_TO_CH(instance->generic.cnt),
-                (instance->generic.btn ? "On" : "Off"));
+            furi_string_cat(output, "Ch:");
+            subghz_block_cat_dip(output, instance->generic.cnt, "dcba");
+            furi_string_cat_printf(output, " Btn:%s\r\n", (instance->generic.btn ? "On" : "Off"));
             subghz_block_generic_global.btn_is_available = false;
             subghz_block_generic_global.btn_length_bit = 1;
         }
     } else if(instance->generic.data_count_bit == INTERTECHNO_V3_DIMMING_COUNT_BIT) {
+        furi_string_cat(output, "Ch:");
+        subghz_block_cat_dip(output, instance->generic.cnt, "dcba");
         furi_string_cat_printf(
-            output,
-            "Ch:" CH_PATTERN " Dimm:%d%%\r\n",
-            CNT_TO_CH(instance->generic.cnt),
-            (int)(6.67f * (float)instance->generic.btn));
+            output, " Dimm:%d%%\r\n", (int)(6.67f * (float)instance->generic.btn));
         subghz_block_generic_global.btn_is_available = false;
         subghz_block_generic_global.btn_length_bit = 4;
     }

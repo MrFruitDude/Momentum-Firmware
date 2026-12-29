@@ -8,21 +8,35 @@
 
 #define NXP_MANUFACTURER_ID (0x04)
 
-typedef void (*NfcDataGeneratorHandler)(NfcDevice* nfc_device);
+typedef enum {
+    // Config pages at the end: AUTH0, STRG_MOD_EN, VCTID and the default password
+    NfcDataGeneratorFlagConfig = (1 << 0),
+    // The three counters have their tearing flags
+    NfcDataGeneratorFlagCounters = (1 << 1),
+    // Low capacitance version, does not have STRG_MOD_EN
+    NfcDataGeneratorFlagLowCapacitance = (1 << 2),
+    // Internal byte of the NTAG2xx
+    NfcDataGeneratorFlagInternal = (1 << 3),
+    // Empty NDEF message after the capability container
+    NfcDataGeneratorFlagEmptyNdef = (1 << 4),
+    // Lock control TLV before the empty NDEF message
+    NfcDataGeneratorFlagLockControl = (1 << 5),
+    // Config and session registers, UID in the first pages
+    NfcDataGeneratorFlagI2C = (1 << 6),
+    NfcDataGeneratorFlagI2CPlus = (1 << 7),
+} NfcDataGeneratorFlag;
 
 typedef struct {
     const char* name;
-    NfcDataGeneratorHandler handler;
+    uint16_t size; // MIFARE Ultralight and NTAG: pages, MIFARE Classic: length of the UID
+    uint8_t type; // MfUltralightType or MfClassicType
+    uint8_t flags;
+    uint8_t version[5]; // prod_type to storage_size, all 0 when the tag has no version
+    uint8_t container_size; // Size of tag in the capability container, 0 without container
 } NfcDataGenerator;
 
-static const uint8_t version_bytes_mf0ulx1[] = {0x00, 0x04, 0x03, 0x00, 0x01, 0x00, 0x00, 0x03};
-static const uint8_t version_bytes_ntag21x[] = {0x00, 0x04, 0x04, 0x02, 0x01, 0x00, 0x00, 0x03};
-static const uint8_t version_bytes_ntag_i2c[] = {0x00, 0x04, 0x04, 0x05, 0x02, 0x00, 0x00, 0x03};
-static const uint8_t default_data_ntag203[] =
-    {0xE1, 0x10, 0x12, 0x00, 0x01, 0x03, 0xA0, 0x10, 0x44, 0x03, 0x00, 0xFE};
-static const uint8_t default_data_ntag213[] = {0x01, 0x03, 0xA0, 0x0C, 0x34, 0x03, 0x00, 0xFE};
-static const uint8_t default_data_ntag215_216[] = {0x03, 0x00, 0xFE};
-static const uint8_t default_data_ntag_i2c[] = {0xE1, 0x10, 0x00, 0x00, 0x03, 0x00, 0xFE};
+static const uint8_t default_data_lock_control[] = {0x01, 0x03, 0xA0, 0x0C, 0x34};
+static const uint8_t default_data_empty_ndef[] = {0x03, 0x00, 0xFE};
 static const uint8_t default_config_ntag_i2c[] = {0x01, 0x00, 0xF8, 0x48, 0x08, 0x01, 0x00, 0x00};
 
 static void nfc_generate_mf_ul_uid(uint8_t* uid) {
@@ -45,264 +59,89 @@ static void nfc_generate_mf_ul_common(MfUltralightData* mfu_data) {
     mfu_data->iso14443_3a_data->sak = 0x00;
 }
 
-static void nfc_generate_mf_ul_orig(NfcDevice* nfc_device) {
+static void nfc_generate_mf_ul(NfcDevice* nfc_device, const NfcDataGenerator* generator) {
     MfUltralightData* mfu_data = mf_ultralight_alloc();
+    MfUltralightPage* page = mfu_data->page;
+    const uint32_t flags = generator->flags;
+    const uint32_t num_pages = generator->size;
+
     nfc_generate_mf_ul_common(mfu_data);
 
-    mfu_data->type = MfUltralightTypeOrigin;
-    mfu_data->pages_total = 16;
-    mfu_data->pages_read = 16;
-    memset(&mfu_data->page[4], 0xff, sizeof(MfUltralightPage));
-
-    nfc_device_set_data(nfc_device, NfcProtocolMfUltralight, mfu_data);
-    mf_ultralight_free(mfu_data);
-}
-
-static void nfc_generate_mf_ul_with_config_common(MfUltralightData* mfu_data, uint8_t num_pages) {
-    nfc_generate_mf_ul_common(mfu_data);
-
+    mfu_data->type = generator->type;
     mfu_data->pages_total = num_pages;
     mfu_data->pages_read = num_pages;
 
-    uint16_t config_index = (num_pages - 4);
-    mfu_data->page[config_index].data[0] = 0x04; // STRG_MOD_EN
-    mfu_data->page[config_index].data[3] = 0xff; // AUTH0
-    mfu_data->page[config_index + 1].data[1] = 0x05; // VCTID
-    memset(&mfu_data->page[config_index + 2], 0xff, sizeof(MfUltralightPage)); // Default PWD
-    if(num_pages > 20) {
-        mfu_data->page[config_index - 1].data[3] = MF_ULTRALIGHT_TEARING_FLAG_DEFAULT;
-    }
-}
-
-static void nfc_generate_mf_ul_ev1_common(MfUltralightData* mfu_data, uint8_t num_pages) {
-    nfc_generate_mf_ul_with_config_common(mfu_data, num_pages);
-    memcpy(&mfu_data->version, version_bytes_mf0ulx1, sizeof(MfUltralightVersion));
-    for(size_t i = 0; i < 3; ++i) {
-        mfu_data->tearing_flag[i].data = MF_ULTRALIGHT_TEARING_FLAG_DEFAULT;
-    }
-}
-
-static void nfc_generate_mf_ul_11(NfcDevice* nfc_device) {
-    MfUltralightData* mfu_data = mf_ultralight_alloc();
-
-    nfc_generate_mf_ul_ev1_common(mfu_data, 20);
-    mfu_data->type = MfUltralightTypeUL11;
-    mfu_data->version.prod_subtype = 0x01;
-    mfu_data->version.storage_size = 0x0B;
-    mfu_data->page[16].data[0] = 0x00; // Low capacitance version does not have STRG_MOD_EN
-
-    nfc_device_set_data(nfc_device, NfcProtocolMfUltralight, mfu_data);
-    mf_ultralight_free(mfu_data);
-}
-
-static void nfc_generate_mf_ul_h11(NfcDevice* nfc_device) {
-    MfUltralightData* mfu_data = mf_ultralight_alloc();
-
-    nfc_generate_mf_ul_ev1_common(mfu_data, 20);
-    mfu_data->type = MfUltralightTypeUL11;
-    mfu_data->version.prod_subtype = 0x02;
-    mfu_data->version.storage_size = 0x0B;
-
-    nfc_device_set_data(nfc_device, NfcProtocolMfUltralight, mfu_data);
-    mf_ultralight_free(mfu_data);
-}
-
-static void nfc_generate_mf_ul_21(NfcDevice* nfc_device) {
-    MfUltralightData* mfu_data = mf_ultralight_alloc();
-
-    nfc_generate_mf_ul_ev1_common(mfu_data, 41);
-    mfu_data->type = MfUltralightTypeUL21;
-    mfu_data->version.prod_subtype = 0x01;
-    mfu_data->version.storage_size = 0x0E;
-    mfu_data->page[37].data[0] = 0x00; // Low capacitance version does not have STRG_MOD_EN
-
-    nfc_device_set_data(nfc_device, NfcProtocolMfUltralight, mfu_data);
-    mf_ultralight_free(mfu_data);
-}
-
-static void nfc_generate_mf_ul_h21(NfcDevice* nfc_device) {
-    MfUltralightData* mfu_data = mf_ultralight_alloc();
-
-    nfc_generate_mf_ul_ev1_common(mfu_data, 41);
-    mfu_data->type = MfUltralightTypeUL21;
-    mfu_data->version.prod_subtype = 0x02;
-    mfu_data->version.storage_size = 0x0E;
-
-    nfc_device_set_data(nfc_device, NfcProtocolMfUltralight, mfu_data);
-    mf_ultralight_free(mfu_data);
-}
-
-static void nfc_generate_ntag203(NfcDevice* nfc_device) {
-    MfUltralightData* mfu_data = mf_ultralight_alloc();
-
-    nfc_generate_mf_ul_common(mfu_data);
-    mfu_data->type = MfUltralightTypeNTAG203;
-    mfu_data->pages_total = 42;
-    mfu_data->pages_read = 42;
-    mfu_data->page[2].data[1] = 0x48; // Internal byte
-    memcpy(&mfu_data->page[3], default_data_ntag203, sizeof(MfUltralightPage)); //-V1086
-
-    nfc_device_set_data(nfc_device, NfcProtocolMfUltralight, mfu_data);
-    mf_ultralight_free(mfu_data);
-}
-
-static void nfc_generate_ntag21x_common(MfUltralightData* mfu_data, uint8_t num_pages) {
-    nfc_generate_mf_ul_with_config_common(mfu_data, num_pages);
-    memcpy(&mfu_data->version, version_bytes_ntag21x, sizeof(MfUltralightVersion));
-    mfu_data->page[2].data[1] = 0x48; // Internal byte
-    // Capability container
-    mfu_data->page[3].data[0] = 0xE1;
-    mfu_data->page[3].data[1] = 0x10;
-}
-
-static void nfc_generate_ntag213(NfcDevice* nfc_device) {
-    MfUltralightData* mfu_data = mf_ultralight_alloc();
-
-    nfc_generate_ntag21x_common(mfu_data, 45);
-    mfu_data->type = MfUltralightTypeNTAG213;
-    mfu_data->version.storage_size = 0x0F;
-    mfu_data->page[3].data[2] = 0x12;
-    // Default contents
-    memcpy(&mfu_data->page[4], default_data_ntag213, sizeof(default_data_ntag213));
-
-    nfc_device_set_data(nfc_device, NfcProtocolMfUltralight, mfu_data);
-    mf_ultralight_free(mfu_data);
-}
-
-static void nfc_generate_ntag215(NfcDevice* nfc_device) {
-    MfUltralightData* mfu_data = mf_ultralight_alloc();
-
-    nfc_generate_ntag21x_common(mfu_data, 135);
-    mfu_data->type = MfUltralightTypeNTAG215;
-    mfu_data->version.storage_size = 0x11;
-    mfu_data->page[3].data[2] = 0x3E;
-    // Default contents
-    memcpy(&mfu_data->page[4], default_data_ntag215_216, sizeof(default_data_ntag215_216));
-
-    nfc_device_set_data(nfc_device, NfcProtocolMfUltralight, mfu_data);
-    mf_ultralight_free(mfu_data);
-}
-
-static void nfc_generate_ntag216(NfcDevice* nfc_device) {
-    MfUltralightData* mfu_data = mf_ultralight_alloc();
-
-    nfc_generate_ntag21x_common(mfu_data, 231);
-    mfu_data->type = MfUltralightTypeNTAG216;
-    mfu_data->version.storage_size = 0x13;
-    mfu_data->page[3].data[2] = 0x6D;
-    // Default contents
-    memcpy(&mfu_data->page[4], default_data_ntag215_216, sizeof(default_data_ntag215_216));
-
-    nfc_device_set_data(nfc_device, NfcProtocolMfUltralight, mfu_data);
-    mf_ultralight_free(mfu_data);
-}
-
-static void nfc_generate_ntag_i2c_common(
-    MfUltralightData* mfu_data,
-    MfUltralightType type,
-    uint16_t num_pages) {
-    nfc_generate_mf_ul_common(mfu_data);
-
-    mfu_data->type = type;
-    memcpy(&mfu_data->version, version_bytes_ntag_i2c, sizeof(version_bytes_ntag_i2c));
-    mfu_data->pages_total = num_pages;
-    mfu_data->pages_read = num_pages;
-    memcpy(
-        mfu_data->page[0].data,
-        mfu_data->iso14443_3a_data->uid,
-        mfu_data->iso14443_3a_data->uid_len);
-    mfu_data->page[1].data[3] = mfu_data->iso14443_3a_data->sak;
-    mfu_data->page[2].data[0] = mfu_data->iso14443_3a_data->atqa[0];
-    mfu_data->page[2].data[1] = mfu_data->iso14443_3a_data->atqa[1];
-
-    uint16_t config_register_page = 0;
-    uint16_t session_register_page = 0;
-
-    // Sync with mifare_ultralight.c
-    switch(type) {
-    case MfUltralightTypeNTAGI2C1K:
-        config_register_page = 227;
-        session_register_page = 229;
-        break;
-    case MfUltralightTypeNTAGI2C2K:
-        config_register_page = 481;
-        session_register_page = 483;
-        break;
-    case MfUltralightTypeNTAGI2CPlus1K:
-    case MfUltralightTypeNTAGI2CPlus2K:
-        config_register_page = 232;
-        session_register_page = 234;
-        break;
-    default:
-        furi_crash("Unknown MFUL");
-        break;
+    if(generator->version[0]) {
+        mfu_data->version.vendor_id = NXP_MANUFACTURER_ID;
+        memcpy(&mfu_data->version.prod_type, generator->version, sizeof(generator->version));
+        mfu_data->version.protocol_type = 0x03;
     }
 
-    memcpy(
-        &mfu_data->page[config_register_page],
-        default_config_ntag_i2c,
-        sizeof(default_config_ntag_i2c));
-    memcpy(
-        &mfu_data->page[session_register_page],
-        default_config_ntag_i2c,
-        sizeof(default_config_ntag_i2c));
-}
+    if(mfu_data->type == MfUltralightTypeOrigin) {
+        memset(&page[4], 0xff, sizeof(MfUltralightPage));
+    }
 
-static void nfc_generate_ntag_i2c_1k(NfcDevice* nfc_device) {
-    MfUltralightData* mfu_data = mf_ultralight_alloc();
+    if(flags & NfcDataGeneratorFlagConfig) {
+        MfUltralightPage* config = &page[num_pages - 4];
+        if(!(flags & NfcDataGeneratorFlagLowCapacitance)) {
+            config[0].data[0] = 0x04; // STRG_MOD_EN
+        }
+        config[0].data[3] = 0xff; // AUTH0
+        config[1].data[1] = 0x05; // VCTID
+        memset(&config[2], 0xff, sizeof(MfUltralightPage)); // Default PWD
+        if(num_pages > 20) {
+            config[-1].data[3] = MF_ULTRALIGHT_TEARING_FLAG_DEFAULT;
+        }
+    }
 
-    nfc_generate_ntag_i2c_common(mfu_data, MfUltralightTypeNTAGI2C1K, 231);
-    mfu_data->version.prod_ver_minor = 0x01;
-    mfu_data->version.storage_size = 0x13;
-    memcpy(&mfu_data->page[3], default_data_ntag_i2c, sizeof(default_data_ntag_i2c));
-    mfu_data->page[3].data[2] = 0x6D; // Size of tag in CC
+    if(flags & NfcDataGeneratorFlagCounters) {
+        for(size_t i = 0; i < 3; ++i) {
+            mfu_data->tearing_flag[i].data = MF_ULTRALIGHT_TEARING_FLAG_DEFAULT;
+        }
+    }
 
-    nfc_device_set_data(nfc_device, NfcProtocolMfUltralight, mfu_data);
-    mf_ultralight_free(mfu_data);
-}
+    if(flags & NfcDataGeneratorFlagInternal) {
+        page[2].data[1] = 0x48; // Internal byte
+    }
 
-static void nfc_generate_ntag_i2c_2k(NfcDevice* nfc_device) {
-    MfUltralightData* mfu_data = mf_ultralight_alloc();
+    if(flags & NfcDataGeneratorFlagI2C) {
+        const Iso14443_3aData* iso14443_3a_data = mfu_data->iso14443_3a_data;
+        memcpy(page[0].data, iso14443_3a_data->uid, iso14443_3a_data->uid_len);
+        page[1].data[3] = iso14443_3a_data->sak;
+        page[2].data[0] = iso14443_3a_data->atqa[0];
+        page[2].data[1] = iso14443_3a_data->atqa[1];
 
-    nfc_generate_ntag_i2c_common(mfu_data, MfUltralightTypeNTAGI2C2K, 485);
-    mfu_data->version.prod_ver_minor = 0x01;
-    mfu_data->version.storage_size = 0x15;
-    memcpy(&mfu_data->page[3], default_data_ntag_i2c, sizeof(default_data_ntag_i2c));
-    mfu_data->page[3].data[2] = 0xEA; // Size of tag in CC
+        // Sync with mifare_ultralight.c
+        uint32_t config_register_page = num_pages - 4;
+        if(flags & NfcDataGeneratorFlagI2CPlus) {
+            config_register_page = 232;
+            page[227].data[3] = 0xff; // AUTH0
+            memset(&page[229], 0xff, sizeof(MfUltralightPage)); // Default PWD
+        }
 
-    nfc_device_set_data(nfc_device, NfcProtocolMfUltralight, mfu_data);
-    mf_ultralight_free(mfu_data);
-}
+        // The session registers are behind the config registers
+        for(size_t i = 0; i < 2; i++) {
+            memcpy(
+                &page[config_register_page + 2 * i],
+                default_config_ntag_i2c,
+                sizeof(default_config_ntag_i2c));
+        }
+    }
 
-static void nfc_generate_ntag_i2c_plus_common(
-    MfUltralightData* mfu_data,
-    MfUltralightType type,
-    uint16_t num_pages) {
-    nfc_generate_ntag_i2c_common(mfu_data, type, num_pages);
+    if(generator->container_size) {
+        page[3].data[0] = 0xE1;
+        page[3].data[1] = 0x10;
+        page[3].data[2] = generator->container_size;
+    }
 
-    uint16_t config_index = 227;
-    mfu_data->page[config_index].data[3] = 0xff; // AUTH0
-
-    memset(&mfu_data->page[config_index + 2], 0xFF, sizeof(MfUltralightPage)); // Default PWD
-}
-
-static void nfc_generate_ntag_i2c_plus_1k(NfcDevice* nfc_device) {
-    MfUltralightData* mfu_data = mf_ultralight_alloc();
-
-    nfc_generate_ntag_i2c_plus_common(mfu_data, MfUltralightTypeNTAGI2CPlus1K, 236);
-    mfu_data->version.prod_ver_minor = 0x02;
-    mfu_data->version.storage_size = 0x13;
-
-    nfc_device_set_data(nfc_device, NfcProtocolMfUltralight, mfu_data);
-    mf_ultralight_free(mfu_data);
-}
-
-static void nfc_generate_ntag_i2c_plus_2k(NfcDevice* nfc_device) {
-    MfUltralightData* mfu_data = mf_ultralight_alloc();
-
-    nfc_generate_ntag_i2c_plus_common(mfu_data, MfUltralightTypeNTAGI2CPlus2K, 492);
-    mfu_data->version.prod_ver_minor = 0x02;
-    mfu_data->version.storage_size = 0x15;
+    uint8_t* contents = page[4].data;
+    if(flags & NfcDataGeneratorFlagLockControl) {
+        memcpy(contents, default_data_lock_control, sizeof(default_data_lock_control));
+        contents += sizeof(default_data_lock_control);
+    }
+    if(flags & NfcDataGeneratorFlagEmptyNdef) {
+        memcpy(contents, default_data_empty_ndef, sizeof(default_data_empty_ndef));
+    }
 
     nfc_device_set_data(nfc_device, NfcProtocolMfUltralight, mfu_data);
     mf_ultralight_free(mfu_data);
@@ -416,116 +255,148 @@ static void nfc_generate_mf_classic(NfcDevice* nfc_device, uint8_t uid_len, MfCl
     mf_classic_free(mfc_data);
 }
 
-static void nfc_generate_mf_classic_mini(NfcDevice* nfc_device) {
-    nfc_generate_mf_classic(nfc_device, 4, MfClassicTypeMini);
-}
-
-static void nfc_generate_mf_classic_1k_4b_uid(NfcDevice* nfc_device) {
-    nfc_generate_mf_classic(nfc_device, 4, MfClassicType1k);
-}
-
-static void nfc_generate_mf_classic_1k_7b_uid(NfcDevice* nfc_device) {
-    nfc_generate_mf_classic(nfc_device, 7, MfClassicType1k);
-}
-
-static void nfc_generate_mf_classic_4k_4b_uid(NfcDevice* nfc_device) {
-    nfc_generate_mf_classic(nfc_device, 4, MfClassicType4k);
-}
-
-static void nfc_generate_mf_classic_4k_7b_uid(NfcDevice* nfc_device) {
-    nfc_generate_mf_classic(nfc_device, 7, MfClassicType4k);
-}
-
 static const NfcDataGenerator nfc_data_generator[NfcDataGeneratorTypeNum] = {
     [NfcDataGeneratorTypeMfUltralight] =
         {
             .name = "Mifare Ultralight",
-            .handler = nfc_generate_mf_ul_orig,
+            .size = 16,
+            .type = MfUltralightTypeOrigin,
         },
     [NfcDataGeneratorTypeMfUltralightEV1_11] =
         {
             .name = "Mifare Ultralight EV1 11",
-            .handler = nfc_generate_mf_ul_11,
+            .size = 20,
+            .type = MfUltralightTypeUL11,
+            .flags = NfcDataGeneratorFlagConfig | NfcDataGeneratorFlagCounters |
+                     NfcDataGeneratorFlagLowCapacitance,
+            .version = {0x03, 0x01, 0x01, 0x00, 0x0B},
         },
     [NfcDataGeneratorTypeMfUltralightEV1_H11] =
         {
             .name = "Mifare Ultralight EV1 H11",
-            .handler = nfc_generate_mf_ul_h11,
+            .size = 20,
+            .type = MfUltralightTypeUL11,
+            .flags = NfcDataGeneratorFlagConfig | NfcDataGeneratorFlagCounters,
+            .version = {0x03, 0x02, 0x01, 0x00, 0x0B},
         },
     [NfcDataGeneratorTypeMfUltralightEV1_21] =
         {
             .name = "Mifare Ultralight EV1 21",
-            .handler = nfc_generate_mf_ul_21,
+            .size = 41,
+            .type = MfUltralightTypeUL21,
+            .flags = NfcDataGeneratorFlagConfig | NfcDataGeneratorFlagCounters |
+                     NfcDataGeneratorFlagLowCapacitance,
+            .version = {0x03, 0x01, 0x01, 0x00, 0x0E},
         },
     [NfcDataGeneratorTypeMfUltralightEV1_H21] =
         {
             .name = "Mifare Ultralight EV1 H21",
-            .handler = nfc_generate_mf_ul_h21,
+            .size = 41,
+            .type = MfUltralightTypeUL21,
+            .flags = NfcDataGeneratorFlagConfig | NfcDataGeneratorFlagCounters,
+            .version = {0x03, 0x02, 0x01, 0x00, 0x0E},
         },
     [NfcDataGeneratorTypeNTAG203] =
         {
             .name = "NTAG203",
-            .handler = nfc_generate_ntag203,
+            .size = 42,
+            .type = MfUltralightTypeNTAG203,
+            .flags = NfcDataGeneratorFlagInternal,
+            .container_size = 0x12,
         },
     [NfcDataGeneratorTypeNTAG213] =
         {
             .name = "NTAG213",
-            .handler = nfc_generate_ntag213,
+            .size = 45,
+            .type = MfUltralightTypeNTAG213,
+            .flags = NfcDataGeneratorFlagConfig | NfcDataGeneratorFlagInternal |
+                     NfcDataGeneratorFlagLockControl | NfcDataGeneratorFlagEmptyNdef,
+            .version = {0x04, 0x02, 0x01, 0x00, 0x0F},
+            .container_size = 0x12,
         },
     [NfcDataGeneratorTypeNTAG215] =
         {
             .name = "NTAG215",
-            .handler = nfc_generate_ntag215,
+            .size = 135,
+            .type = MfUltralightTypeNTAG215,
+            .flags = NfcDataGeneratorFlagConfig | NfcDataGeneratorFlagInternal |
+                     NfcDataGeneratorFlagEmptyNdef,
+            .version = {0x04, 0x02, 0x01, 0x00, 0x11},
+            .container_size = 0x3E,
         },
     [NfcDataGeneratorTypeNTAG216] =
         {
             .name = "NTAG216",
-            .handler = nfc_generate_ntag216,
+            .size = 231,
+            .type = MfUltralightTypeNTAG216,
+            .flags = NfcDataGeneratorFlagConfig | NfcDataGeneratorFlagInternal |
+                     NfcDataGeneratorFlagEmptyNdef,
+            .version = {0x04, 0x02, 0x01, 0x00, 0x13},
+            .container_size = 0x6D,
         },
     [NfcDataGeneratorTypeNTAGI2C1k] =
         {
             .name = "NTAG I2C 1k",
-            .handler = nfc_generate_ntag_i2c_1k,
+            .size = 231,
+            .type = MfUltralightTypeNTAGI2C1K,
+            .flags = NfcDataGeneratorFlagI2C | NfcDataGeneratorFlagEmptyNdef,
+            .version = {0x04, 0x05, 0x02, 0x01, 0x13},
+            .container_size = 0x6D,
         },
     [NfcDataGeneratorTypeNTAGI2C2k] =
         {
             .name = "NTAG I2C 2k",
-            .handler = nfc_generate_ntag_i2c_2k,
+            .size = 485,
+            .type = MfUltralightTypeNTAGI2C2K,
+            .flags = NfcDataGeneratorFlagI2C | NfcDataGeneratorFlagEmptyNdef,
+            .version = {0x04, 0x05, 0x02, 0x01, 0x15},
+            .container_size = 0xEA,
         },
     [NfcDataGeneratorTypeNTAGI2CPlus1k] =
         {
             .name = "NTAG I2C Plus 1k",
-            .handler = nfc_generate_ntag_i2c_plus_1k,
+            .size = 236,
+            .type = MfUltralightTypeNTAGI2CPlus1K,
+            .flags = NfcDataGeneratorFlagI2C | NfcDataGeneratorFlagI2CPlus,
+            .version = {0x04, 0x05, 0x02, 0x02, 0x13},
         },
     [NfcDataGeneratorTypeNTAGI2CPlus2k] =
         {
             .name = "NTAG I2C Plus 2k",
-            .handler = nfc_generate_ntag_i2c_plus_2k,
+            .size = 492,
+            .type = MfUltralightTypeNTAGI2CPlus2K,
+            .flags = NfcDataGeneratorFlagI2C | NfcDataGeneratorFlagI2CPlus,
+            .version = {0x04, 0x05, 0x02, 0x02, 0x15},
         },
     [NfcDataGeneratorTypeMfClassicMini] =
         {
             .name = "Mifare Mini",
-            .handler = nfc_generate_mf_classic_mini,
+            .size = 4,
+            .type = MfClassicTypeMini,
         },
     [NfcDataGeneratorTypeMfClassic1k_4b] =
         {
             .name = "Mifare Classic 1k 4byte UID",
-            .handler = nfc_generate_mf_classic_1k_4b_uid,
+            .size = 4,
+            .type = MfClassicType1k,
         },
     [NfcDataGeneratorTypeMfClassic1k_7b] =
         {
             .name = "Mifare Classic 1k 7byte UID",
-            .handler = nfc_generate_mf_classic_1k_7b_uid,
+            .size = 7,
+            .type = MfClassicType1k,
         },
     [NfcDataGeneratorTypeMfClassic4k_4b] =
         {
             .name = "Mifare Classic 4k 4byte UID",
-            .handler = nfc_generate_mf_classic_4k_4b_uid,
+            .size = 4,
+            .type = MfClassicType4k,
         },
     [NfcDataGeneratorTypeMfClassic4k_7b] =
         {
             .name = "Mifare Classic 4k 7byte UID",
-            .handler = nfc_generate_mf_classic_4k_7b_uid,
+            .size = 7,
+            .type = MfClassicType4k,
         },
 };
 
@@ -539,5 +410,10 @@ void nfc_data_generator_fill_data(NfcDataGeneratorType type, NfcDevice* nfc_devi
     furi_check(type < NfcDataGeneratorTypeNum);
     furi_check(nfc_device);
 
-    nfc_data_generator[type].handler(nfc_device);
+    const NfcDataGenerator* generator = &nfc_data_generator[type];
+    if(type < NfcDataGeneratorTypeMfClassicMini) {
+        nfc_generate_mf_ul(nfc_device, generator);
+    } else {
+        nfc_generate_mf_classic(nfc_device, generator->size, generator->type);
+    }
 }

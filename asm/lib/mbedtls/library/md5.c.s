@@ -1,5 +1,5 @@
 @ Main firmware build of lib/mbedtls/library/md5.c
-@ hand-written: -
+@ hand-written: mbedtls_internal_md5_process
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -109,685 +109,213 @@ mbedtls_md5_starts:
 .L12:
 	.word	1732584193
 	.size	mbedtls_md5_starts, .-mbedtls_md5_starts
+@ int mbedtls_internal_md5_process(mbedtls_md5_context* ctx, const unsigned char data[64])
+@
+@ The whole state stays in registers and the message is read where it is, so
+@ there is no copy of it on the stack that would have to be wiped afterwards.
+@
+@ Every round is a loop over 8 steps that runs twice: in all four rounds, step
+@ n + 8 uses the message word that is 8 words (32 bytes) away from the one of
+@ step n. r5 and r6 point to the two halves of the message and swap in between.
+@ That way the function fits into the 1 KB instruction cache. The constants are
+@ 256 bytes on a 32-byte boundary, which is just what the data cache holds.
+@
+@ r0-r3	a, b, c, d
+@ r4	result of the round function, or a message word
+@ r5, r6	halves of the message, may be at any address: only LDR is used on them
+@ r7	message word
+@ r8-r11	constants of the next four steps
+@ r12	next constants
+@ lr	r5 + r6, to swap them
 	.section	.text.mbedtls_internal_md5_process,"ax",%progbits
-	.align	1
+	.align	5
 	.global	mbedtls_internal_md5_process
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	mbedtls_internal_md5_process, %function
+
+	@ Two message words for the next two steps. The second one is added to its
+	@ constant because its register is needed again.
+	.macro	md5_load a, k1, k2, h1, o1, h2, o2
+	ldr	r7, [\h1, #\o1]
+	ldr	r4, [\h2, #\o2]
+	add	\a, \k1
+	add	\a, r7
+	add	\k2, r4
+	.endm
+
+	@ a = b + rol(a + f, s)
+	.macro	md5_end a, b, s
+	add	\a, r4
+	add	\a, \b, \a, ror #(32 - \s)
+	.endm
+
+	@ d ^ (b & (c ^ d))
+	.macro	md5_f1 a, b, c, d, s
+	eor	r4, \c, \d
+	ands	r4, \b
+	eors	r4, \d
+	md5_end	\a, \b, \s
+	.endm
+
+	@ c ^ (d & (b ^ c))
+	.macro	md5_f2 a, b, c, d, s
+	eor	r4, \b, \c
+	ands	r4, \d
+	eors	r4, \c
+	md5_end	\a, \b, \s
+	.endm
+
+	@ c ^ (b | ~d)
+	.macro	md5_f4 a, b, c, d, s
+	orn	r4, \b, \d
+	eors	r4, \c
+	md5_end	\a, \b, \s
+	.endm
+
+	@ Two steps with b ^ c ^ d. They share one of the exclusive ors.
+	.macro	md5_f3 a, b, c, d, k, s1, s2
+	eor	r4, \b, \c
+	eor	r7, r4, \d
+	add	\a, r7
+	add	\a, \b, \a, ror #(32 - \s1)
+	eors	r4, \a
+	add	\d, \k
+	md5_end	\d, \a, \s2
+	.endm
+
+	@ Swaps the halves and goes back after the first time
+	.macro	md5_again
+	sub	r5, lr, r5
+	sub	r6, lr, r6
+	cmp	r5, r6
+	bhi	1b
+	.endm
+
 mbedtls_internal_md5_process:
-	@ args = 0, pretend = 0, frame = 128
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	sub	sp, sp, #132
-	ldr	r3, [r1, #4]	@ unaligned
-	str	r3, [sp, #4]
-	str	r3, [sp, #52]
-	ldr	r3, [r1, #8]	@ unaligned
-	str	r3, [sp, #8]
-	str	r3, [sp, #56]
-	ldr	r3, [r1, #12]	@ unaligned
-	str	r3, [sp, #12]
-	str	r3, [sp, #60]
-	ldr	r3, [r1, #16]	@ unaligned
-	str	r3, [sp, #16]
-	str	r3, [sp, #64]
-	ldr	r3, [r1, #24]	@ unaligned
-	str	r3, [sp, #20]
-	str	r3, [sp, #72]
-	ldr	r3, [r1, #32]	@ unaligned
-	str	r3, [sp, #24]
-	str	r3, [sp, #80]
-	ldr	r3, [r1, #36]	@ unaligned
-	str	r3, [sp, #28]
-	str	r3, [sp, #84]
-	ldr	r3, [r1, #40]	@ unaligned
-	ldr	r9, [r1]	@ unaligned
-	ldr	ip, [r1, #20]	@ unaligned
-	ldr	r8, [r1, #28]	@ unaligned
-	str	r3, [sp, #32]
-	str	r3, [sp, #88]
-	ldr	r3, [r1, #44]	@ unaligned
-	str	ip, [sp, #68]
-	str	r9, [sp, #48]
-	str	r8, [sp, #76]
-	str	r3, [sp, #36]
-	str	r3, [sp, #92]
-	ldr	r3, [r1, #52]	@ unaligned
-	str	r3, [sp, #40]
-	str	r3, [sp, #100]
-	ldr	r3, [r1, #60]	@ unaligned
-	str	r3, [sp, #44]
-	str	r3, [sp, #108]
-	ldrd	fp, r3, [r0, #12]
-	ldr	r2, [r0, #20]
-	ldr	r7, [r1, #48]	@ unaligned
-	ldr	lr, [r1, #56]	@ unaligned
-	ldr	r1, [r0, #20]
-	ldr	r5, [r0, #16]
-	ldr	r6, [sp, #12]
-	ldr	r10, .L15+64
-	str	r7, [sp, #96]
-	eor	r4, r3, r2
-	and	r4, r4, fp
-	eors	r4, r4, r2
-	ldr	r3, .L15
-	ldr	r2, [r0, #8]
-	str	lr, [sp, #104]
-	add	r3, r3, r2
-	add	r3, r3, r9
-	add	r4, r4, r3
-	ldr	r3, [r0, #16]
-	add	r4, fp, r4, ror #25
-	eor	r2, fp, r3
-	ands	r2, r2, r4
-	eors	r2, r2, r3
-	ldr	r3, .L15+4
-	add	r3, r3, r1
-	ldr	r1, [sp, #4]
-	add	r3, r3, r1
-	ldr	r1, .L15+8
-	add	r2, r2, r3
-	add	r2, r4, r2, ror #20
-	eor	r3, fp, r4
-	add	r1, r1, r5
-	ldr	r5, [sp, #8]
-	ands	r3, r3, r2
-	add	r1, r1, r5
-	eor	r3, r3, fp
-	add	r3, r3, r1
-	ldr	r1, .L15+12
-	add	r3, r2, r3, ror #15
-	eor	r5, r4, r2
-	ands	r5, r5, r3
-	add	r1, r1, fp
-	add	r1, r1, r6
-	eors	r5, r5, r4
-	ldr	r6, [sp, #16]
-	add	r5, r5, r1
-	add	r5, r3, r5, ror #10
-	eor	r1, r2, r3
-	ands	r1, r1, r5
-	add	r10, r10, r6
-	add	r10, r10, r4
-	eors	r1, r1, r2
-	add	r1, r1, r10
-	ldr	r10, .L15+68
-	ldr	r6, [sp, #20]
-	add	r1, r5, r1, ror #25
-	eor	r4, r3, r5
-	ands	r4, r4, r1
-	add	r10, r10, ip
-	add	r10, r10, r2
-	eors	r4, r4, r3
-	add	r4, r4, r10
-	ldr	r10, .L15+72
-	add	r4, r1, r4, ror #20
-	eor	r2, r5, r1
-	ands	r2, r2, r4
-	add	r10, r10, r6
-	add	r10, r10, r3
-	eors	r2, r2, r5
-	add	r2, r2, r10
-	ldr	r10, .L15+76
-	ldr	r6, [sp, #24]
-	add	r2, r4, r2, ror #15
-	eor	r3, r1, r4
-	ands	r3, r3, r2
-	add	r10, r10, r8
-	add	r10, r10, r5
-	eors	r3, r3, r1
-	add	r3, r3, r10
-	ldr	r10, .L15+80
-	add	r3, r2, r3, ror #10
-	eor	r5, r4, r2
-	ands	r5, r5, r3
-	add	r10, r10, r6
-	add	r10, r10, r1
-	eors	r5, r5, r4
-	ldr	r6, [sp, #28]
-	add	r5, r5, r10
-	ldr	r10, .L15+84
-	add	r5, r3, r5, ror #25
-	eor	r1, r2, r3
-	ands	r1, r1, r5
-	add	r10, r10, r6
-	add	r10, r10, r4
-	ldr	r6, [sp, #32]
-	eors	r1, r1, r2
-	add	r1, r1, r10
-	add	r1, r5, r1, ror #20
-	eor	r4, r3, r5
-	sub	r10, r6, #41984
-	ands	r4, r4, r1
-	sub	r10, r10, #79
-	add	r10, r10, r2
-	eors	r4, r4, r3
-	ldr	r6, [sp, #36]
-	add	r4, r4, r10
-	ldr	r10, .L15+88
-	add	r4, r1, r4, ror #15
-	eor	r2, r5, r1
-	ands	r2, r2, r4
-	add	r10, r10, r6
-	add	r10, r10, r3
-	eors	r2, r2, r5
-	add	r2, r2, r10
-	ldr	r10, .L15+92
-	ldr	r6, [sp, #40]
-	add	r2, r4, r2, ror #10
-	eor	r3, r1, r4
-	ands	r3, r3, r2
-	add	r10, r10, r7
-	add	r10, r10, r5
-	eors	r3, r3, r1
-	add	r3, r3, r10
-	ldr	r5, .L15+16
-	add	r3, r2, r3, ror #25
-	eor	r10, r4, r2
-	and	r10, r10, r3
-	add	r5, r5, r6
-	add	r5, r5, r1
-	eor	r10, r10, r4
-	add	r10, r10, r5
-	ldr	r5, .L15+20
-	ldr	r6, [sp, #44]
-	add	r10, r3, r10, ror #20
-	eor	r1, r2, r3
-	and	r1, r1, r10
-	add	r5, r5, lr
-	add	r5, r5, r4
-	eors	r1, r1, r2
-	add	r1, r1, r5
-	ldr	r5, .L15+24
-	add	r1, r10, r1, ror #15
-	eor	r4, r3, r10
-	ands	r4, r4, r1
-	add	r5, r5, r6
-	add	r5, r5, r2
-	eors	r4, r4, r3
-	add	r4, r4, r5
-	add	r4, r1, r4, ror #10
-	ldr	r6, [sp, #4]
-	ldr	r2, .L15+28
-	eor	r5, r1, r4
-	and	r5, r5, r10
-	add	r2, r2, r6
-	add	r2, r2, r3
-	eors	r5, r5, r1
-	add	r5, r5, r2
-	add	r5, r4, r5, ror #27
-	ldr	r6, [sp, #20]
-	ldr	r3, .L15+32
-	eor	r2, r4, r5
-	ands	r2, r2, r1
-	add	r3, r3, r6
-	add	r3, r3, r10
-	eors	r2, r2, r4
-	add	r2, r2, r3
-	add	r2, r5, r2, ror #23
-	ldr	r6, [sp, #36]
-	ldr	r10, .L15+96
-	eor	r3, r5, r2
-	ands	r3, r3, r4
-	add	r10, r10, r6
-	add	r10, r10, r1
-	eors	r3, r3, r5
-	add	r3, r3, r10
-	add	r3, r2, r3, ror #18
-	ldr	r10, .L15+100
-	ldr	r6, [sp, #32]
-	eor	r1, r2, r3
-	ands	r1, r1, r5
-	add	r10, r10, r9
-	add	r10, r10, r4
-	eors	r1, r1, r2
-	add	r1, r1, r10
-	add	r1, r3, r1, ror #12
-	ldr	r10, .L15+104
-	eor	r4, r3, r1
-	ands	r4, r4, r2
-	add	r10, r10, ip
-	add	r10, r10, r5
-	eors	r4, r4, r3
-	add	r4, r4, r10
-	add	r4, r1, r4, ror #27
-	ldr	r10, .L15+108
-	eor	r5, r1, r4
-	ands	r5, r5, r3
-	add	r10, r10, r6
-	add	r10, r10, r2
-	eors	r5, r5, r1
-	add	r5, r5, r10
-	add	r5, r4, r5, ror #23
-	ldr	r6, [sp, #44]
-	ldr	r10, .L15+112
-	eor	r2, r4, r5
-	ands	r2, r2, r1
-	add	r10, r10, r6
-	add	r10, r10, r3
-	eors	r2, r2, r4
-	add	r2, r2, r10
-	add	r2, r5, r2, ror #18
-	ldr	r6, [sp, #16]
-	ldr	r10, .L15+116
-	eor	r3, r5, r2
-	ands	r3, r3, r4
-	add	r10, r10, r6
-	add	r10, r10, r1
-	eors	r3, r3, r5
-	add	r3, r3, r10
-	add	r3, r2, r3, ror #12
-	ldr	r6, [sp, #28]
-	ldr	r10, .L15+120
-	eor	r1, r2, r3
-	ands	r1, r1, r5
-	add	r10, r10, r6
-	add	r10, r10, r4
-	eors	r1, r1, r2
-	add	r1, r1, r10
-	add	r1, r3, r1, ror #27
-	ldr	r10, .L15+124
-	ldr	r6, [sp, #12]
-	eor	r4, r3, r1
-	ands	r4, r4, r2
-	add	r10, r10, lr
-	add	r10, r10, r5
-	eors	r4, r4, r3
-	add	r4, r4, r10
-	add	r4, r1, r4, ror #23
-	ldr	r10, .L15+128
-	eor	r5, r1, r4
-	ands	r5, r5, r3
-	add	r10, r10, r6
-	add	r10, r10, r2
-	eors	r5, r5, r1
-	add	r5, r5, r10
-	add	r5, r4, r5, ror #18
-	ldr	r6, [sp, #24]
-	ldr	r10, .L15+132
-	eor	r2, r4, r5
-	ands	r2, r2, r1
-	add	r10, r10, r6
-	add	r10, r10, r3
-	eors	r2, r2, r4
-	add	r2, r2, r10
-	add	r2, r5, r2, ror #12
-	ldr	r6, [sp, #40]
-	ldr	r10, .L15+136
-	eor	r3, r5, r2
-	ands	r3, r3, r4
-	add	r10, r10, r6
-	add	r10, r10, r1
-	eors	r3, r3, r5
-	add	r3, r3, r10
-	add	r3, r2, r3, ror #27
-	ldr	r6, [sp, #8]
-	ldr	r10, .L15+140
-	eor	r1, r2, r3
-	ands	r1, r1, r5
-	add	r10, r10, r6
-	add	r10, r10, r4
-	eors	r1, r1, r2
-	add	r1, r1, r10
-	add	r1, r3, r1, ror #23
-	ldr	r10, .L15+144
-	eor	r4, r3, r1
-	ands	r4, r4, r2
-	add	r10, r10, r8
-	add	r10, r10, r5
-	eors	r4, r4, r3
-	add	r4, r4, r10
-	add	r4, r1, r4, ror #18
-	ldr	r10, .L15+148
-	eor	r5, r1, r4
-	mov	r6, r5
-	add	r10, r10, r7
-	ands	r5, r5, r3
-	add	r10, r10, r2
-	eors	r5, r5, r1
-	sub	r2, ip, #376832
-	add	r5, r5, r10
-	subw	r2, r2, #1726
-	add	r5, r4, r5, ror #12
-	add	r2, r2, r3
-	mov	r3, r6
-	eors	r3, r3, r5
-	ldr	r6, [sp, #24]
-	ldr	r10, .L15+152
-	add	r2, r2, r3
-	add	r3, r5, r2, ror #28
-	add	r10, r10, r6
-	eor	r2, r4, r5
-	eors	r2, r2, r3
-	add	r10, r10, r1
-	ldr	r6, [sp, #36]
-	add	r1, r2, r10
-	ldr	r2, .L15+36
-	add	r1, r3, r1, ror #21
-	eor	r10, r5, r3
-	add	r2, r2, r6
-	add	r2, r2, r4
-	eor	r10, r10, r1
-	ldr	r4, .L15+40
-	ldr	r6, [sp, #4]
-	add	r10, r10, r2
-	add	r10, r1, r10, ror #16
-	eor	r2, r3, r1
-	add	r4, r4, lr
-	add	r4, r4, r5
-	eor	r2, r2, r10
-	ldr	r5, .L15+44
-	add	r2, r2, r4
-	add	r2, r10, r2, ror #9
-	eor	r4, r1, r10
-	add	r5, r5, r6
-	eors	r4, r4, r2
-	add	r5, r5, r3
-	ldr	r6, [sp, #16]
-	adds	r3, r4, r5
-	ldr	r4, .L15+48
-	add	r3, r2, r3, ror #28
-	eor	r5, r10, r2
-	add	r4, r4, r6
-	add	r4, r4, r1
-	eors	r5, r5, r3
-	ldr	r1, .L15+52
-	ldr	r6, [sp, #32]
-	add	r5, r5, r4
-	add	r5, r3, r5, ror #21
-	eor	r4, r2, r3
-	add	r1, r1, r8
-	add	r1, r1, r10
-	eors	r4, r4, r5
-	ldr	r10, .L15+156
-	add	r4, r4, r1
-	add	r4, r5, r4, ror #16
-	eor	r1, r3, r5
-	add	r10, r10, r6
-	add	r10, r10, r2
-	ldr	r6, [sp, #40]
-	ldr	r2, .L15+56
-	eors	r1, r1, r4
-	add	r1, r1, r10
-	add	r1, r4, r1, ror #9
-	eor	r10, r5, r4
-	add	r2, r2, r6
-	add	r2, r2, r3
-	eor	r10, r10, r1
-	ldr	r3, .L15+60
-	ldr	r6, [sp, #12]
-	b	.L16
-.L17:
-	.align	2
-.L15:
-	.word	-680876936
-	.word	-389564586
-	.word	606105819
-	.word	-1044525330
-	.word	-40341101
-	.word	-1502002290
-	.word	1236535329
-	.word	-165796510
-	.word	-1069501632
-	.word	1839030562
-	.word	-35309556
-	.word	-1530992060
-	.word	1272893353
-	.word	-155497632
-	.word	681279174
-	.word	-358537222
-	.word	-176418897
-	.word	1200080426
-	.word	-1473231341
-	.word	-45705983
-	.word	1770035416
-	.word	-1958414417
-	.word	-1990404162
-	.word	1804603682
-	.word	643717713
-	.word	-373897302
-	.word	-701558691
-	.word	38016083
-	.word	-660478335
-	.word	-405537848
-	.word	568446438
-	.word	-1019803690
-	.word	-187363961
-	.word	1163531501
-	.word	-1444681467
-	.word	-51403784
-	.word	1735328473
-	.word	-1926607734
-	.word	-2022574463
-	.word	-1094730640
-.L16:
-	add	r10, r10, r2
-	add	r10, r1, r10, ror #28
-	eor	r2, r4, r1
-	add	r3, r3, r9
-	add	r3, r3, r5
-	eor	r2, r2, r10
-	ldr	r5, .L18
-	add	r2, r2, r3
-	add	r2, r10, r2, ror #21
-	eor	r3, r1, r10
-	add	r5, r5, r6
-	add	r5, r5, r4
-	ldr	r6, [sp, #20]
-	ldr	r4, .L18+4
-	eors	r3, r3, r2
-	add	r3, r3, r5
-	add	r3, r2, r3, ror #16
-	eor	r5, r10, r2
-	add	r4, r4, r6
-	add	r4, r4, r1
-	ldr	r6, [sp, #28]
-	ldr	r1, .L18+8
-	eors	r5, r5, r3
-	add	r5, r5, r4
-	add	r5, r3, r5, ror #9
-	eor	r4, r2, r3
-	add	r1, r1, r6
-	add	r1, r1, r10
-	eors	r4, r4, r5
-	ldr	r10, .L18+76
-	ldr	r6, [sp, #44]
-	add	r4, r4, r1
-	add	r4, r5, r4, ror #28
-	eor	r1, r3, r5
-	add	r10, r10, r7
-	add	r10, r10, r2
-	eors	r1, r1, r4
-	ldr	r2, .L18+12
-	add	r1, r1, r10
-	add	r1, r4, r1, ror #21
-	eor	r10, r5, r4
-	add	r2, r2, r6
-	add	r2, r2, r3
-	ldr	r6, [sp, #8]
-	ldr	r3, .L18+16
-	eor	r10, r10, r1
-	add	r10, r10, r2
-	add	r10, r1, r10, ror #16
-	eor	r2, r4, r1
-	add	r3, r3, r6
-	add	r3, r3, r5
-	eor	r2, r2, r10
-	add	r2, r2, r3
-	ldr	r5, .L18+20
-	ldr	r6, [sp, #12]
-	add	r2, r10, r2, ror #9
-	orn	r3, r2, r1
-	add	r5, r5, r9
-	add	r5, r5, r4
-	eor	r3, r3, r10
-	add	r3, r3, r5
-	ldr	r5, .L18+24
-	add	r3, r2, r3, ror #26
-	orn	r4, r3, r10
-	add	r5, r5, r8
-	add	r5, r5, r1
-	eors	r4, r4, r2
-	add	r4, r4, r5
-	ldr	r5, .L18+28
-	add	r4, r3, r4, ror #22
-	orn	r1, r4, r2
-	add	r5, r5, lr
-	add	r5, r5, r10
-	eors	r1, r1, r3
-	add	r1, r1, r5
-	ldr	lr, .L18+80
-	add	r1, r4, r1, ror #17
-	orn	r5, r1, r3
-	add	lr, lr, ip
-	add	lr, lr, r2
-	eors	r5, r5, r4
-	add	r5, r5, lr
-	ldr	ip, .L18+84
-	add	r5, r1, r5, ror #11
-	orn	r2, r5, r4
-	add	ip, ip, r7
-	add	ip, ip, r3
-	eors	r2, r2, r1
-	add	r2, r2, ip
-	ldr	r7, .L18+32
-	add	r2, r5, r2, ror #26
-	orn	r3, r2, r1
-	add	r7, r7, r6
-	add	r7, r7, r4
-	ldr	r6, [sp, #32]
-	eors	r3, r3, r5
-	add	r3, r3, r7
-	add	r3, r2, r3, ror #22
-	sub	r6, r6, #1048576
-	orn	r4, r3, r5
-	subw	r6, r6, #2947
-	add	r6, r6, r1
-	eors	r4, r4, r2
-	ldr	r7, [sp, #4]
-	add	r4, r4, r6
-	ldr	r6, .L18+36
-	add	r4, r3, r4, ror #17
-	orn	r1, r4, r2
-	add	r6, r6, r7
-	add	r6, r6, r5
-	eors	r1, r1, r3
-	ldr	r7, [sp, #24]
-	add	r1, r1, r6
-	ldr	r6, .L18+40
-	add	r1, r4, r1, ror #11
-	orn	r5, r1, r3
-	add	r6, r6, r7
-	add	r6, r6, r2
-	eors	r5, r5, r4
-	ldr	r7, [sp, #44]
-	add	r5, r5, r6
-	ldr	r6, .L18+44
-	add	r5, r1, r5, ror #26
-	orn	r2, r5, r4
-	add	r6, r6, r7
-	add	r6, r6, r3
-	eors	r2, r2, r1
-	ldr	r7, [sp, #20]
-	add	r2, r2, r6
-	ldr	r6, .L18+48
-	add	r2, r5, r2, ror #22
-	orn	r3, r2, r1
-	add	r6, r6, r7
-	add	r6, r6, r4
-	eors	r3, r3, r5
-	ldr	r7, [sp, #40]
-	add	r3, r3, r6
-	ldr	r6, .L18+52
-	add	r3, r2, r3, ror #17
-	orn	r4, r3, r5
-	add	r6, r6, r7
-	add	r6, r6, r1
-	eors	r4, r4, r2
-	ldr	r7, [sp, #16]
-	add	r4, r4, r6
-	ldr	r6, .L18+56
-	add	r4, r3, r4, ror #11
-	orn	r1, r4, r2
-	add	r6, r6, r7
-	add	r6, r6, r5
-	eors	r1, r1, r3
-	ldr	r7, [sp, #36]
-	add	r1, r1, r6
-	ldr	r6, .L18+60
-	add	r1, r4, r1, ror #26
-	orn	r5, r1, r3
-	add	r6, r6, r7
-	eors	r5, r5, r4
-	add	r6, r6, r2
-	ldr	r7, [sp, #8]
-	str	r1, [sp, #112]
-	adds	r2, r5, r6
-	ldr	r6, .L18+64
-	add	r2, r1, r2, ror #22
-	orn	r5, r2, r4
-	add	r6, r6, r7
-	eors	r5, r5, r1
-	add	r6, r6, r3
-	adds	r3, r5, r6
-	add	r3, r2, r3, ror #17
-	str	r2, [sp, #124]
-	str	r3, [sp, #120]
-	ldr	r6, .L18+68
-	ldr	r7, [sp, #28]
-	orn	r5, r3, r1
-	add	r6, r6, r7
-	eors	r5, r5, r2
-	add	r6, r6, r4
-	adds	r4, r5, r6
-	ldr	r5, [r0, #8]
-	add	r1, r1, r5
-	str	r1, [r0, #8]
-	ldr	r1, [r0, #16]
-	add	r4, r3, r4, ror #11
-	add	r3, r3, r1
-	str	r3, [r0, #16]
-	ldr	r3, [r0, #20]
-	str	r4, [sp, #116]
-	add	r2, r2, r3
-	add	r4, r4, fp
-	str	r4, [r0, #12]
-	str	r2, [r0, #20]
-	ldr	r3, .L18+72
-	add	r0, sp, #48
-	movs	r1, #80
-	blx	r3
+	push	{r0, r4, r5, r6, r7, r8, r9, r10, r11, lr}
+	mov	r5, r1
+	add	r6, r1, #32
+	add	lr, r5, r6
+	adr	r12, 5f
+	add	r3, r0, #8
+	ldm	r3, {r0, r1, r2, r3}
+
+	.align	3
+1:	ldm	r12!, {r8, r9, r10, r11}
+	md5_load	r0, r8, r9, r5, 0, r5, 4
+	md5_f1	r0, r1, r2, r3, 7
+	add	r3, r9
+	md5_f1	r3, r0, r1, r2, 12
+	md5_load	r2, r10, r11, r5, 8, r5, 12
+	md5_f1	r2, r3, r0, r1, 17
+	add	r1, r11
+	md5_f1	r1, r2, r3, r0, 22
+	ldm	r12!, {r8, r9, r10, r11}
+	md5_load	r0, r8, r9, r5, 16, r5, 20
+	md5_f1	r0, r1, r2, r3, 7
+	add	r3, r9
+	md5_f1	r3, r0, r1, r2, 12
+	md5_load	r2, r10, r11, r5, 24, r5, 28
+	md5_f1	r2, r3, r0, r1, 17
+	add	r1, r11
+	md5_f1	r1, r2, r3, r0, 22
+	md5_again
+
+	@ Words 1, 6, 11, 0, 5, 10, 15, 4
+	.align	3
+1:	ldm	r12!, {r8, r9, r10, r11}
+	md5_load	r0, r8, r9, r5, 4, r5, 24
+	md5_f2	r0, r1, r2, r3, 5
+	add	r3, r9
+	md5_f2	r3, r0, r1, r2, 9
+	md5_load	r2, r10, r11, r6, 12, r5, 0
+	md5_f2	r2, r3, r0, r1, 14
+	add	r1, r11
+	md5_f2	r1, r2, r3, r0, 20
+	ldm	r12!, {r8, r9, r10, r11}
+	md5_load	r0, r8, r9, r5, 20, r6, 8
+	md5_f2	r0, r1, r2, r3, 5
+	add	r3, r9
+	md5_f2	r3, r0, r1, r2, 9
+	md5_load	r2, r10, r11, r6, 28, r5, 16
+	md5_f2	r2, r3, r0, r1, 14
+	add	r1, r11
+	md5_f2	r1, r2, r3, r0, 20
+	md5_again
+
+	@ Words 5, 8, 11, 14, 1, 4, 7, 10
+	.align	3
+1:	ldm	r12!, {r8, r9, r10, r11}
+	md5_load	r0, r8, r9, r5, 20, r6, 0
+	md5_f3	r0, r1, r2, r3, r9, 4, 11
+	md5_load	r2, r10, r11, r6, 12, r6, 24
+	md5_f3	r2, r3, r0, r1, r11, 16, 23
+	ldm	r12!, {r8, r9, r10, r11}
+	md5_load	r0, r8, r9, r5, 4, r5, 16
+	md5_f3	r0, r1, r2, r3, r9, 4, 11
+	md5_load	r2, r10, r11, r5, 28, r6, 8
+	md5_f3	r2, r3, r0, r1, r11, 16, 23
+	md5_again
+
+	@ Words 0, 7, 14, 5, 12, 3, 10, 1
+	.align	3
+1:	ldm	r12!, {r8, r9, r10, r11}
+	md5_load	r0, r8, r9, r5, 0, r5, 28
+	md5_f4	r0, r1, r2, r3, 6
+	add	r3, r9
+	md5_f4	r3, r0, r1, r2, 10
+	md5_load	r2, r10, r11, r6, 24, r5, 20
+	md5_f4	r2, r3, r0, r1, 15
+	add	r1, r11
+	md5_f4	r1, r2, r3, r0, 21
+	ldm	r12!, {r8, r9, r10, r11}
+	md5_load	r0, r8, r9, r6, 16, r5, 12
+	md5_f4	r0, r1, r2, r3, 6
+	add	r3, r9
+	md5_f4	r3, r0, r1, r2, 10
+	md5_load	r2, r10, r11, r6, 8, r5, 4
+	md5_f4	r2, r3, r0, r1, 15
+	add	r1, r11
+	md5_f4	r1, r2, r3, r0, 21
+	md5_again
+
+	pop	{r12}			@ ctx, its state is at 8
+	add	r12, r12, #8
+	ldm	r12, {r4, r5, r6, r7}
+	add	r0, r4
+	add	r1, r5
+	add	r2, r6
+	add	r3, r7
+	stm	r12, {r0, r1, r2, r3}
 	movs	r0, #0
-	add	sp, sp, #132
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L19:
-	.align	2
-.L18:
-	.word	-722521979
-	.word	76029189
-	.word	-640364487
-	.word	530742520
-	.word	-995338651
-	.word	-198630844
-	.word	1126891415
-	.word	-1416354905
-	.word	-1894986606
-	.word	-2054922799
-	.word	1873313359
-	.word	-30611744
-	.word	-1560198380
-	.word	1309151649
-	.word	-145523070
-	.word	-1120210379
-	.word	718787259
-	.word	-343485551
-	.word	mbedtls_platform_zeroize
-	.word	-421815835
-	.word	-57434055
-	.word	1700485571
+	pop	{r4, r5, r6, r7, r8, r9, r10, r11, pc}
+
+	.align	5
+5:	.word	0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee
+	.word	0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501
+	.word	0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be
+	.word	0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821
+	.word	0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa
+	.word	0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8
+	.word	0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed
+	.word	0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a
+	.word	0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c
+	.word	0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70
+	.word	0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05
+	.word	0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665
+	.word	0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039
+	.word	0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1
+	.word	0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1
+	.word	0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391
+	.purgem	md5_load
+	.purgem	md5_end
+	.purgem	md5_f1
+	.purgem	md5_f2
+	.purgem	md5_f3
+	.purgem	md5_f4
+	.purgem	md5_again
 	.size	mbedtls_internal_md5_process, .-mbedtls_internal_md5_process
 	.section	.text.mbedtls_md5_update,"ax",%progbits
 	.align	1

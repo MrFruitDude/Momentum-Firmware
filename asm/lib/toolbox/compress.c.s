@@ -1,5 +1,5 @@
 @ Main firmware build of lib/toolbox/compress.c
-@ hand-written: -
+@ hand-written: compress_icon_unpack
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -17,6 +17,113 @@
 	.eabi_attribute 18, 4
 	.file	"compress.c"
 	.text
+@ static bool compress_icon_unpack(const uint8_t* in, size_t in_size, uint8_t* out, size_t out_size)
+@
+@ heatshrink with a window of 256 and up to 16 bytes at once: a 1 and a byte (9 bits), or a 0,
+@ distance - 1 with 8 bits and size - 1 with 4 bits (13 bits). The output is also the window.
+@ Copies whole words when the distance allows it, so up to 3 bytes after the last one are written.
+@ The caller has room for them (COMPRESS_ICON_SPARE_SIZE).
+@
+@ r0 next input byte    r1 end of the input    r2 next output byte   r3 end of the output
+@ r4 bits, next one highest, zeros after the last one   r5 number of bits in r4, minus 13
+@ r6 start of the output   r7 byte or where to copy from   r12 end of the copy   lr data
+	.section	.text.compress_icon_unpack,"ax",%progbits
+	.p2align	3
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	compress_icon_unpack, %function
+compress_icon_unpack:
+	push	{r4, r5, r6, r7, lr}
+	add	r1, r1, r0
+	add	r3, r3, r2
+	mov	r6, r2
+	movs	r4, #0
+	mvn	r5, #12				@ no bits yet
+	b	.Licon_refill
+
+	.p2align	3
+.Licon_byte:
+	lsrs	r7, r4, #24
+	lsls	r4, r4, #8
+	strb	r7, [r2], #1
+	subs	r5, r5, #9
+	bge	.Licon_item
+.Licon_refill:					@ 0 to 12 bits left
+	subs	r7, r1, r0
+	cmp	r7, #2
+	blo	.Licon_last
+	ldrh	r7, [r0], #2
+	rsb	r12, r5, #3			@ 16 - bits in r4
+	rev16	r7, r7
+	lsl	r7, r7, r12
+	orrs	r4, r4, r7
+	adds	r5, r5, #16
+.Licon_item:					@ at least 13 bits, or a byte with at least 9
+	lsls	r4, r4, #1
+	bcc	.Licon_copy
+	cmp	r2, r3
+	bne	.Licon_byte
+.Licon_full:
+	movs	r0, #0
+	pop	{r4, r5, r6, r7, pc}
+
+.Licon_copy:
+	lsrs	r7, r4, #24			@ distance - 1
+	lsls	r4, r4, #8
+	add	r12, r2, r4, lsr #28
+	add	r12, r12, #1
+	lsls	r4, r4, #4
+	cmp	r12, r3
+	bhi	.Licon_full
+	cmp	r7, #3
+	sub	r7, r2, r7
+	sub	r7, r7, #1			@ keeps the flags
+	blo	.Licon_near
+	cmp	r7, r6
+	blo	.Licon_empty
+.Licon_words:
+	ldr	lr, [r7], #4
+	str	lr, [r2], #4
+	cmp	r2, r12
+	blo	.Licon_words
+	mov	r2, r12
+	subs	r5, r5, #13
+	bge	.Licon_item
+	b	.Licon_refill
+
+	@ Distance 1 to 3, or from before the first byte, where the window is empty
+.Licon_near:
+	cmp	r7, r6
+.Licon_empty:
+	ite	hs
+	ldrbhs	lr, [r7]
+	movlo	lr, #0
+	adds	r7, r7, #1
+	strb	lr, [r2], #1
+	cmp	r2, r12
+	blo	.Licon_near
+	subs	r5, r5, #13
+	bge	.Licon_item
+	b	.Licon_refill
+
+.Licon_last:					@ r7 = 0 or 1 bytes of input
+	cbz	r7, .Licon_end
+	ldrb	r7, [r0], #1
+	rsb	r12, r5, #11			@ 24 - bits in r4
+	lsl	r7, r7, r12
+	orrs	r4, r4, r7
+	adds	r5, r5, #8
+	bpl	.Licon_item
+.Licon_end:					@ only a byte can still be complete
+	cmn	r5, #4
+	blt	.Licon_done
+	cmp	r4, #0
+	bmi	.Licon_item
+.Licon_done:
+	movs	r0, #1
+	pop	{r4, r5, r6, r7, pc}
+	.size	compress_icon_unpack, .-compress_icon_unpack
 	.section	.text.memory_stream_io_callback,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -36,10 +143,10 @@ memory_stream_io_callback:
 	mov	r5, r2
 	ldrb	r2, [r4, #8]	@ zero_extendqisi2
 	ldr	r3, [r4]
-	cbz	r2, .L2
+	cbz	r2, .L17
 	mov	r2, r5
 	mov	r1, r3
-.L4:
+.L19:
 	bl	memcpy
 	ldr	r3, [r4]
 	add	r3, r3, r5
@@ -49,10 +156,10 @@ memory_stream_io_callback:
 	str	r3, [r4, #4]
 	mov	r0, r5
 	pop	{r3, r4, r5, pc}
-.L2:
+.L17:
 	mov	r2, r5
 	mov	r0, r3
-	b	.L4
+	b	.L19
 	.size	memory_stream_io_callback, .-memory_stream_io_callback
 	.section	.text.compress_decoder_poll,"ax",%progbits
 	.align	1
@@ -68,31 +175,31 @@ compress_decoder_poll:
 	mov	r5, r1
 	mov	r7, r2
 	mov	r8, r3
-.L7:
+.L22:
 	add	r3, sp, #4
 	mov	r2, r7
 	mov	r1, r5
 	mov	r0, r6
 	bl	heatshrink_decoder_poll
 	subs	r4, r0, #0
-	blt	.L6
+	blt	.L21
 	ldr	r2, [sp, #4]
 	ldr	r0, [sp, #32]
 	mov	r1, r5
 	blx	r8
 	ldr	r3, [sp, #4]
 	cmp	r3, r0
-	bne	.L6
+	bne	.L21
 	cmp	r4, #1
-	beq	.L7
+	beq	.L22
 	movs	r0, #1
-.L8:
+.L23:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L6:
+.L21:
 	movs	r0, #0
-	b	.L8
+	b	.L23
 	.size	compress_decoder_poll, .-compress_decoder_poll
 	.section	.text.compress_decode_stream_internal,"ax",%progbits
 	.align	1
@@ -117,33 +224,33 @@ compress_decode_stream_internal:
 	mov	r0, r4
 	bl	malloc
 	mov	r6, r0
-.L15:
+.L30:
 	mov	r2, r4
 	mov	r1, r7
 	mov	r0, fp
 	blx	r10
 	mov	r9, #0
 	mov	r8, r0
-.L12:
+.L27:
 	cmp	r9, r8
-	bcc	.L14
+	bcc	.L29
 	cmp	r8, #0
-	bne	.L15
-.L16:
+	bne	.L30
+.L31:
 	mov	r0, r5
 	bl	heatshrink_decoder_finish
 	cmp	r0, #0
-	bne	.L19
+	bne	.L34
 	mov	r4, r0
-	b	.L17
-.L14:
+	b	.L32
+.L29:
 	add	r3, sp, #12
 	sub	r2, r8, r9
 	add	r1, r7, r9
 	mov	r0, r5
 	bl	heatshrink_decoder_sink
 	cmp	r0, #0
-	blt	.L18
+	blt	.L33
 	ldr	r3, [sp, #12]
 	add	r9, r9, r3
 	ldr	r3, [sp, #60]
@@ -154,10 +261,10 @@ compress_decode_stream_internal:
 	mov	r0, r5
 	bl	compress_decoder_poll
 	cmp	r0, #0
-	bne	.L12
-.L18:
+	bne	.L27
+.L33:
 	movs	r4, #1
-.L17:
+.L32:
 	mov	r0, r7
 	bl	free
 	mov	r0, r6
@@ -166,8 +273,8 @@ compress_decode_stream_internal:
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L19:
-	blt	.L18
+.L34:
+	blt	.L33
 	ldr	r3, [sp, #60]
 	str	r3, [sp]
 	mov	r2, r4
@@ -176,82 +283,9 @@ compress_decode_stream_internal:
 	mov	r0, r5
 	bl	compress_decoder_poll
 	cmp	r0, #0
-	bne	.L16
-	b	.L18
+	bne	.L31
+	b	.L33
 	.size	compress_decode_stream_internal, .-compress_decode_stream_internal
-	.section	.text.compress_decode_internal,"ax",%progbits
-	.align	1
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	compress_decode_internal, %function
-compress_decode_internal:
-	@ args = 8, pretend = 0, frame = 24
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, lr}
-	sub	sp, sp, #32
-	ldrd	r7, r6, [sp, #56]
-	mov	r8, r0
-	cbnz	r0, .L28
-.L40:
-	mov	ip, #2
-	.syntax unified
-	sukima213:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L28:
-	cmp	r1, #0
-	beq	.L40
-	cmp	r3, #0
-	beq	.L40
-	cmp	r6, #0
-	beq	.L40
-	ldrb	r4, [r1]	@ zero_extendqisi2
-	cbz	r4, .L32
-	adds	r2, r1, #4
-	str	r2, [sp, #8]
-	ldrh	r2, [r1, #2]
-	str	r2, [sp, #12]
-	strd	r3, r7, [sp, #20]
-	movs	r2, #1
-	movs	r3, #0
-	strb	r2, [sp, #16]
-	strb	r3, [sp, #28]
-	bl	heatshrink_decoder_reset
-	ldr	r2, .L41
-	add	r3, sp, #20
-	strd	r2, r3, [sp]
-	mov	r1, #256
-	add	r3, sp, #8
-	mov	r0, r8
-	bl	compress_decode_stream_internal
-	cbz	r0, .L34
-	ldr	r3, [sp, #24]
-	subs	r3, r7, r3
-	str	r3, [r6]
-.L34:
-	add	sp, sp, #32
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, pc}
-.L32:
-	subs	r5, r2, #1
-	cmp	r5, r7
-	bhi	.L35
-	adds	r1, r1, #1
-	mov	r0, r3
-	bl	memcpy
-	str	r5, [r6]
-	movs	r0, #1
-	b	.L34
-.L35:
-	mov	r0, r4
-	b	.L34
-.L42:
-	.align	2
-.L41:
-	.word	memory_stream_io_callback
-	.size	compress_decode_internal, .-compress_decode_internal
 	.section	.text.compress_icon_alloc,"ax",%progbits
 	.align	1
 	.global	compress_icon_alloc
@@ -264,19 +298,14 @@ compress_icon_alloc:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, r4, r5, lr}
 	mov	r5, r0
-	movs	r0, #12
+	movs	r0, #8
 	bl	malloc
-	movs	r2, #4
+	adds	r3, r5, #4
 	mov	r4, r0
-	movs	r1, #8
-	mov	r0, #256
-	bl	heatshrink_decoder_alloc
-	str	r0, [r4]
-	bl	heatshrink_decoder_reset
-	adds	r0, r5, #4
-	str	r0, [r4, #8]
+	str	r3, [r0, #4]
+	adds	r0, r5, #7
 	bl	malloc
-	str	r0, [r4, #4]
+	str	r0, [r4]
 	mov	r0, r4
 	pop	{r3, r4, r5, pc}
 	.size	compress_icon_alloc, .-compress_icon_alloc
@@ -292,18 +321,16 @@ compress_icon_free:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
 	mov	r4, r0
-	cbnz	r0, .L45
+	cbnz	r0, .L44
 	mov	ip, #2
 	.syntax unified
-	sukima327:
+	sukima335:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L45:
-	ldr	r0, [r0, #4]
+.L44:
+	ldr	r0, [r0]
 	bl	free
-	ldr	r0, [r4]
-	bl	heatshrink_decoder_free
 	mov	r0, r4
 	pop	{r4, lr}
 	b	free
@@ -316,50 +343,40 @@ compress_icon_free:
 	.thumb_func
 	.type	compress_icon_decode, %function
 compress_icon_decode:
-	@ args = 0, pretend = 0, frame = 8
+	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, lr}
-	mov	r3, r1
-	sub	sp, sp, #20
-	mov	r5, r2
-	mov	r4, r0
-	cbnz	r0, .L47
-.L55:
+	push	{r4, r5, r6, lr}
+	mov	r4, r1
+	mov	r6, r2
+	mov	r5, r0
+	cbnz	r0, .L46
+.L53:
 	mov	ip, #2
 	.syntax unified
-	sukima356:
+	sukima361:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L47:
+.L46:
 	cmp	r1, #0
-	beq	.L55
+	beq	.L53
 	cmp	r2, #0
-	beq	.L55
-	ldrb	r2, [r1]	@ zero_extendqisi2
-	cbz	r2, .L50
-	add	r3, sp, #12
-	str	r3, [sp, #4]
-	movs	r2, #0
-	ldr	r3, [r0, #8]
-	str	r2, [sp, #12]
-	ldrh	r2, [r1, #2]
-	str	r3, [sp]
-	ldr	r3, [r0, #4]
-	ldr	r0, [r0]
-	adds	r2, r2, #4
-	bl	compress_decode_internal
+	beq	.L53
+	ldrb	r3, [r1]	@ zero_extendqisi2
+	cbz	r3, .L49
+	ldrd	r2, r3, [r0]
+	ldrh	r1, [r1, #2]
+	adds	r0, r4, #4
+	bl	compress_icon_unpack
 	cmp	r0, #0
-	beq	.L55
-	ldr	r3, [r4, #4]
-.L53:
-	str	r3, [r5]
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, pc}
-.L50:
-	adds	r3, r3, #1
-	b	.L53
+	beq	.L53
+	ldr	r4, [r5]
+.L51:
+	str	r4, [r6]
+	pop	{r4, r5, r6, pc}
+.L49:
+	adds	r4, r4, #1
+	b	.L51
 	.size	compress_icon_decode, .-compress_icon_decode
 	.section	.text.compress_alloc,"ax",%progbits
 	.align	1
@@ -374,17 +391,17 @@ compress_alloc:
 	push	{r3, r4, r5, lr}
 	mov	r5, r1
 	mov	r4, r0
-	cbz	r0, .L57
-.L59:
+	cbz	r0, .L55
+.L57:
 	mov	ip, #2
 	.syntax unified
-	sukima415:
+	sukima411:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L57:
+.L55:
 	cmp	r1, #0
-	beq	.L59
+	beq	.L57
 	movs	r0, #12
 	bl	malloc
 	strd	r5, r4, [r0]
@@ -403,22 +420,22 @@ compress_free:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
 	mov	r4, r0
-	cbnz	r0, .L61
+	cbnz	r0, .L59
 	mov	ip, #2
 	.syntax unified
-	sukima442:
+	sukima438:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L61:
+.L59:
 	ldr	r0, [r0, #4]
-	cbz	r0, .L62
+	cbz	r0, .L60
 	bl	heatshrink_encoder_free
-.L62:
+.L60:
 	ldr	r0, [r4, #8]
-	cbz	r0, .L63
+	cbz	r0, .L61
 	bl	heatshrink_decoder_free
-.L63:
+.L61:
 	mov	r0, r4
 	pop	{r4, lr}
 	b	free
@@ -441,42 +458,42 @@ compress_encode:
 	mov	r4, r0
 	mov	r9, r1
 	mov	r5, r2
-	cbnz	r3, .L71
+	cbnz	r3, .L69
 	ldr	r3, [r0]
 	ldrb	r1, [r3, #2]	@ zero_extendqisi2
 	ldrb	r0, [r3]	@ zero_extendqisi2
 	bl	heatshrink_encoder_alloc
 	str	r0, [r4, #4]
-.L71:
+.L69:
 	ldr	r8, [r4, #4]
 	cmp	r8, #0
-	bne	.L72
-.L93:
+	bne	.L70
+.L91:
 	mov	ip, #2
 	.syntax unified
-	sukima499:
+	sukima495:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L72:
+.L70:
 	cmp	r9, #0
-	beq	.L93
+	beq	.L91
 	cmp	r5, #0
-	beq	.L93
+	beq	.L91
 	movs	r7, #0
 	mov	r0, r8
 	strd	r7, r7, [sp, #4]
 	bl	heatshrink_encoder_reset
 	movs	r4, #4
-.L83:
+.L81:
 	add	r3, sp, #4
 	subs	r2, r5, r7
 	add	r1, r9, r7
 	mov	r0, r8
 	bl	heatshrink_encoder_sink
-	cbnz	r0, .L85
+	cbnz	r0, .L83
 	ldr	fp, [sp, #4]
-.L76:
+.L74:
 	ldr	r2, [sp, #56]
 	add	r3, sp, #8
 	subs	r2, r2, r4
@@ -484,24 +501,24 @@ compress_encode:
 	mov	r0, r8
 	bl	heatshrink_encoder_poll
 	cmp	r0, #0
-	blt	.L85
+	blt	.L83
 	ldr	r3, [sp, #8]
 	cmp	r0, #1
 	add	r4, r4, r3
-	beq	.L76
+	beq	.L74
 	add	r7, r7, fp
 	cmp	r5, r7
-	bhi	.L83
+	bhi	.L81
 	movs	r7, #0
-	b	.L75
-.L85:
+	b	.L73
+.L83:
 	movs	r7, #1
-.L75:
+.L73:
 	mov	r0, r8
 	bl	heatshrink_encoder_finish
 	cmp	r0, #0
-	blt	.L78
-.L79:
+	blt	.L76
+.L77:
 	ldr	r2, [sp, #56]
 	add	r3, sp, #8
 	subs	r2, r2, r4
@@ -509,17 +526,17 @@ compress_encode:
 	mov	r0, r8
 	bl	heatshrink_encoder_poll
 	cmp	r0, #0
-	blt	.L78
+	blt	.L76
 	ldr	r3, [sp, #8]
 	mov	r0, r8
 	add	r4, r4, r3
 	bl	heatshrink_encoder_finish
 	cmp	r0, #0
-	bne	.L79
-	cbnz	r7, .L78
+	bne	.L77
+	cbnz	r7, .L76
 	adds	r3, r5, #1
 	cmp	r4, r3
-	bcs	.L78
+	bcs	.L76
 	movs	r3, #1
 	strh	r3, [sp, #12]	@ movhi
 	subs	r3, r4, #4
@@ -527,17 +544,17 @@ compress_encode:
 	ldr	r3, [sp, #12]
 	str	r3, [r6]	@ unaligned
 	str	r4, [r10]
-.L80:
+.L78:
 	movs	r0, #1
-.L91:
+.L89:
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L78:
+.L76:
 	ldr	r3, [sp, #56]
 	cmp	r5, r3
 	mov	r3, #0
-	bcs	.L81
+	bcs	.L79
 	mov	r0, r6
 	mov	r2, r5
 	strb	r3, [r0], #1
@@ -545,11 +562,11 @@ compress_encode:
 	adds	r5, r5, #1
 	bl	memcpy
 	str	r5, [r10]
-	b	.L80
-.L81:
+	b	.L78
+.L79:
 	str	r3, [r10]
 	mov	r0, r3
-	b	.L91
+	b	.L89
 	.size	compress_encode, .-compress_encode
 	.section	.text.compress_decode,"ax",%progbits
 	.align	1
@@ -559,30 +576,83 @@ compress_encode:
 	.thumb_func
 	.type	compress_decode, %function
 compress_decode:
-	@ args = 8, pretend = 0, frame = 0
+	@ args = 8, pretend = 0, frame = 24
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, lr}
-	mov	r7, r3
+	push	{r4, r5, r6, r7, r8, r9, lr}
+	mov	r6, r3
 	ldr	r3, [r0, #8]
-	ldrd	r8, r9, [sp, #32]
+	sub	sp, sp, #36
+	ldrd	r8, r7, [sp, #64]
 	mov	r4, r0
 	mov	r5, r1
-	mov	r6, r2
-	cbnz	r3, .L95
+	mov	r9, r2
+	cbnz	r3, .L93
 	ldr	r3, [r0]
 	ldrb	r2, [r3, #2]	@ zero_extendqisi2
 	ldrb	r1, [r3]	@ zero_extendqisi2
 	ldrh	r0, [r3, #4]
 	bl	heatshrink_decoder_alloc
 	str	r0, [r4, #8]
-.L95:
-	strd	r8, r9, [sp, #32]
-	mov	r3, r7
-	ldr	r0, [r4, #8]
-	mov	r2, r6
-	mov	r1, r5
-	pop	{r4, r5, r6, r7, r8, r9, r10, lr}
-	b	compress_decode_internal
+.L93:
+	ldr	r4, [r4, #8]
+	cbnz	r4, .L94
+.L106:
+	mov	ip, #2
+	.syntax unified
+	sukima667:
+	.thumb
+	.syntax unified
+	bl	__furi_crash_implementation
+.L94:
+	cmp	r5, #0
+	beq	.L106
+	cmp	r6, #0
+	beq	.L106
+	cmp	r7, #0
+	beq	.L106
+	ldrb	r0, [r5]	@ zero_extendqisi2
+	cbz	r0, .L98
+	adds	r3, r5, #4
+	str	r3, [sp, #8]
+	ldrh	r3, [r5, #2]
+	str	r3, [sp, #12]
+	movs	r3, #1
+	strb	r3, [sp, #16]
+	mov	r0, r4
+	movs	r3, #0
+	strb	r3, [sp, #28]
+	strd	r6, r8, [sp, #20]
+	bl	heatshrink_decoder_reset
+	ldr	r2, .L107
+	add	r3, sp, #20
+	strd	r2, r3, [sp]
+	mov	r1, #256
+	add	r3, sp, #8
+	mov	r0, r4
+	bl	compress_decode_stream_internal
+	cbz	r0, .L100
+	ldr	r3, [sp, #24]
+	sub	r3, r8, r3
+	str	r3, [r7]
+.L100:
+	add	sp, sp, #36
+	@ sp needed
+	pop	{r4, r5, r6, r7, r8, r9, pc}
+.L98:
+	add	r4, r9, #-1
+	cmp	r8, r4
+	bcc	.L100
+	mov	r2, r9
+	adds	r1, r5, #1
+	mov	r0, r6
+	bl	memcpy
+	str	r4, [r7]
+	movs	r0, #1
+	b	.L100
+.L108:
+	.align	2
+.L107:
+	.word	memory_stream_io_callback
 	.size	compress_decode, .-compress_decode
 	.section	.text.compress_decode_streamed,"ax",%progbits
 	.align	1
@@ -601,13 +671,13 @@ compress_decode_streamed:
 	mov	r4, r0
 	mov	r6, r1
 	mov	r7, r2
-	cbnz	r3, .L97
+	cbnz	r3, .L110
 	ldrb	r2, [r5, #2]	@ zero_extendqisi2
 	ldrb	r1, [r5]	@ zero_extendqisi2
 	ldrh	r0, [r5, #4]
 	bl	heatshrink_decoder_alloc
 	str	r0, [r4, #8]
-.L97:
+.L110:
 	ldr	r0, [r4, #8]
 	bl	heatshrink_decoder_reset
 	ldr	r3, [sp, #32]
@@ -637,17 +707,17 @@ compress_stream_decoder_alloc:
 	mov	r5, r1
 	mov	r7, r2
 	mov	r8, r3
-	bls	.L99
-.L108:
+	bls	.L112
+.L121:
 	mov	ip, #2
 	.syntax unified
-	sukima730:
+	sukima797:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L99:
+.L112:
 	cmp	r1, #0
-	beq	.L108
+	beq	.L121
 	movs	r0, #32
 	bl	malloc
 	movs	r3, #0
@@ -656,7 +726,7 @@ compress_stream_decoder_alloc:
 	strb	r6, [r0, #24]
 	str	r3, [r0]
 	str	r3, [r0, #8]
-	cbnz	r6, .L101
+	cbnz	r6, .L114
 	ldrh	r6, [r5, #4]
 	str	r6, [r0, #4]
 	mov	r0, r6
@@ -666,22 +736,22 @@ compress_stream_decoder_alloc:
 	ldrb	r1, [r5]	@ zero_extendqisi2
 	mov	r0, r6
 	bl	heatshrink_decoder_alloc
-	cbnz	r0, .L102
-.L107:
+	cbnz	r0, .L115
+.L120:
 	ldr	r0, [r4, #12]
 	bl	free
 	mov	r0, r4
 	bl	free
 	movs	r4, #0
-	b	.L98
-.L102:
+	b	.L111
+.L115:
 	str	r0, [r4, #28]
-.L98:
+.L111:
 	mov	r0, r4
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L101:
+.L114:
 	ldrh	r6, [r5, #4]
 	str	r6, [r0, #4]
 	mov	r0, r6
@@ -695,13 +765,13 @@ compress_stream_decoder_alloc:
 	bl	gzip_inflate_alloc
 	mov	r5, r0
 	bl	gzip_inflate_start
-	cbnz	r0, .L105
+	cbnz	r0, .L118
 	mov	r0, r5
 	bl	gzip_inflate_free
-	b	.L107
-.L105:
+	b	.L120
+.L118:
 	str	r5, [r4, #28]
-	b	.L98
+	b	.L111
 	.size	compress_stream_decoder_alloc, .-compress_stream_decoder_alloc
 	.section	.text.compress_stream_decoder_free,"ax",%progbits
 	.align	1
@@ -715,30 +785,30 @@ compress_stream_decoder_free:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
 	mov	r4, r0
-	cbnz	r0, .L110
+	cbnz	r0, .L123
 	mov	ip, #2
 	.syntax unified
-	sukima824:
+	sukima891:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L110:
+.L123:
 	ldrb	r3, [r0, #24]	@ zero_extendqisi2
-	cbnz	r3, .L111
+	cbnz	r3, .L124
 	ldr	r0, [r0, #28]
 	bl	heatshrink_decoder_free
-.L112:
+.L125:
 	ldr	r0, [r4, #12]
 	bl	free
 	mov	r0, r4
 	pop	{r4, lr}
 	b	free
-.L111:
+.L124:
 	cmp	r3, #1
-	bne	.L112
+	bne	.L125
 	ldr	r0, [r0, #28]
 	bl	gzip_inflate_free
-	b	.L112
+	b	.L125
 	.size	compress_stream_decoder_free, .-compress_stream_decoder_free
 	.section	.text.compress_stream_decoder_read,"ax",%progbits
 	.align	1
@@ -754,24 +824,24 @@ compress_stream_decoder_read:
 	mov	r6, r1
 	mov	r8, r2
 	mov	r4, r0
-	cbnz	r0, .L114
-.L147:
+	cbnz	r0, .L127
+.L160:
 	mov	ip, #2
 	.syntax unified
-	sukima867:
+	sukima934:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L114:
+.L127:
 	cmp	r1, #0
-	beq	.L147
+	beq	.L160
 	ldrb	r9, [r0, #24]	@ zero_extendqisi2
 	cmp	r9, #0
-	bne	.L146
+	bne	.L159
 	movs	r5, #1
 	mov	r7, r2
 	mov	r10, r5
-.L116:
+.L129:
 	ldr	r0, [r4, #28]
 	str	r9, [sp, #4]
 	add	r3, sp, #4
@@ -779,30 +849,30 @@ compress_stream_decoder_read:
 	mov	r1, r6
 	bl	heatshrink_decoder_poll
 	cmp	r0, #0
-	blt	.L119
+	blt	.L132
 	ldr	r3, [sp, #4]
 	cmp	r0, #1
 	sub	r7, r7, r3
 	add	r6, r6, r3
-	bne	.L120
+	bne	.L133
 	cmp	r7, #0
-	bne	.L116
-.L122:
+	bne	.L129
+.L135:
 	ldr	r3, [r4]
 	add	r3, r3, r8
 	str	r3, [r4]
 	movs	r0, #1
-.L129:
+.L142:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
-.L120:
+.L133:
 	cmp	r7, #0
-	beq	.L122
-	cbz	r5, .L127
+	beq	.L135
+	cbz	r5, .L140
 	ldrd	r2, r1, [r4, #4]
 	cmp	r1, r2
-	bcs	.L127
+	bcs	.L140
 	ldrd	r0, r3, [r4, #12]
 	subs	r2, r2, r1
 	add	r1, r1, r0
@@ -814,13 +884,13 @@ compress_stream_decoder_read:
 	str	r3, [r4, #8]
 	it	ne
 	movne	r5, #1
-.L127:
+.L140:
 	ldr	r2, [r4, #8]
 	ldr	r0, [r4, #28]
 	cmp	r2, #0
-	beq	.L116
+	beq	.L129
 	cmp	r10, #0
-	beq	.L116
+	beq	.L129
 	ldr	r1, [r4, #12]
 	str	r9, [sp, #4]
 	add	r3, sp, #4
@@ -829,29 +899,29 @@ compress_stream_decoder_read:
 	ite	eq
 	moveq	r10, #1
 	movne	r10, #0
-	blt	.L119
+	blt	.L132
 	ldr	r2, [r4, #8]
 	ldr	r1, [sp, #4]
 	subs	r2, r2, r1
 	str	r2, [r4, #8]
 	cmp	r1, #0
-	beq	.L127
+	beq	.L140
 	cmp	r2, #0
-	beq	.L127
+	beq	.L140
 	ldr	r0, [r4, #12]
 	add	r1, r1, r0
 	bl	memmove
-	b	.L127
-.L146:
+	b	.L140
+.L159:
 	cmp	r9, #1
-	bne	.L119
+	bne	.L132
 	ldr	r0, [r0, #28]
 	bl	gzip_inflate_read
 	cmp	r0, #0
-	bne	.L122
-.L119:
+	bne	.L135
+.L132:
 	movs	r0, #0
-	b	.L129
+	b	.L142
 	.size	compress_stream_decoder_read, .-compress_stream_decoder_read
 	.section	.text.compress_stream_decoder_seek,"ax",%progbits
 	.align	1
@@ -866,29 +936,29 @@ compress_stream_decoder_seek:
 	push	{r3, r4, r5, r6, r7, lr}
 	mov	r6, r1
 	mov	r4, r0
-	cbnz	r0, .L149
-.L159:
+	cbnz	r0, .L162
+.L172:
 	mov	ip, #2
 	.syntax unified
-	sukima1008:
+	sukima1075:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L149:
+.L162:
 	ldr	r3, [r0]
 	cmp	r3, r1
-	beq	.L155
-	bcs	.L159
+	beq	.L168
+	bcs	.L172
 	ldr	r0, [r0, #4]
 	bl	malloc
 	mov	r7, r0
-.L152:
+.L165:
 	ldr	r2, [r4]
 	cmp	r2, r6
-	bcc	.L154
+	bcc	.L167
 	movs	r5, #1
-	b	.L153
-.L154:
+	b	.L166
+.L167:
 	ldr	r3, [r4, #4]
 	subs	r2, r6, r2
 	cmp	r2, r3
@@ -899,16 +969,16 @@ compress_stream_decoder_seek:
 	bl	compress_stream_decoder_read
 	mov	r5, r0
 	cmp	r0, #0
-	bne	.L152
-.L153:
+	bne	.L165
+.L166:
 	mov	r0, r7
 	bl	free
-.L150:
+.L163:
 	mov	r0, r5
 	pop	{r3, r4, r5, r6, r7, pc}
-.L155:
+.L168:
 	movs	r5, #1
-	b	.L150
+	b	.L163
 	.size	compress_stream_decoder_seek, .-compress_stream_decoder_seek
 	.section	.text.compress_stream_decoder_tell,"ax",%progbits
 	.align	1
@@ -921,14 +991,14 @@ compress_stream_decoder_tell:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
-	cbnz	r0, .L161
+	cbnz	r0, .L174
 	mov	ip, #2
 	.syntax unified
-	sukima1070:
+	sukima1137:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L161:
+.L174:
 	ldr	r0, [r0]
 	pop	{r3, pc}
 	.size	compress_stream_decoder_tell, .-compress_stream_decoder_tell
@@ -944,32 +1014,32 @@ compress_stream_decoder_rewind:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
 	mov	r4, r0
-	cbnz	r0, .L163
+	cbnz	r0, .L176
 	mov	ip, #2
 	.syntax unified
-	sukima1092:
+	sukima1159:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L163:
+.L176:
 	ldrb	r3, [r0, #24]	@ zero_extendqisi2
-	cbnz	r3, .L164
+	cbnz	r3, .L177
 	ldr	r0, [r0, #28]
 	bl	heatshrink_decoder_reset
-.L165:
+.L178:
 	movs	r3, #0
 	str	r3, [r4]
 	str	r3, [r4, #8]
 	movs	r0, #1
-	b	.L168
-.L164:
+	b	.L181
+.L177:
 	cmp	r3, #1
-	bne	.L165
+	bne	.L178
 	ldr	r0, [r0, #28]
 	bl	gzip_inflate_start
 	cmp	r0, #0
-	bne	.L165
-.L168:
+	bne	.L178
+.L181:
 	pop	{r4, pc}
 	.size	compress_stream_decoder_rewind, .-compress_stream_decoder_rewind
 	.global	compress_config_heatshrink_default

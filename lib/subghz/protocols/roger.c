@@ -3,6 +3,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #include "../blocks/custom_btn_i.h"
@@ -35,6 +36,27 @@ typedef enum {
     RogerDecoderStepSaveDuration,
     RogerDecoderStepCheckDuration,
 } RogerDecoderStep;
+
+static const SubGhzBlockPwm subghz_protocol_roger_pwm = {
+    .bits =
+        {
+            .pulse =
+                {
+                    {subghz_protocol_roger_const.te_short, subghz_protocol_roger_const.te_long},
+                    {subghz_protocol_roger_const.te_long, subghz_protocol_roger_const.te_short},
+                },
+            .level = true,
+        },
+    .count_bit = subghz_protocol_roger_const.min_count_bit_for_found,
+    .last =
+        {
+            subghz_protocol_roger_const.te_short * 19,
+            subghz_protocol_roger_const.te_short * 19,
+        },
+};
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderRoger);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderRoger);
 
 const SubGhzProtocolDecoder subghz_protocol_roger_decoder = {
     .alloc = subghz_protocol_decoder_roger_alloc,
@@ -71,16 +93,8 @@ const SubGhzProtocol subghz_protocol_roger = {
 
 void* subghz_protocol_encoder_roger_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderRoger* instance = malloc(sizeof(SubGhzProtocolEncoderRoger));
-
-    instance->base.protocol = &subghz_protocol_roger;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 128;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_roger, sizeof(SubGhzProtocolEncoderRoger), 128, 3);
 }
 
 void subghz_protocol_encoder_roger_free(void* context) {
@@ -165,7 +179,6 @@ static uint8_t subghz_protocol_roger_get_btn_code(void) {
  */
 static void subghz_protocol_encoder_roger_get_upload(SubGhzProtocolEncoderRoger* instance) {
     furi_assert(instance);
-    size_t index = 0;
 
     uint8_t btn = instance->generic.btn;
 
@@ -195,37 +208,7 @@ static void subghz_protocol_encoder_roger_get_upload(SubGhzProtocolEncoderRoger*
                                  0x23;
     }
 
-    // Send key and GAP
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            // Send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_roger_const.te_long);
-            if(i == 1) {
-                //Send gap if bit was last
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_roger_const.te_short * 19);
-            } else {
-                instance->encoder.upload[index++] =
-                    level_duration_make(false, (uint32_t)subghz_protocol_roger_const.te_short);
-            }
-        } else {
-            // Send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_roger_const.te_short);
-            if(i == 1) {
-                //Send gap if bit was last
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_roger_const.te_short * 19);
-            } else {
-                instance->encoder.upload[index++] =
-                    level_duration_make(false, (uint32_t)subghz_protocol_roger_const.te_long);
-            }
-        }
-    }
-
-    instance->encoder.size_upload = index;
-    return;
+    subghz_block_encoder_upload(instance, &subghz_protocol_roger_pwm, 1);
 }
 
 /** 
@@ -262,28 +245,16 @@ SubGhzProtocolStatus
     SubGhzProtocolEncoderRoger* instance = context;
     SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
     do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_roger_const.min_count_bit_for_found);
+        ret = subghz_block_encoder_deserialize(
+            instance, flipper_format, subghz_protocol_roger_const.min_count_bit_for_found);
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
 
         subghz_protocol_roger_check_remote_controller(&instance->generic);
         subghz_protocol_encoder_roger_get_upload(instance);
 
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> i * 8) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to add Key");
-            break;
-        }
+        if(!subghz_block_update_hex64(flipper_format, "Key", instance->generic.data)) break;
 
         instance->encoder.is_running = true;
     } while(false);
@@ -316,10 +287,7 @@ LevelDuration subghz_protocol_encoder_roger_yield(void* context) {
 
 void* subghz_protocol_decoder_roger_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderRoger* instance = malloc(sizeof(SubGhzProtocolDecoderRoger));
-    instance->base.protocol = &subghz_protocol_roger;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(&subghz_protocol_roger, sizeof(SubGhzProtocolDecoderRoger));
 }
 
 void subghz_protocol_decoder_roger_free(void* context) {

@@ -189,8 +189,8 @@ DICT_DEF2( //-V1048
     DICT_OPLIST(MemmgrHeapAllocDict))
 
 /* Thread allocation tracing storage */
-static MemmgrHeapThreadDict_t memmgr_heap_thread_dict = {0};
-static volatile uint32_t memmgr_heap_thread_trace_depth = 0;
+PRIVILEGED_DATA static MemmgrHeapThreadDict_t memmgr_heap_thread_dict = {0};
+PRIVILEGED_DATA static volatile uint32_t memmgr_heap_thread_trace_depth = 0;
 
 /* Initialize tracing storage on start */
 void memmgr_heap_init(void) {

@@ -8,6 +8,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #include "../blocks/custom_btn_i.h"
@@ -58,6 +59,10 @@ typedef enum {
 } KeeloqDecoderStep;
 
 static uint8_t keeloq_counter_mode = 0;
+
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderKeeloq);
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderKeeloq);
 
 const SubGhzProtocolDecoder subghz_protocol_keeloq_decoder = {
     .alloc = subghz_protocol_decoder_keeloq_alloc,
@@ -114,16 +119,9 @@ static uint32_t subghz_protocol_keeloq_check_remote_controller(
 static uint8_t subghz_protocol_keeloq_get_btn_code(uint8_t last_btn_code);
 
 void* subghz_protocol_encoder_keeloq_alloc(SubGhzEnvironment* environment) {
-    SubGhzProtocolEncoderKeeloq* instance = malloc(sizeof(SubGhzProtocolEncoderKeeloq));
-
-    instance->base.protocol = &subghz_protocol_keeloq;
-    instance->generic.protocol_name = instance->base.protocol->name;
+    SubGhzProtocolEncoderKeeloq* instance = subghz_block_encoder_alloc(
+        &subghz_protocol_keeloq, sizeof(SubGhzProtocolEncoderKeeloq), 1100, 3);
     instance->keystore = subghz_environment_get_keystore(environment);
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 1100;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
 
     instance->manufacture_from_file = furi_string_alloc();
 
@@ -136,6 +134,81 @@ void subghz_protocol_encoder_keeloq_free(void* context) {
     furi_string_free(instance->manufacture_from_file);
     free(instance->encoder.upload);
     free(instance);
+}
+
+// How a manufacturer fills the serial part of the hop, the values are below 16
+typedef enum {
+    KeeloqHopSerial10Bit,
+    KeeloqHopSerial12Bit,
+    KeeloqHopSerial8Bit,
+    KeeloqHopSerialNone,
+    KeeloqHopCenturion,
+    KeeloqHopMonarch,
+    KeeloqHopBFT, // 10 bit, has a programming mode
+    KeeloqHopAprimatic,
+    KeeloqHopDeaMio,
+    // Without encryption
+    KeeloqHopUnknown,
+    KeeloqHopANMotors,
+    KeeloqHopHCS101,
+} KeeloqHop;
+
+// Before each name: last custom button in the upper 4 bits (0xA for most), KeeloqHop in the lower 4 bits
+// clang-format off
+static const char keeloq_manufacturers[] = {
+    // Programming mode button 0xF
+    "\xF6" "BFT\0"
+    "\xF7" "Aprimatic\0"
+    "\xF8" "Dea_Mio\0" // simple learning
+    // 12 bit serial, simple learning
+    "\xA1" "DTM_Neo\0"
+    "\xA1" "Came_Space\0"
+    "\xA1" "Rosh\0"
+    "\xA1" "Rossi\0"
+    "\xA1" "Pecinin\0"
+    "\xA1" "Fadini\0"
+    // 12 bit serial, normal learning
+    "\xB1" "FAAC_RC,XT\0"
+    "\xA1" "Clemsa_Mutancode\0"
+    "\xB1" "Genius_Bravo\0"
+    "\xA1" "GSN\0"
+    "\xA1" "Steelmate\0"
+    "\xD1" "Cardin_S449\0"
+    "\x91" "Stilmatic\0" // r-tech
+    "\xA1" "Wisniowski\0"
+    "\xA1" "ATA_PTX4\0"
+    "\xA1" "Seav\0"
+    // 8 bit serial, simple learning
+    "\xB2" "NICE_Smilo\0"
+    "\xF2" "NICE_MHOUSE\0"
+    "\xA2" "JCM_Tech\0"
+    "\xA2" "Pujol_Vario\0"
+    // 8 bit serial, special learning
+    "\xA2" "Pujol\0"
+    // 8 bit serial, secure learning with seed
+    "\xA2" "Erreka\0"
+    // No serial, simple XOR
+    "\xA3" "Beninca\0" // and Allmatic
+    "\xA3" "Merlin\0"
+    // Fixed value instead of the serial, normal learning
+    "\xA4" "Centurion\0"
+    "\xB5" "Monarch\0"
+    // 10 bit serial like all others, but another last button
+    "\x90" "Novoferm\0"
+    "\x60" "EcoStar\0"
+    "\x60" "Sommer\0"
+    // Without encryption
+    "\xA9" "Unknown\0"
+    "\xCA" "AN-Motors\0"
+    "\xAB" "HCS101\0"};
+// clang-format on
+
+static uint8_t subghz_protocol_keeloq_get_manufacturer(const char* name) {
+    // An empty entry ends the list
+    for(const char* entry = keeloq_manufacturers; *entry; entry += strlen(entry) + 1) {
+        if(strcmp(entry + 1, name) == 0) return *entry;
+    }
+    return 0xA0 | KeeloqHopSerial10Bit;
 }
 
 /** 
@@ -169,34 +242,13 @@ static bool subghz_protocol_keeloq_gen_data(
         } else if(prog_mode == PROG_MODE_KEELOQ_DEA_MIO) {
             instance->manufacture_name = "Dea_Mio";
         }
-        // Custom button (programming mode button) for BFT, Aprimatic, Dea_Mio
-        uint8_t klq_last_custom_btn = 0xA;
-        if((strcmp(instance->manufacture_name, "BFT") == 0) ||
-           (strcmp(instance->manufacture_name, "Aprimatic") == 0) ||
-           (strcmp(instance->manufacture_name, "Dea_Mio") == 0) ||
-           (strcmp(instance->manufacture_name, "NICE_MHOUSE") == 0)) {
-            klq_last_custom_btn = 0xF;
-        } else if(
-            (strcmp(instance->manufacture_name, "FAAC_RC,XT") == 0) ||
-            (strcmp(instance->manufacture_name, "Monarch") == 0) ||
-            (strcmp(instance->manufacture_name, "NICE_Smilo") == 0) ||
-            (strcmp(instance->manufacture_name, "Genius_Bravo") == 0)) {
-            klq_last_custom_btn = 0xB;
-        } else if(
-            (strcmp(instance->manufacture_name, "Novoferm") == 0) ||
-            (strcmp(instance->manufacture_name, "Stilmatic") == 0)) {
-            klq_last_custom_btn = 0x9;
-        } else if(
-            (strcmp(instance->manufacture_name, "EcoStar") == 0) ||
-            (strcmp(instance->manufacture_name, "Sommer") == 0)) {
-            klq_last_custom_btn = 0x6;
-        } else if((strcmp(instance->manufacture_name, "AN-Motors") == 0)) {
-            klq_last_custom_btn = 0xC;
-        } else if((strcmp(instance->manufacture_name, "Cardin_S449") == 0)) {
-            klq_last_custom_btn = 0xD;
-        }
-
-        btn = subghz_protocol_keeloq_get_btn_code(klq_last_custom_btn);
+    }
+    const uint8_t manufacturer =
+        subghz_protocol_keeloq_get_manufacturer(instance->manufacture_name);
+    const KeeloqHop hop_type = manufacturer & 0xF;
+    if(!skip_btn_check && (keeloq_counter_mode != 7)) {
+        // Custom button (programming mode button for BFT, Aprimatic, Dea_Mio)
+        btn = subghz_protocol_keeloq_get_btn_code(manufacturer >> 4);
     }
     // end gendata part
     // override button if we change it with signal settings button editor
@@ -205,30 +257,13 @@ static bool subghz_protocol_keeloq_gen_data(
 
     uint32_t fix = (uint32_t)btn << 28 | instance->generic.serial;
     uint32_t hop = 0;
-    uint64_t man = 0;
-    uint64_t code_found_reverse;
-    int res = 0;
 
     // programming mode on / off conditions
-    if(strcmp(instance->manufacture_name, "BFT") == 0) {
-        // BFT programming mode on / off conditions
+    if(hop_type >= KeeloqHopBFT && hop_type <= KeeloqHopDeaMio) {
+        const ProgMode own_mode = hop_type - KeeloqHopBFT + PROG_MODE_KEELOQ_BFT;
         if(btn == 0xF) {
-            prog_mode = PROG_MODE_KEELOQ_BFT;
-        } else if(prog_mode == PROG_MODE_KEELOQ_BFT) {
-            prog_mode = PROG_MODE_OFF;
-        }
-    } else if(strcmp(instance->manufacture_name, "Aprimatic") == 0) {
-        // Aprimatic programming mode on / off conditions
-        if(btn == 0xF) {
-            prog_mode = PROG_MODE_KEELOQ_APRIMATIC;
-        } else if(prog_mode == PROG_MODE_KEELOQ_APRIMATIC) {
-            prog_mode = PROG_MODE_OFF;
-        }
-    } else if(strcmp(instance->manufacture_name, "Dea_Mio") == 0) {
-        // Dea_Mio programming mode on / off conditions
-        if(btn == 0xF) {
-            prog_mode = PROG_MODE_KEELOQ_DEA_MIO;
-        } else if(prog_mode == PROG_MODE_KEELOQ_DEA_MIO) {
+            prog_mode = own_mode;
+        } else if(prog_mode == own_mode) {
             prog_mode = PROG_MODE_OFF;
         }
     }
@@ -247,273 +282,150 @@ static bool subghz_protocol_keeloq_gen_data(
     if(counter_up && prog_mode == PROG_MODE_OFF) {
         // Counter increment conditions
 
+        uint32_t cnt = instance->generic.cnt;
         if(keeloq_counter_mode == 0 || bypass) {
             // Check for OFEX (overflow experimental) mode
-            if(furi_hal_subghz_get_rolling_counter_mult() != -0x7FFFFFFF || bypass) {
-                bypass = false;
-                // standart counter mode. PULL data from subghz_block_generic_global variables
-                if(!subghz_block_generic_global_counter_override_get(&instance->generic.cnt)) {
-                    // if counter_override_get return FALSE then counter was not changed and we increase counter by standart mult value
-                    if((instance->generic.cnt + furi_hal_subghz_get_rolling_counter_mult()) >
-                       0xFFFF) {
-                        instance->generic.cnt = 0;
-                    } else {
-                        instance->generic.cnt += furi_hal_subghz_get_rolling_counter_mult();
-                    }
-                }
-            } else {
-                if((instance->generic.cnt + 0x1) > 0xFFFF) {
-                    instance->generic.cnt = 0;
-                } else if(instance->generic.cnt >= 0x1 && instance->generic.cnt != 0xFFFE) {
-                    instance->generic.cnt = 0xFFFE;
-                } else {
-                    instance->generic.cnt++;
-                }
-            }
+            subghz_block_counter_next(&instance->generic.cnt, 0, 0xFFFF, bypass);
+            bypass = false;
         } else if(keeloq_counter_mode == 1) {
             // Mode 1
             // 0000 / 0001 / FFFE / FFFF
-            if((instance->generic.cnt + 0x1) > 0xFFFF) {
-                instance->generic.cnt = 0;
-            } else if(instance->generic.cnt >= 0x1 && instance->generic.cnt != 0xFFFE) {
-                instance->generic.cnt = 0xFFFE;
-            } else {
-                instance->generic.cnt++;
-            }
-        } else if(keeloq_counter_mode == 2) {
-            // Mode 2
-            // + 0x3333 each time
-            if((instance->generic.cnt + 0x3333) > 0xFFFF) {
-                instance->generic.cnt = 0;
-            } else {
-                instance->generic.cnt += 0x3333;
-            }
-        } else if(keeloq_counter_mode == 3) {
+            subghz_block_counter_jump(&instance->generic.cnt, 0, 0xFFFF);
+        } else if(keeloq_counter_mode == 3 || keeloq_counter_mode == 4) {
             // Mode 3
             // 0x8006 / 0x8007 / 0x0006 / 0x0007
-            if(instance->generic.cnt != 0x8006 && instance->generic.cnt != 0x8007 &&
-               instance->generic.cnt != 0x0006) {
-                instance->generic.cnt = 0x8006;
-            } else if(instance->generic.cnt == 0x8007) {
-                instance->generic.cnt = 0x0006;
-            } else {
-                instance->generic.cnt++;
-            }
-
-        } else if(keeloq_counter_mode == 4) {
             // Mode 4
             // 0x807B / 0x807C / 0x007B / 0x007C
-            if(instance->generic.cnt != 0x807B && instance->generic.cnt != 0x807C &&
-               instance->generic.cnt != 0x007B) {
-                instance->generic.cnt = 0x807B;
-            } else if(instance->generic.cnt == 0x807C) {
-                instance->generic.cnt = 0x007B;
+            const uint32_t low = keeloq_counter_mode == 3 ? 0x0006 : 0x007B;
+            if(cnt == low + 0x8001) {
+                cnt = low;
+            } else if(cnt == low || cnt == low + 0x8000) {
+                cnt++;
             } else {
-                instance->generic.cnt++;
+                cnt = low + 0x8000;
             }
-        } else if(keeloq_counter_mode == 5) {
+            instance->generic.cnt = cnt;
+        } else if(keeloq_counter_mode != 6) { // Mode 6 - Freeze counter
             // Mode 5
             // 0000 / FFFF
-            if((instance->generic.cnt + 0x1) > 0xFFFF) {
-                instance->generic.cnt = 0;
-            } else {
-                instance->generic.cnt = 0xFFFF;
-            }
-        } else if(keeloq_counter_mode == 6) {
-            // Mode 6 - Freeze counter
-        } else {
-            // Mode 7 - Make 12 signals in row with mode 2
+            // Mode 2, mode 7 - Make 12 signals in row with mode 2
             // + 0x3333 each time
-            if((instance->generic.cnt + 0x3333) > 0xFFFF) {
-                instance->generic.cnt = 0;
+            const bool mode_5 = keeloq_counter_mode == 5;
+            if((cnt + (mode_5 ? 1 : 0x3333)) > 0xFFFF) {
+                cnt = 0;
             } else {
-                instance->generic.cnt += 0x3333;
+                cnt = mode_5 ? 0xFFFF : cnt + 0x3333;
             }
+            instance->generic.cnt = cnt;
         }
     }
     if(prog_mode == PROG_MODE_OFF) {
+        const uint32_t serial = instance->generic.serial;
+        const uint32_t cnt = instance->generic.cnt;
         // Protocols that do not use encryption
-        if(strcmp(instance->manufacture_name, "Unknown") == 0) {
+        if(hop_type == KeeloqHopUnknown) {
             // Simple Replay of received code
-            code_found_reverse = subghz_protocol_blocks_reverse_key(
+            hop = subghz_protocol_blocks_reverse_key(
                 instance->generic.data, instance->generic.data_count_bit);
-            hop = code_found_reverse & 0x00000000ffffffff;
-        } else if(strcmp(instance->manufacture_name, "AN-Motors") == 0) {
+        } else if(hop_type == KeeloqHopANMotors) {
             // An-Motors encode
-            hop = (instance->generic.cnt & 0xFF) << 24 | (instance->generic.cnt & 0xFF) << 16 |
-                  (btn & 0xF) << 12 | 0x404;
-        } else if(strcmp(instance->manufacture_name, "HCS101") == 0) {
+            hop = (cnt & 0xFF) << 24 | (cnt & 0xFF) << 16 | (btn & 0xF) << 12 | 0x404;
+        } else if(hop_type == KeeloqHopHCS101) {
             // HCS101 Encode
-            hop = instance->generic.cnt << 16 | (btn & 0xF) << 12 | 0x000;
+            hop = cnt << 16 | (btn & 0xF) << 12 | 0x000;
         } else {
             // Protocols that use encryption
-            uint32_t decrypt = (uint32_t)btn << 28 |
-                               (instance->generic.serial & 0x3FF)
-                                   << 16 | //ToDo in some protocols the discriminator is 0
-                               instance->generic.cnt;
-
-            if(strcmp(instance->manufacture_name, "Aprimatic") == 0) {
+            uint32_t hop_serial;
+            switch(hop_type) {
+            case KeeloqHopSerial12Bit:
+                hop_serial = serial & 0xFFF;
+                break;
+            case KeeloqHopSerial8Bit:
+                hop_serial = serial & 0xFF;
+                break;
+            case KeeloqHopSerialNone:
+                hop_serial = 0;
+                break;
+            case KeeloqHopCenturion:
+                hop_serial = 0x1CE;
+                break;
+            case KeeloqHopMonarch:
+                hop_serial = 0x100;
+                break;
+            case KeeloqHopAprimatic:
                 // Aprimatic uses 12bit serial number + 2bit APR1 "parity" bit in front of it replacing first 2 bits of serial
                 // Thats in theory! We need to check if this is true for all Aprimatic remotes but we got only 3 recordings to test
                 // For now lets assume that this is true for all Aprimatic remotes, if not we will need to add some more code here
-                uint32_t apri_serial = instance->generic.serial;
-                uint8_t apr1 = 0;
-                for(uint16_t i = 1; i != 0b10000000000; i <<= 1) {
-                    if(apri_serial & i) apr1++;
-                }
-                apri_serial &= 0b00001111111111;
-                if(apr1 % 2 == 0) {
-                    apri_serial |= 0b110000000000;
-                }
-                decrypt = btn << 28 | (apri_serial & 0xFFF) << 16 | instance->generic.cnt;
-            } else if(
-                (strcmp(instance->manufacture_name, "DTM_Neo") == 0) ||
-                (strcmp(instance->manufacture_name, "FAAC_RC,XT") == 0) ||
-                (strcmp(instance->manufacture_name, "Clemsa_Mutancode") == 0) ||
-                (strcmp(instance->manufacture_name, "Came_Space") == 0) ||
-                (strcmp(instance->manufacture_name, "Genius_Bravo") == 0) ||
-                (strcmp(instance->manufacture_name, "GSN") == 0) ||
-                (strcmp(instance->manufacture_name, "Rosh") == 0) ||
-                (strcmp(instance->manufacture_name, "Rossi") == 0) ||
-                (strcmp(instance->manufacture_name, "Pecinin") == 0) ||
-                (strcmp(instance->manufacture_name, "Steelmate") == 0) ||
-                (strcmp(instance->manufacture_name, "Cardin_S449") == 0) ||
-                (strcmp(instance->manufacture_name, "Stilmatic") == 0) ||
-                (strcmp(instance->manufacture_name, "Wisniowski") == 0) ||
-                (strcmp(instance->manufacture_name, "ATA_PTX4") == 0) ||
-                (strcmp(instance->manufacture_name, "Fadini") == 0) ||
-                (strcmp(instance->manufacture_name, "Seav") == 0)) {
-                // DTM Neo, Came_Space uses 12bit serial -> simple learning
-                // FAAC_RC,XT , Clemsa_Mutancode, Genius_Bravo, GSN 12bit serial -> normal learning
-                // Rosh, Rossi, Pecinin -> 12bit serial - simple learning
-                // Steelmate -> 12bit serial - normal learning
-                // Cardin_S449 -> 12bit serial - normal learning
-                // Stilmatic (r-tech) -> 12bit serial - normal learning
-                // Wisniowski -> 12bit serial - normal learning
-                // ATA_PTX4 -> 12bit serial - normal learning
-                // Fadini -> 12bit serial - simple learning
-                // Seav -> 12bit serial - normal learning
-                decrypt = btn << 28 | (instance->generic.serial & 0xFFF) << 16 |
-                          instance->generic.cnt;
-            } else if(
-                (strcmp(instance->manufacture_name, "NICE_Smilo") == 0) ||
-                (strcmp(instance->manufacture_name, "NICE_MHOUSE") == 0) ||
-                (strcmp(instance->manufacture_name, "JCM_Tech") == 0) ||
-                (strcmp(instance->manufacture_name, "Pujol_Vario") == 0) ||
-                (strcmp(instance->manufacture_name, "Pujol") == 0) ||
-                (strcmp(instance->manufacture_name, "Erreka") == 0)) {
-                // Nice Smilo, MHouse, JCM, Pujol_Vario -> 8bit serial - simple learning
-                // Pujol -> 8bit serial - special learning
-                // Erreka -> 8bit serial - secure learning with seed
-                decrypt = btn << 28 | (instance->generic.serial & 0xFF) << 16 |
-                          instance->generic.cnt;
-            } else if(
-                (strcmp(instance->manufacture_name, "Beninca") == 0) ||
-                (strcmp(instance->manufacture_name, "Merlin") == 0)) {
-                decrypt = btn << 28 | (0x000) << 16 | instance->generic.cnt;
-                // Beninca / Allmatic -> no serial - simple XOR
-                // Merlin -> no serial - simple XOR
-            } else if(strcmp(instance->manufacture_name, "Centurion") == 0) {
-                decrypt = btn << 28 | (0x1CE) << 16 | instance->generic.cnt;
-                // Centurion -> no serial in hop, uses fixed value 0x1CE - normal learning
-            } else if(strcmp(instance->manufacture_name, "Monarch") == 0) {
-                decrypt = btn << 28 | (0x100) << 16 | instance->generic.cnt;
-                // Monarch -> no serial in hop, uses fixed value 0x100 - normal learning
-            } else if(strcmp(instance->manufacture_name, "Dea_Mio") == 0) {
-                uint8_t first_disc_num = (instance->generic.serial >> 8) & 0xF;
-                uint8_t result_disc = (0xC + (first_disc_num % 4));
-                uint32_t dea_serial = (instance->generic.serial & 0xFF) |
-                                      (((uint32_t)result_disc) << 8);
-                decrypt = btn << 28 | (dea_serial & 0xFFF) << 16 | instance->generic.cnt;
+                hop_serial = serial & 0x3FF;
+                if(!__builtin_parity(hop_serial)) hop_serial |= 0xC00;
+                break;
+            case KeeloqHopDeaMio:
                 // Dea_Mio -> modified serial in hop, uses last 3 digits modifying first one (example - 419 -> C19)
-                // (see formula in result_disc var) - simple learning
+                hop_serial = (serial & 0x3FF) | 0xC00;
+                break;
+            default:
+                hop_serial = serial & 0x3FF; //ToDo in some protocols the discriminator is 0
+                break;
             }
-            // Old type selector fixage for compatibilitiy with old signal files
-            uint8_t kl_type_en = instance->keystore->kl_type;
             for
                 M_EACH(
                     manufacture_code,
                     *subghz_keystore_get_data(instance->keystore),
                     SubGhzKeyArray_t) {
-                    res = strcmp(
-                        furi_string_get_cstr(manufacture_code->name), instance->manufacture_name);
-                    if(res == 0) {
-                        switch(manufacture_code->type) {
-                        case KEELOQ_LEARNING_SIMPLE:
-                            //Simple Learning
-                            hop = subghz_protocol_keeloq_common_encrypt(
-                                decrypt, manufacture_code->key);
-                            break;
-                        case KEELOQ_LEARNING_NORMAL:
-                            //Simple Learning
-                            man = subghz_protocol_keeloq_common_normal_learning(
-                                fix, manufacture_code->key);
-                            hop = subghz_protocol_keeloq_common_encrypt(decrypt, man);
-                            break;
-                        case KEELOQ_LEARNING_SECURE:
-                            //Secure Learning
-                            man = subghz_protocol_keeloq_common_secure_learning(
-                                fix, instance->generic.seed, manufacture_code->key);
-                            hop = subghz_protocol_keeloq_common_encrypt(decrypt, man);
-                            break;
-                        case KEELOQ_LEARNING_MAGIC_XOR_TYPE_1:
-                            //Magic XOR type-1 Learning
-                            man = subghz_protocol_keeloq_common_magic_xor_type1_learning(
-                                instance->generic.serial, manufacture_code->key);
-                            hop = subghz_protocol_keeloq_common_encrypt(decrypt, man);
-                            break;
-                        case KEELOQ_LEARNING_MAGIC_SERIAL_TYPE_1:
-                            //Magic Serial Type 1 learning
-                            man = subghz_protocol_keeloq_common_magic_serial_type1_learning(
-                                fix, manufacture_code->key);
-                            hop = subghz_protocol_keeloq_common_encrypt(decrypt, man);
-                            break;
-                        case KEELOQ_LEARNING_AERF:
-                            man = subghz_protocol_keeloq_common_learning_aerf(
-                                fix, manufacture_code->key);
-                            hop = subghz_protocol_keeloq_common_encrypt(decrypt, man);
-                            break;
-                        case KEELOQ_LEARNING_ERREKA:
-                            man = subghz_protocol_keeloq_common_learning_erreka(
-                                fix, instance->generic.seed, manufacture_code->key);
-                            hop = subghz_protocol_keeloq_common_encrypt(decrypt, man);
-                            break;
-                        case KEELOQ_LEARNING_PUJOL:
-                            man = subghz_protocol_keeloq_common_learning_pujol(
-                                fix, manufacture_code->key);
-                            hop = subghz_protocol_keeloq_common_encrypt(decrypt, man);
-                            break;
-                        case KEELOQ_LEARNING_SIMPLE_JCM:
-                            //Simple Learning 8 bit serial
-                            decrypt = btn << 28 | (instance->generic.serial & 0xFF) << 16 |
-                                      instance->generic.cnt;
-                            hop = subghz_protocol_keeloq_common_encrypt(
-                                decrypt, manufacture_code->key);
-                            break;
-                        case KEELOQ_LEARNING_UNKNOWN:
-                            if(kl_type_en == 1) {
-                                hop = subghz_protocol_keeloq_common_encrypt(
-                                    decrypt, manufacture_code->key);
-                            }
-                            if(kl_type_en == 2) {
-                                man = subghz_protocol_keeloq_common_normal_learning(
-                                    fix, manufacture_code->key);
-                                hop = subghz_protocol_keeloq_common_encrypt(decrypt, man);
-                            }
-                            if(kl_type_en == 3) {
-                                man = subghz_protocol_keeloq_common_secure_learning(
-                                    fix, instance->generic.seed, manufacture_code->key);
-                                hop = subghz_protocol_keeloq_common_encrypt(decrypt, man);
-                            }
-                            if(kl_type_en == 4) {
-                                man = subghz_protocol_keeloq_common_magic_xor_type1_learning(
-                                    instance->generic.serial, manufacture_code->key);
-                                hop = subghz_protocol_keeloq_common_encrypt(decrypt, man);
-                            }
-                            break;
-                        }
+                    if(strcmp(
+                           furi_string_get_cstr(manufacture_code->name),
+                           instance->manufacture_name) != 0) {
+                        continue;
+                    }
+                    const uint64_t key = manufacture_code->key;
+                    uint64_t man = key;
+                    uint32_t type = manufacture_code->type;
+                    // Old type selector fixage for compatibilitiy with old signal files
+                    // Types 1 to 4 are the same in both
+                    if(type == KEELOQ_LEARNING_UNKNOWN &&
+                       instance->keystore->kl_type <= KEELOQ_LEARNING_MAGIC_XOR_TYPE_1) {
+                        type = instance->keystore->kl_type;
+                    }
+                    bool known = true;
+                    switch(type) {
+                    case KEELOQ_LEARNING_SIMPLE:
+                        break;
+                    case KEELOQ_LEARNING_NORMAL:
+                        man = subghz_protocol_keeloq_common_normal_learning(fix, key);
+                        break;
+                    case KEELOQ_LEARNING_SECURE:
+                        man = subghz_protocol_keeloq_common_secure_learning(
+                            fix, instance->generic.seed, key);
+                        break;
+                    case KEELOQ_LEARNING_MAGIC_XOR_TYPE_1:
+                        man = subghz_protocol_keeloq_common_magic_xor_type1_learning(serial, key);
+                        break;
+                    case KEELOQ_LEARNING_MAGIC_SERIAL_TYPE_1:
+                        man = subghz_protocol_keeloq_common_magic_serial_type1_learning(fix, key);
+                        break;
+                    case KEELOQ_LEARNING_AERF:
+                        man = subghz_protocol_keeloq_common_learning_aerf(fix, key);
+                        break;
+                    case KEELOQ_LEARNING_ERREKA:
+                        man = subghz_protocol_keeloq_common_learning_erreka(
+                            fix, instance->generic.seed, key);
+                        break;
+                    case KEELOQ_LEARNING_PUJOL:
+                        man = subghz_protocol_keeloq_common_learning_pujol(fix, key);
+                        break;
+                    case KEELOQ_LEARNING_SIMPLE_JCM:
+                        //Simple Learning 8 bit serial
+                        hop_serial = serial & 0xFF;
+                        break;
+                    default:
+                        known = false;
                         break;
                     }
+                    if(known) {
+                        hop = subghz_protocol_keeloq_common_encrypt(
+                            (uint32_t)btn << 28 | hop_serial << 16 | cnt, man);
+                    }
+                    break;
                 }
         }
     }
@@ -574,6 +486,13 @@ bool subghz_protocol_keeloq_seed_create_data(
     return false;
 }
 
+static const SubGhzBlockPwmBits subghz_protocol_keeloq_bits = {
+    .pulse =
+        {{subghz_protocol_keeloq_const.te_long, subghz_protocol_keeloq_const.te_short},
+         {subghz_protocol_keeloq_const.te_short, subghz_protocol_keeloq_const.te_long}},
+    .level = true,
+};
+
 static size_t subghz_protocol_encoder_keeloq_encode_to_timings(
     SubGhzProtocolEncoderKeeloq* instance,
     uint8_t btn,
@@ -591,44 +510,23 @@ static size_t subghz_protocol_encoder_keeloq_encode_to_timings(
     }
 
     //Send header
-    for(uint8_t i = 11; i > 0; i--) {
-        instance->encoder.upload[index++] =
-            level_duration_make(true, (uint32_t)subghz_protocol_keeloq_const.te_short);
-        instance->encoder.upload[index++] =
-            level_duration_make(false, (uint32_t)subghz_protocol_keeloq_const.te_short);
-    }
-    instance->encoder.upload[index++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_keeloq_const.te_short);
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_keeloq_const.te_short * 10);
-
-    //Send key data
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_keeloq_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_keeloq_const.te_long);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_keeloq_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_keeloq_const.te_short);
-        }
-    }
-    // +send 2 status bit
-    instance->encoder.upload[index++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_keeloq_const.te_short);
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_keeloq_const.te_long);
-    // send end
-    instance->encoder.upload[index++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_keeloq_const.te_short);
-    instance->encoder.upload[index++] = level_duration_make(false, gap_duration);
-
-    return index;
+    LevelDuration* upload = &instance->encoder.upload[index];
+    // Header
+    upload = subghz_block_upload_pairs(upload, 12, subghz_protocol_keeloq_const.te_short);
+    upload[-1].duration = subghz_protocol_keeloq_const.te_short * 10;
+    // Key data
+    upload = subghz_block_upload_bits(
+        upload,
+        &subghz_protocol_keeloq_bits,
+        instance->generic.data,
+        instance->generic.data_count_bit,
+        1);
+    // Status bits: 2 (RPT, VLOW) without the end, then the pause
+    *upload++ = level_duration_make(true, subghz_protocol_keeloq_const.te_short);
+    *upload++ = level_duration_make(false, subghz_protocol_keeloq_const.te_long);
+    *upload++ = level_duration_make(true, subghz_protocol_keeloq_const.te_short);
+    *upload++ = level_duration_make(false, gap_duration);
+    return upload - instance->encoder.upload;
 }
 
 /**
@@ -740,17 +638,8 @@ SubGhzProtocolStatus
             FURI_LOG_D(TAG, "ENCODER: Missing Manufacture");
         }
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-
-        uint32_t tmp_counter_mode;
-        if(flipper_format_read_uint32(flipper_format, "CounterMode", &tmp_counter_mode, 1)) {
-            keeloq_counter_mode = (uint8_t)tmp_counter_mode;
-        } else {
-            keeloq_counter_mode = 0;
-        }
+        // Read counter mode
+        if(!subghz_block_read_counter_mode(flipper_format, &keeloq_counter_mode)) break;
 
         if(!flipper_format_rewind(flipper_format)) {
             FURI_LOG_E(TAG, "Rewind error");
@@ -761,8 +650,7 @@ SubGhzProtocolStatus
             &instance->generic, instance->keystore, &instance->manufacture_name);
 
         // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
+        subghz_block_encoder_read_repeat(instance, flipper_format);
 
         if(!subghz_protocol_encoder_keeloq_get_upload(instance, instance->generic.btn)) {
             ret = SubGhzProtocolStatusErrorEncoderGetUpload;
@@ -773,12 +661,7 @@ SubGhzProtocolStatus
             ret = SubGhzProtocolStatusErrorParserOthers;
             break;
         }
-        uint8_t key_data[sizeof(uint64_t)] = {0};
-        for(size_t i = 0; i < sizeof(uint64_t); i++) {
-            key_data[sizeof(uint64_t) - i - 1] = (instance->generic.data >> (i * 8)) & 0xFF;
-        }
-        if(!flipper_format_update_hex(flipper_format, "Key", key_data, sizeof(uint64_t))) {
-            FURI_LOG_E(TAG, "Unable to add Key");
+        if(!subghz_block_update_hex64(flipper_format, "Key", instance->generic.data)) {
             ret = SubGhzProtocolStatusErrorParserKey;
             break;
         }
@@ -814,9 +697,8 @@ LevelDuration subghz_protocol_encoder_keeloq_yield(void* context) {
 }
 
 void* subghz_protocol_decoder_keeloq_alloc(SubGhzEnvironment* environment) {
-    SubGhzProtocolDecoderKeeloq* instance = malloc(sizeof(SubGhzProtocolDecoderKeeloq));
-    instance->base.protocol = &subghz_protocol_keeloq;
-    instance->generic.protocol_name = instance->base.protocol->name;
+    SubGhzProtocolDecoderKeeloq* instance =
+        subghz_block_decoder_alloc(&subghz_protocol_keeloq, sizeof(SubGhzProtocolDecoderKeeloq));
     instance->keystore = subghz_environment_get_keystore(environment);
     instance->manufacture_from_file = furi_string_alloc();
 
@@ -1482,17 +1364,8 @@ SubGhzProtocolStatus
             FURI_LOG_D(TAG, "DECODER: Missing Manufacture");
         }
 
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            break;
-        }
-
-        uint32_t tmp_counter_mode;
-        if(flipper_format_read_uint32(flipper_format, "CounterMode", &tmp_counter_mode, 1)) {
-            keeloq_counter_mode = (uint8_t)tmp_counter_mode;
-        } else {
-            keeloq_counter_mode = 0;
-        }
+        // Read counter mode
+        if(!subghz_block_read_counter_mode(flipper_format, &keeloq_counter_mode)) break;
 
         if(!flipper_format_rewind(flipper_format)) {
             FURI_LOG_E(TAG, "Rewind error");

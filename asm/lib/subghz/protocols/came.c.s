@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"came.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_came_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"CAME\000"
 	.section	.text.subghz_protocol_encoder_came_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_came_alloc
@@ -30,30 +27,16 @@
 subghz_protocol_encoder_came_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L15
 	movs	r3, #3
-	str	r3, [r0, #8]
-	movs	r3, #128
-	mov	r4, r0
-	str	r3, [r0, #16]
-	mov	r0, #512
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	movs	r2, #128
+	movs	r1, #72
+	b	subghz_block_encoder_alloc
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_came
-	.word	.LC0
 	.size	subghz_protocol_encoder_came_alloc, .-subghz_protocol_encoder_came_alloc
 	.section	.text.subghz_protocol_decoder_came_alloc,"ax",%progbits
 	.align	1
@@ -65,19 +48,14 @@ subghz_protocol_encoder_came_alloc:
 subghz_protocol_decoder_came_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #88
-	bl	malloc
-	ldr	r2, .L18
-	str	r2, [r0]
-	ldr	r2, .L18+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L19:
+	@ link register save eliminated.
+	ldr	r0, .L20
+	movs	r1, #88
+	b	subghz_block_decoder_alloc
+.L21:
 	.align	2
-.L18:
+.L20:
 	.word	subghz_protocol_came
-	.word	.LC0
 	.size	subghz_protocol_decoder_came_alloc, .-subghz_protocol_decoder_came_alloc
 	.section	.text.subghz_protocol_decoder_came_feed,"ax",%progbits
 	.align	1
@@ -215,11 +193,11 @@ subghz_protocol_decoder_came_feed:
 	.word	16777409
 	.size	subghz_protocol_decoder_came_feed, .-subghz_protocol_decoder_came_feed
 	.section	.rodata.subghz_protocol_decoder_came_get_string.str1.1,"aMS",%progbits,1
-.LC1:
+.LC0:
 	.ascii	"Prastel\000"
-.LC2:
+.LC1:
 	.ascii	"Airforce\000"
-.LC3:
+.LC2:
 	.ascii	"%s %dbit\015\012Key:0x%08lX\015\012Yek:0x%08lX\015\012"
 	.ascii	"\000"
 	.section	.text.subghz_protocol_decoder_came_get_string,"ax",%progbits
@@ -264,121 +242,15 @@ subghz_protocol_decoder_came_get_string:
 .L82:
 	.align	2
 .L81:
-	.word	.LC2
-	.word	.LC3
 	.word	.LC1
+	.word	.LC2
+	.word	.LC0
 	.size	subghz_protocol_decoder_came_get_string, .-subghz_protocol_decoder_came_get_string
-	.section	.rodata.subghz_protocol_encoder_came_deserialize.str1.1,"aMS",%progbits,1
-.LC4:
+	.section	.rodata.subghz_protocol_decoder_came_deserialize.str1.1,"aMS",%progbits,1
+.LC3:
 	.ascii	"Wrong number of bits in key\000"
-.LC5:
+.LC4:
 	.ascii	"SubGhzProtocolCame\000"
-.LC6:
-	.ascii	"Repeat\000"
-.LC7:
-	.ascii	"Size upload exceeds allocated encoder buffer.\000"
-	.section	.text.subghz_protocol_encoder_came_deserialize,"ax",%progbits
-	.align	1
-	.global	subghz_protocol_encoder_came_deserialize
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_protocol_encoder_came_deserialize, %function
-subghz_protocol_encoder_came_deserialize:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
-	mov	r4, r0
-	adds	r0, r0, #24
-	mov	r6, r1
-	bl	subghz_block_generic_deserialize
-	mov	r5, r0
-	cbnz	r0, .L83
-	ldrh	r3, [r4, #52]
-	cmp	r3, #42
-	bls	.L85
-	ldr	r2, .L94
-	ldr	r1, .L94+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r5, #10
-.L83:
-	mov	r0, r5
-	pop	{r3, r4, r5, r6, r7, pc}
-.L85:
-	ldr	r1, .L94+8
-	movs	r3, #1
-	add	r2, r4, #8
-	mov	r0, r6
-	bl	flipper_format_read_uint32
-	ldrh	r3, [r4, #52]
-	ldr	r0, [r4, #16]
-	adds	r2, r3, #1
-	cmp	r0, r2, lsl #1
-	lsl	r1, r2, #1
-	bcs	.L86
-	ldr	r2, .L94+12
-	ldr	r1, .L94+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r5, #11
-	b	.L83
-.L86:
-	sub	r2, r3, #12
-	uxth	r2, r2
-	cmp	r2, #30
-	str	r1, [r4, #16]
-	itt	ls
-	ldrls	r1, .L94+16
-	ldrbls	r1, [r1, r2]	@ zero_extendqisi2
-	ldr	r2, [r4, #20]
-	it	hi
-	movhi	r1, #16
-	mov	r0, #320
-	muls	r1, r0, r1
-	orr	r1, r1, #1073741824
-	str	r1, [r2]
-	ldr	r1, .L94+20
-	str	r1, [r2, #4]
-	uxtb	r3, r3
-	adds	r2, r2, #8
-.L93:
-	subs	r3, r3, #1
-	bcs	.L90
-	movs	r3, #1
-	strb	r3, [r4, #4]
-	b	.L83
-.L90:
-	ldrd	r1, r7, [r4, #32]
-	rsb	r6, r3, #32
-	sub	r0, r3, #32
-	lsrs	r1, r1, r3
-	lsl	r6, r7, r6
-	lsr	r0, r7, r0
-	orrs	r1, r1, r6
-	orrs	r1, r1, r0
-	lsls	r1, r1, #31
-	add	ip, r2, #4
-	ittee	pl
-	movpl	r0, #320
-	movpl	r1, #640
-	movmi	r0, #640
-	movmi	r1, #320
-	orr	r0, r0, #1073741824
-	orr	r1, r1, #-2147483648
-	str	r0, [r2], #8
-	str	r1, [ip]
-	b	.L93
-.L95:
-	.align	2
-.L94:
-	.word	.LC4
-	.word	.LC5
-	.word	.LC6
-	.word	.LC7
-	.word	CSWTCH.52
-	.word	-2147483328
-	.size	subghz_protocol_encoder_came_deserialize, .-subghz_protocol_encoder_came_deserialize
 	.section	.text.subghz_protocol_decoder_came_deserialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_came_deserialize
@@ -393,27 +265,87 @@ subghz_protocol_decoder_came_deserialize:
 	mov	r4, r0
 	adds	r0, r0, #40
 	bl	subghz_block_generic_deserialize
-	cbnz	r0, .L96
+	cbnz	r0, .L83
 	ldrh	r3, [r4, #68]
 	cmp	r3, #42
-	bls	.L96
+	bls	.L83
 	movs	r0, #2
-	ldr	r2, .L98
-	ldr	r1, .L98+4
+	ldr	r2, .L85
+	ldr	r1, .L85+4
 	bl	furi_log_print_format
 	mvn	r0, #10
-.L96:
+.L83:
 	pop	{r4, pc}
-.L99:
+.L86:
 	.align	2
-.L98:
+.L85:
+	.word	.LC3
 	.word	.LC4
-	.word	.LC5
 	.size	subghz_protocol_decoder_came_deserialize, .-subghz_protocol_decoder_came_deserialize
-	.section	.rodata.CSWTCH.52,"a"
-	.type	CSWTCH.52, %object
-	.size	CSWTCH.52, 31
-CSWTCH.52:
+	.section	.text.subghz_protocol_encoder_came_deserialize,"ax",%progbits
+	.align	1
+	.global	subghz_protocol_encoder_came_deserialize
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_protocol_encoder_came_deserialize, %function
+subghz_protocol_encoder_came_deserialize:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r3, r4, r5, lr}
+	mov	r4, r0
+	adds	r0, r0, #24
+	mov	r5, r1
+	bl	subghz_block_generic_deserialize
+	cbnz	r0, .L87
+	ldrh	r3, [r4, #52]
+	cmp	r3, #42
+	bls	.L89
+	movs	r0, #2
+	ldr	r2, .L92
+	ldr	r1, .L92+4
+	bl	furi_log_print_format
+	mvn	r0, #10
+.L87:
+	pop	{r3, r4, r5, pc}
+.L89:
+	mov	r1, r5
+	mov	r0, r4
+	bl	subghz_block_encoder_read_repeat
+	ldr	r1, .L92+8
+	movs	r2, #1
+	mov	r0, r4
+	bl	subghz_block_encoder_start
+	cmp	r0, #0
+	bne	.L87
+	ldrh	r3, [r4, #52]
+	subs	r3, r3, #12
+	uxth	r3, r3
+	cmp	r3, #30
+	itt	ls
+	ldrls	r2, .L92+12
+	ldrbls	r3, [r2, r3]	@ zero_extendqisi2
+	ldr	r2, [r4, #20]
+	mov	r1, #320
+	it	hi
+	movhi	r3, #16
+	muls	r3, r1, r3
+	ldr	r1, [r2]
+	bfi	r1, r3, #0, #30
+	str	r1, [r2]
+	b	.L87
+.L93:
+	.align	2
+.L92:
+	.word	.LC3
+	.word	.LC4
+	.word	subghz_protocol_came_pwm
+	.word	CSWTCH.17
+	.size	subghz_protocol_encoder_came_deserialize, .-subghz_protocol_encoder_came_deserialize
+	.section	.rodata.CSWTCH.17,"a"
+	.type	CSWTCH.17, %object
+	.size	CSWTCH.17, 31
+CSWTCH.17:
 	.byte	47
 	.byte	16
 	.byte	16
@@ -445,13 +377,32 @@ CSWTCH.52:
 	.byte	16
 	.byte	16
 	.byte	76
+	.section	.rodata.subghz_protocol_came_pwm,"a"
+	.align	1
+	.type	subghz_protocol_came_pwm, %object
+	.size	subghz_protocol_came_pwm, 26
+subghz_protocol_came_pwm:
+	.short	320
+	.short	640
+	.short	640
+	.short	320
+	.space	2
+	.space	1
+	.byte	2
+	.space	6
+	.short	5120
+	.short	320
+	.space	4
 	.global	subghz_protocol_came
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC5:
+	.ascii	"CAME\000"
 	.section	.rodata.subghz_protocol_came,"a"
 	.align	2
 	.type	subghz_protocol_came, %object
 	.size	subghz_protocol_came, 20
 subghz_protocol_came:
-	.word	.LC0
+	.word	.LC5
 	.byte	1
 	.space	1
 	.short	942

@@ -1,5 +1,5 @@
 @ Main firmware build of lib/lfrfid/tools/fsk_demod.c
-@ hand-written: -
+@ hand-written: fsk_demod_feed
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -56,64 +56,70 @@ fsk_demod_alloc:
 	strb	r3, [r0, #32]
 	pop	{r3, r4, r5, r6, r7, pc}
 	.size	fsk_demod_alloc, .-fsk_demod_alloc
+@ void fsk_demod_feed(FSKDemod* demod, bool polarity, uint32_t time, bool* value, uint32_t* count)
+@
+@ Same as in C, without saved registers. 8 decoders call it for every pulse.
+@ FSKDemod: 0 low_time, 4 low_pulses, 8 hi_time, 12 hi_pulses, 16 invert, 20 mid_time,
+@ 24 time, 28 count, 32 last_pulse
+@
+@ r0 demod     r2 time, then pulse     r3 value     r12 count
 	.section	.text.fsk_demod_feed,"ax",%progbits
-	.align	1
+	.align	3
 	.global	fsk_demod_feed
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	fsk_demod_feed, %function
 fsk_demod_feed:
-	@ args = 4, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, lr}
-	ldr	r5, [sp, #16]
-	movs	r4, #0
-	str	r4, [r5]
-	cbz	r1, .L6
+	ldr	r12, [sp]
+	cbz	r1, 1f
+	movs	r1, #0
+	str	r1, [r12]
 	str	r2, [r0, #24]
-.L5:
-	pop	{r4, r5, r6, pc}
-.L6:
+	bx	lr
+
+1:	str	r1, [r12]
 	ldr	r1, [r0, #24]
 	add	r2, r2, r1
-	ldr	r1, [r0]
 	str	r2, [r0, #24]
+	ldr	r1, [r0]
 	cmp	r2, r1
-	bcc	.L8
+	blo	4f
 	ldr	r1, [r0, #8]
 	cmp	r2, r1
-	bcs	.L8
+	bhs	4f
 	ldr	r1, [r0, #20]
-	ldrb	r6, [r0, #32]	@ zero_extendqisi2
 	cmp	r2, r1
+	ite	lo
+	movlo	r2, #0
+	movhs	r2, #1
+	ldrb	r1, [r0, #32]
+	cmp	r1, r2
 	ldr	r1, [r0, #28]
-	ite	cc
-	movcc	r2, #0
-	movcs	r2, #1
-	adds	r4, r1, #1
-	cmp	r6, r2
-	str	r4, [r0, #28]
-	beq	.L5
-	ldrb	r4, [r0, #16]	@ zero_extendqisi2
-	adds	r1, r1, #2
-	cbz	r6, .L9
-	eor	r4, r4, #1
-	ldr	r6, [r0, #12]
-	udiv	r1, r1, r6
-.L10:
-	strb	r4, [r3]
-	movs	r3, #0
-	str	r1, [r5]
-	str	r3, [r0, #28]
+	add	r1, r1, #1
+	bne	2f
+	str	r1, [r0, #28]
+	bx	lr
+
+2:	adds	r1, r1, #1		@ data_count
 	strb	r2, [r0, #32]
-	b	.L5
-.L9:
-	ldr	r6, [r0, #4]
-	udiv	r1, r1, r6
-	b	.L10
-.L8:
-	movs	r3, #0
-	str	r3, [r0, #28]
-	b	.L5
+	cbz	r2, 3f			@ the last pulse was the other one
+	ldr	r2, [r0, #4]
+	udiv	r1, r1, r2
+	ldrb	r2, [r0, #16]
+	str	r1, [r12]
+	movs	r1, #0
+	strb	r2, [r3]
+	str	r1, [r0, #28]
+	bx	lr
+3:	ldr	r2, [r0, #12]
+	udiv	r1, r1, r2
+	ldrb	r2, [r0, #16]
+	str	r1, [r12]
+	eor	r2, r2, #1
+	movs	r1, #0
+	strb	r2, [r3]
+4:	movs	r1, #0
+	str	r1, [r0, #28]
+	bx	lr
 	.size	fsk_demod_feed, .-fsk_demod_feed

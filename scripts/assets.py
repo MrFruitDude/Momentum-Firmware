@@ -149,7 +149,8 @@ class Main(App):
         self.parser_packs.set_defaults(func=self.packs)
 
     def _icon2header(self, file):
-        image = file2image(file)
+        # For the firmware, every byte counts
+        image = file2image(file, best=bool(self.args.fw_bundle))
         if image.width > MAX_IMAGE_WIDTH or image.height > MAX_IMAGE_HEIGHT:
             raise Exception(
                 f"Image {file} is too big ({image.width}x{image.height} vs. {MAX_IMAGE_WIDTH}x{MAX_IMAGE_HEIGHT})"

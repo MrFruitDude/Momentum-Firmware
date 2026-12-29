@@ -1,5 +1,5 @@
 @ Main firmware build of lib/bit_lib/bit_lib.c
-@ hand-written: -
+@ hand-written: bit_lib_crc16 bit_lib_crc8 bit_lib_get_bits bit_lib_push_bit bit_lib_reverse_16_fast bit_lib_reverse_8_fast
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -17,35 +17,43 @@
 	.eabi_attribute 18, 4
 	.file	"bit_lib.c"
 	.text
+@ void bit_lib_push_bit(uint8_t* data, size_t data_size, bool bit)
+@
+@ Shifts the whole array left by one bit, the new bit is the last one. Does 4 bytes at
+@ a time from the end, with the bit between two steps in the carry flag. So nothing in
+@ the loops may change it: teq without a shift doesn't. Works for any address (ldr/str).
+@
+@ r0 data     r2 word     r3 position, going down     r12 end of the first 0 to 3 bytes
 	.section	.text.bit_lib_push_bit,"ax",%progbits
-	.align	1
+	.align	3
 	.global	bit_lib_push_bit
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	bit_lib_push_bit, %function
 bit_lib_push_bit:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, lr}
-	mov	r3, r0
-	subs	r5, r1, #1
-	add	r1, r1, r0
-.L2:
-	adds	r3, r3, #1
-	cmp	r1, r3
-	bne	.L3
-	ldrb	r3, [r0, r5]	@ zero_extendqisi2
-	orr	r2, r2, r3, lsl #1
-	strb	r2, [r0, r5]
-	pop	{r4, r5, r6, pc}
-.L3:
-	ldrb	r4, [r3, #-1]	@ zero_extendqisi2
-	ldrb	r6, [r3]	@ zero_extendqisi2
-	lsls	r4, r4, #1
-	orr	r4, r4, r6, lsr #7
-	strb	r4, [r3, #-1]
-	b	.L2
+	add	r3, r0, r1
+	and	r12, r1, #3
+	add	r12, r12, r0
+	lsrs	r2, r2, #1		@ carry = bit
+	teq	r3, r12
+	beq	2f
+1:	ldr	r2, [r3, #-4]!
+	rev	r2, r2
+	adcs	r2, r2, r2
+	rev	r2, r2
+	str	r2, [r3]
+	teq	r3, r12
+	bne	1b
+2:	teq	r3, r0
+	beq	4f
+3:	ldrb	r2, [r3, #-1]!
+	adc	r2, r2, r2
+	strb	r2, [r3]
+	lsls	r2, r2, #24		@ carry = bit 8
+	teq	r3, r0
+	bne	3b
+4:	bx	lr
 	.size	bit_lib_push_bit, .-bit_lib_push_bit
 	.section	.text.bit_lib_set_bit,"ax",%progbits
 	.align	1
@@ -85,14 +93,15 @@ bit_lib_set_bits:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	cmp	r3, #8
-	push	{r4, r5, r6, lr}
+	push	{r3, r4, r5, r6, r7, lr}
+	mov	r6, r0
 	mov	r5, r1
-	mov	r6, r2
+	mov	r7, r2
 	bls	.L8
 .L12:
 	mov	ip, #2
 	.syntax unified
-	sukima77:
+	sukima78:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -102,16 +111,17 @@ bit_lib_set_bits:
 	subs	r3, r3, #1
 	uxtb	r4, r3
 .L10:
-	asr	r2, r6, r4
+	asr	r2, r7, r4
 	subs	r4, r4, #1
 	mov	r1, r5
 	and	r2, r2, #1
+	mov	r0, r6
 	uxtb	r4, r4
 	bl	bit_lib_set_bit
 	cmp	r4, #255
 	add	r5, r5, #1
 	bne	.L10
-	pop	{r4, r5, r6, pc}
+	pop	{r3, r4, r5, r6, r7, pc}
 	.size	bit_lib_set_bits, .-bit_lib_set_bits
 	.section	.text.bit_lib_get_bit,"ax",%progbits
 	.align	1
@@ -132,37 +142,31 @@ bit_lib_get_bit:
 	and	r0, r0, #1
 	bx	lr
 	.size	bit_lib_get_bit, .-bit_lib_get_bit
+@ uint8_t bit_lib_get_bits(const uint8_t* data, size_t position, uint8_t length)
+@
+@ Reads the second byte only when the position is inside of a byte, like the C
+@ version. A length of 0 or above 8 gives 0 there, and here too: shifts by a
+@ register use its low 8 bits, and 32 or more clears everything.
 	.section	.text.bit_lib_get_bits,"ax",%progbits
-	.align	1
+	.align	2
 	.global	bit_lib_get_bits
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	bit_lib_get_bits, %function
+
 bit_lib_get_bits:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	lsrs	r4, r1, #3
-	ands	r1, r1, #7
-	ldrb	r3, [r0, r4]	@ zero_extendqisi2
+	add	r3, r0, r1, lsr #3
+	ldrb	r0, [r3]
 	rsb	r2, r2, #8
-	bne	.L15
-	asrs	r3, r3, r2
-	uxtb	r0, r3
-.L16:
-	pop	{r4, pc}
-.L15:
-	add	r0, r0, r4
-	rsb	r4, r1, #8
-	ldrb	r0, [r0, #1]	@ zero_extendqisi2
-	lsls	r3, r3, r1
-	asrs	r0, r0, r4
-	orrs	r0, r0, r3
-	uxtb	r0, r0
-	asrs	r0, r0, r2
-	uxtb	r0, r0
-	b	.L16
+	ands	r1, r1, #7
+	beq	1f
+	ldrb	r3, [r3, #1]
+	orr	r0, r3, r0, lsl #8
+	lsls	r0, r0, r1
+	ubfx	r0, r0, #8, #8
+1:	lsrs	r0, r0, r2
+	bx	lr
 	.size	bit_lib_get_bits, .-bit_lib_get_bits
 	.section	.text.bit_lib_get_bits_16,"ax",%progbits
 	.align	1
@@ -474,7 +478,7 @@ bit_lib_test_parity_32:
 	beq	.L38
 	ldr	ip, .L43
 	.syntax unified
-	sukima518:
+	sukima520:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -597,13 +601,15 @@ bit_lib_add_parity:
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
 .L66:
-	lsls	r2, r3, #1
+	lsls	r3, r3, #1
+	str	r3, [sp, #28]
 	ldr	r3, [sp, #24]
 	ldr	r0, [sp, #8]
 	adds	r1, r3, r6
 	bl	bit_lib_get_bit
+	ldr	r3, [sp, #28]
 	ldr	r1, [sp, #4]
-	orr	r3, r0, r2
+	orrs	r3, r3, r0
 	mov	r2, r0
 	mov	r0, r4
 	str	r3, [sp, #28]
@@ -674,9 +680,9 @@ bit_lib_add_parity:
 	.thumb_func
 	.type	bit_lib_remove_bit_every_nth, %function
 bit_lib_remove_bit_every_nth:
-	@ args = 0, pretend = 0, frame = 0
+	@ args = 0, pretend = 0, frame = 8
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r7, r8, r9, r10, fp, lr}
+	push	{r0, r1, r4, r5, r7, r8, r9, r10, fp, lr}
 	mov	r8, r1
 	movs	r1, #0
 	mov	r10, r2
@@ -696,6 +702,8 @@ bit_lib_remove_bit_every_nth:
 	add	r5, r5, r4
 .L75:
 	mov	r0, r5
+	add	sp, sp, #8
+	@ sp needed
 	pop	{r4, r5, r7, r8, r9, r10, fp, pc}
 .L78:
 	add	fp, r1, #1
@@ -704,8 +712,10 @@ bit_lib_remove_bit_every_nth:
 	cbz	r3, .L77
 	add	r1, r1, r8
 	mov	r0, r7
+	str	r2, [sp, #4]
 	bl	bit_lib_get_bit
 	adds	r4, r4, #1
+	ldr	r2, [sp, #4]
 	uxtb	r4, r4
 	orr	r0, r0, r2, lsl #1
 	cmp	r4, #8
@@ -789,6 +799,7 @@ bit_lib_reverse_bits:
 	bl	bit_lib_set_bit
 	mov	r2, r8
 	mov	r1, r9
+	mov	r0, r5
 	bl	bit_lib_set_bit
 	adds	r6, r6, #1
 	subs	r4, r4, #1
@@ -944,197 +955,133 @@ bit_lib_print_regions:
 	.word	.LC2
 	.word	.LC1
 	.size	bit_lib_print_regions, .-bit_lib_print_regions
+@ uint16_t bit_lib_reverse_16_fast(uint16_t data)
+@
+@ The low half ends up reversed in the top half.
 	.section	.text.bit_lib_reverse_16_fast,"ax",%progbits
-	.align	1
+	.align	2
 	.global	bit_lib_reverse_16_fast
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	bit_lib_reverse_16_fast, %function
+
 bit_lib_reverse_16_fast:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	lsls	r3, r0, #15
-	asrs	r2, r0, #13
-	orr	r3, r3, r0, lsr #15
-	and	r2, r2, #2
-	orrs	r3, r3, r2
-	asrs	r2, r0, #11
-	and	r2, r2, #4
-	orrs	r3, r3, r2
-	asrs	r2, r0, #9
-	and	r2, r2, #8
-	orrs	r3, r3, r2
-	asrs	r2, r0, #7
-	and	r2, r2, #16
-	orrs	r3, r3, r2
-	asrs	r2, r0, #5
-	and	r2, r2, #32
-	orrs	r3, r3, r2
-	asrs	r2, r0, #3
-	and	r2, r2, #64
-	orrs	r3, r3, r2
-	asrs	r2, r0, #1
-	and	r2, r2, #128
-	orrs	r3, r3, r2
-	lsls	r2, r0, #1
-	and	r2, r2, #256
-	orrs	r3, r3, r2
-	lsls	r2, r0, #3
-	and	r2, r2, #512
-	orrs	r3, r3, r2
-	lsls	r2, r0, #5
-	and	r2, r2, #1024
-	orrs	r3, r3, r2
-	lsls	r2, r0, #7
-	and	r2, r2, #2048
-	orrs	r3, r3, r2
-	lsls	r2, r0, #9
-	and	r2, r2, #4096
-	orrs	r3, r3, r2
-	lsls	r2, r0, #11
-	and	r2, r2, #8192
-	lsls	r0, r0, #13
-	orrs	r3, r3, r2
-	and	r0, r0, #16384
-	orrs	r0, r0, r3
-	uxth	r0, r0
+	rbit	r0, r0
+	lsrs	r0, r0, #16
 	bx	lr
 	.size	bit_lib_reverse_16_fast, .-bit_lib_reverse_16_fast
+@ uint8_t bit_lib_reverse_8_fast(uint8_t byte)
+@
+@ The low byte ends up reversed in the top byte.
 	.section	.text.bit_lib_reverse_8_fast,"ax",%progbits
-	.align	1
+	.align	2
 	.global	bit_lib_reverse_8_fast
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	bit_lib_reverse_8_fast, %function
+
 bit_lib_reverse_8_fast:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	lsls	r3, r0, #4
-	uxtb	r3, r3
-	orr	r0, r3, r0, lsr #4
-	asrs	r2, r0, #2
-	lsls	r3, r0, #2
-	and	r2, r2, #51
-	and	r3, r3, #204
-	orrs	r3, r3, r2
-	asrs	r0, r3, #1
-	lsls	r3, r3, #1
-	and	r3, r3, #170
-	and	r0, r0, #85
-	orrs	r0, r0, r3
+	rbit	r0, r0
+	lsrs	r0, r0, #24
 	bx	lr
 	.size	bit_lib_reverse_8_fast, .-bit_lib_reverse_8_fast
+@ uint16_t bit_lib_crc8(uint8_t const* data, size_t data_size, uint8_t polynom,
+@	uint8_t init, bool ref_in, bool ref_out, uint8_t xor_out)
+@
+@ The CRC and the polynomial are kept in the top bits, so that the bit that
+@ decides about the exclusive or falls into the carry flag.
+@
+@ r0	data
+@ r1	bytes left
+@ r2	polynomial << 24
+@ r3	CRC << 24
+@ r4	ref_in
+@ r12	next byte << 24
 	.section	.text.bit_lib_crc8,"ax",%progbits
-	.align	1
+	.align	2
 	.global	bit_lib_crc8
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	bit_lib_crc8, %function
+
 bit_lib_crc8:
-	@ args = 12, pretend = 0, frame = 8
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r0, r1, r4, r5, r6, r7, r8, lr}
-	ldrb	r8, [sp, #32]	@ zero_extendqisi2
-	ldrb	r7, [sp, #36]	@ zero_extendqisi2
-	strb	r3, [sp, #6]
-	mov	r6, r2
-	mov	r4, r0
-	adds	r5, r0, r1
-.L117:
-	cmp	r5, r4
-	bne	.L122
-	cbz	r7, .L123
-	movs	r2, #8
-	movs	r1, #0
-	add	r0, sp, #6
-	bl	bit_lib_reverse_bits
-.L123:
-	ldrb	r3, [sp, #6]	@ zero_extendqisi2
-	ldrb	r0, [sp, #40]	@ zero_extendqisi2
-	eors	r0, r0, r3
-	add	sp, sp, #8
-	@ sp needed
-	pop	{r4, r5, r6, r7, r8, pc}
-.L122:
-	ldrb	r3, [r4], #1	@ zero_extendqisi2
-	strb	r3, [sp, #7]
-	cmp	r8, #0
-	beq	.L118
-	movs	r2, #8
-	movs	r1, #0
-	add	r0, sp, #7
-	bl	bit_lib_reverse_bits
-.L118:
-	ldrb	r2, [sp, #7]	@ zero_extendqisi2
-	ldrb	r3, [sp, #6]	@ zero_extendqisi2
-	eors	r3, r3, r2
-	movs	r2, #8
-.L121:
-	tst	r3, #128
-	lsl	r3, r3, #1
-	it	ne
-	eorne	r3, r3, r6
-	subs	r2, r2, #1
-	uxtb	r3, r3
-	bne	.L121
-	strb	r3, [sp, #6]
-	b	.L117
+	push	{r4, lr}
+	ldrb	r4, [sp, #8]
+	lsls	r2, r2, #24
+	lsls	r3, r3, #24
+	cbz	r1, 2f
+	.align	3
+1:	ldrb	r12, [r0], #1
+	cmp	r4, #0
+	ite	ne
+	rbitne	r12, r12
+	reveq	r12, r12
+	eor	r3, r3, r12
+	.rept	8
+	lsls	r3, r3, #1
+	it	cs
+	eorcs	r3, r3, r2
+	.endr
+	subs	r1, r1, #1
+	bne	1b
+2:	ldrb	r4, [sp, #12]		@ ref_out
+	ldrb	r2, [sp, #16]		@ xor_out
+	lsrs	r0, r3, #24
+	cbz	r4, 3f
+	rbit	r0, r3			@ the top bits, reversed, are the low bits
+3:	eors	r0, r0, r2
+	pop	{r4, pc}
 	.size	bit_lib_crc8, .-bit_lib_crc8
+@ uint16_t bit_lib_crc16(uint8_t const* data, size_t data_size, uint16_t polynom,
+@	uint16_t init, bool ref_in, bool ref_out, uint16_t xor_out)
+@
+@ The CRC and the polynomial are kept in the top bits, so that the bit that
+@ decides about the exclusive or falls into the carry flag.
+@
+@ r0	data
+@ r1	bytes left
+@ r2	polynomial << 16
+@ r3	CRC << 16
+@ r4	ref_in
+@ r12	next byte << 24
 	.section	.text.bit_lib_crc16,"ax",%progbits
-	.align	1
+	.align	2
 	.global	bit_lib_crc16
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	bit_lib_crc16, %function
+
 bit_lib_crc16:
-	@ args = 12, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, r8, r9, lr}
-	ldrb	r9, [sp, #32]	@ zero_extendqisi2
-	ldrb	r8, [sp, #36]	@ zero_extendqisi2
-	mov	r7, r2
-	mov	r4, r3
-	mov	r5, r0
-	add	r1, r1, r0
-.L132:
-	cmp	r5, r1
-	bne	.L136
-	cmp	r8, #0
-	beq	.L137
-	mov	r0, r4
-	bl	bit_lib_reverse_16_fast
-	mov	r4, r0
-.L137:
-	ldrh	r3, [sp, #40]
-	eor	r0, r4, r3
-	uxth	r0, r0
-	pop	{r3, r4, r5, r6, r7, r8, r9, pc}
-.L136:
-	ldrb	r0, [r5], #1	@ zero_extendqisi2
-	cmp	r9, #0
-	beq	.L133
-	bl	bit_lib_reverse_16_fast
-	ubfx	r0, r0, #8, #8
-.L133:
-	movs	r3, #7
-.L135:
-	asr	r6, r0, r3
-	ubfx	r2, r4, #15, #1
-	and	r6, r6, #1
-	lsls	r4, r4, #1
-	cmp	r2, r6
-	uxth	r4, r4
-	it	ne
-	eorne	r4, r4, r7
-	subs	r3, r3, #1
-	bcs	.L135
-	b	.L132
+	push	{r4, lr}
+	ldrb	r4, [sp, #8]
+	lsls	r2, r2, #16
+	lsls	r3, r3, #16
+	cbz	r1, 2f
+	.align	3
+1:	ldrb	r12, [r0], #1
+	cmp	r4, #0
+	ite	ne
+	rbitne	r12, r12
+	reveq	r12, r12
+	eor	r3, r3, r12
+	.rept	8
+	lsls	r3, r3, #1
+	it	cs
+	eorcs	r3, r3, r2
+	.endr
+	subs	r1, r1, #1
+	bne	1b
+2:	ldrb	r4, [sp, #12]		@ ref_out
+	ldrh	r2, [sp, #16]		@ xor_out
+	lsrs	r0, r3, #16
+	cbz	r4, 3f
+	rbit	r0, r3			@ the top bits, reversed, are the low bits
+3:	eors	r0, r0, r2
+	pop	{r4, pc}
 	.size	bit_lib_crc16, .-bit_lib_crc16
 	.section	.text.bit_lib_num_to_bytes_be,"ax",%progbits
 	.align	1
@@ -1151,7 +1098,7 @@ bit_lib_num_to_bytes_be:
 .L150:
 	mov	ip, #2
 	.syntax unified
-	sukima1321:
+	sukima1331:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -1186,7 +1133,7 @@ bit_lib_num_to_bytes_le:
 .L156:
 	mov	ip, #2
 	.syntax unified
-	sukima1359:
+	sukima1369:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -1227,7 +1174,7 @@ bit_lib_bytes_to_num_be:
 .L159:
 	mov	ip, #2
 	.syntax unified
-	sukima1402:
+	sukima1412:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -1265,7 +1212,7 @@ bit_lib_bytes_to_num_le:
 .L164:
 	mov	ip, #2
 	.syntax unified
-	sukima1444:
+	sukima1454:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -1309,7 +1256,7 @@ bit_lib_bytes_to_num_bcd:
 .L174:
 	mov	ip, #2
 	.syntax unified
-	sukima1493:
+	sukima1503:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation

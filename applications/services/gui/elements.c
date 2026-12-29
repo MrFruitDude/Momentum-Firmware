@@ -83,9 +83,7 @@ void elements_scrollbar_pos(
 
     // dot line
     canvas_set_color(canvas, ColorBlack);
-    for(int32_t i = y; i < (int32_t)height + y; i += 2) {
-        canvas_draw_dot(canvas, x - 2, i);
-    }
+    canvas_draw_dots(canvas, x - 2, y, MAX((int32_t)height, 0), true);
 
     // Position block
     if(total) {
@@ -109,9 +107,7 @@ void elements_scrollbar_horizontal(
 
     // dot line
     canvas_set_color(canvas, ColorBlack);
-    for(size_t i = x; i < width + x; i += 2) {
-        canvas_draw_dot(canvas, i, y - 2);
-    }
+    if((size_t)x < width + x) canvas_draw_dots(canvas, x, y - 2, width, false);
 
     // Position block
     if(total) {
@@ -132,9 +128,7 @@ void elements_scrollbar(Canvas* canvas, size_t pos, size_t total) {
 
     // dot line
     canvas_set_color(canvas, ColorBlack);
-    for(size_t i = 0; i < height; i += 2) {
-        canvas_draw_dot(canvas, width - 2, i);
-    }
+    canvas_draw_dots(canvas, width - 2, 0, height, true);
 
     // Position block
     if(total) {

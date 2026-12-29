@@ -24,26 +24,10 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "AllstarFirefly"
-
-#define DIP_P 0b11 //(+)
-#define DIP_O 0b10 //(0)
-#define DIP_N 0b00 //(-)
-
-#define DIP_PATTERN "%c%c%c%c%c%c%c%c%c"
-
-#define SHOW_DIP_P(dip, check_dip)                         \
-    ((((dip >> 0x10) & 0x3) == check_dip) ? '*' : '_'),    \
-        ((((dip >> 0xE) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0xC) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0xA) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0x8) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0x6) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0x4) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0x2) & 0x3) == check_dip) ? '*' : '_'), \
-        ((((dip >> 0x0) & 0x3) == check_dip) ? '*' : '_')
 
 static const SubGhzBlockConst subghz_protocol_allstar_firefly_const = {
     .te_short = 600,
@@ -71,6 +55,29 @@ typedef enum {
     AllstarFireflyDecoderStepSaveDuration,
     AllstarFireflyDecoderStepCheckDuration,
 } AllstarFireflyDecoderStep;
+
+static const SubGhzBlockPwm subghz_protocol_allstar_firefly_pwm = {
+    .bits =
+        {
+            .pulse =
+                {
+                    {subghz_protocol_allstar_firefly_const.te_short,
+                     subghz_protocol_allstar_firefly_const.te_long},
+                    {subghz_protocol_allstar_firefly_const.te_long,
+                     subghz_protocol_allstar_firefly_const.te_short},
+                },
+            .level = true,
+        },
+    .count_bit = subghz_protocol_allstar_firefly_const.min_count_bit_for_found,
+    .last =
+        {
+            subghz_protocol_allstar_firefly_const.te_short * 50 + 400,
+            subghz_protocol_allstar_firefly_const.te_short * 50 + 400,
+        },
+};
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderAllstarFirefly);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderAllstarFirefly);
 
 const SubGhzProtocolDecoder subghz_protocol_allstar_firefly_decoder = {
     .alloc = subghz_protocol_decoder_allstar_firefly_alloc,
@@ -108,17 +115,8 @@ const SubGhzProtocol subghz_protocol_allstar_firefly = {
 
 void* subghz_protocol_encoder_allstar_firefly_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderAllstarFirefly* instance =
-        malloc(sizeof(SubGhzProtocolEncoderAllstarFirefly));
-
-    instance->base.protocol = &subghz_protocol_allstar_firefly;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 5;
-    instance->encoder.size_upload = 256;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_allstar_firefly, sizeof(SubGhzProtocolEncoderAllstarFirefly), 256, 5);
 }
 
 void subghz_protocol_encoder_allstar_firefly_free(void* context) {
@@ -128,71 +126,12 @@ void subghz_protocol_encoder_allstar_firefly_free(void* context) {
     free(instance);
 }
 
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderAllstarFirefly instance
- */
-static void subghz_protocol_encoder_allstar_firefly_get_upload(
-    SubGhzProtocolEncoderAllstarFirefly* instance) {
-    furi_assert(instance);
-    size_t index = 0;
-
-    // Send key and GAP
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            // Send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_allstar_firefly_const.te_long);
-            if(i == 1) {
-                //Send gap if bit was last
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)(subghz_protocol_allstar_firefly_const.te_short * 50) + 400);
-            } else {
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_allstar_firefly_const.te_short);
-            }
-        } else {
-            // Send bit 0
-            instance->encoder.upload[index++] = level_duration_make(
-                true, (uint32_t)subghz_protocol_allstar_firefly_const.te_short);
-            if(i == 1) {
-                //Send gap if bit was last
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)(subghz_protocol_allstar_firefly_const.te_short * 50) + 400);
-            } else {
-                instance->encoder.upload[index++] = level_duration_make(
-                    false, (uint32_t)subghz_protocol_allstar_firefly_const.te_long);
-            }
-        }
-    }
-
-    instance->encoder.size_upload = index;
-    return;
-}
-
 SubGhzProtocolStatus subghz_protocol_encoder_allstar_firefly_deserialize(
     void* context,
     FlipperFormat* flipper_format) {
     furi_assert(context);
-    SubGhzProtocolEncoderAllstarFirefly* instance = context;
-    SubGhzProtocolStatus ret = SubGhzProtocolStatusError;
-    do {
-        ret = subghz_block_generic_deserialize_check_count_bit(
-            &instance->generic,
-            flipper_format,
-            subghz_protocol_allstar_firefly_const.min_count_bit_for_found);
-        if(ret != SubGhzProtocolStatusOk) {
-            break;
-        }
-        // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
-
-        subghz_protocol_encoder_allstar_firefly_get_upload(instance);
-        instance->encoder.is_running = true;
-    } while(false);
-
-    return ret;
+    return subghz_block_encoder_deserialize_pwm(
+        context, flipper_format, &subghz_protocol_allstar_firefly_pwm);
 }
 
 void subghz_protocol_encoder_allstar_firefly_stop(void* context) {
@@ -220,11 +159,8 @@ LevelDuration subghz_protocol_encoder_allstar_firefly_yield(void* context) {
 
 void* subghz_protocol_decoder_allstar_firefly_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderAllstarFirefly* instance =
-        malloc(sizeof(SubGhzProtocolDecoderAllstarFirefly));
-    instance->base.protocol = &subghz_protocol_allstar_firefly;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_allstar_firefly, sizeof(SubGhzProtocolDecoderAllstarFirefly));
 }
 
 void subghz_protocol_decoder_allstar_firefly_free(void* context) {
@@ -364,15 +300,10 @@ void subghz_protocol_decoder_allstar_firefly_get_string(void* context, FuriStrin
     furi_string_cat_printf(
         output,
         "%s %db\r\n"
-        "Key:0x%05lX Yek:0x%05lX\r\n"
-        "  +:   " DIP_PATTERN "\r\n"
-        "  o:   " DIP_PATTERN "\r\n"
-        "  -:   " DIP_PATTERN "\r\n",
+        "Key:0x%05lX Yek:0x%05lX\r\n",
         instance->generic.protocol_name,
         instance->generic.data_count_bit,
         (uint32_t)(instance->generic.data & 0xFFFFF),
-        (uint32_t)(code_found_reverse & 0xFFFFF),
-        SHOW_DIP_P(instance->generic.data, DIP_P),
-        SHOW_DIP_P(instance->generic.data, DIP_O),
-        SHOW_DIP_P(instance->generic.data, DIP_N));
+        (uint32_t)(code_found_reverse & 0xFFFFF));
+    subghz_block_cat_dip3(output, instance->generic.data, 9);
 }

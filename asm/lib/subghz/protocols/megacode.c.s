@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"megacode.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_megacode_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"MegaCode\000"
 	.section	.text.subghz_protocol_encoder_megacode_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_megacode_alloc
@@ -30,30 +27,16 @@
 subghz_protocol_encoder_megacode_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L15
 	movs	r3, #3
-	str	r3, [r0, #8]
-	movs	r3, #52
-	mov	r4, r0
-	str	r3, [r0, #16]
-	movs	r0, #208
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	movs	r2, #52
+	movs	r1, #72
+	b	subghz_block_encoder_alloc
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_megacode
-	.word	.LC0
 	.size	subghz_protocol_encoder_megacode_alloc, .-subghz_protocol_encoder_megacode_alloc
 	.section	.text.subghz_protocol_decoder_megacode_alloc,"ax",%progbits
 	.align	1
@@ -65,19 +48,14 @@ subghz_protocol_encoder_megacode_alloc:
 subghz_protocol_decoder_megacode_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #96
-	bl	malloc
-	ldr	r2, .L18
-	str	r2, [r0]
-	ldr	r2, .L18+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L19:
+	@ link register save eliminated.
+	ldr	r0, .L20
+	movs	r1, #96
+	b	subghz_block_decoder_alloc
+.L21:
 	.align	2
-.L18:
+.L20:
 	.word	subghz_protocol_megacode
-	.word	.LC0
 	.size	subghz_protocol_decoder_megacode_alloc, .-subghz_protocol_decoder_megacode_alloc
 	.section	.text.subghz_protocol_decoder_megacode_feed,"ax",%progbits
 	.align	1
@@ -93,16 +71,16 @@ subghz_protocol_decoder_megacode_feed:
 	push	{r4, lr}
 	mov	r4, r0
 	cmp	r3, #3
-	bhi	.L23
+	bhi	.L22
 	tbb	[pc, r3]
-.L26:
-	.byte	(.L29-.L26)/2
-	.byte	(.L28-.L26)/2
-	.byte	(.L27-.L26)/2
-	.byte	(.L25-.L26)/2
+.L25:
+	.byte	(.L28-.L25)/2
+	.byte	(.L27-.L25)/2
+	.byte	(.L26-.L25)/2
+	.byte	(.L24-.L25)/2
 	.p2align 1
-.L29:
-	cbnz	r1, .L23
+.L28:
+	cbnz	r1, .L22
 	movw	r3, #12999
 	cmp	r2, r3
 	itete	ls
@@ -112,20 +90,20 @@ subghz_protocol_decoder_megacode_feed:
 	subhi	r2, r2, #8
 	movw	r3, #3399
 	cmp	r2, r3
-	bhi	.L23
+	bhi	.L22
 	movs	r3, #1
-.L64:
+.L63:
 	str	r3, [r4, #16]
-	b	.L23
-.L28:
+	b	.L22
+.L27:
 	cmp	r1, #0
-	beq	.L34
+	beq	.L33
 	cmp	r2, #1000
 	ite	cc
 	rsbcc	r2, r2, #1000
 	subcs	r2, r2, #1000
 	cmp	r2, #199
-	bhi	.L34
+	bhi	.L33
 	movs	r3, #2
 	str	r3, [r4, #16]
 	movs	r2, #0
@@ -138,93 +116,93 @@ subghz_protocol_decoder_megacode_feed:
 	bl	subghz_protocol_blocks_add_bit
 	movs	r3, #1
 	strb	r3, [r4, #88]
-.L23:
+.L22:
 	pop	{r4, pc}
-.L27:
+.L26:
 	cmp	r1, #0
-	bne	.L34
+	bne	.L33
 	movw	r3, #9999
 	cmp	r2, r3
-	bls	.L37
+	bls	.L36
 	ldrb	r3, [r4, #32]	@ zero_extendqisi2
 	str	r1, [r4, #16]
 	cmp	r3, #24
-	bne	.L23
+	bne	.L22
 	ldrd	r0, [r4, #24]
 	strh	r3, [r4, #68]	@ movhi
 	ldr	r3, [r4, #4]
 	strd	r0, [r4, #48]
 	cmp	r3, #0
-	beq	.L23
+	beq	.L22
 	ldr	r1, [r4, #8]
 	mov	r0, r4
 	pop	{r4, lr}
 	bx	r3	@ indirect register sibling call
-.L37:
+.L36:
 	ldrb	r3, [r4, #88]	@ zero_extendqisi2
-	cbnz	r3, .L38
+	cbnz	r3, .L37
 	subw	r2, r2, #3000
-.L38:
+.L37:
 	str	r2, [r4, #20]
 	movs	r3, #3
-	b	.L64
-.L25:
-	cbz	r1, .L34
+	b	.L63
+.L24:
+	cbz	r1, .L33
 	ldr	r3, [r4, #20]
 	movw	r1, #4999
 	cmp	r3, r1
-	bhi	.L39
+	bhi	.L38
 	rsb	r1, r3, #4992
 	adds	r1, r1, #8
 	cmp	r1, #1000
-	bcs	.L40
-.L65:
+	bcs	.L39
+.L64:
 	cmp	r2, #1000
-	bcc	.L43
+	bcc	.L42
 	sub	r2, r2, #1000
-	b	.L59
-.L43:
+	b	.L58
+.L42:
 	rsb	r2, r2, #1000
-.L59:
+.L58:
 	cmp	r2, #199
-	bhi	.L34
+	bhi	.L33
 	movs	r1, #1
 	add	r0, r4, #16
 	bl	subghz_protocol_blocks_add_bit
 	movs	r3, #1
-.L63:
+.L62:
 	strb	r3, [r4, #88]
 	movs	r3, #2
-	b	.L64
-.L39:
+	b	.L63
+.L38:
 	sub	r3, r3, #4992
 	subs	r3, r3, #8
 	cmp	r3, #1000
-	bcc	.L65
-.L34:
+	bcc	.L64
+.L33:
 	movs	r3, #0
-	b	.L64
-.L40:
+	b	.L63
+.L39:
 	cmp	r3, #2000
 	ite	cc
 	rsbcc	r3, r3, #2000
 	subcs	r3, r3, #2000
 	cmp	r3, #400
-	bcs	.L34
+	bcs	.L33
 	cmp	r2, #1000
 	ite	cc
 	rsbcc	r2, r2, #1000
 	subcs	r2, r2, #1000
 	cmp	r2, #199
-	bhi	.L34
+	bhi	.L33
 	movs	r1, #0
 	add	r0, r4, #16
 	bl	subghz_protocol_blocks_add_bit
 	movs	r3, #0
-	b	.L63
+	b	.L62
 	.size	subghz_protocol_decoder_megacode_feed, .-subghz_protocol_decoder_megacode_feed
 	.section	.rodata.subghz_protocol_decoder_megacode_get_string.str1.1,"aMS",%progbits,1
-.LC1:
+.LC0:
 	.ascii	"%s %dbit\015\012Key:0x%06lX\015\012Sn:0x%04lX - %lu"
 	.ascii	"\015\012Facility:%lX Btn:%X\015\012\000"
 	.section	.text.subghz_protocol_decoder_megacode_get_string,"ax",%progbits
@@ -276,14 +254,12 @@ subghz_protocol_decoder_megacode_get_string:
 	.align	2
 .L71:
 	.word	subghz_block_generic_global
-	.word	.LC1
+	.word	.LC0
 	.size	subghz_protocol_decoder_megacode_get_string, .-subghz_protocol_decoder_megacode_get_string
 	.section	.rodata.subghz_protocol_encoder_megacode_deserialize.str1.1,"aMS",%progbits,1
-.LC2:
-	.ascii	"Repeat\000"
-.LC3:
+.LC1:
 	.ascii	"Size upload exceeds allocated encoder buffer.\000"
-.LC4:
+.LC2:
 	.ascii	"SubGhzProtocolMegaCode\000"
 	.section	.text.subghz_protocol_encoder_megacode_deserialize,"ax",%progbits
 	.align	1
@@ -298,28 +274,19 @@ subghz_protocol_encoder_megacode_deserialize:
 	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	movs	r2, #24
 	mov	r4, r0
-	add	r0, r0, r2
-	mov	r6, r1
-	bl	subghz_block_generic_deserialize_check_count_bit
-	mov	r5, r0
+	bl	subghz_block_encoder_deserialize
 	cbnz	r0, .L73
-	movs	r3, #1
-	add	r2, r4, #8
-	ldr	r1, .L86
-	mov	r0, r6
-	bl	flipper_format_read_uint32
 	ldrh	ip, [r4, #52]
 	ldr	r2, [r4, #16]
 	cmp	r2, ip, lsl #1
 	lsl	r3, ip, #1
 	bcs	.L75
-	ldr	r2, .L86+4
-	ldr	r1, .L86+8
 	movs	r0, #2
+	ldr	r2, .L86
+	ldr	r1, .L86+4
 	bl	furi_log_print_format
-	mvn	r5, #11
+	mvn	r0, #11
 .L73:
-	mov	r0, r5
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
@@ -327,9 +294,9 @@ subghz_protocol_encoder_megacode_deserialize:
 	ldrd	lr, r10, [r4, #32]
 	subs	r2, r3, #1
 	ldr	r7, [r4, #20]
-	ldr	r1, .L86+12
+	ldr	r1, .L86+8
 	str	r3, [r4, #16]
-	subs	r0, r3, #3
+	subs	r5, r3, #3
 	str	r1, [r7, r2, lsl #2]
 	subs	r3, r3, #2
 	and	r2, lr, #1
@@ -344,12 +311,12 @@ subghz_protocol_encoder_megacode_deserialize:
 	ldr	r3, [sp, #4]
 	movw	r2, #14000
 	cmp	r3, #0
-	add	r0, r0, #1
+	add	r5, r5, #1
 	movw	r3, #11000
 	it	eq
 	moveq	r3, r2
 	orr	r3, r3, #1073741824
-	str	r3, [r7, r0, lsl #2]
+	str	r3, [r7, r5, lsl #2]
 	movs	r3, #1
 	strb	r3, [r4, #4]
 	b	.L73
@@ -371,11 +338,11 @@ subghz_protocol_encoder_megacode_deserialize:
 	str	r1, [r3]
 	movs	r6, #1
 .L79:
-	ldr	r1, .L86+12
+	ldr	r1, .L86+8
 	str	r1, [r3, #-4]
 	adds	r2, r2, #1
 	uxtb	r2, r2
-	subs	r0, r0, #2
+	subs	r5, r5, #2
 	subs	r3, r3, #8
 	b	.L76
 .L77:
@@ -390,18 +357,20 @@ subghz_protocol_encoder_megacode_deserialize:
 .L87:
 	.align	2
 .L86:
+	.word	.LC1
 	.word	.LC2
-	.word	.LC3
-	.word	.LC4
 	.word	-2147482648
 	.size	subghz_protocol_encoder_megacode_deserialize, .-subghz_protocol_encoder_megacode_deserialize
 	.global	subghz_protocol_megacode
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC3:
+	.ascii	"MegaCode\000"
 	.section	.rodata.subghz_protocol_megacode,"a"
 	.align	2
 	.type	subghz_protocol_megacode, %object
 	.size	subghz_protocol_megacode, 20
 subghz_protocol_megacode:
-	.word	.LC0
+	.word	.LC3
 	.byte	1
 	.space	1
 	.short	934

@@ -3873,6 +3873,13 @@ extern const uint8_t u8g2_font_u8glib_4_hr[] U8G2_FONT_SECTION("u8g2_font_u8glib
 extern const uint8_t u8g2_font_m2icon_5_tf[] U8G2_FONT_SECTION("u8g2_font_m2icon_5_tf");
 extern const uint8_t u8g2_font_m2icon_7_tf[] U8G2_FONT_SECTION("u8g2_font_m2icon_7_tf");
 extern const uint8_t u8g2_font_m2icon_9_tf[] U8G2_FONT_SECTION("u8g2_font_m2icon_9_tf");
+/* The fonts of the firmware as columns of pixels, see scripts/u8g2_column_fonts.py */
+extern const uint8_t u8g2_font_haxrcorp4089_tr_columns[];
+extern const uint8_t u8g2_font_helvB08_tr_columns[];
+extern const uint8_t u8g2_font_profont11_mr_columns[];
+extern const uint8_t u8g2_font_profont22_tn_columns[];
+extern const uint8_t u8g2_font_5x7_tr_columns[];
+
 extern const uint8_t u8g2_font_emoticons21_tr[] U8G2_FONT_SECTION("u8g2_font_emoticons21_tr");
 extern const uint8_t u8g2_font_battery19_tn[] U8G2_FONT_SECTION("u8g2_font_battery19_tn");
 extern const uint8_t u8g2_font_freedoomr10_tu[] U8G2_FONT_SECTION("u8g2_font_freedoomr10_tu");

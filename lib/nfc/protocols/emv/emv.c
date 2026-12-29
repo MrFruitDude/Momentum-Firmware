@@ -6,6 +6,7 @@
 #include <furi.h>
 #include <stdlib.h>
 #include <string.h>
+#include <flipper_format/flipper_format_fields.h>
 
 #define EMV_PROTOCOL_NAME "EMV"
 
@@ -64,6 +65,21 @@ bool emv_verify(EmvData* data, const FuriString* device_type) {
     return furi_string_equal_str(device_type, EMV_PROTOCOL_NAME);
 }
 
+#define FIELD(key, member, count) FLIPPER_FORMAT_FIELD(EmvApplication, member, key, Hex, count)
+
+// In the order of the file, between the AID and the PIN try counter
+static const FlipperFormatField emv_fields[] = {
+    FIELD("Application interchange profile", application_interchange_profile, 2),
+    FIELD("Country code", country_code, 2),
+    FIELD("Currency code", currency_code, 2),
+    FIELD("Expiration year", exp_year, 1),
+    FIELD("Expiration month", exp_month, 1),
+    FIELD("Expiration day", exp_day, 1),
+    FIELD("Effective year", effective_year, 1),
+    FIELD("Effective month", effective_month, 1),
+    FIELD("Effective day", effective_day, 1),
+};
+
 bool emv_load(EmvData* data, FlipperFormat* ff, uint32_t version) {
     furi_assert(data);
 
@@ -97,21 +113,7 @@ bool emv_load(EmvData* data, FlipperFormat* ff, uint32_t version) {
 
         if(!flipper_format_read_hex(ff, "AID", app->aid, aid_len)) break;
 
-        if(!flipper_format_read_hex(
-               ff, "Application interchange profile", app->application_interchange_profile, 2))
-            break;
-
-        if(!flipper_format_read_hex(ff, "Country code", (uint8_t*)&app->country_code, 2)) break;
-
-        if(!flipper_format_read_hex(ff, "Currency code", (uint8_t*)&app->currency_code, 2)) break;
-
-        if(!flipper_format_read_hex(ff, "Expiration year", &app->exp_year, 1)) break;
-        if(!flipper_format_read_hex(ff, "Expiration month", &app->exp_month, 1)) break;
-        if(!flipper_format_read_hex(ff, "Expiration day", &app->exp_day, 1)) break;
-
-        if(!flipper_format_read_hex(ff, "Effective year", &app->effective_year, 1)) break;
-        if(!flipper_format_read_hex(ff, "Effective month", &app->effective_month, 1)) break;
-        if(!flipper_format_read_hex(ff, "Effective day", &app->effective_day, 1)) break;
+        if(!flipper_format_read_fields(ff, emv_fields, COUNT_OF(emv_fields), app)) break;
 
         uint32_t pin_try_counter;
         if(!flipper_format_read_uint32(ff, "PIN try counter", &pin_try_counter, 1)) break;
@@ -132,47 +134,31 @@ bool emv_save(const EmvData* data, FlipperFormat* ff) {
     bool saved = false;
 
     do {
-        EmvApplication app = data->emv_application;
+        const EmvApplication* app = &data->emv_application;
         if(!iso14443_4a_save(data->iso14443_4a_data, ff)) break;
 
         if(!flipper_format_write_comment_cstr(ff, "EMV specific data:\n")) break;
 
-        if(!flipper_format_write_string_cstr(ff, "Cardholder name", app.cardholder_name)) break;
+        if(!flipper_format_write_string_cstr(ff, "Cardholder name", app->cardholder_name)) break;
 
-        if(!flipper_format_write_string_cstr(ff, "Application name", app.application_name)) break;
+        if(!flipper_format_write_string_cstr(ff, "Application name", app->application_name)) break;
 
-        if(!flipper_format_write_string_cstr(ff, "Application label", app.application_label))
+        if(!flipper_format_write_string_cstr(ff, "Application label", app->application_label))
             break;
 
-        uint32_t pan_len = app.pan_len;
+        uint32_t pan_len = app->pan_len;
         if(!flipper_format_write_uint32(ff, "PAN length", &pan_len, 1)) break;
 
-        if(!flipper_format_write_hex(ff, "PAN", app.pan, pan_len)) break;
+        if(!flipper_format_write_hex(ff, "PAN", app->pan, pan_len)) break;
 
-        uint32_t aid_len = app.aid_len;
+        uint32_t aid_len = app->aid_len;
         if(!flipper_format_write_uint32(ff, "AID length", &aid_len, 1)) break;
 
-        if(!flipper_format_write_hex(ff, "AID", app.aid, aid_len)) break;
+        if(!flipper_format_write_hex(ff, "AID", app->aid, aid_len)) break;
 
-        if(!flipper_format_write_hex(
-               ff, "Application interchange profile", app.application_interchange_profile, 2))
-            break;
+        if(!flipper_format_write_fields(ff, emv_fields, COUNT_OF(emv_fields), app)) break;
 
-        if(!flipper_format_write_hex(ff, "Country code", (uint8_t*)&app.country_code, 2)) break;
-
-        if(!flipper_format_write_hex(ff, "Currency code", (uint8_t*)&app.currency_code, 2)) break;
-
-        if(!flipper_format_write_hex(ff, "Expiration year", (uint8_t*)&app.exp_year, 1)) break;
-        if(!flipper_format_write_hex(ff, "Expiration month", (uint8_t*)&app.exp_month, 1)) break;
-        if(!flipper_format_write_hex(ff, "Expiration day", (uint8_t*)&app.exp_day, 1)) break;
-
-        if(!flipper_format_write_hex(ff, "Effective year", (uint8_t*)&app.effective_year, 1))
-            break;
-        if(!flipper_format_write_hex(ff, "Effective month", (uint8_t*)&app.effective_month, 1))
-            break;
-        if(!flipper_format_write_hex(ff, "Effective day", (uint8_t*)&app.effective_day, 1)) break;
-
-        if(!flipper_format_write_uint32(ff, "PIN try counter", (uint32_t*)&app.pin_try_counter, 1))
+        if(!flipper_format_write_uint32(ff, "PIN try counter", (uint32_t*)&app->pin_try_counter, 1))
             break;
 
         saved = true;

@@ -17,9 +17,6 @@
 	.eabi_attribute 18, 4
 	.file	"nice_flo.c"
 	.text
-	.section	.rodata.subghz_protocol_encoder_nice_flo_alloc.str1.1,"aMS",%progbits,1
-.LC0:
-	.ascii	"Nice FLO\000"
 	.section	.text.subghz_protocol_encoder_nice_flo_alloc,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_nice_flo_alloc
@@ -30,30 +27,16 @@
 subghz_protocol_encoder_nice_flo_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
-	movs	r0, #72
-	bl	malloc
-	ldr	r3, .L15
-	str	r3, [r0]
-	ldr	r3, .L15+4
-	str	r3, [r0, #24]
+	@ link register save eliminated.
+	ldr	r0, .L15
 	movs	r3, #3
-	str	r3, [r0, #8]
-	movs	r3, #52
-	mov	r4, r0
-	str	r3, [r0, #16]
-	movs	r0, #208
-	bl	malloc
-	movs	r3, #0
-	str	r0, [r4, #20]
-	strb	r3, [r4, #4]
-	mov	r0, r4
-	pop	{r4, pc}
+	movs	r2, #52
+	movs	r1, #72
+	b	subghz_block_encoder_alloc
 .L16:
 	.align	2
 .L15:
 	.word	subghz_protocol_nice_flo
-	.word	.LC0
 	.size	subghz_protocol_encoder_nice_flo_alloc, .-subghz_protocol_encoder_nice_flo_alloc
 	.section	.text.subghz_protocol_decoder_nice_flo_alloc,"ax",%progbits
 	.align	1
@@ -65,19 +48,14 @@ subghz_protocol_encoder_nice_flo_alloc:
 subghz_protocol_decoder_nice_flo_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	movs	r0, #88
-	bl	malloc
-	ldr	r2, .L18
-	str	r2, [r0]
-	ldr	r2, .L18+4
-	str	r2, [r0, #40]
-	pop	{r3, pc}
-.L19:
+	@ link register save eliminated.
+	ldr	r0, .L20
+	movs	r1, #88
+	b	subghz_block_decoder_alloc
+.L21:
 	.align	2
-.L18:
+.L20:
 	.word	subghz_protocol_nice_flo
-	.word	.LC0
 	.size	subghz_protocol_decoder_nice_flo_alloc, .-subghz_protocol_decoder_nice_flo_alloc
 	.section	.text.subghz_protocol_decoder_nice_flo_feed,"ax",%progbits
 	.align	1
@@ -204,7 +182,7 @@ subghz_protocol_decoder_nice_flo_feed:
 	b	.L61
 	.size	subghz_protocol_decoder_nice_flo_feed, .-subghz_protocol_decoder_nice_flo_feed
 	.section	.rodata.subghz_protocol_decoder_nice_flo_get_string.str1.1,"aMS",%progbits,1
-.LC1:
+.LC0:
 	.ascii	"%s %dbit\015\012Key:0x%06lX\015\012Yek:0x%06lX\015\012"
 	.ascii	"\000"
 	.section	.text.subghz_protocol_decoder_nice_flo_get_string,"ax",%progbits
@@ -237,12 +215,12 @@ subghz_protocol_decoder_nice_flo_get_string:
 .L68:
 	.align	2
 .L67:
-	.word	.LC1
+	.word	.LC0
 	.size	subghz_protocol_decoder_nice_flo_get_string, .-subghz_protocol_decoder_nice_flo_get_string
 	.section	.rodata.subghz_protocol_decoder_nice_flo_deserialize.str1.1,"aMS",%progbits,1
-.LC2:
+.LC1:
 	.ascii	"Wrong number of bits in key\000"
-.LC3:
+.LC2:
 	.ascii	"SubGhzProtocolNiceFlo\000"
 	.section	.text.subghz_protocol_decoder_nice_flo_deserialize,"ax",%progbits
 	.align	1
@@ -274,14 +252,9 @@ subghz_protocol_decoder_nice_flo_deserialize:
 .L72:
 	.align	2
 .L71:
+	.word	.LC1
 	.word	.LC2
-	.word	.LC3
 	.size	subghz_protocol_decoder_nice_flo_deserialize, .-subghz_protocol_decoder_nice_flo_deserialize
-	.section	.rodata.subghz_protocol_encoder_nice_flo_deserialize.str1.1,"aMS",%progbits,1
-.LC4:
-	.ascii	"Repeat\000"
-.LC5:
-	.ascii	"Size upload exceeds allocated encoder buffer.\000"
 	.section	.text.subghz_protocol_encoder_nice_flo_deserialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_nice_flo_deserialize
@@ -292,96 +265,66 @@ subghz_protocol_decoder_nice_flo_deserialize:
 subghz_protocol_encoder_nice_flo_deserialize:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
+	push	{r3, r4, r5, lr}
 	mov	r4, r0
 	adds	r0, r0, #24
-	mov	r6, r1
+	mov	r5, r1
 	bl	subghz_block_generic_deserialize
-	mov	r5, r0
 	cbnz	r0, .L73
 	ldrh	r3, [r4, #52]
 	subs	r3, r3, #12
 	uxth	r3, r3
 	cmp	r3, #12
 	bls	.L75
-	ldr	r2, .L82
-	ldr	r1, .L82+4
 	movs	r0, #2
+	ldr	r2, .L76
+	ldr	r1, .L76+4
 	bl	furi_log_print_format
-	mvn	r5, #10
+	mvn	r0, #10
 .L73:
-	mov	r0, r5
-	pop	{r3, r4, r5, r6, r7, pc}
+	pop	{r3, r4, r5, pc}
 .L75:
-	ldr	r1, .L82+8
-	movs	r3, #1
-	add	r2, r4, #8
-	mov	r0, r6
-	bl	flipper_format_read_uint32
-	ldrh	r3, [r4, #52]
-	ldr	r0, [r4, #16]
-	adds	r2, r3, #1
-	cmp	r0, r2, lsl #1
-	lsl	r1, r2, #1
-	bcs	.L76
-	ldr	r2, .L82+12
-	ldr	r1, .L82+4
-	movs	r0, #2
-	bl	furi_log_print_format
-	mvn	r5, #11
-	b	.L73
-.L76:
-	ldr	r2, [r4, #20]
-	str	r1, [r4, #16]
-	ldr	r0, .L82+16
-	ldr	r1, .L82+20
-	uxtb	r3, r3
-	strd	r0, r1, [r2]
-	adds	r2, r2, #8
-.L81:
-	subs	r3, r3, #1
-	bcs	.L79
-	movs	r3, #1
-	strb	r3, [r4, #4]
-	b	.L73
-.L79:
-	ldrd	r1, r7, [r4, #32]
-	rsb	r6, r3, #32
-	sub	r0, r3, #32
-	lsrs	r1, r1, r3
-	lsl	r6, r7, r6
-	lsr	r0, r7, r0
-	orrs	r1, r1, r6
-	orrs	r1, r1, r0
-	lsls	r1, r1, #31
-	add	ip, r2, #4
-	ittee	pl
-	movpl	r0, #700
-	movpl	r1, #1400
-	movmi	r0, #1400
-	movmi	r1, #700
-	orr	r0, r0, #1073741824
-	orr	r1, r1, #-2147483648
-	str	r0, [r2], #8
-	str	r1, [ip]
-	b	.L81
-.L83:
+	mov	r1, r5
+	mov	r0, r4
+	bl	subghz_block_encoder_read_repeat
+	mov	r0, r4
+	ldr	r1, .L76+8
+	pop	{r3, r4, r5, lr}
+	movs	r2, #1
+	b	subghz_block_encoder_start
+.L77:
 	.align	2
-.L82:
+.L76:
+	.word	.LC1
 	.word	.LC2
-	.word	.LC3
-	.word	.LC4
-	.word	.LC5
-	.word	1073767024
-	.word	-2147482948
+	.word	subghz_protocol_nice_flo_pwm
 	.size	subghz_protocol_encoder_nice_flo_deserialize, .-subghz_protocol_encoder_nice_flo_deserialize
+	.section	.rodata.subghz_protocol_nice_flo_pwm,"a"
+	.align	1
+	.type	subghz_protocol_nice_flo_pwm, %object
+	.size	subghz_protocol_nice_flo_pwm, 26
+subghz_protocol_nice_flo_pwm:
+	.short	700
+	.short	1400
+	.short	1400
+	.short	700
+	.space	2
+	.space	1
+	.byte	2
+	.space	6
+	.short	25200
+	.short	700
+	.space	4
 	.global	subghz_protocol_nice_flo
+	.section	.rodata.str1.1,"aMS",%progbits,1
+.LC3:
+	.ascii	"Nice FLO\000"
 	.section	.rodata.subghz_protocol_nice_flo,"a"
 	.align	2
 	.type	subghz_protocol_nice_flo, %object
 	.size	subghz_protocol_nice_flo, 20
 subghz_protocol_nice_flo:
-	.word	.LC0
+	.word	.LC3
 	.byte	1
 	.space	1
 	.short	942

@@ -74,10 +74,42 @@ class ImageTools:
         return heatshrink2.compress(data, window_sz2=8, lookahead_sz2=4)
 
 
+def compress_best(data, window=8, lookahead=4):
+    """The shortest heatshrink stream for the data. The usual encoder always takes the longest match.
+    As there, a match can begin before the data: the decoder starts with a window full of zeros.
+    """
+    count = len(data)
+    start = 1 << window
+    history = bytes(start) + data
+    bits = [0] * (count + 1)  # needed from here to the end
+    choice = [None] * count
+    for i in range(count - 1, -1, -1):
+        bits[i] = 9 + bits[i + 1]
+        for length in range(1, min(1 << lookahead, count - i) + 1):
+            at = history.rfind(data[i : i + length], i, start + i + length - 1)
+            if at < 0:
+                break
+            cost = 1 + window + lookahead + bits[i + length]
+            if cost < bits[i]:
+                bits[i] = cost
+                choice[i] = start + i - at, length
+    out = i = 0
+    while i < count:
+        if choice[i]:
+            back, length = choice[i]
+            out = (out << 1 + window | back - 1) << lookahead | length - 1
+            i += length
+        else:
+            out = out << 9 | 1 << 8 | data[i]
+            i += 1
+    size = (bits[0] + 7) // 8
+    return (out << -bits[0] % 8).to_bytes(size, "big")
+
+
 __tools = ImageTools()
 
 
-def file2image(file):
+def file2image(file, best=False):
     output = __tools.png2xbm(file)
     assert output
 
@@ -91,7 +123,9 @@ def file2image(file):
     data_bin = bytearray.fromhex(data_str)
 
     # Encode icon data with LZSS
-    data_encoded_str = __tools.xbm2hs(data_bin)
+    data_encoded_str = (
+        compress_best(bytes(data_bin)) if best else __tools.xbm2hs(data_bin)
+    )
 
     assert data_encoded_str
 

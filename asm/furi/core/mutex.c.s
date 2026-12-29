@@ -1,5 +1,5 @@
 @ Main firmware build of furi/core/mutex.c
-@ hand-written: -
+@ hand-written: furi_mutex_acquire furi_mutex_release
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -103,117 +103,108 @@ furi_mutex_free:
 	pop	{r4, lr}
 	b	free
 	.size	furi_mutex_free, .-furi_mutex_free
+@ FuriStatus furi_mutex_acquire(FuriMutex* instance, uint32_t timeout)
+@
+@ The usual way (from a thread, and it works) has no taken branch for a normal
+@ mutex and one for a recursive mutex.
 	.section	.text.furi_mutex_acquire,"ax",%progbits
-	.align	1
+	.align	3
 	.global	furi_mutex_acquire
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	furi_mutex_acquire, %function
 furi_mutex_acquire:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
+	cbz	r0, 6f
 	push	{r3, r4, r5, lr}
-	mov	r5, r1
+	ldrb	r3, [r0, #76]		@ ucQueueType
+	mrs	ip, ipsr
 	mov	r4, r0
-	cbnz	r0, .L19
-	mov	ip, #2
-.L23:
-	.syntax unified
-	sukima113:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L19:
-	ldrb	r3, [r0, #76]	@ zero_extendqisi2
-	.syntax unified
-	MRS ip, ipsr
-	.thumb
-	.syntax unified
+	mov	r5, r1
 	cmp	ip, #0
-	bne	.L25
-	cmp	r3, #4
-	bne	.L21
-	bl	xQueueTakeMutexRecursive
-.L30:
-	cmp	r0, #1
-	beq	.L22
-	cmp	r5, #0
-	ite	ne
-	mvnne	r0, #1
-	mvneq	r0, #2
-.L18:
-	pop	{r3, r4, r5, pc}
-.L21:
-	cmp	r3, #1
-	bne	.L23
+	bne	4f
+	cmp	r3, #1			@ queueQUEUE_TYPE_MUTEX
+	bne	3f
 	bl	xQueueSemaphoreTake
-	b	.L30
-.L22:
-	add	r0, r4, #80
-	movs	r1, #2
+	cmp	r0, #1
+	bne	2f
+1:	ldr	r3, [r4, #84]		@ does somebody listen? See furi_event_loop_link_notify.s
+	mrs	r2, basepri
+	orrs	r3, r3, r2
+	bne	8f
+	movs	r0, #0
+	pop	{r3, r4, r5, pc}
+8:	add	r0, r4, #80		@ event_loop_link
+	movs	r1, #2			@ FuriEventLoopEventOut
 	bl	furi_event_loop_link_notify
 	movs	r0, #0
-	b	.L18
-.L25:
-	mvn	r0, #5
-	b	.L18
+	pop	{r3, r4, r5, pc}
+2:	cmp	r5, #0
+	ite	ne
+	mvnne	r0, #1			@ FuriStatusErrorTimeout
+	mvneq	r0, #2			@ FuriStatusErrorResource
+	pop	{r3, r4, r5, pc}
+3:	cmp	r3, #4			@ queueQUEUE_TYPE_RECURSIVE_MUTEX
+	bne	5f
+	bl	xQueueTakeMutexRecursive
+	cmp	r0, #1
+	beq	1b
+	b	2b
+4:	mvn	r0, #5			@ FuriStatusErrorISR
+	pop	{r3, r4, r5, pc}
+6:	mov	ip, #2			@ furi_check failed
+5:	bl	__furi_crash_implementation	@ not a mutex: ip = 0, no message
 	.size	furi_mutex_acquire, .-furi_mutex_acquire
+@ FuriStatus furi_mutex_release(FuriMutex* instance)
+@
+@ The usual way (from a thread, and it works) has no taken branch for a normal
+@ mutex and one for a recursive mutex.
 	.section	.text.furi_mutex_release,"ax",%progbits
-	.align	1
+	.align	3
 	.global	furi_mutex_release
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	furi_mutex_release, %function
 furi_mutex_release:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
+	cbz	r0, 6f
 	push	{r4, lr}
+	ldrb	r2, [r0, #76]		@ ucQueueType
+	mrs	r3, ipsr
 	mov	r4, r0
-	cbnz	r0, .L32
-	mov	ip, #2
-.L44:
-	.syntax unified
-	sukima177:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L32:
-	ldrb	r2, [r0, #76]	@ zero_extendqisi2
-	.syntax unified
-	MRS r3, ipsr
-	.thumb
-	.syntax unified
-	cbnz	r3, .L38
-	cmp	r2, #4
-	bne	.L34
-	bl	xQueueGiveMutexRecursive
-.L43:
+	cbnz	r3, 4f
+	cmp	r2, #1			@ queueQUEUE_TYPE_MUTEX
+	bne	3f
+	movs	r1, #0
+	movs	r2, #0
+	bl	xQueueGenericSend	@ r3 = 0: queueSEND_TO_BACK
 	cmp	r0, #1
-	beq	.L35
-	mvn	r0, #2
-.L31:
+	bne	2f
+1:	ldr	r3, [r4, #80]		@ does somebody listen? See furi_event_loop_link_notify.s
+	mrs	r2, basepri
+	orrs	r3, r3, r2
+	bne	8f
+	movs	r0, #0
 	pop	{r4, pc}
-.L34:
-	cmp	r2, #1
-	bne	.L36
-	mov	r2, r3
-	mov	r1, r3
-	bl	xQueueGenericSend
-	b	.L43
-.L36:
-	mov	ip, r3
-	b	.L44
-.L35:
-	add	r0, r4, #80
-	movs	r1, #1
+8:	add	r0, r4, #80		@ event_loop_link
+	movs	r1, #1			@ FuriEventLoopEventIn
 	bl	furi_event_loop_link_notify
 	movs	r0, #0
-	b	.L31
-.L38:
-	mvn	r0, #5
-	b	.L31
+	pop	{r4, pc}
+2:	mvn	r0, #2			@ FuriStatusErrorResource
+	pop	{r4, pc}
+3:	cmp	r2, #4			@ queueQUEUE_TYPE_RECURSIVE_MUTEX
+	bne	5f
+	bl	xQueueGiveMutexRecursive
+	cmp	r0, #1
+	beq	1b
+	b	2b
+4:	mvn	r0, #5			@ FuriStatusErrorISR
+	pop	{r4, pc}
+5:	mov	ip, #0			@ not a mutex: no message
+	b	7f
+6:	mov	ip, #2			@ furi_check failed
+7:	bl	__furi_crash_implementation
 	.size	furi_mutex_release, .-furi_mutex_release
 	.section	.text.furi_mutex_get_owner,"ax",%progbits
 	.align	1

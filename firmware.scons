@@ -13,6 +13,7 @@ env = ENV.Clone(
     tools=[
         ("compilation_db", {"COMPILATIONDB_COMSTR": "\tCDB\t${TARGET}"}),
         "fbt_asm",
+        "fbt_machine",
         "fwbin",
         "fbt_apps",
         "pvsstudio",
@@ -114,6 +115,13 @@ env.Replace(
     # Sources that depend on the selected apps
     USE_ASM_APPS=env.subst("$FIRMWARE_APP_SET") == "default"
     and not GetOption("extra_int_apps"),
+)
+# machine/ is made for the usual apps only, other builds link the assembly
+env.Replace(
+    USE_MACHINE_CODE=env["USE_ASM_SOURCES"]
+    and env["USE_ASM_APPS"]
+    and env["MACHINE"]
+    and not env.subst("$LOADER_AUTOSTART"),
 )
 
 if env.subst("$FIRMWARE_APP_SET").startswith("unit_tests"):
@@ -251,11 +259,17 @@ sources.extend(
 # print(fwenv.Dump())
 
 # Full firmware definition
-fwelf = fwenv["FW_ELF"] = fwenv.Program(
-    "${FIRMWARE_BUILD_CFG}",
-    sources,
-    LIBS=fwenv["TARGET_CFG"].linker_dependencies,
-)
+if fwenv["USE_MACHINE_CODE"]:
+    # Not compiled, but the compilation database needs them
+    fwenv.Object(sources)
+    fwelf = fwenv["FW_ELF"] = fwenv.MachineCode("${FIRMWARE_BUILD_CFG}", None)
+else:
+    fwelf = fwenv["FW_ELF"] = fwenv.Program(
+        "${FIRMWARE_BUILD_CFG}",
+        sources,
+        LIBS=fwenv["TARGET_CFG"].linker_dependencies,
+    )
+    AddPostAction(fwelf, fwenv["WRITE_LINK_FLAGS"])
 Depends(fwelf, fwenv["LINKER_SCRIPT_PATH"])
 
 # Firmware depends on everything child builders returned

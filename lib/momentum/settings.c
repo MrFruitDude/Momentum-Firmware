@@ -56,30 +56,22 @@ typedef enum {
     momentum_settings_type_bool,
 } momentum_settings_type;
 
+// Small on purpose, there are many entries. For strings only the size is used, for bool only the offset
 static const struct {
-    momentum_settings_type type;
     const char* key;
-    void* val;
-    union {
-        size_t str_len;
-        struct {
-            int32_t i_min;
-            int32_t i_max;
-            uint8_t i_sz;
-        };
-        struct {
-            uint32_t u_min;
-            uint32_t u_max;
-            uint8_t u_sz;
-        };
-    };
-#define setting(t, n)             .type = momentum_settings_type##t, .key = #n, .val = &momentum_settings.n
-#define setting_str(n)            setting(_str, n), .str_len = sizeof(momentum_settings.n)
-#define num(t, n, min, max)       .t##_min = min, .t##_max = max, .t##_sz = sizeof(momentum_settings.n)
-#define setting_int(n, min, max)  setting(_int, n), num(i, n, min, max)
-#define setting_uint(n, min, max) setting(_uint, n), num(u, n, min, max)
-#define setting_enum(n, cnt)      setting_uint(n, 0, cnt - 1)
-#define setting_bool(n)           setting(_bool, n)
+    uint8_t type; // momentum_settings_type
+    uint8_t size;
+    uint16_t offset; // in momentum_settings
+    int32_t min; // uint: the same bits
+    int32_t max;
+#define setting(t, n)                                                                  \
+    .type = momentum_settings_type##t, .key = #n, .size = sizeof(momentum_settings.n), \
+    .offset = offsetof(MomentumSettings, n)
+#define setting_str(n)              setting(_str, n)
+#define setting_int(n, min_, max_)  setting(_int, n), .min = min_, .max = max_
+#define setting_uint(n, min_, max_) setting(_uint, n), .min = min_, .max = max_
+#define setting_enum(n, cnt)        setting_uint(n, 0, cnt - 1)
+#define setting_bool(n)             setting(_bool, n)
 } momentum_settings_entries[] = {
     {setting_str(asset_pack)},
     {setting_uint(anim_speed, 25, 300)},
@@ -123,6 +115,13 @@ static const struct {
     {setting_uint(rpc_color_bg, 0x000000, 0xFFFFFF)},
 };
 
+_Static_assert(sizeof(momentum_settings.asset_pack) <= UINT8_MAX, "Does not fit into size");
+
+// Not inlined, because momentum_settings_load would then need more stack
+__attribute__((noinline)) static void* momentum_settings_value(size_t entry_i) {
+    return (uint8_t*)&momentum_settings + momentum_settings_entries[entry_i].offset;
+}
+
 void momentum_settings_load(void) {
     Storage* storage = furi_record_open(RECORD_STORAGE);
     FlipperFormat* file = flipper_format_file_alloc(storage);
@@ -138,21 +137,25 @@ void momentum_settings_load(void) {
             switch(entry.type) {
             case momentum_settings_type_str:
                 ok = flipper_format_read_string(file, entry.key, val_str);
-                if(ok) strlcpy((char*)entry.val, furi_string_get_cstr(val_str), entry.str_len);
+                if(ok)
+                    strlcpy(
+                        (char*)momentum_settings_value(entry_i),
+                        furi_string_get_cstr(val_str),
+                        entry.size);
                 break;
             case momentum_settings_type_int:
                 ok = flipper_format_read_int32(file, entry.key, &val_int, 1);
-                val_int = CLAMP(val_int, entry.i_max, entry.i_min);
-                if(ok) memcpy(entry.val, &val_int, entry.i_sz);
+                val_int = CLAMP(val_int, entry.max, entry.min);
+                if(ok) memcpy(momentum_settings_value(entry_i), &val_int, entry.size);
                 break;
             case momentum_settings_type_uint:
                 ok = flipper_format_read_uint32(file, entry.key, &val_uint, 1);
-                val_uint = CLAMP(val_uint, entry.u_max, entry.u_min);
-                if(ok) memcpy(entry.val, &val_uint, entry.u_sz);
+                val_uint = CLAMP(val_uint, (uint32_t)entry.max, (uint32_t)entry.min);
+                if(ok) memcpy(momentum_settings_value(entry_i), &val_uint, entry.size);
                 break;
             case momentum_settings_type_bool:
                 ok = flipper_format_read_bool(file, entry.key, &val_bool, 1);
-                if(ok) *(bool*)entry.val = val_bool;
+                if(ok) *(bool*)momentum_settings_value(entry_i) = val_bool;
                 break;
             default:
                 continue;
@@ -179,20 +182,22 @@ void momentum_settings_save(void) {
 #define entry momentum_settings_entries[entry_i]
             switch(entry.type) {
             case momentum_settings_type_str:
-                flipper_format_write_string_cstr(file, entry.key, (char*)entry.val);
+                flipper_format_write_string_cstr(
+                    file, entry.key, (char*)momentum_settings_value(entry_i));
                 break;
             case momentum_settings_type_int:
                 tmp_int = 0;
-                memcpy(&tmp_int, entry.val, entry.i_sz);
+                memcpy(&tmp_int, momentum_settings_value(entry_i), entry.size);
                 flipper_format_write_int32(file, entry.key, &tmp_int, 1);
                 break;
             case momentum_settings_type_uint:
                 tmp_uint = 0;
-                memcpy(&tmp_uint, entry.val, entry.u_sz);
+                memcpy(&tmp_uint, momentum_settings_value(entry_i), entry.size);
                 flipper_format_write_uint32(file, entry.key, &tmp_uint, 1);
                 break;
             case momentum_settings_type_bool:
-                flipper_format_write_bool(file, entry.key, (bool*)entry.val, 1);
+                flipper_format_write_bool(
+                    file, entry.key, (bool*)momentum_settings_value(entry_i), 1);
                 break;
             default:
                 continue;

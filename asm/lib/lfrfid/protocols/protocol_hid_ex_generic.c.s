@@ -320,59 +320,24 @@ protocol_hid_ex_generic_write_data:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	mov	r6, r0
-	add	r5, r6, #16
-	mov	r4, r1
+	mov	r4, r0
+	add	r6, r4, #16
+	mov	r5, r1
 	bl	protocol_hid_ex_generic_encoder_start
-	add	r1, r6, #41
-	mov	r0, r5
-	bl	protocol_hid_ex_generic_decode
+	add	r1, r4, #41
 	mov	r0, r6
+	bl	protocol_hid_ex_generic_decode
+	mov	r0, r4
 	bl	protocol_hid_ex_generic_encoder_start
-	ldrb	r1, [r4]	@ zero_extendqisi2
-	cbnz	r1, .L43
-	ldr	r3, .L44
-	str	r3, [r4, #4]
-	movs	r2, #32
+	mov	r3, r6
 	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	mov	r1, r2
-	str	r0, [r4, #8]
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #12]
-	movs	r1, #64
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #16]
-	movs	r1, #96
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #20]
-	movs	r1, #128
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r4, #24]
-	movs	r1, #160
-	mov	r0, r5
-	bl	bit_lib_get_bits_32
-	movs	r3, #7
-	str	r0, [r4, #28]
-	str	r3, [r4, #36]
-	movs	r0, #1
-.L42:
-	pop	{r4, r5, r6, pc}
+	ldr	r1, .L42
+	pop	{r4, r5, r6, lr}
+	movs	r2, #0
+	b	lfrfid_protocol_write
 .L43:
-	movs	r0, #0
-	b	.L42
-.L45:
 	.align	2
-.L44:
+.L42:
 	.word	1077440
 	.size	protocol_hid_ex_generic_write_data, .-protocol_hid_ex_generic_write_data
 	.global	protocol_hid_ex_generic

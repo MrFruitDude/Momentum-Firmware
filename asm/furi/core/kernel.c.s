@@ -27,29 +27,25 @@
 furi_kernel_is_irq_or_masked:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
+	push	{r3, lr}
 	.syntax unified
-	MRS r4, ipsr
+	MRS r3, ipsr
 	.thumb
 	.syntax unified
-	cbnz	r4, .L3
-	bl	xTaskGetSchedulerState
-	cmp	r0, #1
-	beq	.L4
+	cbnz	r3, .L3
 	.syntax unified
 	MRS r0, primask
 	.thumb
 	.syntax unified
-	subs	r0, r0, #0
+	cbz	r0, .L2
+	bl	xTaskGetSchedulerState
+	subs	r0, r0, #1
 	it	ne
 	movne	r0, #1
 .L2:
-	pop	{r4, pc}
+	pop	{r3, pc}
 .L3:
 	movs	r0, #1
-	b	.L2
-.L4:
-	mov	r0, r4
 	b	.L2
 	.size	furi_kernel_is_irq_or_masked, .-furi_kernel_is_irq_or_masked
 	.section	.text.furi_kernel_is_running,"ax",%progbits
@@ -85,7 +81,7 @@ furi_kernel_lock:
 	cbz	r0, .L7
 	mov	ip, #2
 	.syntax unified
-	sukima66:
+	sukima62:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -121,7 +117,7 @@ furi_kernel_unlock:
 	cbz	r0, .L12
 	mov	ip, #2
 	.syntax unified
-	sukima108:
+	sukima104:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -164,7 +160,7 @@ furi_kernel_restore_lock:
 	cbz	r0, .L22
 	mov	ip, #2
 	.syntax unified
-	sukima162:
+	sukima158:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -223,7 +219,7 @@ furi_delay_tick:
 .L37:
 	mov	ip, #2
 	.syntax unified
-	sukima232:
+	sukima228:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -265,7 +261,7 @@ furi_delay_until_tick:
 .L43:
 	mov	ip, #2
 	.syntax unified
-	sukima276:
+	sukima272:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -303,13 +299,7 @@ furi_delay_until_tick:
 furi_get_tick:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
-	bl	furi_kernel_is_irq_or_masked
-	cbz	r0, .L45
-	pop	{r3, lr}
-	b	xTaskGetTickCountFromISR
-.L45:
-	pop	{r3, lr}
+	@ link register save eliminated.
 	b	xTaskGetTickCount
 	.size	furi_get_tick, .-furi_get_tick
 	.section	.text.furi_ms_to_ticks,"ax",%progbits
@@ -341,15 +331,15 @@ furi_delay_ms:
 	MRS r3, ipsr
 	.thumb
 	.syntax unified
-	cbnz	r3, .L48
+	cbnz	r3, .L47
 	.syntax unified
 	MRS r3, primask
 	.thumb
 	.syntax unified
-	cbnz	r3, .L48
+	cbnz	r3, .L47
 	bl	xTaskGetSchedulerState
 	cmp	r0, #2
-	bne	.L48
+	bne	.L47
 	subs	r3, r4, #1
 	adds	r3, r3, #4
 	it	ls
@@ -357,13 +347,13 @@ furi_delay_ms:
 	mov	r0, r4
 	pop	{r4, lr}
 	b	furi_delay_tick
-.L48:
-	cbz	r4, .L47
+.L47:
+	cbz	r4, .L46
 	mov	r0, #1000
 	muls	r0, r4, r0
 	pop	{r4, lr}
 	b	furi_hal_cortex_delay_us
-.L47:
+.L46:
 	pop	{r4, pc}
 	.size	furi_delay_ms, .-furi_delay_ms
 	.section	.text.furi_delay_us,"ax",%progbits

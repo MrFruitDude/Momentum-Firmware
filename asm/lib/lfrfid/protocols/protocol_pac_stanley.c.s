@@ -328,6 +328,35 @@ protocol_pac_stanley_encoder_start:
 	uxth	r3, r3
 	b	.L30
 	.size	protocol_pac_stanley_encoder_start, .-protocol_pac_stanley_encoder_start
+	.section	.text.protocol_pac_stanley_write_data,"ax",%progbits
+	.align	1
+	.global	protocol_pac_stanley_write_data
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	protocol_pac_stanley_write_data, %function
+protocol_pac_stanley_write_data:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, r6, lr}
+	mov	r4, r0
+	mov	r5, r1
+	bl	protocol_pac_stanley_encoder_start
+	mov	r0, r4
+	bl	protocol_pac_stanley_decode
+	mov	r0, r4
+	bl	protocol_pac_stanley_encoder_start
+	add	r3, r4, #8
+	mov	r0, r5
+	ldr	r1, .L35
+	pop	{r4, r5, r6, lr}
+	movs	r2, #0
+	b	lfrfid_protocol_write
+.L36:
+	.align	2
+.L35:
+	.word	524416
+	.size	protocol_pac_stanley_write_data, .-protocol_pac_stanley_write_data
 	.section	.rodata.protocol_pac_stanley_render_data.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"CIN: %08lX\000"
@@ -347,71 +376,16 @@ protocol_pac_stanley_render_data:
 	adds	r0, r0, #25
 	movs	r1, #0
 	bl	bit_lib_get_bits_32
-	ldr	r1, .L35
+	ldr	r1, .L38
 	mov	r2, r0
 	mov	r0, r4
 	pop	{r4, lr}
 	b	furi_string_printf
-.L36:
+.L39:
 	.align	2
-.L35:
+.L38:
 	.word	.LC0
 	.size	protocol_pac_stanley_render_data, .-protocol_pac_stanley_render_data
-	.section	.text.protocol_pac_stanley_write_data,"ax",%progbits
-	.align	1
-	.global	protocol_pac_stanley_write_data
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	protocol_pac_stanley_write_data, %function
-protocol_pac_stanley_write_data:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
-	mov	r4, r0
-	mov	r5, r1
-	bl	protocol_pac_stanley_encoder_start
-	mov	r0, r4
-	bl	protocol_pac_stanley_decode
-	mov	r0, r4
-	bl	protocol_pac_stanley_encoder_start
-	ldrb	r1, [r5]	@ zero_extendqisi2
-	cbnz	r1, .L39
-	ldr	r3, .L40
-	str	r3, [r5, #4]
-	adds	r4, r4, #8
-	movs	r2, #32
-	mov	r0, r4
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	mov	r1, r2
-	str	r0, [r5, #8]
-	mov	r0, r4
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r5, #12]
-	movs	r1, #64
-	mov	r0, r4
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r5, #16]
-	movs	r1, #96
-	mov	r0, r4
-	bl	bit_lib_get_bits_32
-	movs	r3, #5
-	str	r0, [r5, #20]
-	str	r3, [r5, #36]
-	movs	r0, #1
-.L38:
-	pop	{r3, r4, r5, pc}
-.L39:
-	movs	r0, #0
-	b	.L38
-.L41:
-	.align	2
-.L40:
-	.word	524416
-	.size	protocol_pac_stanley_write_data, .-protocol_pac_stanley_write_data
 	.global	protocol_pac_stanley
 	.section	.rodata.str1.1,"aMS",%progbits,1
 .LC1:

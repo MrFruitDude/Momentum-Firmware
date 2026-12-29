@@ -26,23 +26,31 @@ struct Version {
     const char* custom_flipper_name;
 };
 
+// Own arrays with room to spare: a build from machine/firmware.bin only replaces these texts
+static const char version_text_git_hash[16] = GIT_COMMIT;
+static const char version_text_git_branch[64] = GIT_BRANCH;
+static const char version_text_build_date[16] = BUILD_DATE;
+static const char version_text_version[40] = VERSION
+#ifdef FURI_RAM_EXEC
+    " (RAM)"
+#endif
+    ;
+static const char version_text_firmware_origin[24] = FIRMWARE_ORIGIN;
+static const char version_text_git_origin[128] = GIT_ORIGIN;
+
 /* version of current running firmware (bootloader/flipper) */
 static Version version = {
     .magic = VERSION_MAGIC,
     .major = VERSION_MAJOR,
     .minor = VERSION_MINOR,
-    .git_hash = GIT_COMMIT,
-    .git_branch = GIT_BRANCH,
-    .build_date = BUILD_DATE,
-    .version = VERSION
-#ifdef FURI_RAM_EXEC
-    " (RAM)"
-#endif
-    ,
+    .git_hash = version_text_git_hash,
+    .git_branch = version_text_git_branch,
+    .build_date = version_text_build_date,
+    .version = version_text_version,
     .target = TARGET,
     .build_is_dirty = BUILD_DIRTY,
-    .firmware_origin = FIRMWARE_ORIGIN,
-    .git_origin = GIT_ORIGIN,
+    .firmware_origin = version_text_firmware_origin,
+    .git_origin = version_text_git_origin,
     .custom_flipper_name = NULL,
 };
 

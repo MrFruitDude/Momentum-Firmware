@@ -396,9 +396,9 @@ prvCheckForValidListAndQueue:
 	.word	xActiveTimerList1
 	.word	xActiveTimerList2
 	.word	pxCurrentTimerList
-	.word	ucStaticTimerQueueStorage.1
+	.word	ucStaticTimerQueueStorage.0
 	.word	pxOverflowTimerList
-	.word	xStaticTimerQueue.0
+	.word	xStaticTimerQueue.1
 	.size	prvCheckForValidListAndQueue, .-prvCheckForValidListAndQueue
 	.section	.rodata.xTimerCreateTimerTask.str1.1,"aMS",%progbits,1
 .LC0:
@@ -827,54 +827,46 @@ vTimerSetTimerNumber:
 	str	r1, [r0, #36]
 	bx	lr
 	.size	vTimerSetTimerNumber, .-vTimerSetTimerNumber
-	.section	.bss.xStaticTimerQueue.0,"aw",%nobits
-	.align	2
-	.type	xStaticTimerQueue.0, %object
-	.size	xStaticTimerQueue.0, 80
-xStaticTimerQueue.0:
-	.space	80
-	.section	.bss.ucStaticTimerQueueStorage.1,"aw",%nobits
-	.type	ucStaticTimerQueueStorage.1, %object
-	.size	ucStaticTimerQueueStorage.1, 512
-ucStaticTimerQueueStorage.1:
+	.section	.bss.kernel,"aw",%nobits
+	.type	ucStaticTimerQueueStorage.0, %object
+	.size	ucStaticTimerQueueStorage.0, 512
+ucStaticTimerQueueStorage.0:
 	.space	512
-	.section	.bss.xLastTime.2,"aw",%nobits
+	.align	2
+	.type	xStaticTimerQueue.1, %object
+	.size	xStaticTimerQueue.1, 80
+xStaticTimerQueue.1:
+	.space	80
 	.align	2
 	.type	xLastTime.2, %object
 	.size	xLastTime.2, 4
 xLastTime.2:
 	.space	4
-	.section	.bss.xTimerTaskHandle,"aw",%nobits
 	.align	2
 	.type	xTimerTaskHandle, %object
 	.size	xTimerTaskHandle, 4
 xTimerTaskHandle:
 	.space	4
-	.section	.bss.xTimerQueue,"aw",%nobits
 	.align	2
 	.type	xTimerQueue, %object
 	.size	xTimerQueue, 4
 xTimerQueue:
 	.space	4
-	.section	.bss.pxOverflowTimerList,"aw",%nobits
 	.align	2
 	.type	pxOverflowTimerList, %object
 	.size	pxOverflowTimerList, 4
 pxOverflowTimerList:
 	.space	4
-	.section	.bss.pxCurrentTimerList,"aw",%nobits
 	.align	2
 	.type	pxCurrentTimerList, %object
 	.size	pxCurrentTimerList, 4
 pxCurrentTimerList:
 	.space	4
-	.section	.bss.xActiveTimerList2,"aw",%nobits
 	.align	2
 	.type	xActiveTimerList2, %object
 	.size	xActiveTimerList2, 20
 xActiveTimerList2:
 	.space	20
-	.section	.bss.xActiveTimerList1,"aw",%nobits
 	.align	2
 	.type	xActiveTimerList1, %object
 	.size	xActiveTimerList1, 20

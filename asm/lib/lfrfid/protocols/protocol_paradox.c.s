@@ -410,35 +410,15 @@ protocol_paradox_write_data:
 	mov	r1, r4
 	mov	r0, r6
 	bl	protocol_paradox_encode
-	ldrb	r1, [r5]	@ zero_extendqisi2
-	cbnz	r1, .L48
-	ldr	r3, .L49
-	str	r3, [r5, #4]
-	movs	r2, #32
-	mov	r0, r4
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	mov	r1, r2
-	str	r0, [r5, #8]
-	mov	r0, r4
-	bl	bit_lib_get_bits_32
-	movs	r2, #32
-	str	r0, [r5, #12]
-	movs	r1, #64
-	mov	r0, r4
-	bl	bit_lib_get_bits_32
-	movs	r3, #4
-	str	r0, [r5, #16]
-	str	r3, [r5, #36]
-	movs	r0, #1
-.L47:
-	pop	{r4, r5, r6, pc}
+	mov	r3, r4
+	mov	r0, r5
+	ldr	r1, .L47
+	pop	{r4, r5, r6, lr}
+	movs	r2, #0
+	b	lfrfid_protocol_write
 .L48:
-	movs	r0, #0
-	b	.L47
-.L50:
 	.align	2
-.L49:
+.L47:
 	.word	1077344
 	.size	protocol_paradox_write_data, .-protocol_paradox_write_data
 	.global	protocol_paradox

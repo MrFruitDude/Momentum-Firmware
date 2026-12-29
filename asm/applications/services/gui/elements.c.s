@@ -344,12 +344,12 @@ elements_progress_bar_with_text:
 elements_scrollbar_pos:
 	@ args = 8, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	push	{r4, r5, r6, r7, r8, r9, lr}
 	vpush.64	{d8}
 	sub	sp, sp, #12
-	vldr.32	s16, [sp, #56]	@ int
-	ldr	r8, [sp, #60]
-	mov	r7, r1
+	vldr.32	s16, [sp, #48]	@ int
+	ldr	r7, [sp, #52]
+	mov	r8, r1
 	mov	r4, r2
 	mov	r6, r3
 	mov	r5, r0
@@ -362,33 +362,33 @@ elements_scrollbar_pos:
 	bl	__furi_crash_implementation
 .L36:
 	movs	r1, #0
-	sub	r10, r7, #3
+	sub	r9, r8, #3
 	bl	canvas_set_color
 	movs	r3, #3
 	mov	r2, r4
-	mov	r1, r10
+	mov	r1, r9
 	mov	r0, r5
 	str	r6, [sp]
 	bl	canvas_draw_box
 	movs	r1, #1
 	mov	r0, r5
 	bl	canvas_set_color
-	mov	r9, r4
-	add	fp, r6, r4
-	subs	r7, r7, #2
-.L37:
-	cmp	fp, r9
-	bgt	.L38
-	cmp	r8, #0
-	beq	.L35
-	vmov	s14, r8	@ int
+	movs	r3, #1
+	str	r3, [sp]
+	mov	r2, r4
+	bic	r3, r6, r6, asr #31
+	sub	r1, r8, #2
+	mov	r0, r5
+	bl	canvas_draw_dots
+	cbz	r7, .L35
+	vmov	s14, r7	@ int
 	vmov	s15, r6	@ int
 	vcvt.f32.u32	s13, s14
 	vcvt.f32.u32	s15, s15
 	vcvt.f32.u32	s16, s16
 	vdiv.f32	s14, s15, s13
 	movs	r3, #3
-	mov	r1, r10
+	mov	r1, r9
 	mov	r0, r5
 	vmov	s15, r4	@ int
 	vcvt.f32.s32	s15, s15
@@ -401,24 +401,17 @@ elements_scrollbar_pos:
 	vmovle.f32	s14, s13
 	vcvt.u32.f32	s14, s14
 	vmov	r2, s15	@ int
-	vstr.32	s14, [sp, #56]	@ int
+	vstr.32	s14, [sp, #48]	@ int
 	add	sp, sp, #12
 	@ sp needed
 	vldm	sp!, {d8}
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	pop	{r4, r5, r6, r7, r8, r9, lr}
 	b	canvas_draw_box
-.L38:
-	mov	r2, r9
-	mov	r1, r7
-	mov	r0, r5
-	bl	canvas_draw_dot
-	add	r9, r9, #2
-	b	.L37
 .L35:
 	add	sp, sp, #12
 	@ sp needed
 	vldm	sp!, {d8}
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
+	pop	{r4, r5, r6, r7, r8, r9, pc}
 	.size	elements_scrollbar_pos, .-elements_scrollbar_pos
 	.section	.text.elements_scrollbar_horizontal,"ax",%progbits
 	.align	1
@@ -430,54 +423,58 @@ elements_scrollbar_pos:
 elements_scrollbar_horizontal:
 	@ args = 8, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	push	{r4, r5, r6, r7, r8, r9, lr}
 	vpush.64	{d8}
 	sub	sp, sp, #12
-	vldr.32	s16, [sp, #56]	@ int
-	ldr	r8, [sp, #60]
+	vldr.32	s16, [sp, #48]	@ int
+	ldr	r7, [sp, #52]
 	mov	r4, r1
-	mov	r7, r2
-	mov	r6, r3
-	mov	r5, r0
-	cbnz	r0, .L44
+	mov	r8, r2
+	mov	r5, r3
+	mov	r6, r0
+	cbnz	r0, .L42
 	mov	ip, #2
 	.syntax unified
-	sukima470:
+	sukima462:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L44:
+.L42:
 	movs	r1, #0
 	bl	canvas_set_color
-	sub	r10, r7, #3
+	sub	r9, r8, #3
 	movs	r3, #3
 	str	r3, [sp]
-	mov	r2, r10
-	mov	r3, r6
+	mov	r2, r9
+	mov	r3, r5
 	mov	r1, r4
-	mov	r0, r5
+	mov	r0, r6
 	bl	canvas_draw_box
 	movs	r1, #1
-	mov	r0, r5
+	mov	r0, r6
 	bl	canvas_set_color
-	mov	r9, r4
-	add	fp, r6, r4
-	subs	r7, r7, #2
-.L45:
-	cmp	fp, r9
-	bhi	.L46
-	cmp	r8, #0
-	beq	.L43
-	vmov	s14, r8	@ int
-	vmov	s15, r6	@ int
+	adds	r3, r4, r5
+	cmp	r4, r3
+	bcs	.L43
+	movs	r3, #0
+	str	r3, [sp]
+	sub	r2, r8, #2
+	mov	r3, r5
+	mov	r1, r4
+	mov	r0, r6
+	bl	canvas_draw_dots
+.L43:
+	cbz	r7, .L41
+	vmov	s14, r7	@ int
+	vmov	s15, r5	@ int
 	vcvt.f32.u32	s13, s14
 	vcvt.f32.u32	s15, s15
 	vcvt.f32.u32	s16, s16
 	vdiv.f32	s14, s15, s13
 	movs	r3, #3
-	str	r3, [sp, #56]
-	mov	r2, r10
-	mov	r0, r5
+	str	r3, [sp, #48]
+	mov	r2, r9
+	mov	r0, r6
 	vmov	s15, r4	@ int
 	vcvt.f32.s32	s15, s15
 	vmov.f32	s13, #1.0e+0
@@ -493,20 +490,13 @@ elements_scrollbar_horizontal:
 	add	sp, sp, #12
 	@ sp needed
 	vldm	sp!, {d8}
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	pop	{r4, r5, r6, r7, r8, r9, lr}
 	b	canvas_draw_box
-.L46:
-	mov	r1, r9
-	mov	r2, r7
-	mov	r0, r5
-	bl	canvas_draw_dot
-	add	r9, r9, #2
-	b	.L45
-.L43:
+.L41:
 	add	sp, sp, #12
 	@ sp needed
 	vldm	sp!, {d8}
-	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
+	pop	{r4, r5, r6, r7, r8, r9, pc}
 	.size	elements_scrollbar_horizontal, .-elements_scrollbar_horizontal
 	.section	.text.elements_scrollbar,"ax",%progbits
 	.align	1
@@ -518,44 +508,46 @@ elements_scrollbar_horizontal:
 elements_scrollbar:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, r8, r9, lr}
+	push	{r4, r5, r6, r7, r8, lr}
 	vpush.64	{d8}
 	mov	r6, r2
 	vmov	s16, r1	@ int
-	sub	sp, sp, #12
+	sub	sp, sp, #8
 	mov	r4, r0
-	cbnz	r0, .L52
+	cbnz	r0, .L49
 	mov	ip, #2
 	.syntax unified
-	sukima563:
+	sukima552:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L52:
+.L49:
 	bl	canvas_width
 	mov	r7, r0
 	mov	r0, r4
 	bl	canvas_height
-	sub	r9, r7, #3
+	sub	r8, r7, #3
 	mov	r5, r0
 	movs	r1, #0
 	mov	r0, r4
 	bl	canvas_set_color
 	movs	r3, #3
 	movs	r2, #0
-	mov	r1, r9
+	mov	r1, r8
 	mov	r0, r4
 	str	r5, [sp]
 	bl	canvas_draw_box
 	movs	r1, #1
 	mov	r0, r4
 	bl	canvas_set_color
-	mov	r8, #0
-	subs	r7, r7, #2
-.L53:
-	cmp	r8, r5
-	bcc	.L54
-	cbz	r6, .L51
+	movs	r3, #1
+	str	r3, [sp]
+	movs	r2, #0
+	mov	r3, r5
+	subs	r1, r7, #2
+	mov	r0, r4
+	bl	canvas_draw_dots
+	cbz	r6, .L48
 	vmov	s15, r5	@ int
 	vcvt.f32.u32	s14, s15
 	vmov	s15, r6	@ int
@@ -563,7 +555,7 @@ elements_scrollbar:
 	vcvt.f32.u32	s16, s16
 	vdiv.f32	s15, s14, s13
 	movs	r3, #3
-	mov	r1, r9
+	mov	r1, r8
 	mov	r0, r4
 	vmov.f32	s14, #1.0e+0
 	vcmpe.f32	s15, s14
@@ -576,18 +568,11 @@ elements_scrollbar:
 	vcvt.s32.f32	s15, s16
 	vmov	r2, s15	@ int
 	bl	canvas_draw_box
-.L51:
-	add	sp, sp, #12
+.L48:
+	add	sp, sp, #8
 	@ sp needed
 	vldm	sp!, {d8}
-	pop	{r4, r5, r6, r7, r8, r9, pc}
-.L54:
-	mov	r2, r8
-	mov	r1, r7
-	mov	r0, r4
-	bl	canvas_draw_dot
-	add	r8, r8, #2
-	b	.L53
+	pop	{r4, r5, r6, r7, r8, pc}
 	.size	elements_scrollbar, .-elements_scrollbar
 	.section	.text.elements_frame,"ax",%progbits
 	.align	1
@@ -604,14 +589,14 @@ elements_frame:
 	mov	fp, r1
 	mov	r6, r2
 	mov	r5, r0
-	cbnz	r0, .L63
+	cbnz	r0, .L58
 	mov	ip, #2
 	.syntax unified
-	sukima648:
+	sukima629:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L63:
+.L58:
 	adds	r7, r1, r3
 	add	r9, r1, #2
 	add	r4, r4, r6
@@ -676,15 +661,15 @@ elements_button_left:
 	mov	r7, r1
 	sub	sp, sp, #20
 	mov	r4, r0
-	cbnz	r0, .L65
+	cbnz	r0, .L60
 	mov	ip, #2
 	.syntax unified
-	sukima719:
+	sukima700:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L65:
-	ldr	r9, .L66
+.L60:
+	ldr	r9, .L61
 	bl	canvas_string_width
 	ldrh	r10, [r9]
 	ldrh	r8, [r9, #2]
@@ -741,9 +726,9 @@ elements_button_left:
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	b	canvas_invert_color
-.L67:
+.L62:
 	.align	2
-.L66:
+.L61:
 	.word	I_ButtonLeft_4x7
 	.size	elements_button_left, .-elements_button_left
 	.section	.text.elements_button_right,"ax",%progbits
@@ -760,15 +745,15 @@ elements_button_right:
 	mov	r10, r1
 	sub	sp, sp, #20
 	mov	r4, r0
-	cbnz	r0, .L69
+	cbnz	r0, .L64
 	mov	ip, #2
 	.syntax unified
-	sukima807:
+	sukima788:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L69:
-	ldr	r9, .L70
+.L64:
+	ldr	r9, .L65
 	bl	canvas_string_width
 	ldrh	fp, [r9]
 	ldrh	r8, [r9, #2]
@@ -830,9 +815,9 @@ elements_button_right:
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	b	canvas_invert_color
-.L71:
+.L66:
 	.align	2
-.L70:
+.L65:
 	.word	I_ButtonRight_4x7
 	.size	elements_button_right, .-elements_button_right
 	.section	.text.elements_button_up,"ax",%progbits
@@ -848,20 +833,20 @@ elements_button_up:
 	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, lr}
 	mov	r7, r1
 	mov	r4, r0
-	cbnz	r0, .L73
+	cbnz	r0, .L68
 	mov	ip, #2
 	.syntax unified
-	sukima901:
+	sukima882:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L73:
+.L68:
 	bl	canvas_string_width
 	mov	r9, r0
-	ldr	r0, .L74
+	ldr	r0, .L69
 	bl	icon_get_width
 	mov	r6, r0
-	ldr	r0, .L74
+	ldr	r0, .L69
 	bl	icon_get_height
 	adds	r5, r6, #3
 	add	r5, r5, r9
@@ -899,7 +884,7 @@ elements_button_up:
 	bl	canvas_invert_color
 	sub	r2, r5, r8
 	mov	r0, r4
-	ldr	r3, .L74
+	ldr	r3, .L69
 	movs	r1, #3
 	bl	canvas_draw_icon
 	mov	r0, r4
@@ -912,9 +897,9 @@ elements_button_up:
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, lr}
 	b	canvas_invert_color
-.L75:
+.L70:
 	.align	2
-.L74:
+.L69:
 	.word	I_ButtonUp_7x4
 	.size	elements_button_up, .-elements_button_up
 	.section	.text.elements_button_down,"ax",%progbits
@@ -930,20 +915,20 @@ elements_button_down:
 	push	{r0, r1, r2, r4, r5, r6, r7, r8, r9, lr}
 	mov	r8, r1
 	mov	r4, r0
-	cbnz	r0, .L77
+	cbnz	r0, .L72
 	mov	ip, #2
 	.syntax unified
-	sukima986:
+	sukima967:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L77:
+.L72:
 	bl	canvas_string_width
 	mov	r5, r0
-	ldr	r0, .L78
+	ldr	r0, .L73
 	bl	icon_get_width
 	mov	r6, r0
-	ldr	r0, .L78
+	ldr	r0, .L73
 	bl	icon_get_height
 	mov	r9, r0
 	mov	r0, r4
@@ -987,11 +972,11 @@ elements_button_down:
 	adds	r1, r7, #3
 	mov	r0, r4
 	bl	canvas_draw_str
-	ldr	r0, .L78
+	ldr	r0, .L73
 	bl	icon_get_width
 	subs	r6, r6, #3
 	subs	r1, r6, r0
-	ldr	r3, .L78
+	ldr	r3, .L73
 	mov	r0, r4
 	rsb	r2, r9, #8
 	bl	canvas_draw_icon
@@ -1000,9 +985,9 @@ elements_button_down:
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, lr}
 	b	canvas_invert_color
-.L79:
+.L74:
 	.align	2
-.L78:
+.L73:
 	.word	I_ButtonDown_7x4
 	.size	elements_button_down, .-elements_button_down
 	.section	.text.elements_button_center,"ax",%progbits
@@ -1019,15 +1004,15 @@ elements_button_center:
 	sub	sp, sp, #28
 	mov	r4, r0
 	str	r1, [sp, #20]
-	cbnz	r0, .L81
+	cbnz	r0, .L76
 	mov	ip, #2
 	.syntax unified
-	sukima1081:
+	sukima1062:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L81:
-	ldr	r8, .L82
+.L76:
+	ldr	r8, .L77
 	bl	canvas_string_width
 	ldrh	r10, [r8]
 	ldrh	r3, [r8, #2]
@@ -1110,9 +1095,9 @@ elements_button_center:
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	b	canvas_invert_color
-.L83:
+.L78:
 	.align	2
-.L82:
+.L77:
 	.word	I_ButtonCenter_7x7
 	.size	elements_button_center, .-elements_button_center
 	.section	.rodata.elements_multiline_text_aligned.str1.1,"aMS",%progbits,1
@@ -1140,36 +1125,36 @@ elements_multiline_text_aligned:
 	str	r1, [sp, #8]
 	mov	r10, r3
 	mov	r8, r0
-	cbnz	r0, .L85
-.L103:
+	cbnz	r0, .L80
+.L98:
 	mov	ip, #2
 	.syntax unified
-	sukima1202:
+	sukima1183:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L85:
+.L80:
 	cmp	r4, #0
-	beq	.L103
+	beq	.L98
 	bl	canvas_current_font_height
 	mov	r7, r4
 	mov	r9, r0
 	movs	r6, #0
-.L87:
+.L82:
 	ldrb	r3, [r7]	@ zero_extendqisi2
-	cbnz	r3, .L88
+	cbnz	r3, .L83
 	cmp	fp, #3
-	bne	.L89
+	bne	.L84
 	subs	r6, r6, #1
 	mls	r5, r9, r6, r5
-.L96:
+.L91:
 	ldrb	r3, [r4]	@ zero_extendqisi2
-	cbnz	r3, .L97
-.L84:
+	cbnz	r3, .L92
+.L79:
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L88:
+.L83:
 	mov	r2, r7
 	ldr	r3, [sp, #8]
 	mov	r1, r10
@@ -1182,15 +1167,15 @@ elements_multiline_text_aligned:
 	ite	ne
 	movne	r7, r3
 	addeq	r7, r3, #1
-	b	.L87
-.L89:
+	b	.L82
+.L84:
 	cmp	fp, #4
-	bne	.L96
+	bne	.L91
 	subs	r6, r6, #1
 	mul	r6, r9, r6
 	sub	r5, r5, r6, lsr #1
-	b	.L96
-.L97:
+	b	.L91
+.L92:
 	ldr	r3, [sp, #8]
 	mov	r2, r4
 	mov	r1, r10
@@ -1201,13 +1186,13 @@ elements_multiline_text_aligned:
 	cmp	r3, #10
 	mov	r6, r0
 	str	r2, [sp, #12]
-	beq	.L91
-	cbnz	r3, .L92
-.L91:
-	ldr	r0, .L104
+	beq	.L86
+	cbnz	r3, .L87
+.L86:
+	ldr	r0, .L99
 	mov	r2, r4
 	mov	r1, r6
-.L102:
+.L97:
 	bl	furi_string_alloc_printf
 	mov	r7, r0
 	bl	furi_string_get_cstr
@@ -1223,32 +1208,32 @@ elements_multiline_text_aligned:
 	ldr	r5, [sp, #12]
 	bl	canvas_height
 	cmp	r0, r5
-	blt	.L84
+	blt	.L79
 	ldrb	r2, [r4, r6]	@ zero_extendqisi2
 	adds	r3, r4, r6
 	cmp	r2, #10
 	ite	ne
 	movne	r4, r3
 	addeq	r4, r3, #1
-	b	.L96
-.L92:
+	b	.L91
+.L87:
 	mov	r0, r8
 	bl	canvas_height
 	ldr	r3, [sp, #12]
 	cmp	r0, r3
 	itete	cs
 	addcs	r6, r6, #-1
-	ldrcc	r0, .L104+4
-	ldrcs	r0, .L104+8
+	ldrcc	r0, .L99+4
+	ldrcs	r0, .L99+8
 	movcc	r2, r4
 	itee	cc
 	movcc	r1, r6
 	movcs	r2, r4
 	movcs	r1, r6
-	b	.L102
-.L105:
+	b	.L97
+.L100:
 	.align	2
-.L104:
+.L99:
 	.word	.LC0
 	.word	.LC1
 	.word	.LC2
@@ -1268,33 +1253,33 @@ elements_multiline_text:
 	mov	r6, r2
 	mov	r4, r3
 	mov	r8, r0
-	cbnz	r0, .L107
-.L117:
+	cbnz	r0, .L102
+.L112:
 	mov	ip, #2
 	.syntax unified
-	sukima1353:
+	sukima1334:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L107:
+.L102:
 	cmp	r3, #0
-	beq	.L117
+	beq	.L112
 	bl	canvas_current_font_height
 	mov	r9, r0
 	bl	furi_string_alloc
 	mov	r5, r0
-.L112:
+.L107:
 	movs	r1, #10
 	mov	r0, r4
 	bl	strchr
 	mov	r7, r0
-	cbz	r0, .L109
+	cbz	r0, .L104
 	subs	r2, r0, r4
 	mov	r1, r4
 	mov	r0, r5
 	bl	furi_string_set_strn
 	adds	r4, r7, #1
-.L110:
+.L105:
 	mov	r0, r5
 	bl	furi_string_get_cstr
 	mov	r2, r6
@@ -1303,18 +1288,18 @@ elements_multiline_text:
 	mov	r0, r8
 	bl	canvas_draw_str
 	add	r6, r6, r9
-	cbz	r7, .L111
+	cbz	r7, .L106
 	cmp	r6, #63
-	ble	.L112
-.L111:
+	ble	.L107
+.L106:
 	mov	r0, r5
 	pop	{r4, r5, r6, r7, r8, r9, r10, lr}
 	b	furi_string_free
-.L109:
+.L104:
 	mov	r1, r4
 	mov	r0, r5
 	bl	furi_string_set_str
-	b	.L110
+	b	.L105
 	.size	elements_multiline_text, .-elements_multiline_text
 	.section	.text.elements_multiline_text_framed,"ax",%progbits
 	.align	1
@@ -1331,17 +1316,17 @@ elements_multiline_text_framed:
 	mov	r9, r2
 	mov	r7, r3
 	mov	r4, r0
-	cbnz	r0, .L119
-.L124:
+	cbnz	r0, .L114
+.L119:
 	mov	ip, #2
 	.syntax unified
-	sukima1425:
+	sukima1406:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L119:
+.L114:
 	cmp	r3, #0
-	beq	.L124
+	beq	.L119
 	bl	canvas_current_font_height
 	mov	r1, r7
 	mov	fp, r0
@@ -1350,9 +1335,9 @@ elements_multiline_text_framed:
 	mov	r10, r7
 	mov	r5, r0
 	movs	r6, #1
-.L121:
+.L116:
 	ldrb	r1, [r10], #1	@ zero_extendqisi2
-	cbnz	r1, .L123
+	cbnz	r1, .L118
 	mul	r6, fp, r6
 	mov	r0, r4
 	sub	r10, r9, fp
@@ -1382,9 +1367,9 @@ elements_multiline_text_framed:
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L123:
+.L118:
 	cmp	r1, #10
-	bne	.L121
+	bne	.L116
 	mov	r1, r10
 	mov	r0, r4
 	bl	canvas_string_width
@@ -1392,7 +1377,7 @@ elements_multiline_text_framed:
 	add	r6, r6, #1
 	it	cc
 	movcc	r5, r0
-	b	.L121
+	b	.L116
 	.size	elements_multiline_text_framed, .-elements_multiline_text_framed
 	.section	.text.elements_slightly_rounded_frame,"ax",%progbits
 	.align	1
@@ -1405,14 +1390,14 @@ elements_slightly_rounded_frame:
 	@ args = 4, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, lr}
-	cbnz	r0, .L126
+	cbnz	r0, .L121
 	mov	ip, #2
 	.syntax unified
-	sukima1506:
+	sukima1487:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L126:
+.L121:
 	movs	r4, #1
 	str	r4, [sp, #4]
 	ldr	r4, [sp, #16]
@@ -1433,14 +1418,14 @@ elements_slightly_rounded_box:
 	@ args = 4, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, lr}
-	cbnz	r0, .L128
+	cbnz	r0, .L123
 	mov	ip, #2
 	.syntax unified
-	sukima1533:
+	sukima1514:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L128:
+.L123:
 	movs	r4, #1
 	str	r4, [sp, #4]
 	ldr	r4, [sp, #16]
@@ -1467,14 +1452,14 @@ elements_bold_rounded_frame:
 	mov	r8, r2
 	mov	r5, r3
 	mov	r4, r0
-	cbnz	r0, .L130
+	cbnz	r0, .L125
 	mov	ip, #2
 	.syntax unified
-	sukima1565:
+	sukima1546:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L130:
+.L125:
 	movs	r1, #0
 	add	r9, r7, #2
 	add	r10, r8, #2
@@ -1614,14 +1599,14 @@ elements_bubble:
 	mov	r6, r1
 	mov	r8, r2
 	mov	r5, r0
-	cbnz	r0, .L132
+	cbnz	r0, .L127
 	mov	ip, #2
 	.syntax unified
-	sukima1712:
+	sukima1693:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L132:
+.L127:
 	adds	r7, r1, #4
 	mov	r9, #3
 	strd	r4, r9, [sp]
@@ -1680,18 +1665,18 @@ elements_bubble_str:
 	str	r3, [sp, #16]
 	mov	r5, r2
 	mov	r4, r0
-	cbnz	r0, .L134
-.L155:
+	cbnz	r0, .L129
+.L150:
 	mov	ip, #2
 	.syntax unified
-	sukima1778:
+	sukima1759:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L134:
+.L129:
 	ldr	r3, [sp, #20]
 	cmp	r3, #0
-	beq	.L155
+	beq	.L150
 	bl	canvas_current_font_height
 	ldr	r1, [sp, #20]
 	str	r0, [sp, #24]
@@ -1700,11 +1685,11 @@ elements_bubble_str:
 	ldr	r10, [sp, #20]
 	mov	r6, r0
 	mov	r9, #1
-.L136:
+.L131:
 	ldrb	r3, [r10], #1	@ zero_extendqisi2
 	str	r3, [sp, #12]
 	cmp	r3, #0
-	bne	.L138
+	bne	.L133
 	ldr	r3, [sp, #24]
 	ldr	r1, [sp, #12]
 	mov	r0, r4
@@ -1739,9 +1724,9 @@ elements_bubble_str:
 	bl	elements_multiline_text
 	ldr	r3, [sp, #16]
 	cmp	r3, #0
-	bne	.L139
+	bne	.L134
 	cmp	fp, #2
-	bne	.L140
+	bne	.L135
 	mov	r1, r3
 	mov	r0, r4
 	bl	canvas_set_color
@@ -1751,16 +1736,16 @@ elements_bubble_str:
 	mov	r3, fp
 	adds	r2, r5, #1
 	sub	r1, r8, #2
-.L156:
+.L151:
 	mov	r0, r4
 	bl	canvas_draw_box
 	movs	r1, #1
 	mov	r0, r4
 	bl	canvas_set_color
 	mov	r7, r5
-.L152:
+.L147:
 	mov	r10, r8
-.L141:
+.L136:
 	mov	r0, r4
 	movs	r1, #0
 	bl	canvas_set_color
@@ -1788,10 +1773,10 @@ elements_bubble_str:
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	b	canvas_draw_line
-.L138:
+.L133:
 	ldr	r3, [sp, #12]
 	cmp	r3, #10
-	bne	.L136
+	bne	.L131
 	mov	r1, r10
 	mov	r0, r4
 	bl	canvas_string_width
@@ -1799,10 +1784,10 @@ elements_bubble_str:
 	add	r9, r9, #1
 	it	cc
 	movcc	r6, r0
-	b	.L136
-.L140:
+	b	.L131
+.L135:
 	cmp	fp, #4
-	bne	.L142
+	bne	.L137
 	ldr	r1, [sp, #16]
 	add	r7, r9, #3
 	mov	r0, r4
@@ -1820,16 +1805,16 @@ elements_bubble_str:
 	add	r9, r7, #4
 	mov	r2, r7
 	sub	r1, r8, #3
-.L154:
+.L149:
 	mov	r0, r4
 	bl	canvas_draw_dot
 	movs	r1, #1
 	mov	r0, r4
 	bl	canvas_set_color
-	b	.L152
-.L142:
+	b	.L147
+.L137:
 	cmp	fp, #3
-	bne	.L148
+	bne	.L143
 	ldr	r1, [sp, #16]
 	mov	r0, r4
 	bl	canvas_set_color
@@ -1841,28 +1826,28 @@ elements_bubble_str:
 	str	r3, [sp]
 	sub	r2, r10, #3
 	sub	r1, r8, #2
-.L157:
+.L152:
 	mov	r0, r4
 	bl	canvas_draw_box
 	movs	r1, #1
 	mov	r0, r4
 	bl	canvas_set_color
 	mov	r9, r7
-	b	.L152
-.L139:
+	b	.L147
+.L134:
 	ldr	r3, [sp, #16]
 	cmp	r3, #1
-	bne	.L143
+	bne	.L138
 	cmp	fp, #2
-	beq	.L144
+	beq	.L139
 	cmp	fp, #4
-	beq	.L145
+	beq	.L140
 	cmp	fp, #3
-	beq	.L146
-.L150:
+	beq	.L141
+.L145:
 	ldr	r9, [sp, #12]
-	b	.L151
-.L144:
+	b	.L146
+.L139:
 	add	r7, r7, r8
 	ldr	r1, [sp, #12]
 	mov	r0, r4
@@ -1874,8 +1859,8 @@ elements_bubble_str:
 	mov	r3, fp
 	adds	r2, r5, #1
 	mov	r1, r7
-	b	.L156
-.L145:
+	b	.L151
+.L140:
 	add	r10, r8, r7
 	ldr	r1, [sp, #12]
 	add	r7, r9, #3
@@ -1895,8 +1880,8 @@ elements_bubble_str:
 	add	r9, r7, #4
 	mov	r2, r7
 	add	r1, r10, #2
-	b	.L154
-.L146:
+	b	.L149
+.L141:
 	ldr	r1, [sp, #12]
 	mov	r0, r4
 	bl	canvas_set_color
@@ -1910,13 +1895,13 @@ elements_bubble_str:
 	str	r3, [sp]
 	sub	r2, r10, #3
 	mov	r1, r9
-	b	.L157
-.L143:
+	b	.L152
+.L138:
 	ldr	r3, [sp, #16]
 	cmp	r3, #4
-	bne	.L150
+	bne	.L145
 	cmp	fp, #2
-	bne	.L147
+	bne	.L142
 	adds	r6, r6, #7
 	add	r6, r8, r6, lsr #1
 	ldr	r1, [sp, #12]
@@ -1932,7 +1917,7 @@ elements_bubble_str:
 	subs	r7, r5, #4
 	add	r10, r6, #4
 	subs	r2, r5, #3
-.L153:
+.L148:
 	mov	r1, r6
 	mov	r0, r4
 	bl	canvas_draw_dot
@@ -1940,10 +1925,10 @@ elements_bubble_str:
 	mov	r0, r4
 	bl	canvas_set_color
 	mov	r9, r5
-	b	.L141
-.L147:
+	b	.L136
+.L142:
 	cmp	fp, #3
-	bne	.L150
+	bne	.L145
 	ldr	r1, [sp, #12]
 	mov	r0, r4
 	adds	r6, r6, #7
@@ -1962,16 +1947,16 @@ elements_bubble_str:
 	add	r7, r9, #3
 	add	r10, r6, #4
 	add	r2, r9, #2
-	b	.L153
-.L148:
+	b	.L148
+.L143:
 	ldr	r9, [sp, #16]
-.L151:
+.L146:
 	mov	r7, r9
 	mov	r5, r9
 	mov	r10, r9
 	mov	r6, r9
 	mov	r8, r9
-	b	.L141
+	b	.L136
 	.size	elements_bubble_str, .-elements_bubble_str
 	.section	.rodata.elements_string_fit_width.str1.1,"aMS",%progbits,1
 .LC3:
@@ -1990,25 +1975,25 @@ elements_string_fit_width:
 	mov	r4, r1
 	mov	r6, r2
 	mov	r5, r0
-	cbnz	r0, .L159
-.L162:
+	cbnz	r0, .L154
+.L157:
 	mov	ip, #2
 	.syntax unified
-	sukima2151:
+	sukima2132:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L159:
+.L154:
 	cmp	r1, #0
-	beq	.L162
+	beq	.L157
 	mov	r0, r1
 	bl	furi_string_get_cstr
 	mov	r1, r0
 	mov	r0, r5
 	bl	canvas_string_width
 	cmp	r0, r6
-	bls	.L158
-	ldr	r1, .L163
+	bls	.L153
+	ldr	r1, .L158
 	mov	r0, r5
 	bl	canvas_string_width
 	subs	r6, r6, r0
@@ -2026,14 +2011,14 @@ elements_string_fit_width:
 	mov	r0, r4
 	bl	furi_string_left
 	mov	r0, r4
-	ldr	r1, .L163
+	ldr	r1, .L158
 	pop	{r3, r4, r5, r6, r7, lr}
 	b	furi_string_cat_str
-.L158:
+.L153:
 	pop	{r3, r4, r5, r6, r7, pc}
-.L164:
+.L159:
 	.align	2
-.L163:
+.L158:
 	.word	.LC3
 	.size	elements_string_fit_width, .-elements_string_fit_width
 	.section	.text.elements_scrollable_text_line_centered,"ax",%progbits
@@ -2056,17 +2041,17 @@ elements_scrollable_text_line_centered:
 	mov	r7, r1
 	ldrd	r3, r10, [sp, #64]
 	mov	r5, r0
-	cbnz	r0, .L166
-.L197:
+	cbnz	r0, .L161
+.L192:
 	mov	ip, #2
 	.syntax unified
-	sukima2227:
+	sukima2208:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L166:
+.L161:
 	cmp	r3, #0
-	beq	.L197
+	beq	.L192
 	mov	r0, r3
 	bl	furi_string_alloc_set
 	mov	r4, r0
@@ -2075,46 +2060,46 @@ elements_scrollable_text_line_centered:
 	mov	r0, r5
 	bl	canvas_string_width
 	cmp	r0, r6
-	bls	.L168
-	ldr	r3, .L198
+	bls	.L163
+	ldr	r3, .L193
 	ldrb	fp, [r3, #68]	@ zero_extendqisi2
 	cmp	r9, #0
-	beq	.L169
+	beq	.L164
 	cmp	fp, #0
-	bne	.L183
+	bne	.L178
 	sub	r7, r7, r6, lsr #1
-.L183:
+.L178:
 	mov	r9, fp
-.L169:
+.L164:
 	ldr	r3, [sp, #12]
-	cbz	r3, .L170
-	ldr	r1, .L198+4
+	cbz	r3, .L165
+	ldr	r1, .L193+4
 	mov	r0, r5
 	bl	canvas_string_width
 	subs	r6, r6, r0
-.L170:
+.L165:
 	mov	r0, r4
 	bl	furi_string_size
 	movs	r2, #0
 	subs	r3, r0, #1
-.L171:
-	cbnz	r3, .L173
+.L166:
+	cbnz	r3, .L168
 	movs	r1, #1
-.L174:
+.L169:
 	adds	r3, r3, #4
 	cmp	fp, #0
-	beq	.L176
+	beq	.L171
 	lsls	r0, r3, #1
 	udiv	r2, r10, r0
 	mls	r2, r0, r2, r10
 	cmp	r1, r2
-	bls	.L177
+	bls	.L172
 	mov	r1, r2
-.L196:
+.L191:
 	mov	r0, r4
 	bl	furi_string_right
-	b	.L175
-.L173:
+	b	.L170
+.L168:
 	mov	r1, r3
 	mov	r0, r4
 	str	r2, [sp, #20]
@@ -2127,13 +2112,13 @@ elements_scrollable_text_line_centered:
 	ldr	r3, [sp, #16]
 	add	r2, r2, r0
 	cmp	r6, r2
-	bcc	.L172
+	bcc	.L167
 	subs	r3, r3, #1
-	b	.L171
-.L172:
+	b	.L166
+.L167:
 	adds	r1, r3, #1
-	bne	.L174
-.L175:
+	bne	.L169
+.L170:
 	mov	r0, r4
 	bl	furi_string_get_cstr
 	mov	r10, r0
@@ -2148,14 +2133,14 @@ elements_scrollable_text_line_centered:
 	mov	r0, r4
 	bl	furi_string_left
 	ldr	r3, [sp, #12]
-	cbz	r3, .L168
-	ldr	r1, .L198+4
+	cbz	r3, .L163
+	ldr	r1, .L193+4
 	mov	r0, r4
 	bl	furi_string_cat_str
-.L168:
+.L163:
 	mov	r0, r4
 	cmp	r9, #0
-	beq	.L181
+	beq	.L176
 	bl	furi_string_get_cstr
 	movs	r3, #3
 	str	r0, [sp, #4]
@@ -2165,36 +2150,36 @@ elements_scrollable_text_line_centered:
 	mov	r1, r7
 	mov	r0, r5
 	bl	canvas_draw_str_aligned
-.L182:
+.L177:
 	mov	r0, r4
 	add	sp, sp, #28
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	b	furi_string_free
-.L177:
+.L172:
 	cmp	r2, r3
-	bcc	.L196
+	bcc	.L191
 	subs	r1, r0, #3
 	cmp	r1, r2
 	ite	hi
 	subhi	r1, r1, r2
 	movls	r1, #0
-	b	.L196
-.L176:
+	b	.L191
+.L171:
 	udiv	r1, r10, r3
 	mls	r1, r3, r1, r10
-	b	.L196
-.L181:
+	b	.L191
+.L176:
 	bl	furi_string_get_cstr
 	mov	r2, r8
 	mov	r3, r0
 	mov	r1, r7
 	mov	r0, r5
 	bl	canvas_draw_str
-	b	.L182
-.L199:
+	b	.L177
+.L194:
 	.align	2
-.L198:
+.L193:
 	.word	momentum_settings
 	.word	.LC3
 	.size	elements_scrollable_text_line_centered, .-elements_scrollable_text_line_centered
@@ -2247,21 +2232,21 @@ elements_text_box:
 	ldrb	r3, [sp, #376]	@ zero_extendqisi2
 	str	r3, [sp, #84]
 	mov	r4, r0
-	cbnz	r0, .L202
+	cbnz	r0, .L197
 	mov	ip, #2
 	.syntax unified
-	sukima2463:
+	sukima2444:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L202:
+.L197:
 	movs	r1, #1
 	bl	canvas_get_font_params
 	ldrb	r3, [r0]	@ zero_extendqisi2
 	str	r3, [sp, #20]
 	ldrb	r3, [r0, #2]	@ zero_extendqisi2
 	ldrb	r9, [r0, #1]	@ zero_extendqisi2
-	ldr	r1, .L267
+	ldr	r1, .L262
 	str	r3, [sp, #44]
 	mov	r6, r0
 	ldrb	r3, [r0, #3]	@ zero_extendqisi2
@@ -2289,11 +2274,11 @@ elements_text_box:
 	str	r5, [sp, #60]
 	str	r5, [sp, #36]
 	str	r2, [sp, #88]
-.L218:
+.L213:
 	ldr	r2, [sp, #12]
 	cmp	r3, r2
 	add	fp, r8, #1
-	beq	.L203
+	beq	.L198
 	mov	r1, r2
 	mov	r0, r4
 	bl	canvas_get_font_params
@@ -2320,12 +2305,12 @@ elements_text_box:
 	movcc	r2, r3
 	mov	r6, r0
 	str	r2, [sp, #48]
-.L203:
+.L198:
 	ldr	r3, [sp, #16]
 	ldrb	r1, [r3, r5]	@ zero_extendqisi2
 	cmp	r1, #27
 	add	r2, r3, r5
-	bne	.L204
+	bne	.L199
 	ldr	r0, [sp, #16]
 	adds	r3, r5, #1
 	add	r0, r0, r3
@@ -2333,10 +2318,10 @@ elements_text_box:
 	ldr	r0, [sp, #16]
 	ldrb	r0, [r0, r3]	@ zero_extendqisi2
 	cmp	r0, #0
-	beq	.L205
+	beq	.L200
 	cmp	r0, #35
 	add	r8, r8, #2
-	bne	.L239
+	bne	.L234
 	ldr	fp, [sp, #36]
 	str	r3, [sp, #92]
 	mov	r1, fp
@@ -2346,11 +2331,11 @@ elements_text_box:
 	eor	r3, r3, #1
 	str	r3, [sp, #36]
 	ldr	r3, [sp, #92]
-.L206:
+.L201:
 	ldr	r2, [sp, #72]
 	ldrb	r2, [r2]	@ zero_extendqisi2
 	cmp	r2, #42
-	bne	.L207
+	bne	.L202
 	str	r3, [sp, #92]
 	ldr	r3, [sp, #60]
 	movs	r1, #2
@@ -2362,7 +2347,7 @@ elements_text_box:
 	str	r3, [sp, #60]
 	ldr	r3, [sp, #92]
 	uxtb	fp, fp
-.L207:
+.L202:
 	ldr	r2, [sp, #72]
 	ldrb	r2, [r2]	@ zero_extendqisi2
 	cmp	r2, #33
@@ -2371,27 +2356,27 @@ elements_text_box:
 	moveq	r2, #1
 	movs	r1, #0
 	str	r2, [sp, #40]
-.L208:
+.L203:
 	adds	r5, r3, #1
 	ldr	r3, [sp, #12]
-	cbz	r1, .L242
-.L214:
+	cbz	r1, .L237
+.L209:
 	ldr	r3, [sp, #32]
 	ldr	r2, [sp, #24]
 	cmp	r3, r2
-	bls	.L219
+	bls	.L214
 	ldr	r3, [sp, #68]
 	cmp	r3, #2
-	bne	.L220
+	bne	.L215
 	ldr	r3, [sp, #112]
 	ldr	r2, [sp, #56]
 	add	r3, r3, r2
-.L266:
+.L261:
 	str	r3, [sp, #100]
-.L221:
+.L216:
 	cmp	r10, #1
-	bhi	.L223
-.L226:
+	bhi	.L218
+.L221:
 	movs	r1, #1
 	mov	r0, r4
 	bl	canvas_set_font
@@ -2406,64 +2391,64 @@ elements_text_box:
 	mov	r9, r7
 	mov	fp, r7
 	str	r3, [sp, #28]
-.L224:
+.L219:
 	cmp	r7, r10
-	bne	.L243
+	bne	.L238
 	movs	r1, #1
 	mov	r0, r4
 	add	sp, sp, #324
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	b	canvas_set_font
-.L242:
+.L237:
 	str	fp, [sp, #12]
-	b	.L218
-.L239:
+	b	.L213
+.L234:
 	ldr	fp, [sp, #12]
-	b	.L206
-.L204:
+	b	.L201
+.L199:
 	cmp	r1, #10
-	beq	.L209
-.L205:
+	beq	.L204
+.L200:
 	mov	r0, r4
 	str	r2, [sp, #72]
 	bl	canvas_glyph_width
 	ldr	r2, [sp, #72]
 	add	r7, r7, r0
-.L209:
+.L204:
 	ldrb	r1, [r2]	@ zero_extendqisi2
 	ldr	r3, [sp, #28]
 	cmp	r1, #10
-	beq	.L210
-	cbz	r1, .L210
+	beq	.L205
+	cbz	r1, .L205
 	cmp	r7, r3
-	bhi	.L211
+	bhi	.L206
 	mov	r8, fp
 	mov	r3, r5
 	ldr	fp, [sp, #12]
 	movs	r1, #0
-	b	.L208
-.L210:
+	b	.L203
+.L205:
 	cmp	r7, r3
-	bls	.L212
-.L211:
+	bls	.L207
+.L206:
 	mov	r0, r4
 	bl	canvas_glyph_width
 	subs	r5, r5, #1
 	subs	r7, r7, r0
 	mov	fp, r8
-.L212:
+.L207:
 	ldr	r3, [sp, #16]
 	ldr	r2, [sp, #40]
 	ldrb	lr, [r3, r5]	@ zero_extendqisi2
 	clz	r1, lr
 	lsrs	r1, r1, #5
-	cbz	r2, .L213
+	cbz	r2, .L208
 	ldr	r2, [sp, #20]
 	adds	r2, r2, #1
 	add	r9, r9, #1
 	str	r2, [sp, #20]
-.L213:
+.L208:
 	add	r3, sp, #320
 	add	r0, r3, r10, lsl #5
 	ldr	r2, [sp, #20]
@@ -2477,31 +2462,31 @@ elements_text_box:
 	add	r0, r9, r2
 	ldr	r2, [sp, #32]
 	cmp	r0, r2
-	bhi	.L214
+	bhi	.L209
 	ldrd	r3, r2, [sp, #20]
 	add	r2, r2, r3
 	ldr	r3, [sp, #76]
 	str	r2, [sp, #24]
 	cmp	r3, #4
-	bne	.L215
+	bne	.L210
 	ldr	r3, [sp, #28]
 	subs	r7, r3, r7
 	ldr	r3, [sp, #52]
 	add	r7, r3, r7, lsr #1
-.L216:
+.L211:
 	add	r3, sp, #320
 	add	ip, r3, r10, lsl #5
 	strd	r7, r0, [ip, #-224]
 	str	fp, [ip, #-200]
 	add	r10, r10, #1
 	cmp	lr, #0
-	beq	.L217
+	beq	.L212
 	ldr	r7, [sp, #16]
 	add	r2, r3, r10, lsl #5
 	adds	r3, r5, #1
 	add	r3, r3, r7
 	str	r3, [r2, #-196]
-.L217:
+.L212:
 	ldrb	r3, [r6, #2]	@ zero_extendqisi2
 	str	r3, [sp, #44]
 	mov	r8, #0
@@ -2513,19 +2498,19 @@ elements_text_box:
 	mov	r3, r5
 	mov	r7, r8
 	str	r8, [sp, #40]
-	b	.L208
-.L215:
+	b	.L203
+.L210:
 	ldr	r3, [sp, #76]
 	cmp	r3, #1
 	itet	eq
 	ldreq	r3, [sp, #88]
 	ldrne	r7, [sp, #52]
 	subeq	r7, r3, r7
-	b	.L216
-.L220:
+	b	.L211
+.L215:
 	ldr	r3, [sp, #68]
 	cmp	r3, #4
-	bne	.L222
+	bne	.L217
 	ldr	r3, [sp, #112]
 	ldr	r2, [sp, #56]
 	ldr	r1, [sp, #24]
@@ -2534,11 +2519,11 @@ elements_text_box:
 	ldr	r2, [sp, #32]
 	subs	r2, r2, r1
 	add	r3, r3, r2, lsr #1
-	b	.L266
-.L222:
+	b	.L261
+.L217:
 	ldr	r3, [sp, #68]
 	cmp	r3, #3
-	bne	.L221
+	bne	.L216
 	ldr	r3, [sp, #112]
 	ldr	r2, [sp, #56]
 	add	r2, r2, r3
@@ -2547,11 +2532,11 @@ elements_text_box:
 	add	r3, r3, r2
 	ldr	r2, [sp, #24]
 	subs	r3, r3, r2
-	b	.L266
-.L223:
+	b	.L261
+.L218:
 	add	r3, sp, #96
 	movs	r2, #1
-.L225:
+.L220:
 	ldr	r1, [r3, #4]
 	ldr	r0, [r3, #12]
 	adds	r2, r2, #1
@@ -2559,15 +2544,15 @@ elements_text_box:
 	cmp	r2, r10
 	str	r1, [r3, #36]
 	add	r3, r3, #32
-	bne	.L225
-	b	.L226
-.L268:
+	bne	.L220
+	b	.L221
+.L263:
 	.align	2
-.L267:
+.L262:
 	.word	.LC3
-.L219:
+.L214:
 	cmp	r10, #1
-	bls	.L226
+	bls	.L221
 	ldr	r3, [sp, #32]
 	ldr	r2, [sp, #64]
 	subs	r5, r3, r2
@@ -2578,9 +2563,9 @@ elements_text_box:
 	movs	r1, #0
 	movs	r3, #1
 	add	r0, r10, #-1
-.L227:
+.L222:
 	cmp	r1, r5
-	beq	.L226
+	beq	.L221
 	add	r2, sp, #320
 	subs	r7, r3, #1
 	add	r7, r2, r7, lsl #5
@@ -2593,52 +2578,52 @@ elements_text_box:
 	mls	r3, r0, r2, r3
 	adds	r1, r1, #1
 	adds	r3, r3, #1
-	b	.L227
-.L237:
+	b	.L222
+.L232:
 	ldr	r8, [r5, #28]
 	ldrb	r2, [r8, r6]	@ zero_extendqisi2
 	cmp	r2, #27
-	bne	.L229
+	bne	.L224
 	subs	r3, r3, #1
 	cmp	r3, r6
-	bls	.L229
+	bls	.L224
 	adds	r6, r6, #1
 	ldrb	r3, [r8, r6]	@ zero_extendqisi2
 	cmp	r3, #35
-	bne	.L230
+	bne	.L225
 	mov	r1, fp
 	mov	r0, r4
 	bl	canvas_set_font
 	eor	fp, fp, #1
-.L231:
+.L226:
 	adds	r6, r6, #1
-.L238:
+.L233:
 	ldr	r3, [r5, #24]
 	cmp	r3, r6
-	bhi	.L237
-	b	.L236
-.L230:
+	bhi	.L232
+	b	.L231
+.L225:
 	cmp	r3, #42
-	bne	.L232
+	bne	.L227
 	rsb	r1, r9, #2
 	uxtb	r1, r1
 	mov	r0, r4
 	bl	canvas_set_font
 	eor	r9, r9, #1
-	b	.L231
-.L232:
+	b	.L226
+.L227:
 	cmp	r3, #33
-	bne	.L229
+	bne	.L224
 	ldr	r3, [sp, #12]
 	eor	r3, r3, #1
 	str	r3, [sp, #12]
-	b	.L231
-.L229:
+	b	.L226
+.L224:
 	add	r3, r8, r6
 	str	r3, [sp, #24]
 	ldr	r3, [sp, #12]
 	ldrb	r1, [r8, r6]	@ zero_extendqisi2
-	cbz	r3, .L233
+	cbz	r3, .L228
 	ldr	r3, [r5]
 	str	r3, [sp, #16]
 	ldr	r3, [r5, #4]
@@ -2668,7 +2653,7 @@ elements_text_box:
 	bl	canvas_draw_glyph
 	mov	r0, r4
 	bl	canvas_invert_color
-.L234:
+.L229:
 	ldr	r3, [sp, #24]
 	mov	r0, r4
 	ldrb	r1, [r3]	@ zero_extendqisi2
@@ -2676,13 +2661,13 @@ elements_text_box:
 	ldr	r3, [r5]
 	add	r3, r3, r0
 	str	r3, [r5]
-	b	.L231
-.L233:
+	b	.L226
+.L228:
 	ldr	r3, [sp, #32]
 	cmp	r3, r7
-	bne	.L235
+	bne	.L230
 	ldr	r3, [sp, #84]
-	cbz	r3, .L235
+	cbz	r3, .L230
 	mov	r0, r4
 	bl	canvas_glyph_width
 	ldr	r1, [r5]
@@ -2691,27 +2676,27 @@ elements_text_box:
 	add	r0, r0, r3
 	ldr	r3, [sp, #28]
 	cmp	r0, r3
-	ble	.L235
-	ldr	r3, .L269
+	ble	.L230
+	ldr	r3, .L264
 	ldr	r2, [r5, #4]
 	mov	r0, r4
 	bl	canvas_draw_str
-.L236:
+.L231:
 	adds	r7, r7, #1
 	adds	r5, r5, #32
-	b	.L224
-.L235:
+	b	.L219
+.L230:
 	ldr	r3, [sp, #24]
 	ldrd	r1, r2, [r5]
 	ldrb	r3, [r3]	@ zero_extendqisi2
 	mov	r0, r4
 	bl	canvas_draw_glyph
-	b	.L234
-.L243:
+	b	.L229
+.L238:
 	movs	r6, #0
-	b	.L238
-.L270:
+	b	.L233
+.L265:
 	.align	2
-.L269:
+.L264:
 	.word	.LC3
 	.size	elements_text_box, .-elements_text_box

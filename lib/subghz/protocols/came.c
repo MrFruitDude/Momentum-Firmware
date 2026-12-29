@@ -4,6 +4,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 /*
@@ -50,6 +51,9 @@ typedef enum {
     CameDecoderStepCheckDuration,
 } CameDecoderStep;
 
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderCame);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderCame);
+
 const SubGhzProtocolDecoder subghz_protocol_came_decoder = {
     .alloc = subghz_protocol_decoder_came_alloc,
     .free = subghz_protocol_decoder_came_free,
@@ -87,16 +91,8 @@ const SubGhzProtocol subghz_protocol_came = {
 
 void* subghz_protocol_encoder_came_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderCame* instance = malloc(sizeof(SubGhzProtocolEncoderCame));
-
-    instance->base.protocol = &subghz_protocol_came;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = 128;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_came, sizeof(SubGhzProtocolEncoderCame), 128, 3);
 }
 
 void subghz_protocol_encoder_came_free(void* context) {
@@ -106,67 +102,16 @@ void subghz_protocol_encoder_came_free(void* context) {
     free(instance);
 }
 
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderCame instance
- * @return true On success
- */
-static bool subghz_protocol_encoder_came_get_upload(SubGhzProtocolEncoderCame* instance) {
-    furi_assert(instance);
-    uint32_t header_te = 0;
-    size_t index = 0;
-    size_t size_upload = (instance->generic.data_count_bit * 2) + 2;
-    if(size_upload > instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
-        return false;
-    } else {
-        instance->encoder.size_upload = size_upload;
-    }
-    //Send header
-
-    switch(instance->generic.data_count_bit) {
-    case CAME_24_COUNT_BIT:
-    case PRASTEL_42_COUNT_BIT:
-        // CAME 24 Bit = 24320 us
-        header_te = 76;
-        break;
-    case CAME_12_COUNT_BIT:
-    case AIRFORCE_COUNT_BIT:
-        // CAME 12 Bit Original only! and Airforce protocol = 15040 us
-        header_te = 47;
-        break;
-    case PRASTEL_25_COUNT_BIT:
-        // PRASTEL = 11520 us
-        header_te = 36;
-        break;
-    default:
-        // Some wrong detected protocols, 5120 us
-        header_te = 16;
-        break;
-    }
-    instance->encoder.upload[index++] =
-        level_duration_make(false, (uint32_t)subghz_protocol_came_const.te_short * header_te);
-    //Send start bit
-    instance->encoder.upload[index++] =
-        level_duration_make(true, (uint32_t)subghz_protocol_came_const.te_short);
-    //Send key data
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            //send bit 1
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_came_const.te_long);
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_came_const.te_short);
-        } else {
-            //send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)subghz_protocol_came_const.te_short);
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)subghz_protocol_came_const.te_long);
-        }
-    }
-    return true;
-}
+static const SubGhzBlockPwm subghz_protocol_came_pwm = {
+    .bits =
+        {
+            .pulse =
+                {{subghz_protocol_came_const.te_short, subghz_protocol_came_const.te_long},
+                 {subghz_protocol_came_const.te_long, subghz_protocol_came_const.te_short}},
+        },
+    .head = 2,
+    .edge = {subghz_protocol_came_const.te_short * 16, subghz_protocol_came_const.te_short},
+};
 
 SubGhzProtocolStatus
     subghz_protocol_encoder_came_deserialize(void* context, FlipperFormat* flipper_format) {
@@ -184,14 +129,26 @@ SubGhzProtocolStatus
             break;
         }
         // Optional value
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
+        subghz_block_encoder_read_repeat(instance, flipper_format);
 
-        if(!subghz_protocol_encoder_came_get_upload(instance)) {
-            ret = SubGhzProtocolStatusErrorEncoderGetUpload;
-            break;
+        ret = subghz_block_encoder_start(instance, &subghz_protocol_came_pwm, 1);
+        if(ret == SubGhzProtocolStatusOk) {
+            uint32_t header_te = 16;
+            switch(instance->generic.data_count_bit) {
+            case CAME_24_COUNT_BIT:
+            case PRASTEL_42_COUNT_BIT:
+                header_te = 76;
+                break;
+            case CAME_12_COUNT_BIT:
+            case AIRFORCE_COUNT_BIT:
+                header_te = 47;
+                break;
+            case PRASTEL_25_COUNT_BIT:
+                header_te = 36;
+                break;
+            }
+            instance->encoder.upload[0].duration = subghz_protocol_came_const.te_short * header_te;
         }
-        instance->encoder.is_running = true;
     } while(false);
 
     return ret;
@@ -222,10 +179,7 @@ LevelDuration subghz_protocol_encoder_came_yield(void* context) {
 
 void* subghz_protocol_decoder_came_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderCame* instance = malloc(sizeof(SubGhzProtocolDecoderCame));
-    instance->base.protocol = &subghz_protocol_came;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(&subghz_protocol_came, sizeof(SubGhzProtocolDecoderCame));
 }
 
 void subghz_protocol_decoder_came_free(void* context) {

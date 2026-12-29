@@ -1,5 +1,5 @@
 @ Main firmware build of lib/FreeRTOS-Kernel/tasks.c
-@ hand-written: -
+@ hand-written: prvAddCurrentTaskToDelayedList prvIdleTask prvResetNextTaskUnblockTime vTaskSuspendAll vTaskSwitchContext xTaskGetSchedulerState xTaskIncrementTick xTaskRemoveFromEventList xTaskResumeAll
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -193,90 +193,78 @@ prvAddNewTaskToReadyList:
 	.word	xSchedulerRunning
 	.word	xDelayedTaskList1
 	.size	prvAddNewTaskToReadyList, .-prvAddNewTaskToReadyList
+@ static void prvAddCurrentTaskToDelayedList(TickType_t xTicksToWait, const BaseType_t xCanBlockIndefinitely)
+@
+@ Runs with interrupts masked or the scheduler suspended. In the second case an interrupt
+@ can come at any point, but then it leaves the state lists and the tick count alone.
+@
+@ Offsets. List: 0 number of items, 4 index. Item: 0 value, 4 next, 8 previous, 16 list.
+@ Task: 4 state item, 44 priority.
+@
+@ r4 address of uxSchedulerSuspended, r5 task, r6 its state item
 	.section	.text.prvAddCurrentTaskToDelayedList,"ax",%progbits
-	.align	1
+	.align	3
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	prvAddCurrentTaskToDelayedList, %function
 prvAddCurrentTaskToDelayedList:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
-	ldr	r3, .L40
-	ldr	r4, .L40+4
-	ldr	r5, [r3]
-	mov	r6, r0
-	ldr	r0, [r4]
-	adds	r0, r0, #4
-	mov	r7, r1
-	bl	uxListRemove
-	cbnz	r0, .L31
-	ldr	r2, [r4]
-	ldr	r1, .L40+8
-	ldr	r0, [r2, #44]
-	ldr	r3, [r1]
-	movs	r2, #1
-	lsls	r2, r2, r0
-	bic	r3, r3, r2
-	str	r3, [r1]
-.L31:
-	adds	r3, r6, #1
-	bne	.L32
-	cbz	r7, .L32
-	ldr	r3, .L40+12
-	ldr	r1, [r4]
-	ldr	r2, [r3, #4]
-	str	r2, [r1, #8]
-	ldr	r1, [r4]
+	push	{r4, r5, r6}
+	movw	r4, #:lower16:uxSchedulerSuspended
+	movt	r4, #:upper16:uxSchedulerSuspended
+	ldr	r5, [r4, #pxCurrentTCB-uxSchedulerSuspended]
+	ldrd	r2, r3, [r5, #8]	@ next, previous
+	adds	r6, r5, #4
+	str	r3, [r2, #8]
+	str	r2, [r3, #4]
+	ldr	r2, [r5, #20]		@ list
+	ldr	ip, [r2, #4]
+	cmp	ip, r6
+	it	eq
+	streq	r3, [r2, #4]		@ the index was on this item
+	ldr	r3, [r2]
+	subs	r3, r3, #1
+	str	r3, [r2]
+	bne	1f
+	ldr	r2, [r5, #44]		@ no other ready task with this priority
+	movs	r3, #1
+	lsls	r3, r3, r2
+	ldr.n	r2, [r4, #uxTopReadyPriority-uxSchedulerSuspended]
+	bics	r2, r2, r3
+	str.n	r2, [r4, #uxTopReadyPriority-uxSchedulerSuspended]
+1:	adds	r3, r0, #1
+	bne	2f
+	cbnz	r1, .Lad_forever
+2:	ldr.n	r3, [r4, #xTickCount-uxSchedulerSuspended]
+	mov	r1, r6
+	adds	r3, r3, r0		@ wake time
+	str	r3, [r6]
+	bcs	3f
+	ldr.n	r2, [r4, #xNextTaskUnblockTime-uxSchedulerSuspended]
+	ldr.n	r0, [r4, #pxDelayedTaskList-uxSchedulerSuspended]
+	cmp	r3, r2
+	it	lo
+	strlo.n	r3, [r4, #xNextTaskUnblockTime-uxSchedulerSuspended]
+	pop	{r4, r5, r6}
+	b	vListInsert
+3:	ldr.n	r0, [r4, #pxOverflowDelayedTaskList-uxSchedulerSuspended]
+	pop	{r4, r5, r6}
+	b	vListInsert
+
+.Lad_forever:
+	add	r3, r4, #xSuspendedTaskList-uxSchedulerSuspended
+	ldr	r2, [r3, #4]		@ goes in front of the index
 	ldr	r0, [r2, #8]
-	str	r0, [r1, #12]
-	ldr	r1, [r4]
-	adds	r1, r1, #4
-	str	r1, [r0, #4]
-	ldr	r1, [r4]
-	adds	r1, r1, #4
-	str	r1, [r2, #8]
-	ldr	r2, [r4]
-	str	r3, [r2, #20]
+	str	r2, [r5, #8]
+	str	r0, [r5, #12]
+	str	r3, [r5, #20]
+	str	r6, [r0, #4]
+	str	r6, [r2, #8]
 	ldr	r2, [r3]
 	adds	r2, r2, #1
 	str	r2, [r3]
-.L30:
-	pop	{r3, r4, r5, r6, r7, pc}
-.L32:
-	ldr	r3, [r4]
-	adds	r5, r5, r6
-	str	r5, [r3, #4]
-	bcc	.L36
-	ldr	r3, .L40+16
-	ldr	r0, [r3]
-	ldr	r1, [r4]
-	pop	{r3, r4, r5, r6, r7, lr}
-	adds	r1, r1, #4
-	b	vListInsert
-.L36:
-	ldr	r3, .L40+20
-	ldr	r0, [r3]
-	ldr	r1, [r4]
-	adds	r1, r1, #4
-	bl	vListInsert
-	ldr	r3, .L40+24
-	ldr	r2, [r3]
-	cmp	r2, r5
-	it	hi
-	strhi	r5, [r3]
-	b	.L30
-.L41:
-	.align	2
-.L40:
-	.word	xTickCount
-	.word	pxCurrentTCB
-	.word	uxTopReadyPriority
-	.word	xSuspendedTaskList
-	.word	pxOverflowDelayedTaskList
-	.word	pxDelayedTaskList
-	.word	xNextTaskUnblockTime
+	pop	{r4, r5, r6}
+	bx	lr
 	.size	prvAddCurrentTaskToDelayedList, .-prvAddCurrentTaskToDelayedList
 	.section	.text.prvGetExpectedIdleTime,"ax",%progbits
 	.align	1
@@ -324,35 +312,24 @@ prvGetExpectedIdleTime:
 	.word	xNextTaskUnblockTime
 	.word	xTickCount
 	.size	prvGetExpectedIdleTime, .-prvGetExpectedIdleTime
+@ static void prvResetNextTaskUnblockTime(void)
+@
+@ The end marker of a list has the value 0xffffffff and is its own neighbour in an empty
+@ list, so an empty list needs no check. Runs with interrupts masked.
 	.section	.text.prvResetNextTaskUnblockTime,"ax",%progbits
-	.align	1
+	.align	3
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	prvResetNextTaskUnblockTime, %function
 prvResetNextTaskUnblockTime:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r2, .L55
-	ldr	r3, [r2]
-	ldr	r1, [r3]
-	ldr	r3, .L55+4
-	cbnz	r1, .L52
-	mov	r2, #-1
-.L54:
-	str	r2, [r3]
+	movw	r2, #:lower16:uxSchedulerSuspended
+	movt	r2, #:upper16:uxSchedulerSuspended
+	ldr.n	r3, [r2, #pxDelayedTaskList-uxSchedulerSuspended]
+	ldr	r3, [r3, #12]
+	ldr	r3, [r3]
+	str.n	r3, [r2, #xNextTaskUnblockTime-uxSchedulerSuspended]
 	bx	lr
-.L52:
-	ldr	r2, [r2]
-	ldr	r2, [r2, #12]
-	ldr	r2, [r2]
-	b	.L54
-.L56:
-	.align	2
-.L55:
-	.word	pxDelayedTaskList
-	.word	xNextTaskUnblockTime
 	.size	prvResetNextTaskUnblockTime, .-prvResetNextTaskUnblockTime
 	.section	.text.prvDeleteTCB,"ax",%progbits
 	.align	1
@@ -1160,26 +1137,26 @@ vTaskEndScheduler:
 .L170:
 	.word	xSchedulerRunning
 	.size	vTaskEndScheduler, .-vTaskEndScheduler
+@ void vTaskSuspendAll(void)
+@
+@ uxSchedulerSuspended and xSchedulerRunning are static in C. They are made visible
+@ here for __furi_critical_enter, which doesn't link without this file.
 	.section	.text.vTaskSuspendAll,"ax",%progbits
-	.align	1
+	.align	3
 	.global	vTaskSuspendAll
+	.global	uxSchedulerSuspended
+	.global	xSchedulerRunning
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	vTaskSuspendAll, %function
 vTaskSuspendAll:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r2, .L173
+	movw	r2, #:lower16:uxSchedulerSuspended
+	movt	r2, #:upper16:uxSchedulerSuspended
 	ldr	r3, [r2]
 	adds	r3, r3, #1
 	str	r3, [r2]
 	bx	lr
-.L174:
-	.align	2
-.L173:
-	.word	uxSchedulerSuspended
 	.size	vTaskSuspendAll, .-vTaskSuspendAll
 	.section	.text.xTaskGetTickCount,"ax",%progbits
 	.align	1
@@ -1298,292 +1275,216 @@ vTaskStepTick:
 	.word	xNextTaskUnblockTime
 	.word	xPendedTicks
 	.size	vTaskStepTick, .-vTaskStepTick
+@ BaseType_t xTaskIncrementTick(void)
+@
+@ Always runs with interrupts masked. Most ticks don't wake a task and need no stack.
+@
+@ Offsets. List: 0 number of items, 4 index, 8 end marker (12 first item, 16 last item).
+@ Item: 0 value, 4 next, 8 previous, 12 owner, 16 list. Task: 4 state item, 24 event item, 44 priority.
+@ The value of the end marker is 0xffffffff and it is its own neighbour in an empty list, so
+@ the value of the "first item" is the next wake time in any case.
 	.section	.text.xTaskIncrementTick,"ax",%progbits
-	.align	1
+	.align	3
 	.global	xTaskIncrementTick
+	.global	prvAddTaskToReadyList
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	xTaskIncrementTick, %function
 xTaskIncrementTick:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	ldr	r3, .L216
-	ldr	r3, [r3]
-	cmp	r3, #0
-	bne	.L196
-	ldr	r3, .L216+4
-	ldr	r4, [r3]
-	adds	r4, r4, #1
-	str	r4, [r3]
-	cbnz	r4, .L197
-	ldr	r2, .L216+8
-	ldr	r3, .L216+12
-	ldr	r1, [r2]
-	ldr	r0, [r3]
-	str	r0, [r2]
-	ldr	r2, .L216+16
-	str	r1, [r3]
+	movw	r2, #:lower16:uxSchedulerSuspended
+	movt	r2, #:upper16:uxSchedulerSuspended
 	ldr	r3, [r2]
-	adds	r3, r3, #1
-	str	r3, [r2]
-	bl	prvResetNextTaskUnblockTime
-.L197:
-	ldr	ip, .L216+32
-	ldr	r2, .L216+20
-	ldr	r3, [ip]
-	ldr	r9, .L216+36
-	cmp	r4, r3
-	mov	r0, #0
-	bcs	.L209
-.L199:
-	ldr	r3, [r9]
-	ldr	r3, [r3, #44]
-	movs	r1, #20
-	muls	r3, r1, r3
-	ldr	r3, [r2, r3]
-	cmp	r3, #2
-	ldr	r3, .L216+24
-	ldr	r3, [r3]
-	it	cs
-	movcs	r0, #1
-	cmp	r3, #0
-	it	ne
-	movne	r0, #1
-.L195:
-	pop	{r3, r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L209:
-	ldr	r8, .L216+8
-	ldr	lr, .L216+40
-.L198:
-	ldr	r3, [r8]
-	ldr	r3, [r3]
-	cbnz	r3, .L200
-	mov	r3, #-1
-	str	r3, [ip]
-	b	.L199
-.L200:
-	ldr	r3, [r8]
-	ldr	r3, [r3, #12]
-	ldr	r3, [r3, #12]
-	ldr	r1, [r3, #4]
-	cmp	r4, r1
-	bcs	.L201
-	str	r1, [ip]
-	b	.L199
-.L201:
-	ldrd	r1, r6, [r3, #8]
-	ldr	r5, [r3, #20]
-	str	r6, [r1, #8]
-	str	r1, [r6, #4]
-	ldr	r1, [r5, #4]
-	adds	r7, r3, #4
-	cmp	r1, r7
-	mov	r1, #0
-	it	eq
-	streq	r6, [r5, #4]
-	str	r1, [r3, #20]
-	ldr	r1, [r5]
-	subs	r1, r1, #1
-	str	r1, [r5]
-	ldr	r5, [r3, #40]
-	cbz	r5, .L203
-	ldrd	r1, r6, [r3, #28]
-	str	r6, [r1, #8]
-	str	r1, [r6, #4]
-	ldr	r1, [r5, #4]
-	add	r10, r3, #24
-	cmp	r1, r10
-	mov	r1, #0
-	it	eq
-	streq	r6, [r5, #4]
-	str	r1, [r3, #40]
-	ldr	r1, [r5]
-	subs	r1, r1, #1
-	str	r1, [r5]
-.L203:
-	ldr	r1, [r3, #44]
-	ldr	r6, [lr]
-	movs	r5, #1
-	lsls	r5, r5, r1
-	orrs	r5, r5, r6
-	str	r5, [lr]
-	movs	r5, #20
-	muls	r5, r1, r5
-	add	r10, r2, r5
-	ldr	r6, [r10, #4]
-	str	r6, [r3, #8]
-	ldr	fp, [r6, #8]
-	str	fp, [r3, #12]
-	str	r7, [fp, #4]
-	str	r7, [r6, #8]
-	str	r10, [r3, #20]
-	ldr	r3, [r2, r5]
-	adds	r3, r3, #1
-	str	r3, [r2, r5]
-	ldr	r3, [r9]
-	ldr	r3, [r3, #44]
+	cbnz	r3, .Lit_pended
+	ldr.n	r1, [r2, #xTickCount-uxSchedulerSuspended]
+	adds	r1, r1, #1		@ r1 = new tick count
+	str.n	r1, [r2, #xTickCount-uxSchedulerSuspended]
+	beq	.Lit_wrap
+.Lit_compare:
+	ldr.n	r3, [r2, #xNextTaskUnblockTime-uxSchedulerSuspended]
+	movs	r0, #0			@ r0 = switch to another task
 	cmp	r1, r3
+	bhs	.Lit_expired
+.Lit_slice:
+	ldr	r3, [r2, #pxCurrentTCB-uxSchedulerSuspended]
+	ldr.n	r1, [r2, #xYieldPending-uxSchedulerSuspended]
+	ldr	r3, [r3, #44]
+	add	r3, r3, r3, lsl #2
+	add	r3, r2, r3, lsl #2
+	ldr	r3, [r3, #pxReadyTasksLists-uxSchedulerSuspended]
+	cmp	r3, #1			@ ready tasks with the priority of the current one
 	it	hi
 	movhi	r0, #1
-	b	.L198
-.L196:
-	ldr	r2, .L216+28
-	ldr	r3, [r2]
+	cmp	r1, #0
+	it	ne
+	movne	r0, #1
+	bx	lr
+
+.Lit_pended:				@ xTaskResumeAll does it later
+	ldr.n	r3, [r2, #xPendedTicks-uxSchedulerSuspended]
 	adds	r3, r3, #1
-	str	r3, [r2]
+	str.n	r3, [r2, #xPendedTicks-uxSchedulerSuspended]
 	movs	r0, #0
-	b	.L195
-.L217:
-	.align	2
-.L216:
-	.word	uxSchedulerSuspended
-	.word	xTickCount
-	.word	pxDelayedTaskList
-	.word	pxOverflowDelayedTaskList
-	.word	xNumOfOverflows
-	.word	pxReadyTasksLists
-	.word	xYieldPending
-	.word	xPendedTicks
-	.word	xNextTaskUnblockTime
-	.word	pxCurrentTCB
-	.word	uxTopReadyPriority
+	bx	lr
+
+.Lit_wrap:				@ the tick count is 0 again: swap the delayed lists
+	ldr.n	r0, [r2, #pxOverflowDelayedTaskList-uxSchedulerSuspended]
+	ldr.n	r3, [r2, #pxDelayedTaskList-uxSchedulerSuspended]
+	str.n	r0, [r2, #pxDelayedTaskList-uxSchedulerSuspended]
+	str.n	r3, [r2, #pxOverflowDelayedTaskList-uxSchedulerSuspended]
+	ldr.n	r3, [r2, #xNumOfOverflows-uxSchedulerSuspended]
+	adds	r3, r3, #1
+	str.n	r3, [r2, #xNumOfOverflows-uxSchedulerSuspended]
+	ldr	r3, [r0, #12]
+	ldr	r3, [r3]
+	str.n	r3, [r2, #xNextTaskUnblockTime-uxSchedulerSuspended]
+	b	.Lit_compare
+
+	@ r4 address of uxSchedulerSuspended, r5 task, r6 switch to another task
+.Lit_expired:
+	push	{r4, r5, r6, lr}
+	mov	r4, r2
+	movs	r6, #0
+1:	ldr.n	r3, [r4, #pxDelayedTaskList-uxSchedulerSuspended]
+	ldr	r0, [r3]
+	ldr	r3, [r3, #12]
+	ldr.n	r1, [r4, #xTickCount-uxSchedulerSuspended]
+	ldr	r2, [r3]		@ wake time
+	cbz	r0, 3f
+	cmp	r1, r2
+	blo	3f
+	ldr	r5, [r3, #12]
+	adds	r0, r5, #4
+	bl	uxListRemove
+	ldr	r3, [r5, #40]
+	cbz	r3, 2f			@ doesn't wait for an event
+	add	r0, r5, #24
+	bl	uxListRemove
+2:	bl	prvAddTaskToReadyList
+	it	hi
+	movhi	r6, #1
+	b	1b
+3:	str.n	r2, [r4, #xNextTaskUnblockTime-uxSchedulerSuspended]
+	mov	r0, r6
+	mov	r2, r4
+	pop	{r4, r5, r6, lr}
+	b	.Lit_slice
+
+	@ Also for xTaskResumeAll. r4 address of uxSchedulerSuspended, r5 task that is in no list.
+	@ Flags: priority of the task compared with the current one. Changes r0-r3 and ip.
+	.thumb_func
+prvAddTaskToReadyList:
+	ldr	r3, [r5, #44]
+	ldr.n	r1, [r4, #uxTopReadyPriority-uxSchedulerSuspended]
+	movs	r2, #1
+	lsls	r2, r2, r3
+	orrs	r1, r1, r2
+	str.n	r1, [r4, #uxTopReadyPriority-uxSchedulerSuspended]
+	add	r2, r3, r3, lsl #2
+	add	r2, r4, r2, lsl #2
+	adds.n	r2, #pxReadyTasksLists-uxSchedulerSuspended
+	ldr	r1, [r2, #4]		@ goes in front of the index
+	ldr	r0, [r1, #8]
+	str	r1, [r5, #8]
+	str	r0, [r5, #12]
+	str	r2, [r5, #20]
+	add	ip, r5, #4
+	str	ip, [r0, #4]
+	str	ip, [r1, #8]
+	ldr	r1, [r2]
+	adds	r1, r1, #1
+	str	r1, [r2]
+	ldr	r1, [r4, #pxCurrentTCB-uxSchedulerSuspended]
+	ldr	r1, [r1, #44]
+	cmp	r3, r1
+	bx	lr
 	.size	xTaskIncrementTick, .-xTaskIncrementTick
+@ BaseType_t xTaskResumeAll(void)
+@
+@ Nearly always nothing happened while the scheduler was suspended. Then this only counts
+@ uxSchedulerSuspended down, without masking interrupts: every interrupt clears the
+@ exclusive mark, so when one came after ldrex, strex fails and everything is read again.
+@ After strex the scheduler runs and interrupts do their work themselves.
+@
+@ Offsets. List: 0 number of items, 12 first item. Item: 12 owner.
+@ Task: 4 state item, 24 event item, 44 priority.
 	.section	.text.xTaskResumeAll,"ax",%progbits
-	.align	1
+	.align	3
 	.global	xTaskResumeAll
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	xTaskResumeAll, %function
 xTaskResumeAll:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	movw	r2, #:lower16:uxSchedulerSuspended
+	movt	r2, #:upper16:uxSchedulerSuspended
+1:	ldrex	r3, [r2]
+	ldr.n	r0, [r2, #xPendingReadyList-uxSchedulerSuspended]
+	ldr.n	r1, [r2, #xPendedTicks-uxSchedulerSuspended]
+	orrs	r0, r0, r1
+	ldr.n	r1, [r2, #xYieldPending-uxSchedulerSuspended]
+	orrs	r0, r0, r1
+	bne	.Lra_work
+	ldr.n	r1, [r2, #xSchedulerRunning-uxSchedulerSuspended]
+	cbz	r1, .Lra_work		@ before the start a critical section leaves the mask on
+	subs	r3, r3, #1
+	strex	r0, r3, [r2]
+	cmp	r0, #0
+	bne	1b
+	bx	lr			@ 0: no switch
+
+	@ r4 address of uxSchedulerSuspended, r5 task or number of ticks
+.Lra_work:
+	push	{r4, r5, lr}
+	mov	r4, r2
 	bl	vPortEnterCritical
-	ldr	r3, .L245
-	ldr	r2, [r3]
-	subs	r2, r2, #1
-	str	r2, [r3]
-	ldr	r3, [r3]
-	cbz	r3, .L219
-.L222:
-	movs	r4, #0
-.L220:
-	bl	vPortExitCritical
-	mov	r0, r4
-	pop	{r3, r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L219:
-	ldr	r2, .L245+4
-	ldr	r2, [r2]
-	cmp	r2, #0
-	beq	.L222
-	ldr	r6, .L245+8
-	ldr	r7, .L245+12
-	ldr	r2, .L245+16
-	ldr	r8, .L245+28
-	ldr	r9, .L245+24
-	mov	ip, #1
-	mov	lr, #20
-	b	.L221
-.L226:
-	ldr	r3, [r6, #12]
-	ldr	r3, [r3, #12]
-	ldrd	r1, r4, [r3, #28]
-	ldr	r0, [r3, #40]
-	str	r4, [r1, #8]
-	str	r1, [r4, #4]
-	ldr	r1, [r0, #4]
-	add	r5, r3, #24
-	cmp	r1, r5
-	mov	r1, #0
-	it	eq
-	streq	r4, [r0, #4]
-	str	r1, [r3, #40]
-	ldr	r1, [r0]
-	subs	r1, r1, #1
-	str	r1, [r0]
-	ldrd	r1, r4, [r3, #8]
-	ldr	r0, [r3, #20]
-	str	r4, [r1, #8]
-	str	r1, [r4, #4]
-	ldr	r1, [r0, #4]
-	adds	r5, r3, #4
-	cmp	r1, r5
-	ldr	r1, [r0]
-	it	eq
-	streq	r4, [r0, #4]
-	subs	r1, r1, #1
-	str	r1, [r0]
-	ldr	r1, [r3, #44]
-	ldr	r4, [r7]
-	lsl	r0, ip, r1
-	orrs	r0, r0, r4
-	str	r0, [r7]
-	mul	r0, lr, r1
-	add	r10, r2, r0
-	ldr	r4, [r10, #4]
-	str	r4, [r3, #8]
-	ldr	fp, [r4, #8]
-	str	fp, [r3, #12]
-	str	r5, [fp, #4]
-	str	r5, [r4, #8]
-	ldr	r4, [r2, r0]
-	str	r10, [r3, #20]
-	adds	r4, r4, #1
-	str	r4, [r2, r0]
-	ldr	r0, [r8]
-	ldr	r0, [r0, #44]
-	cmp	r1, r0
-	bcc	.L221
-	str	ip, [r9]
-.L221:
-	ldr	r1, [r6]
-	cmp	r1, #0
-	bne	.L226
-	cbz	r3, .L227
-	bl	prvResetNextTaskUnblockTime
-.L227:
-	ldr	r5, .L245+20
-	ldr	r4, [r5]
-	cbz	r4, .L228
-	ldr	r6, .L245+24
-	movs	r7, #1
-.L230:
-	bl	xTaskIncrementTick
-	cbz	r0, .L229
-	str	r7, [r6]
-.L229:
-	subs	r4, r4, #1
-	bne	.L230
-	str	r4, [r5]
-.L228:
-	ldr	r3, .L245+24
-	ldr	r3, [r3]
+	ldr	r3, [r4]
+	subs	r3, r3, #1
+	str	r3, [r4]
+	bne	.Lra_no			@ still suspended
+	ldr.n	r3, [r4, #uxCurrentNumberOfTasks-uxSchedulerSuspended]
+	cbz	r3, .Lra_no
+	ldr.n	r3, [r4, #xPendingReadyList-uxSchedulerSuspended]
+	cbz	r3, .Lra_ticks
+1:	ldr.n	r3, [r4, #xPendingReadyList+12-uxSchedulerSuspended]
+	ldr	r5, [r3, #12]
+	add	r0, r5, #24
+	bl	uxListRemove
+	adds	r0, r5, #4
+	bl	uxListRemove
+	bl	prvAddTaskToReadyList
+	blo	2f
+	movs	r3, #1
+	str.n	r3, [r4, #xYieldPending-uxSchedulerSuspended]
+2:	ldr.n	r3, [r4, #xPendingReadyList-uxSchedulerSuspended]
 	cmp	r3, #0
-	beq	.L222
-	mov	r3, #-536813568
-	mov	r2, #268435456
-	str	r2, [r3, #3332]
-	.syntax unified
+	bne	1b
+	bl	prvResetNextTaskUnblockTime
+.Lra_ticks:
+	ldr.n	r5, [r4, #xPendedTicks-uxSchedulerSuspended]
+	cbz	r5, .Lra_yield
+1:	bl	xTaskIncrementTick
+	cbz	r0, 2f
+	movs	r3, #1
+	str.n	r3, [r4, #xYieldPending-uxSchedulerSuspended]
+2:	subs	r5, r5, #1
+	bne	1b
+	str.n	r5, [r4, #xPendedTicks-uxSchedulerSuspended]
+.Lra_yield:
+	ldr.n	r3, [r4, #xYieldPending-uxSchedulerSuspended]
+	cbz	r3, .Lra_no
+	mov	r3, #0xe000e000
+	mov	r2, #0x10000000		@ PENDSVSET
+	str	r2, [r3, #0xd04]	@ ICSR
 	dsb
 	isb
-	.thumb
-	.syntax unified
-	movs	r4, #1
-	b	.L220
-.L246:
-	.align	2
-.L245:
-	.word	uxSchedulerSuspended
-	.word	uxCurrentNumberOfTasks
-	.word	xPendingReadyList
-	.word	uxTopReadyPriority
-	.word	pxReadyTasksLists
-	.word	xPendedTicks
-	.word	xYieldPending
-	.word	pxCurrentTCB
+	bl	vPortExitCritical
+	movs	r0, #1
+	pop	{r4, r5, pc}
+.Lra_no:
+	bl	vPortExitCritical
+	movs	r0, #0
+	pop	{r4, r5, pc}
 	.size	xTaskResumeAll, .-xTaskResumeAll
 	.section	.text.xTaskDelayUntil,"ax",%progbits
 	.align	1
@@ -1595,23 +1496,25 @@ xTaskResumeAll:
 xTaskDelayUntil:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, lr}
+	push	{r3, r4, r5, lr}
+	mov	r5, r0
+	mov	r4, r1
 	bl	vTaskSuspendAll
 	ldr	r3, .L259
-	ldr	r4, [r0]
-	ldr	r2, [r3]
-	adds	r3, r4, r1
+	ldr	r2, [r5]
+	ldr	r0, [r3]
+	adds	r4, r2, r4
 	ite	cs
 	movcs	r1, #1
 	movcc	r1, #0
-	cmp	r4, r2
+	cmp	r2, r0
 	bls	.L250
 	cbz	r1, .L251
 .L258:
-	cmp	r2, r3
+	cmp	r0, r4
 	bcc	.L252
 .L251:
-	str	r3, [r0]
+	str	r4, [r5]
 	movs	r4, #0
 .L253:
 	bl	xTaskResumeAll
@@ -1626,14 +1529,14 @@ xTaskDelayUntil:
 	.syntax unified
 .L247:
 	mov	r0, r4
-	pop	{r4, pc}
+	pop	{r3, r4, r5, pc}
 .L250:
 	cmp	r1, #0
 	beq	.L258
 .L252:
-	str	r3, [r0]
+	str	r4, [r5]
+	subs	r0, r4, r0
 	movs	r1, #0
-	subs	r0, r3, r2
 	bl	prvAddCurrentTaskToDelayedList
 	movs	r4, #1
 	b	.L253
@@ -1652,7 +1555,8 @@ xTaskDelayUntil:
 vTaskDelay:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, lr}
+	push	{r4, lr}
+	mov	r4, r0
 	cbnz	r0, .L262
 .L264:
 	mov	r3, #-536813568
@@ -1664,79 +1568,94 @@ vTaskDelay:
 	.thumb
 	.syntax unified
 .L261:
-	pop	{r3, pc}
+	pop	{r4, pc}
 .L262:
-	movs	r1, #0
 	bl	vTaskSuspendAll
+	movs	r1, #0
+	mov	r0, r4
 	bl	prvAddCurrentTaskToDelayedList
 	bl	xTaskResumeAll
 	cmp	r0, #0
 	beq	.L264
 	b	.L261
 	.size	vTaskDelay, .-vTaskDelay
+@ static void prvIdleTask(void* pvParameters)
+@
+@ Short waits don't suspend the scheduler: interrupts are off from the check up to wfi, and
+@ an interrupt that comes in between ends wfi at once. It then runs at cpsie, so a tick is
+@ counted and a task is woken right there instead of being replayed by xTaskResumeAll.
+@ Only a real sleep, where the tick stops, suspends the scheduler as before.
+@
+@ Never returns, so nothing is saved. r4 = address of uxSchedulerSuspended.
 	.section	.text.prvIdleTask,"ax",%progbits
-	.align	1
+	.align	3
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	prvIdleTask, %function
 prvIdleTask:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
-	ldr	r4, .L280
-	ldr	r7, .L280+4
-.L272:
-	ldr	r5, .L280+8
-.L269:
-	ldr	r3, [r4]
-	cbnz	r3, .L270
-	ldr	r3, .L280+12
-	ldr	r3, [r3]
-	cmp	r3, #1
-	bls	.L271
-	mov	r3, #-536813568
-	mov	r2, #268435456
-	str	r2, [r3, #3332]
-	.syntax unified
+	movw	r4, #:lower16:uxSchedulerSuspended
+	movt	r4, #:upper16:uxSchedulerSuspended
+.Lid_loop:
+	cpsid	i
+	ldr.n	r3, [r4, #uxDeletedTasksWaitingCleanUp-uxSchedulerSuspended]
+	cbnz	r3, .Lid_clean
+	ldr.n	r2, [r4, #xYieldPending-uxSchedulerSuspended]
+	ldr	r3, [r4, #pxReadyTasksLists-uxSchedulerSuspended]
+	cbnz	r2, .Lid_switch
+	cmp	r3, #1			@ another task with priority 0 is ready
+	bhi	.Lid_switch
+	ldr.n	r3, [r4, #uxTopReadyPriority-uxSchedulerSuspended]
+	cmp	r3, #1			@ a task with a higher priority is ready
+	bhi	.Lid_go
+	ldr.n	r0, [r4, #xNextTaskUnblockTime-uxSchedulerSuspended]
+	ldr.n	r3, [r4, #xTickCount-uxSchedulerSuspended]
+	subs	r0, r0, r3		@ ticks until the next task wakes up
+	beq	.Lid_go
+	cmp	r0, #4			@ FURI_HAL_OS_MIN_SLEEP
+	blo	.Lid_wait
+	bl	furi_hal_power_sleep_available
+	cbnz	r0, .Lid_sleep
+.Lid_wait:
+	wfi
+.Lid_go:
+	cpsie	i
+	isb				@ waiting interrupts run here
+	b	.Lid_loop
+
+.Lid_switch:
+	mov	r3, #0xe000e000
+	mov	r2, #0x10000000		@ PENDSVSET
+	str	r2, [r3, #0xd04]	@ ICSR
 	dsb
-	isb
-	.thumb
-	.syntax unified
-.L271:
-	bl	prvGetExpectedIdleTime
-	cmp	r0, #0
-	beq	.L272
+	b	.Lid_go
+
+.Lid_sleep:
+	cpsie	i
 	bl	vTaskSuspendAll
 	bl	prvGetExpectedIdleTime
-	cbz	r0, .L273
+	cbz	r0, 1f
 	bl	vPortSuppressTicksAndSleep
-.L273:
-	bl	xTaskResumeAll
-	b	.L272
-.L270:
+1:	bl	xTaskResumeAll
+	b	.Lid_loop
+
+.Lid_clean:				@ prvCheckTasksWaitingTermination
+	cpsie	i
 	bl	vPortEnterCritical
-	ldr	r3, [r7, #12]
-	ldr	r6, [r3, #12]
-	adds	r0, r6, #4
+	ldr.n	r3, [r4, #xTasksWaitingTermination+12-uxSchedulerSuspended]
+	ldr	r5, [r3, #12]
+	adds	r0, r5, #4
 	bl	uxListRemove
-	ldr	r3, [r5]
+	ldr.n	r3, [r4, #uxCurrentNumberOfTasks-uxSchedulerSuspended]
 	subs	r3, r3, #1
-	str	r3, [r5]
-	ldr	r3, [r4]
+	str.n	r3, [r4, #uxCurrentNumberOfTasks-uxSchedulerSuspended]
+	ldr.n	r3, [r4, #uxDeletedTasksWaitingCleanUp-uxSchedulerSuspended]
 	subs	r3, r3, #1
-	str	r3, [r4]
+	str.n	r3, [r4, #uxDeletedTasksWaitingCleanUp-uxSchedulerSuspended]
 	bl	vPortExitCritical
-	mov	r0, r6
+	mov	r0, r5
 	bl	prvDeleteTCB
-	b	.L269
-.L281:
-	.align	2
-.L280:
-	.word	uxDeletedTasksWaitingCleanUp
-	.word	xTasksWaitingTermination
-	.word	uxCurrentNumberOfTasks
-	.word	pxReadyTasksLists
+	b	.Lid_loop
 	.size	prvIdleTask, .-prvIdleTask
 	.section	.text.xTaskGetHandle,"ax",%progbits
 	.align	1
@@ -1749,35 +1668,39 @@ xTaskGetHandle:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, lr}
+	mov	r5, r0
 	bl	vTaskSuspendAll
 	ldr	r8, .L290+16
-	mov	r6, r0
-	movs	r5, #32
+	movs	r6, #32
 	movs	r7, #20
 .L284:
-	subs	r5, r5, #1
-	mov	r1, r6
-	mla	r0, r7, r5, r8
+	subs	r6, r6, #1
+	mov	r1, r5
+	mla	r0, r7, r6, r8
 	bl	prvSearchForNameWithinSingleList
 	mov	r4, r0
 	cbnz	r0, .L283
-	cmp	r5, #0
+	cmp	r6, #0
 	bne	.L284
 	ldr	r3, .L290
+	mov	r1, r5
 	ldr	r0, [r3]
 	bl	prvSearchForNameWithinSingleList
 	mov	r4, r0
 	cbnz	r0, .L283
 	ldr	r3, .L290+4
+	mov	r1, r5
 	ldr	r0, [r3]
 	bl	prvSearchForNameWithinSingleList
 	mov	r4, r0
 	cbnz	r0, .L283
 	ldr	r0, .L290+8
+	mov	r1, r5
 	bl	prvSearchForNameWithinSingleList
 	mov	r4, r0
 	cbnz	r0, .L283
 	ldr	r0, .L290+12
+	mov	r1, r5
 	bl	prvSearchForNameWithinSingleList
 	mov	r4, r0
 .L283:
@@ -1804,8 +1727,8 @@ xTaskCatchUpTicks:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
-	bl	vTaskSuspendAll
 	mov	r4, r0
+	bl	vTaskSuspendAll
 	bl	vPortEnterCritical
 	ldr	r2, .L293
 	ldr	r3, [r2]
@@ -1819,100 +1742,72 @@ xTaskCatchUpTicks:
 .L293:
 	.word	xPendedTicks
 	.size	xTaskCatchUpTicks, .-xTaskCatchUpTicks
+@ void vTaskSwitchContext(void)
+@
+@ Called by PendSV_Handler with interrupts masked. Variables that only change here are read once.
+@ __errno always gives the same address, because tasks don't have their own C library state.
+@ Offsets in the task: 44 priority, 48 stack, 108 run time, 128 errno.
+@
+@ r4 address of uxSchedulerSuspended, r5 address of errno, r6 task
 	.section	.text.vTaskSwitchContext,"ax",%progbits
-	.align	1
+	.align	3
 	.global	vTaskSwitchContext
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	vTaskSwitchContext, %function
 vTaskSwitchContext:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, r6, r7, lr}
-	ldr	r3, .L300
-	ldr	r2, [r3]
-	ldr	r3, .L300+4
-	cbz	r2, .L296
-	movs	r2, #1
-	str	r2, [r3]
-.L295:
-	pop	{r3, r4, r5, r6, r7, pc}
-.L296:
-	str	r2, [r3]
+	push	{r4, r5, r6, lr}
+	movw	r4, #:lower16:uxSchedulerSuspended
+	movt	r4, #:upper16:uxSchedulerSuspended
+	ldr	r2, [r4]
+	cbnz	r2, .Lsc_suspended
+	str.n	r2, [r4, #xYieldPending-uxSchedulerSuspended]
 	bl	__errno
-	ldr	r3, .L300+8
-	ldr	r2, .L300+12
-	ldr	r1, [r0]
-	ldr	r3, [r3, #4]
-	ldr	r0, .L300+16
-	str	r3, [r2]
-	ldr	r3, [r2]
-	ldr	r7, [r0]
-	ldr	r5, .L300+20
-	ldr	r4, .L300+24
-	str	r1, [r5]
-	cmp	r3, r7
-	bls	.L298
-	ldr	ip, [r2]
-	ldr	r6, [r4]
+	mov	r5, r0
+	ldr	r1, [r0]		@ r1 = errno
+	movw	r3, #0x1000		@ DWT
+	movt	r3, #0xe000
+	ldr	r2, [r3, #4]		@ r2 = CYCCNT
+	ldr	r6, [r4, #pxCurrentTCB-uxSchedulerSuspended]
+	ldr	r0, [r4, #ulTaskSwitchedInTime-uxSchedulerSuspended]
+	str	r2, [r4, #ulTotalRunTime-uxSchedulerSuspended]
+	str	r2, [r4, #ulTaskSwitchedInTime-uxSchedulerSuspended]
+	str	r1, [r6, #128]
+	cmp	r2, r0
+	bls	1f
 	ldr	r3, [r6, #108]
-	subs	r3, r3, r7
-	add	r3, r3, ip
+	subs	r0, r2, r0
+	add	r3, r3, r0
 	str	r3, [r6, #108]
-.L298:
-	ldr	r3, [r2]
-	str	r3, [r0]
-	ldr	r3, [r4]
-	str	r1, [r3, #128]
-	ldr	r3, .L300+28
-	ldr	r3, [r3]
-	.syntax unified
-	clz r3, r3
-	.thumb
-	.syntax unified
-	uxtb	r3, r3
-	ldr	r1, .L300+32
+1:	ldr.n	r3, [r4, #uxTopReadyPriority-uxSchedulerSuspended]
+	clz	r3, r3
 	rsb	r3, r3, #31
-	movs	r7, #20
-	mul	r2, r7, r3
-	adds	r0, r1, r2
-	adds	r2, r2, #8
-	ldr	r6, [r0, #4]
-	ldr	r6, [r6, #4]
-	str	r6, [r0, #4]
-	add	r2, r2, r1
-	cmp	r6, r2
-	itt	eq
-	ldreq	r2, [r6, #4]
-	streq	r2, [r0, #4]
-	mla	r1, r7, r3, r1
-	ldr	r3, [r1, #4]
-	ldr	r3, [r3, #12]
-	str	r3, [r4]
-	ldr	r3, [r4]
-	ldr	r0, [r3, #48]
+	add	r3, r3, r3, lsl #2
+	add	r2, r4, r3, lsl #2
+	adds.n	r2, #pxReadyTasksLists-uxSchedulerSuspended	@ ready list with the highest priority
+	ldr	r3, [r2, #4]
+	add	r1, r2, #8		@ end marker
+	ldr	r3, [r3, #4]		@ next item
+	cmp	r3, r1
+	it	eq
+	ldreq	r3, [r3, #4]
+	str	r3, [r2, #4]
+	ldr	r6, [r3, #12]
+	str	r6, [r4, #pxCurrentTCB-uxSchedulerSuspended]
+	ldr	r0, [r6, #48]
 	bl	furi_hal_mpu_set_stack_protection
-	ldr	r6, [r4]
-	bl	__errno
 	ldr	r3, [r6, #128]
-	str	r3, [r0]
-	ldr	r3, [r4]
-	ldr	r3, [r3, #128]
+	movw	r2, #:lower16:FreeRTOS_errno
+	movt	r2, #:upper16:FreeRTOS_errno
 	str	r3, [r5]
-	b	.L295
-.L301:
-	.align	2
-.L300:
-	.word	uxSchedulerSuspended
-	.word	xYieldPending
-	.word	-536866816
-	.word	ulTotalRunTime
-	.word	ulTaskSwitchedInTime
-	.word	FreeRTOS_errno
-	.word	pxCurrentTCB
-	.word	uxTopReadyPriority
-	.word	pxReadyTasksLists
+	str	r3, [r2]
+	pop	{r4, r5, r6, pc}
+
+.Lsc_suspended:
+	movs	r2, #1
+	str.n	r2, [r4, #xYieldPending-uxSchedulerSuspended]
+	pop	{r4, r5, r6, pc}
 	.size	vTaskSwitchContext, .-vTaskSwitchContext
 	.section	.text.vTaskSuspend,"ax",%progbits
 	.align	1
@@ -2126,105 +2021,101 @@ vTaskPlaceOnEventListRestricted:
 .L331:
 	.word	pxCurrentTCB
 	.size	vTaskPlaceOnEventListRestricted, .-vTaskPlaceOnEventListRestricted
+@ BaseType_t xTaskRemoveFromEventList(const List_t* pxEventList)
+@
+@ uxListRemove and prvResetNextTaskUnblockTime are part of this function. Runs with
+@ interrupts masked.
+@
+@ Offsets. List: 0 number of items, 4 index, 12 first item. Item: 0 value, 4 next, 8 previous,
+@ 12 owner, 16 list. Task: 4 state item, 24 event item, 44 priority.
+@
+@ r3 task, r4 its priority, r5 its item, r6 address of uxSchedulerSuspended
 	.section	.text.xTaskRemoveFromEventList,"ax",%progbits
-	.align	1
+	.align	3
 	.global	xTaskRemoveFromEventList
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	xTaskRemoveFromEventList, %function
 xTaskRemoveFromEventList:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
 	ldr	r3, [r0, #12]
-	ldr	r0, [r3, #12]
-	ldr	r3, [r0, #40]
-	ldrd	r1, r2, [r0, #28]
 	push	{r4, r5, r6, lr}
-	ldr	r4, [r3, #4]
+	ldr	r3, [r3, #12]
+	ldrd	r1, r2, [r3, #28]	@ next, previous
+	add	r5, r3, #24
 	str	r2, [r1, #8]
 	str	r1, [r2, #4]
-	add	r1, r0, #24
-	cmp	r4, r1
+	ldr	r4, [r0, #4]
+	cmp	r4, r5
 	it	eq
-	streq	r2, [r3, #4]
-	movs	r2, #0
-	str	r2, [r0, #40]
-	ldr	r2, [r3]
-	subs	r2, r2, #1
-	str	r2, [r3]
-	ldr	r3, .L340
-	ldr	r3, [r3]
-	cmp	r3, #0
-	bne	.L335
-	ldrd	r1, r2, [r0, #8]
-	ldr	r3, [r0, #20]
+	streq	r2, [r0, #4]		@ the index was on this item
+	ldr	r4, [r0]
+	subs	r4, r4, #1
+	str	r4, [r0]
+	movw	r6, #:lower16:uxSchedulerSuspended
+	movt	r6, #:upper16:uxSchedulerSuspended
+	ldr	r1, [r6]
+	ldr	r4, [r3, #44]
+	cbnz	r1, .Lre_later
+	str	r1, [r3, #40]		@ in no event list any more
+
+	ldrd	r1, r2, [r3, #8]	@ next, previous
+	ldr	r0, [r3, #20]		@ list
+	adds	r5, r3, #4
 	str	r2, [r1, #8]
 	str	r1, [r2, #4]
-	ldr	r1, [r3, #4]
-	adds	r4, r0, #4
-	cmp	r1, r4
+	ldr	r1, [r0, #4]
+	cmp	r1, r5
 	it	eq
-	streq	r2, [r3, #4]
-	ldr	r2, [r3]
-	ldr	r1, .L340+4
-	subs	r2, r2, #1
-	str	r2, [r3]
-	ldr	r3, [r0, #44]
-	ldr	r5, [r1]
+	streq	r2, [r0, #4]		@ the index was on this item
+	ldr	r1, [r0]
+	subs	r1, r1, #1
+	str	r1, [r0]
+	ldr.n	r1, [r6, #uxTopReadyPriority-uxSchedulerSuspended]
 	movs	r2, #1
-	lsls	r2, r2, r3
-	orrs	r2, r2, r5
-	str	r2, [r1]
-	ldr	r2, .L340+8
-	movs	r1, #20
-	muls	r3, r1, r3
-	adds	r5, r2, r3
-	ldr	r1, [r5, #4]
-	str	r1, [r0, #8]
-	ldr	r6, [r1, #8]
-	str	r6, [r0, #12]
-	str	r4, [r6, #4]
-	str	r4, [r1, #8]
-	ldr	r1, [r2, r3]
-	str	r5, [r0, #20]
+	lsls	r2, r2, r4
+	orrs	r1, r1, r2
+	str.n	r1, [r6, #uxTopReadyPriority-uxSchedulerSuspended]
+	add	r2, r4, r4, lsl #2
+	add	r2, r6, r2, lsl #2
+	adds.n	r2, #pxReadyTasksLists-uxSchedulerSuspended
+	ldr	r1, [r2, #4]		@ goes in front of the index
+	ldr	r0, [r1, #8]
+	str	r1, [r3, #8]
+	str	r0, [r3, #12]
+	str	r2, [r3, #20]
+	str	r5, [r0, #4]
+	str	r5, [r1, #8]
+	ldr	r1, [r2]
 	adds	r1, r1, #1
-	str	r1, [r2, r3]
-	bl	prvResetNextTaskUnblockTime
-.L337:
-	ldr	r3, .L340+12
-	ldr	r2, [r0, #44]
-	ldr	r3, [r3]
-	ldr	r3, [r3, #44]
-	cmp	r2, r3
-	ittte	hi
-	ldrhi	r3, .L340+16
-	movhi	r0, #1
-	strhi	r0, [r3]
-	movls	r0, #0
-	pop	{r4, r5, r6, pc}
-.L335:
-	ldr	r3, .L340+20
-	ldr	r2, [r3, #4]
-	str	r2, [r0, #28]
-	ldr	r4, [r2, #8]
-	str	r4, [r0, #32]
-	str	r1, [r4, #4]
-	str	r1, [r2, #8]
-	ldr	r2, [r3]
-	str	r3, [r0, #40]
-	adds	r2, r2, #1
-	str	r2, [r3]
-	b	.L337
-.L341:
-	.align	2
-.L340:
-	.word	uxSchedulerSuspended
-	.word	uxTopReadyPriority
-	.word	pxReadyTasksLists
-	.word	pxCurrentTCB
-	.word	xYieldPending
-	.word	xPendingReadyList
+	str	r1, [r2]
+	ldr.n	r1, [r6, #pxDelayedTaskList-uxSchedulerSuspended]
+	ldr	r1, [r1, #12]
+	ldr	r1, [r1]		@ next wake time, see prvResetNextTaskUnblockTime
+	str.n	r1, [r6, #xNextTaskUnblockTime-uxSchedulerSuspended]
+.Lre_compare:
+	ldr	r1, [r6, #pxCurrentTCB-uxSchedulerSuspended]
+	movs	r0, #0
+	ldr	r1, [r1, #44]
+	cmp	r4, r1
+	bls	1f
+	movs	r0, #1
+	str.n	r0, [r6, #xYieldPending-uxSchedulerSuspended]
+1:	pop	{r4, r5, r6, pc}
+
+.Lre_later:				@ xTaskResumeAll makes it ready
+	add	r2, r6, #xPendingReadyList-uxSchedulerSuspended
+	ldr	r1, [r2, #4]		@ goes in front of the index
+	ldr	r0, [r1, #8]
+	str	r1, [r3, #28]
+	str	r0, [r3, #32]
+	str	r2, [r3, #40]
+	str	r5, [r0, #4]
+	str	r5, [r1, #8]
+	ldr	r1, [r2]
+	adds	r1, r1, #1
+	str	r1, [r2]
+	b	.Lre_compare
 	.size	xTaskRemoveFromEventList, .-xTaskRemoveFromEventList
 	.section	.text.vTaskRemoveFromUnorderedEventList,"ax",%progbits
 	.align	1
@@ -2690,12 +2581,13 @@ uxTaskGetSystemState:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, r9, r10, lr}
+	mov	r4, r1
+	mov	r5, r0
 	mov	r7, r2
 	bl	vTaskSuspendAll
 	ldr	r3, .L425
 	ldr	r3, [r3]
-	cmp	r3, r1
-	mov	r5, r0
+	cmp	r3, r4
 	bhi	.L423
 	ldr	r9, .L425+24
 	mov	r8, #32
@@ -2808,34 +2700,26 @@ xTaskGetCurrentTaskHandle:
 .L434:
 	.word	pxCurrentTCB
 	.size	xTaskGetCurrentTaskHandle, .-xTaskGetCurrentTaskHandle
+@ BaseType_t xTaskGetSchedulerState(void)
 	.section	.text.xTaskGetSchedulerState,"ax",%progbits
-	.align	1
+	.align	3
 	.global	xTaskGetSchedulerState
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	xTaskGetSchedulerState, %function
 xTaskGetSchedulerState:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	ldr	r3, .L439
+	movw	r3, #:lower16:uxSchedulerSuspended
+	movt	r3, #:upper16:uxSchedulerSuspended
+	ldr.n	r2, [r3, #xSchedulerRunning-uxSchedulerSuspended]
+	movs	r0, #1			@ taskSCHEDULER_NOT_STARTED
+	cbz	r2, 1f
 	ldr	r3, [r3]
-	cbz	r3, .L438
-	ldr	r3, .L439+4
-	ldr	r0, [r3]
-	clz	r0, r0
-	lsrs	r0, r0, #5
-	lsls	r0, r0, #1
-	bx	lr
-.L438:
-	movs	r0, #1
-	bx	lr
-.L440:
-	.align	2
-.L439:
-	.word	xSchedulerRunning
-	.word	uxSchedulerSuspended
+	cmp	r3, #0
+	ite	eq
+	moveq	r0, #2			@ taskSCHEDULER_RUNNING
+	movne	r0, #0			@ taskSCHEDULER_SUSPENDED
+1:	bx	lr
 	.size	xTaskGetSchedulerState, .-xTaskGetSchedulerState
 	.section	.text.xTaskPriorityInherit,"ax",%progbits
 	.align	1
@@ -3758,19 +3642,17 @@ ulTaskGetIdleRunTimePercent:
 	.word	-536866816
 	.word	xIdleTaskHandle
 	.size	ulTaskGetIdleRunTimePercent, .-ulTaskGetIdleRunTimePercent
-	.section	.bss.ulTotalRunTime,"aw",%nobits
+	.section	.bss.kernel,"aw",%nobits
 	.align	2
 	.type	ulTotalRunTime, %object
 	.size	ulTotalRunTime, 4
 ulTotalRunTime:
 	.space	4
-	.section	.bss.ulTaskSwitchedInTime,"aw",%nobits
 	.align	2
 	.type	ulTaskSwitchedInTime, %object
 	.size	ulTaskSwitchedInTime, 4
 ulTaskSwitchedInTime:
 	.space	4
-	.section	.bss.uxSchedulerSuspended,"aw",%nobits
 	.align	2
 	.type	uxSchedulerSuspended, %object
 	.size	uxSchedulerSuspended, 4
@@ -3783,61 +3665,52 @@ uxSchedulerSuspended:
 	.size	uxTopUsedPriority, 4
 uxTopUsedPriority:
 	.word	31
-	.section	.bss.xIdleTaskHandle,"aw",%nobits
+	.section	.bss.kernel
 	.align	2
 	.type	xIdleTaskHandle, %object
 	.size	xIdleTaskHandle, 4
 xIdleTaskHandle:
 	.space	4
-	.section	.bss.xNextTaskUnblockTime,"aw",%nobits
 	.align	2
 	.type	xNextTaskUnblockTime, %object
 	.size	xNextTaskUnblockTime, 4
 xNextTaskUnblockTime:
 	.space	4
-	.section	.bss.uxTaskNumber,"aw",%nobits
 	.align	2
 	.type	uxTaskNumber, %object
 	.size	uxTaskNumber, 4
 uxTaskNumber:
 	.space	4
-	.section	.bss.xNumOfOverflows,"aw",%nobits
 	.align	2
 	.type	xNumOfOverflows, %object
 	.size	xNumOfOverflows, 4
 xNumOfOverflows:
 	.space	4
-	.section	.bss.xYieldPending,"aw",%nobits
 	.align	2
 	.type	xYieldPending, %object
 	.size	xYieldPending, 4
 xYieldPending:
 	.space	4
-	.section	.bss.xPendedTicks,"aw",%nobits
 	.align	2
 	.type	xPendedTicks, %object
 	.size	xPendedTicks, 4
 xPendedTicks:
 	.space	4
-	.section	.bss.xSchedulerRunning,"aw",%nobits
 	.align	2
 	.type	xSchedulerRunning, %object
 	.size	xSchedulerRunning, 4
 xSchedulerRunning:
 	.space	4
-	.section	.bss.uxTopReadyPriority,"aw",%nobits
 	.align	2
 	.type	uxTopReadyPriority, %object
 	.size	uxTopReadyPriority, 4
 uxTopReadyPriority:
 	.space	4
-	.section	.bss.xTickCount,"aw",%nobits
 	.align	2
 	.type	xTickCount, %object
 	.size	xTickCount, 4
 xTickCount:
 	.space	4
-	.section	.bss.uxCurrentNumberOfTasks,"aw",%nobits
 	.align	2
 	.type	uxCurrentNumberOfTasks, %object
 	.size	uxCurrentNumberOfTasks, 4
@@ -3850,62 +3723,53 @@ uxCurrentNumberOfTasks:
 	.size	FreeRTOS_errno, 4
 FreeRTOS_errno:
 	.space	4
-	.section	.bss.xSuspendedTaskList,"aw",%nobits
+	.section	.bss.kernel
 	.align	2
 	.type	xSuspendedTaskList, %object
 	.size	xSuspendedTaskList, 20
 xSuspendedTaskList:
 	.space	20
-	.section	.bss.uxDeletedTasksWaitingCleanUp,"aw",%nobits
 	.align	2
 	.type	uxDeletedTasksWaitingCleanUp, %object
 	.size	uxDeletedTasksWaitingCleanUp, 4
 uxDeletedTasksWaitingCleanUp:
 	.space	4
-	.section	.bss.xTasksWaitingTermination,"aw",%nobits
 	.align	2
 	.type	xTasksWaitingTermination, %object
 	.size	xTasksWaitingTermination, 20
 xTasksWaitingTermination:
 	.space	20
-	.section	.bss.xPendingReadyList,"aw",%nobits
 	.align	2
 	.type	xPendingReadyList, %object
 	.size	xPendingReadyList, 20
 xPendingReadyList:
 	.space	20
-	.section	.bss.pxOverflowDelayedTaskList,"aw",%nobits
 	.align	2
 	.type	pxOverflowDelayedTaskList, %object
 	.size	pxOverflowDelayedTaskList, 4
 pxOverflowDelayedTaskList:
 	.space	4
-	.section	.bss.pxDelayedTaskList,"aw",%nobits
 	.align	2
 	.type	pxDelayedTaskList, %object
 	.size	pxDelayedTaskList, 4
 pxDelayedTaskList:
 	.space	4
-	.section	.bss.xDelayedTaskList2,"aw",%nobits
 	.align	2
 	.type	xDelayedTaskList2, %object
 	.size	xDelayedTaskList2, 20
 xDelayedTaskList2:
 	.space	20
-	.section	.bss.xDelayedTaskList1,"aw",%nobits
 	.align	2
 	.type	xDelayedTaskList1, %object
 	.size	xDelayedTaskList1, 20
 xDelayedTaskList1:
 	.space	20
-	.section	.bss.pxReadyTasksLists,"aw",%nobits
 	.align	2
 	.type	pxReadyTasksLists, %object
 	.size	pxReadyTasksLists, 640
 pxReadyTasksLists:
 	.space	640
 	.global	pxCurrentTCB
-	.section	.bss.pxCurrentTCB,"aw",%nobits
 	.align	2
 	.type	pxCurrentTCB, %object
 	.size	pxCurrentTCB, 4

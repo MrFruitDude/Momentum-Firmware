@@ -1,5 +1,5 @@
 @ Main firmware build of lib/toolbox/manchester_decoder.c
-@ hand-written: -
+@ hand-written: manchester_advance
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -17,54 +17,40 @@
 	.eabi_attribute 18, 4
 	.file	"manchester_decoder.c"
 	.text
+@ bool manchester_advance(ManchesterState state, ManchesterEvent event, ManchesterState* next_state, bool* data)
+@
+@ The four bytes of the transitions table are in one register instead of the flash:
+@ state 0 is the lowest byte, and an event (0, 2, 4, 6) is the bit position in it.
 	.section	.text.manchester_advance,"ax",%progbits
-	.align	1
+	.align	3
 	.global	manchester_advance
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	manchester_advance, %function
 manchester_advance:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	cmp	r1, #8
-	push	{r4, lr}
-	beq	.L7
-	ldr	r4, .L10
-	ldrb	r4, [r4, r0]	@ zero_extendqisi2
-	asr	r1, r4, r1
-	and	r1, r1, #3
-	cmp	r0, r1
-	beq	.L7
-	cmp	r1, #2
-	bne	.L3
-	cbnz	r3, .L4
-.L5:
-	movs	r0, #1
-.L2:
-	strb	r1, [r2]
-	pop	{r4, pc}
-.L4:
-	movs	r0, #0
+	movw	r12, #0x9101
+	cmp	r1, #8			@ ManchesterEventReset
+	beq	1f
+	movt	r12, #0xFB9B
+	add	r1, r1, r0, lsl #3
+	lsr	r1, r12, r1
+	and	r1, r1, #3		@ new state
+	cmp	r1, r0
+	beq	1f
+	subs	r0, r1, #1		@ Mid1 = 0, Mid0 = 1
+	cmp	r0, #1
+	bhi	2f
+	cbz	r3, 3f
+	eor	r0, r0, #1
 	strb	r0, [r3]
-	b	.L5
-.L3:
-	cmp	r1, #1
-	bne	.L8
-	cbz	r3, .L9
-	strb	r1, [r3]
-.L9:
-	mov	r0, r1
-	b	.L2
-.L7:
-	movs	r1, #1
-.L8:
+3:	strb	r1, [r2]
+	movs	r0, #1
+	bx	lr
+1:	movs	r1, #1			@ back to Mid1
+2:	strb	r1, [r2]
 	movs	r0, #0
-	b	.L2
-.L11:
-	.align	2
-.L10:
-	.word	transitions
+	bx	lr
 	.size	manchester_advance, .-manchester_advance
 	.section	.rodata.transitions,"a"
 	.type	transitions, %object

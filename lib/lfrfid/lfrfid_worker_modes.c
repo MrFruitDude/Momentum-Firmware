@@ -507,9 +507,69 @@ static void lfrfid_worker_mode_emulate_process(LFRFIDWorker* worker) {
 /********************************************* WRITE **********************************************/
 /**************************************************************************************************/
 
-static void lfrfid_worker_mode_write_process(LFRFIDWorker* worker) {
+static void lfrfid_worker_write_result(LFRFIDWorker* worker, LFRFIDWorkerWriteResult result) {
+    if(worker->write_cb) {
+        worker->write_cb(result, worker->cb_ctx);
+    }
+}
+
+// Writes the data in every form that the protocol has, returns false if it has none
+static bool lfrfid_worker_write_all(
+    LFRFIDWorker* worker,
+    LFRFIDWriteRequest* request,
+    const uint8_t* data,
+    size_t data_size) {
+    bool can_be_written = false;
+
+    for(size_t i = 0; i < LFRFIDWriteTypeMax; i++) {
+        memset(request, 0, sizeof(LFRFIDWriteRequest));
+        LFRFIDWriteType write_type = i;
+        request->write_type = write_type;
+
+        protocol_dict_set_data(worker->protocols, worker->protocol, data, data_size);
+
+        if(!protocol_dict_get_write_data(worker->protocols, worker->protocol, request)) continue;
+        can_be_written = true;
+
+        if(request->write_type == LFRFIDWriteTypeT5577) {
+            t5577_write(&request->t5577);
+        } else if(request->write_type == LFRFIDWriteTypeEM4305) {
+            em4305_write(&request->em4305);
+        } else {
+            furi_crash("Unknown write type");
+        }
+    }
+
+    return can_be_written;
+}
+
+static void lfrfid_worker_write_with_pass(LFRFIDWorker* worker, LFRFIDWriteRequest* request) {
+    LfRfid* app = worker->cb_ctx;
+
+    request->t5577.mask = 0b10000001;
+    for(uint8_t i = 0; i < request->t5577.blocks_to_write; i++)
+        request->t5577.mask |= (1 << i);
+
+    request->t5577.block[0] |= (1 << 4);
+    request->t5577.block[7] = bit_lib_bytes_to_num_be(app->password, 4);
+
+    t5577_trace(request->t5577, "Write with password");
+
+    t5577_write_with_mask(&request->t5577, 0, true, 0);
+}
+
+static void lfrfid_worker_write(LFRFIDWorker* worker, bool set_pass) {
     LFRFIDProtocol protocol = worker->protocol;
     LFRFIDWriteRequest* request = malloc(sizeof(LFRFIDWriteRequest));
+
+    if(set_pass) {
+        request->write_type = LFRFIDWriteTypeT5577;
+        if(!protocol_dict_get_write_data(worker->protocols, protocol, request)) {
+            lfrfid_worker_write_result(worker, LFRFIDWorkerWriteProtocolCannotBeWritten);
+            free(request);
+            return;
+        }
+    }
 
     uint32_t write_start_time = furi_get_tick();
     bool too_long = false;
@@ -522,40 +582,15 @@ static void lfrfid_worker_mode_write_process(LFRFIDWorker* worker) {
     protocol_dict_get_data(worker->protocols, protocol, verify_data, data_size);
 
     while(!lfrfid_worker_check_for_stop(worker)) {
-        FURI_LOG_D(TAG, "Data write");
+        FURI_LOG_D(TAG, set_pass ? "Data write with pass" : "Data write");
         furi_delay_ms(5); // halt
-        uint16_t skips = 0;
-        for(size_t i = 0; i < LFRFIDWriteTypeMax; i++) {
-            memset(request, 0, sizeof(LFRFIDWriteRequest));
-            LFRFIDWriteType write_type = i;
-            request->write_type = write_type;
 
-            protocol_dict_set_data(worker->protocols, protocol, verify_data, data_size);
-
-            bool can_be_written =
-                protocol_dict_get_write_data(worker->protocols, protocol, request);
-
-            if(!can_be_written) {
-                skips++;
-                if(skips == LFRFIDWriteTypeMax) {
-                    if(worker->write_cb) {
-                        worker->write_cb(LFRFIDWorkerWriteProtocolCannotBeWritten, worker->cb_ctx);
-                    }
-                    break;
-                }
-                continue;
-            }
-
-            memset(read_data, 0, data_size);
-
-            if(request->write_type == LFRFIDWriteTypeT5577) {
-                t5577_write(&request->t5577);
-            } else if(request->write_type == LFRFIDWriteTypeEM4305) {
-                em4305_write(&request->em4305);
-            } else {
-                furi_crash("Unknown write type");
-            }
+        if(set_pass) {
+            lfrfid_worker_write_with_pass(worker, request);
+        } else if(!lfrfid_worker_write_all(worker, request, verify_data, data_size)) {
+            lfrfid_worker_write_result(worker, LFRFIDWorkerWriteProtocolCannotBeWritten);
         }
+
         ProtocolId read_result = PROTOCOL_NO;
         LFRFIDWorkerReadState state = lfrfid_worker_read_internal(
             worker,
@@ -575,18 +610,16 @@ static void lfrfid_worker_mode_write_process(LFRFIDWorker* worker) {
             }
 
             if(read_success) {
-                if(worker->write_cb) {
-                    worker->write_cb(LFRFIDWorkerWriteOK, worker->cb_ctx);
+                if(set_pass) {
+                    FURI_LOG_D(TAG, "Write with password %08lX success", request->t5577.block[7]);
                 }
+                lfrfid_worker_write_result(worker, LFRFIDWorkerWriteOK);
                 break;
-            } else {
-                unsuccessful_reads++;
+            }
 
-                if(unsuccessful_reads == LFRFID_WORKER_WRITE_MAX_UNSUCCESSFUL_READS) {
-                    if(worker->write_cb) {
-                        worker->write_cb(LFRFIDWorkerWriteFobCannotBeWritten, worker->cb_ctx);
-                    }
-                }
+            unsuccessful_reads++;
+            if(unsuccessful_reads == LFRFID_WORKER_WRITE_MAX_UNSUCCESSFUL_READS) {
+                lfrfid_worker_write_result(worker, LFRFIDWorkerWriteFobCannotBeWritten);
             }
         } else if(state == LFRFIDWorkerReadExit) {
             break;
@@ -595,9 +628,7 @@ static void lfrfid_worker_mode_write_process(LFRFIDWorker* worker) {
         if(!too_long &&
            (furi_get_tick() - write_start_time) > LFRFID_WORKER_WRITE_TOO_LONG_TIME_MS) {
             too_long = true;
-            if(worker->write_cb) {
-                worker->write_cb(LFRFIDWorkerWriteTooLongToWrite, worker->cb_ctx);
-            }
+            lfrfid_worker_write_result(worker, LFRFIDWorkerWriteTooLongToWrite);
         }
 
         lfrfid_worker_delay(worker, LFRFID_WORKER_WRITE_DROP_TIME_MS);
@@ -608,98 +639,12 @@ static void lfrfid_worker_mode_write_process(LFRFIDWorker* worker) {
     free(read_data);
 }
 
+static void lfrfid_worker_mode_write_process(LFRFIDWorker* worker) {
+    lfrfid_worker_write(worker, false);
+}
+
 static void lfrfid_worker_mode_write_and_set_pass_process(LFRFIDWorker* worker) {
-    LFRFIDProtocol protocol = worker->protocol;
-    LFRFIDWriteRequest* request = malloc(sizeof(LFRFIDWriteRequest));
-    request->write_type = LFRFIDWriteTypeT5577;
-
-    bool can_be_written = protocol_dict_get_write_data(worker->protocols, protocol, request);
-
-    uint32_t write_start_time = furi_get_tick();
-    bool too_long = false;
-    size_t unsuccessful_reads = 0;
-
-    size_t data_size = protocol_dict_get_data_size(worker->protocols, protocol);
-    uint8_t* verify_data = malloc(data_size);
-    uint8_t* read_data = malloc(data_size);
-    protocol_dict_get_data(worker->protocols, protocol, verify_data, data_size);
-
-    if(can_be_written) {
-        while(!lfrfid_worker_check_for_stop(worker)) {
-            FURI_LOG_D(TAG, "Data write with pass");
-            furi_delay_ms(5); // halt
-
-            LfRfid* app = worker->cb_ctx;
-            uint32_t pass = bit_lib_bytes_to_num_be(app->password, 4);
-
-            request->t5577.mask = 0b10000001;
-            for(uint8_t i = 0; i < request->t5577.blocks_to_write; i++)
-                request->t5577.mask |= (1 << i);
-
-            request->t5577.block[0] |= (1 << 4);
-            request->t5577.block[7] = pass;
-
-            t5577_trace(request->t5577, "Write with password");
-
-            t5577_write_with_mask(&request->t5577, 0, true, 0);
-
-            ProtocolId read_result = PROTOCOL_NO;
-            LFRFIDWorkerReadState state = lfrfid_worker_read_internal(
-                worker,
-                protocol_dict_get_features(worker->protocols, protocol),
-                LFRFID_WORKER_WRITE_VERIFY_TIME_MS,
-                &read_result);
-
-            if(state == LFRFIDWorkerReadOK) {
-                bool read_success = false;
-
-                if(read_result == protocol) {
-                    protocol_dict_get_data(worker->protocols, protocol, read_data, data_size);
-
-                    if(memcmp(read_data, verify_data, data_size) == 0) {
-                        read_success = true;
-                    }
-                }
-
-                if(read_success) {
-                    FURI_LOG_D(TAG, "Write with password %08lX success", pass);
-
-                    if(worker->write_cb) {
-                        worker->write_cb(LFRFIDWorkerWriteOK, worker->cb_ctx);
-                    }
-                    break;
-                } else {
-                    unsuccessful_reads++;
-
-                    if(unsuccessful_reads == LFRFID_WORKER_WRITE_MAX_UNSUCCESSFUL_READS) {
-                        if(worker->write_cb) {
-                            worker->write_cb(LFRFIDWorkerWriteFobCannotBeWritten, worker->cb_ctx);
-                        }
-                    }
-                }
-            } else if(state == LFRFIDWorkerReadExit) {
-                break;
-            }
-
-            if(!too_long &&
-               (furi_get_tick() - write_start_time) > LFRFID_WORKER_WRITE_TOO_LONG_TIME_MS) {
-                too_long = true;
-                if(worker->write_cb) {
-                    worker->write_cb(LFRFIDWorkerWriteTooLongToWrite, worker->cb_ctx);
-                }
-            }
-
-            lfrfid_worker_delay(worker, LFRFID_WORKER_WRITE_DROP_TIME_MS);
-        }
-    } else {
-        if(worker->write_cb) {
-            worker->write_cb(LFRFIDWorkerWriteProtocolCannotBeWritten, worker->cb_ctx);
-        }
-    }
-
-    free(request);
-    free(verify_data);
-    free(read_data);
+    lfrfid_worker_write(worker, true);
 }
 
 /**************************************************************************************************/

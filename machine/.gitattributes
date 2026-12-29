@@ -1,0 +1,3 @@
+*.bin binary
+*.sym -diff linguist-generated
+inputs.sha256 -diff linguist-generated

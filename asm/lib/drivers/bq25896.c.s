@@ -189,29 +189,31 @@ bq25896_get_charge_status:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, r5, r6, lr}
-	ldr	r4, .L12
-	movs	r6, #50
 	movs	r3, #21
+	movs	r6, #50
 	strd	r3, r6, [sp]
-	mov	r5, r0
-	mov	r3, r4
 	movs	r2, #0
+	ldr	r3, .L13
+	ldr	r5, .L13
 	movs	r1, #214
+	mov	r4, r0
 	bl	furi_hal_i2c_read_mem
+	cbnz	r0, .L12
 	str	r6, [sp]
-	add	r3, r4, #11
+	add	r3, r5, #11
 	movs	r2, #11
 	movs	r1, #214
-	mov	r0, r5
+	mov	r0, r4
 	bl	furi_hal_i2c_read_reg_8
-	ldrb	r0, [r4, #11]	@ zero_extendqisi2
+.L12:
+	ldrb	r0, [r5, #11]	@ zero_extendqisi2
 	ubfx	r0, r0, #3, #2
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L13:
+.L14:
 	.align	2
-.L12:
+.L13:
 	.word	bq25896_regs
 	.size	bq25896_get_charge_status, .-bq25896_get_charge_status
 	.section	.text.bq25896_is_charging,"ax",%progbits
@@ -259,7 +261,7 @@ bq25896_enable_charging:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, lr}
-	ldr	r2, .L17
+	ldr	r2, .L18
 	ldrb	r3, [r2, #3]	@ zero_extendqisi2
 	orr	r3, r3, #16
 	strb	r3, [r2, #3]
@@ -271,9 +273,9 @@ bq25896_enable_charging:
 	add	sp, sp, #12
 	@ sp needed
 	ldr	pc, [sp], #4
-.L18:
+.L19:
 	.align	2
-.L17:
+.L18:
 	.word	bq25896_regs
 	.size	bq25896_enable_charging, .-bq25896_enable_charging
 	.section	.text.bq25896_disable_charging,"ax",%progbits
@@ -287,7 +289,7 @@ bq25896_disable_charging:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, lr}
-	ldr	r2, .L20
+	ldr	r2, .L21
 	ldrb	r3, [r2, #3]	@ zero_extendqisi2
 	bfc	r3, #4, #1
 	strb	r3, [r2, #3]
@@ -300,9 +302,9 @@ bq25896_disable_charging:
 	add	sp, sp, #12
 	@ sp needed
 	ldr	pc, [sp], #4
-.L21:
+.L22:
 	.align	2
-.L20:
+.L21:
 	.word	bq25896_regs
 	.size	bq25896_disable_charging, .-bq25896_disable_charging
 	.section	.text.bq25896_enable_otg,"ax",%progbits
@@ -316,7 +318,7 @@ bq25896_enable_otg:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, lr}
-	ldr	r2, .L23
+	ldr	r2, .L24
 	ldrb	r3, [r2, #3]	@ zero_extendqisi2
 	orr	r3, r3, #32
 	strb	r3, [r2, #3]
@@ -328,9 +330,9 @@ bq25896_enable_otg:
 	add	sp, sp, #12
 	@ sp needed
 	ldr	pc, [sp], #4
-.L24:
+.L25:
 	.align	2
-.L23:
+.L24:
 	.word	bq25896_regs
 	.size	bq25896_enable_otg, .-bq25896_enable_otg
 	.section	.text.bq25896_disable_otg,"ax",%progbits
@@ -344,7 +346,7 @@ bq25896_disable_otg:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r2, lr}
-	ldr	r2, .L26
+	ldr	r2, .L27
 	ldrb	r3, [r2, #3]	@ zero_extendqisi2
 	bfc	r3, #5, #1
 	strb	r3, [r2, #3]
@@ -357,9 +359,9 @@ bq25896_disable_otg:
 	add	sp, sp, #12
 	@ sp needed
 	ldr	pc, [sp], #4
-.L27:
+.L28:
 	.align	2
-.L26:
+.L27:
 	.word	bq25896_regs
 	.size	bq25896_disable_otg, .-bq25896_disable_otg
 	.section	.text.bq25896_is_otg_enabled,"ax",%progbits
@@ -373,7 +375,7 @@ bq25896_is_otg_enabled:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, lr}
-	ldr	r4, .L29
+	ldr	r4, .L30
 	movs	r3, #50
 	str	r3, [sp]
 	movs	r2, #3
@@ -385,9 +387,9 @@ bq25896_is_otg_enabled:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, pc}
-.L30:
+.L31:
 	.align	2
-.L29:
+.L30:
 	.word	bq25896_regs+3
 	.size	bq25896_is_otg_enabled, .-bq25896_is_otg_enabled
 	.section	.text.bq25896_get_vreg_voltage,"ax",%progbits
@@ -401,7 +403,7 @@ bq25896_get_vreg_voltage:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, lr}
-	ldr	r4, .L32
+	ldr	r4, .L33
 	movs	r3, #50
 	str	r3, [sp]
 	movs	r2, #6
@@ -415,9 +417,9 @@ bq25896_get_vreg_voltage:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, pc}
-.L33:
+.L34:
 	.align	2
-.L32:
+.L33:
 	.word	bq25896_regs+6
 	.size	bq25896_get_vreg_voltage, .-bq25896_get_vreg_voltage
 	.section	.text.bq25896_set_vreg_voltage,"ax",%progbits
@@ -437,7 +439,7 @@ bq25896_set_vreg_voltage:
 	it	cs
 	movcs	r2, r3
 	cmp	r2, #3840
-	ldr	r1, .L35
+	ldr	r1, .L36
 	it	cc
 	movcc	r2, #3840
 	ldrb	r3, [r1, #6]	@ zero_extendqisi2
@@ -454,9 +456,9 @@ bq25896_set_vreg_voltage:
 	add	sp, sp, #12
 	@ sp needed
 	ldr	pc, [sp], #4
-.L36:
+.L37:
 	.align	2
-.L35:
+.L36:
 	.word	bq25896_regs
 	.size	bq25896_set_vreg_voltage, .-bq25896_set_vreg_voltage
 	.section	.text.bq25896_check_otg_fault,"ax",%progbits
@@ -470,7 +472,7 @@ bq25896_check_otg_fault:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, lr}
-	ldr	r4, .L38
+	ldr	r4, .L39
 	movs	r3, #50
 	str	r3, [sp]
 	movs	r2, #12
@@ -482,9 +484,9 @@ bq25896_check_otg_fault:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, pc}
-.L39:
+.L40:
 	.align	2
-.L38:
+.L39:
 	.word	bq25896_regs+12
 	.size	bq25896_check_otg_fault, .-bq25896_check_otg_fault
 	.section	.text.bq25896_get_vbus_voltage,"ax",%progbits
@@ -501,10 +503,10 @@ bq25896_get_vbus_voltage:
 	movs	r3, #50
 	str	r3, [sp]
 	movs	r2, #17
-	ldr	r3, .L43
+	ldr	r3, .L44
 	movs	r1, #214
 	bl	furi_hal_i2c_read_reg_8
-	ldr	r3, .L43+4
+	ldr	r3, .L44+4
 	ldrsb	r2, [r3, #17]
 	cmp	r2, #0
 	itttt	lt
@@ -519,9 +521,9 @@ bq25896_get_vbus_voltage:
 	add	sp, sp, #12
 	@ sp needed
 	ldr	pc, [sp], #4
-.L44:
+.L45:
 	.align	2
-.L43:
+.L44:
 	.word	bq25896_regs+17
 	.word	bq25896_regs
 	.size	bq25896_get_vbus_voltage, .-bq25896_get_vbus_voltage
@@ -536,7 +538,7 @@ bq25896_get_vsys_voltage:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, lr}
-	ldr	r4, .L46
+	ldr	r4, .L47
 	movs	r3, #50
 	str	r3, [sp]
 	movs	r2, #15
@@ -551,9 +553,9 @@ bq25896_get_vsys_voltage:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, pc}
-.L47:
+.L48:
 	.align	2
-.L46:
+.L47:
 	.word	bq25896_regs+15
 	.size	bq25896_get_vsys_voltage, .-bq25896_get_vsys_voltage
 	.section	.text.bq25896_get_vbat_voltage,"ax",%progbits
@@ -567,7 +569,7 @@ bq25896_get_vbat_voltage:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, lr}
-	ldr	r4, .L49
+	ldr	r4, .L50
 	movs	r3, #50
 	str	r3, [sp]
 	movs	r2, #14
@@ -582,9 +584,9 @@ bq25896_get_vbat_voltage:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, pc}
-.L50:
+.L51:
 	.align	2
-.L49:
+.L50:
 	.word	bq25896_regs+14
 	.size	bq25896_get_vbat_voltage, .-bq25896_get_vbat_voltage
 	.section	.text.bq25896_get_vbat_current,"ax",%progbits
@@ -598,7 +600,7 @@ bq25896_get_vbat_current:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, lr}
-	ldr	r4, .L52
+	ldr	r4, .L53
 	movs	r3, #50
 	str	r3, [sp]
 	movs	r2, #18
@@ -613,9 +615,9 @@ bq25896_get_vbat_current:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, pc}
-.L53:
+.L54:
 	.align	2
-.L52:
+.L53:
 	.word	bq25896_regs+18
 	.size	bq25896_get_vbat_current, .-bq25896_get_vbat_current
 	.section	.text.bq25896_get_ntc_mpct,"ax",%progbits
@@ -629,7 +631,7 @@ bq25896_get_ntc_mpct:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r0, r1, r4, lr}
-	ldr	r4, .L55
+	ldr	r4, .L56
 	movs	r3, #50
 	str	r3, [sp]
 	movs	r2, #16
@@ -644,9 +646,9 @@ bq25896_get_ntc_mpct:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, pc}
-.L56:
+.L57:
 	.align	2
-.L55:
+.L56:
 	.word	bq25896_regs+16
 	.size	bq25896_get_ntc_mpct, .-bq25896_get_ntc_mpct
 	.section	.bss.bq25896_regs,"aw",%nobits

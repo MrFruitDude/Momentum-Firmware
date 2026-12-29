@@ -54,38 +54,36 @@ subghz_scene_signal_settings_counter_mode_changed:
 	mov	r5, r0
 	mov	r0, r4
 	bl	variable_item_set_current_value_text
-	ldr	r3, .L8+8
 	mov	r0, r4
-	ldr	r3, [r3, r5, lsl #2]
-	str	r3, [r7]
+	str	r5, [r7]
 	bl	variable_item_get_context
 	mov	r6, r0
 	ldr	r0, [r0, #44]
 	bl	furi_string_get_cstr
 	mov	r4, r0
-	ldr	r0, .L8+12
+	ldr	r0, .L8+8
 	bl	furi_record_open
 	bl	flipper_format_file_alloc
 	mov	r1, r4
 	mov	r5, r0
 	bl	flipper_format_file_open_existing
 	cbz	r0, .L2
-	ldr	r1, .L8+16
+	ldr	r1, .L8+12
 	movs	r3, #1
 	mov	r2, r7
 	mov	r0, r5
 	bl	flipper_format_insert_or_update_uint32
 	cbz	r0, .L3
 	ldr	r3, [r7]
-	ldr	r2, .L8+20
-	ldr	r1, .L8+24
+	ldr	r2, .L8+16
+	ldr	r1, .L8+20
 	movs	r0, #5
 .L6:
 	bl	furi_log_print_format
 	b	.L4
 .L3:
-	ldr	r2, .L8+28
-	ldr	r1, .L8+24
+	ldr	r2, .L8+24
+	ldr	r1, .L8+20
 	movs	r0, #2
 	bl	furi_log_print_format
 .L4:
@@ -93,28 +91,28 @@ subghz_scene_signal_settings_counter_mode_changed:
 	bl	flipper_format_file_close
 	mov	r0, r5
 	bl	flipper_format_free
-	ldr	r0, .L8+12
+	ldr	r0, .L8+8
 	bl	furi_record_close
 	movs	r2, #0
 	mov	r1, r4
 	mov	r0, r6
 	bl	subghz_key_load
 	cbz	r0, .L5
-	ldr	r2, .L8+32
-	ldr	r1, .L8+24
+	ldr	r2, .L8+28
+	ldr	r1, .L8+20
 	movs	r0, #5
 .L7:
 	pop	{r3, r4, r5, r6, r7, lr}
 	b	furi_log_print_format
 .L2:
-	ldr	r2, .L8+36
-	ldr	r1, .L8+24
+	ldr	r2, .L8+32
+	ldr	r1, .L8+20
 	mov	r3, r4
 	movs	r0, #2
 	b	.L6
 .L5:
-	ldr	r2, .L8+40
-	ldr	r1, .L8+24
+	ldr	r2, .L8+36
+	ldr	r1, .L8+20
 	movs	r0, #2
 	b	.L7
 .L9:
@@ -122,7 +120,6 @@ subghz_scene_signal_settings_counter_mode_changed:
 .L8:
 	.word	counter_mode_text
 	.word	counter_mode
-	.word	counter_mode_value
 	.word	.LC0
 	.word	.LC1
 	.word	.LC2
@@ -147,13 +144,43 @@ subghz_scene_signal_settings_byte_input_callback:
 	movs	r1, #155
 	b	view_dispatcher_send_custom_event
 	.size	subghz_scene_signal_settings_byte_input_callback, .-subghz_scene_signal_settings_byte_input_callback
-	.section	.rodata.subghz_scene_signal_settings_variable_item_list_enter_callback.str1.1,"aMS",%progbits,1
+	.section	.rodata.subghz_scene_signal_settings_set_item.str1.1,"aMS",%progbits,1
 .LC8:
-	.ascii	"%i\000"
+	.ascii	"Not available\012for this\012protocol !\000"
+	.section	.text.subghz_scene_signal_settings_set_item,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	subghz_scene_signal_settings_set_item, %function
+subghz_scene_signal_settings_set_item:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, r5, r6, lr}
+	mov	r6, r2
+	mov	r4, r0
+	mov	r5, r3
+	bl	variable_item_set_current_value_index
+	mov	r1, r6
+	mov	r0, r4
+	bl	variable_item_set_current_value_text
+	mov	r1, r5
+	mov	r0, r4
+	ldr	r2, .L12
+	pop	{r4, r5, r6, lr}
+	b	variable_item_set_locked
+.L13:
+	.align	2
+.L12:
+	.word	.LC8
+	.size	subghz_scene_signal_settings_set_item, .-subghz_scene_signal_settings_set_item
+	.section	.rodata.subghz_scene_signal_settings_variable_item_list_enter_callback.str1.1,"aMS",%progbits,1
 .LC9:
-	.ascii	"-bits counter in HEX\000"
+	.ascii	"counter\000"
 .LC10:
-	.ascii	"-bits button in HEX\000"
+	.ascii	"button\000"
+.LC11:
+	.ascii	"%i-bits %s in HEX\000"
 	.section	.text.subghz_scene_signal_settings_variable_item_list_enter_callback,"ax",%progbits
 	.align	1
 	.global	subghz_scene_signal_settings_variable_item_list_enter_callback
@@ -164,102 +191,85 @@ subghz_scene_signal_settings_byte_input_callback:
 subghz_scene_signal_settings_variable_item_list_enter_callback:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
-	cmp	r1, #1
-	push	{r0, r1, r4, r5, r6, lr}
-	mov	r4, r0
-	bne	.L12
-	ldr	r3, .L15
-	ldr	r5, .L15+4
+	subs	r3, r1, #1
+	cmp	r3, #1
+	push	{r0, r1, r2, r4, r5, r6, r7, lr}
+	mov	r5, r0
+	mov	r4, r1
+	bhi	.L14
+	ldr	r3, .L20
+	ldr	r7, .L20+4
 	strb	r1, [r3]
-	ldr	r3, .L15+8
-	ldr	r1, .L15+12
-	ldrb	r2, [r3, #9]	@ zero_extendqisi2
-	ldr	r0, [r5]
+	ldr	r3, .L20+8
+	ldr	r0, [r7]
+	cmp	r1, #1
+	itete	eq
+	ldrbeq	r2, [r3, #9]	@ zero_extendqisi2
+	ldrbne	r2, [r3, #14]	@ zero_extendqisi2
+	ldreq	r3, .L20+12
+	ldrne	r3, .L20+16
+	ldr	r1, .L20+20
 	bl	furi_string_cat_printf
-	ldr	r1, .L15+16
-	ldr	r0, [r5]
-	bl	furi_string_cat_str
-	ldr	r0, [r5]
-	ldr	r6, [r4, #32]
+	ldr	r0, [r7]
+	ldr	r6, [r5, #32]
 	bl	furi_string_get_cstr
 	mov	r1, r0
 	mov	r0, r6
 	bl	byte_input_set_header_text
-	ldr	r3, .L15+20
-	ldrb	r3, [r3]	@ zero_extendqisi2
-	str	r3, [sp, #4]
-	ldr	r3, .L15+24
-.L14:
-	ldr	r3, [r3]
-	str	r3, [sp]
+	cmp	r4, #1
+	ittet	eq
+	ldreq	r3, .L20+24
+	ldreq	r2, .L20+28
+	ldrne	r3, .L20+32
+	ldreq	r3, [r3]
+	ite	eq
+	ldrbeq	r2, [r2]	@ zero_extendqisi2
+	ldrne	r3, [r3]
+	ldr	r1, .L20+36
+	it	ne
+	movne	r2, #1
+	strd	r3, r2, [sp]
 	mov	r0, r6
-	ldr	r1, .L15+28
-	mov	r3, r4
+	mov	r3, r5
 	movs	r2, #0
 	bl	byte_input_set_result_callback
-	ldr	r0, [r4, #16]
+	ldr	r0, [r5, #16]
 	movs	r1, #4
-	add	sp, sp, #8
+	add	sp, sp, #12
 	@ sp needed
-	pop	{r4, r5, r6, lr}
+	pop	{r4, r5, r6, r7, lr}
 	b	view_dispatcher_switch_to_view
-.L12:
-	cmp	r1, #2
-	bne	.L11
-	ldr	r3, .L15
-	ldr	r5, .L15+4
-	strb	r1, [r3]
-	ldr	r3, .L15+8
-	ldr	r1, .L15+12
-	ldrb	r2, [r3, #14]	@ zero_extendqisi2
-	ldr	r0, [r5]
-	bl	furi_string_cat_printf
-	ldr	r1, .L15+32
-	ldr	r0, [r5]
-	bl	furi_string_cat_str
-	ldr	r0, [r5]
-	ldr	r6, [r4, #32]
-	bl	furi_string_get_cstr
-	mov	r1, r0
-	mov	r0, r6
-	bl	byte_input_set_header_text
-	movs	r3, #1
-	str	r3, [sp, #4]
-	ldr	r3, .L15+36
-	b	.L14
-.L11:
-	add	sp, sp, #8
+.L14:
+	add	sp, sp, #12
 	@ sp needed
-	pop	{r4, r5, r6, pc}
-.L16:
+	pop	{r4, r5, r6, r7, pc}
+.L21:
 	.align	2
-.L15:
+.L20:
 	.word	submenu_called
 	.word	byte_input_text
 	.word	subghz_block_generic_global
-	.word	.LC8
 	.word	.LC9
-	.word	cnt_byte_count
-	.word	cnt_byte_ptr
-	.word	subghz_scene_signal_settings_byte_input_callback
 	.word	.LC10
+	.word	.LC11
+	.word	cnt_byte_ptr
+	.word	cnt_byte_count
 	.word	btn_byte_ptr
+	.word	subghz_scene_signal_settings_byte_input_callback
 	.size	subghz_scene_signal_settings_variable_item_list_enter_callback, .-subghz_scene_signal_settings_variable_item_list_enter_callback
 	.section	.rodata.subghz_scene_signal_settings_on_enter.str1.1,"aMS",%progbits,1
-.LC11:
-	.ascii	"\000"
 .LC12:
-	.ascii	"Error open file %s\000"
+	.ascii	"\000"
 .LC13:
-	.ascii	"Protocol\000"
+	.ascii	"Error open file %s\000"
 .LC14:
-	.ascii	"Loaded CounterMode value %li\000"
+	.ascii	"Protocol\000"
 .LC15:
-	.ascii	"Enter \000"
+	.ascii	"Loaded CounterMode value %li\000"
 .LC16:
-	.ascii	"Counter Mode\000"
+	.ascii	"Enter \000"
 .LC17:
-	.ascii	"Not available\012for this\012protocol !\000"
+	.ascii	"Counter Mode\000"
 .LC18:
 	.ascii	"Cant deserialize this subghz file\000"
 .LC19:
@@ -289,78 +299,70 @@ subghz_scene_signal_settings_on_enter:
 	mov	r5, r0
 	sub	sp, sp, #20
 	ldr	r0, [r0, #44]
-	ldr	r7, .L33
+	ldr	r8, .L40+104
 	bl	furi_string_get_cstr
-	mov	r8, r0
-	ldr	r0, .L33+4
+	mov	r7, r0
+	ldr	r0, .L40
 	bl	furi_record_open
 	bl	flipper_format_file_alloc
 	mov	r4, r0
-	ldr	r0, .L33+8
+	ldr	r0, .L40+4
 	bl	furi_string_alloc_set_str
 	movs	r3, #0
 	mov	r6, r0
 	str	r3, [sp, #12]
-	mov	r1, r8
+	mov	r1, r7
 	movs	r3, #255
 	mov	r0, r4
-	str	r3, [r7]
+	str	r3, [r8]
 	bl	flipper_format_file_open_existing
 	cmp	r0, #0
-	bne	.L18
-	ldr	r2, .L33+12
-	ldr	r1, .L33+16
-	mov	r3, r8
+	bne	.L23
+	ldr	r2, .L40+8
+	ldr	r1, .L40+12
+	mov	r3, r7
 	movs	r0, #2
 	bl	furi_log_print_format
 	mov	r9, #1
-.L19:
-	ldr	r3, [r7]
-	ldr	r2, .L33+20
-	ldr	r1, .L33+16
+.L24:
+	ldr	r3, [r8]
+	ldr	r2, .L40+16
+	ldr	r1, .L40+12
 	movs	r0, #5
 	bl	furi_log_print_format
 	mov	r0, r4
 	bl	flipper_format_file_close
 	mov	r0, r4
 	bl	flipper_format_free
-	ldr	r0, .L33+4
+	ldr	r0, .L40
 	bl	furi_record_close
-	ldr	r0, .L33+24
+	ldr	r0, .L40+20
 	bl	furi_string_alloc_set_str
-	ldr	r3, .L33+28
-	ldr	r8, [r5, #128]
+	ldr	r3, .L40+24
+	ldr	r7, [r5, #128]
 	str	r0, [r3]
-	ldr	r1, .L33+32
+	ldr	r1, .L40+28
 	mov	r2, r5
-	mov	r0, r8
+	mov	r0, r7
 	bl	variable_item_list_set_enter_callback
-	ldr	r3, .L33+36
-	ldr	r1, .L33+40
+	ldr	r3, .L40+32
+	ldr	r1, .L40+36
 	str	r5, [sp]
 	mov	r2, r9
-	mov	r0, r8
+	mov	r0, r7
 	bl	variable_item_list_add
-	mov	r2, r9
-	mov	r4, r0
-	ldr	r1, .L33+44
-	ldr	r0, [r7]
-	bl	value_index_int32
-	uxtb	r1, r0
-	mov	r9, r0
-	mov	r0, r4
-	bl	variable_item_set_current_value_index
-	ldr	r3, .L33+48
-	mov	r0, r4
-	ldr	r1, [r3, r9, lsl #2]
-	bl	variable_item_set_current_value_text
-	ldr	r1, [r7]
-	ldr	r2, .L33+52
-	sub	r3, r1, #255
-	rsbs	r1, r3, #0
-	adcs	r1, r1, r3
-	mov	r0, r4
-	bl	variable_item_set_locked
+	ldr	r3, [r8]
+	sub	r2, r3, #255
+	cmp	r9, r3
+	ite	hi
+	movhi	r1, r3
+	movls	r1, #0
+	rsbs	r3, r2, #0
+	adcs	r3, r3, r2
+	ldr	r2, .L40+40
+	ldr	r2, [r2, r1, lsl #2]
+	uxtb	r1, r1
+	bl	subghz_scene_signal_settings_set_item
 	ldr	r0, [r5, #8]
 	bl	subghz_txrx_get_decoder
 	mov	r4, r0
@@ -370,68 +372,60 @@ subghz_scene_signal_settings_on_enter:
 	mov	r0, r4
 	bl	subghz_protocol_decoder_base_deserialize
 	cmp	r0, #0
-	bne	.L23
+	bne	.L29
 	mov	r1, r6
 	mov	r0, r4
 	bl	subghz_protocol_decoder_base_get_string
-.L24:
-	ldr	r9, .L33+112
+.L30:
+	ldr	r9, .L40+108
 	ldrb	r3, [r9, #10]	@ zero_extendqisi2
 	cmp	r3, #0
-	bne	.L25
+	bne	.L31
 	movs	r3, #255
-	ldr	r2, .L33+56
-	ldr	r1, .L33+16
-	str	r3, [r7]
+	ldr	r2, .L40+44
+	ldr	r1, .L40+12
+	str	r3, [r8]
 	movs	r0, #5
 	bl	furi_log_print_format
-	movs	r7, #1
-.L26:
+	mov	r8, #1
+.L32:
+	ldr	r1, .L40+48
+	str	r5, [sp]
 	movs	r3, #0
 	movs	r2, #1
-	ldr	r1, .L33+60
-	str	r5, [sp]
-	mov	r0, r8
+	mov	r0, r7
 	bl	variable_item_list_add
-	movs	r1, #0
 	mov	r4, r0
-	bl	variable_item_set_current_value_index
 	mov	r0, r6
 	bl	furi_string_get_cstr
-	mov	r1, r0
+	mov	r3, r8
+	mov	r2, r0
+	movs	r1, #0
 	mov	r0, r4
-	bl	variable_item_set_current_value_text
-	ldr	r2, .L33+52
-	mov	r1, r7
-	mov	r0, r4
-	bl	variable_item_set_locked
+	bl	subghz_scene_signal_settings_set_item
 	ldrb	r3, [r9, #15]	@ zero_extendqisi2
 	cmp	r3, #0
-	bne	.L29
-	ldr	r2, .L33+64
-	ldr	r1, .L33+16
+	bne	.L35
+	ldr	r2, .L40+52
+	ldr	r1, .L40+12
 	movs	r0, #5
 	bl	furi_log_print_format
-	movs	r7, #1
-.L30:
+	mov	r8, #1
+.L36:
+	ldr	r1, .L40+56
+	str	r5, [sp]
 	movs	r3, #0
 	movs	r2, #1
-	ldr	r1, .L33+68
-	str	r5, [sp]
-	mov	r0, r8
+	mov	r0, r7
 	bl	variable_item_list_add
-	movs	r1, #0
 	mov	r4, r0
-	bl	variable_item_set_current_value_index
 	mov	r0, r6
 	bl	furi_string_get_cstr
-	mov	r1, r0
+	mov	r3, r8
+	mov	r2, r0
+	movs	r1, #0
 	mov	r0, r4
-	bl	variable_item_set_current_value_text
-	ldr	r2, .L33+52
-	mov	r1, r7
-	mov	r0, r4
-	bl	variable_item_set_locked
+	bl	subghz_scene_signal_settings_set_item
 	mov	r0, r6
 	bl	furi_string_free
 	ldr	r0, [r5, #16]
@@ -440,49 +434,49 @@ subghz_scene_signal_settings_on_enter:
 	add	sp, sp, #20
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L18:
-	ldr	r1, .L33+72
-	ldr	r8, .L33+116
-	ldr	fp, .L33+120
+.L23:
+	ldr	r1, .L40+60
+	ldr	r7, .L40+64
+	ldr	fp, .L40+112
 	mov	r2, r6
 	mov	r0, r4
 	bl	flipper_format_read_string
-	add	r10, r8, #40
+	add	r10, r7, #40
 	mov	r9, #1
-.L22:
+.L27:
 	mov	r0, r6
 	bl	furi_string_get_cstr
-	ldr	r1, [r8]
+	ldr	r1, [r7]
 	bl	strcmp
-	cbnz	r0, .L20
+	cbnz	r0, .L25
 	movs	r3, #1
 	add	r2, sp, #12
 	mov	r1, fp
 	mov	r0, r4
-	ldrb	r9, [r8, #4]	@ zero_extendqisi2
+	ldrb	r9, [r7, #4]	@ zero_extendqisi2
 	bl	flipper_format_read_uint32
-	cbz	r0, .L21
+	cbz	r0, .L26
 	ldrb	r0, [sp, #12]	@ zero_extendqisi2
-.L21:
-	str	r0, [r7]
-.L20:
-	add	r8, r8, #8
-	cmp	r8, r10
-	bne	.L22
-	b	.L19
-.L23:
-	ldr	r2, .L33+76
-	ldr	r1, .L33+16
+.L26:
+	str	r0, [r8]
+.L25:
+	adds	r7, r7, #8
+	cmp	r7, r10
+	bne	.L27
+	b	.L24
+.L29:
+	ldr	r2, .L40+68
+	ldr	r1, .L40+12
 	movs	r0, #2
 	bl	furi_log_print_format
-	b	.L24
-.L25:
+	b	.L30
+.L31:
 	ldrb	r3, [r9, #9]	@ zero_extendqisi2
 	ldr	r2, [r9]
 	cmp	r3, #16
-	bls	.L27
-	ldr	r4, .L33+80
-	ldr	r1, .L33+84
+	bls	.L33
+	ldr	r4, .L40+72
+	ldr	r1, .L40+76
 	str	r2, [r4]
 	mov	r0, r6
 	bl	furi_string_printf
@@ -490,16 +484,16 @@ subghz_scene_signal_settings_on_enter:
 	rev	r3, r3
 	str	r3, [r4]
 	movs	r3, #4
-.L28:
-	ldr	r2, .L33+88
+.L34:
+	ldr	r2, .L40+80
 	str	r4, [r2]
-	ldr	r2, .L33+92
-	movs	r7, #0
+	ldr	r2, .L40+84
+	mov	r8, #0
 	strb	r3, [r2]
-	b	.L26
-.L27:
-	ldr	r4, .L33+96
-	ldr	r1, .L33+100
+	b	.L32
+.L33:
+	ldr	r4, .L40+88
+	ldr	r1, .L40+92
 	strh	r2, [r4]	@ movhi
 	mov	r0, r6
 	uxth	r2, r2
@@ -508,40 +502,38 @@ subghz_scene_signal_settings_on_enter:
 	rev16	r3, r3
 	strh	r3, [r4]	@ movhi
 	movs	r3, #2
-	b	.L28
-.L29:
-	ldr	r4, .L33+104
+	b	.L34
+.L35:
+	ldr	r4, .L40+96
 	ldrb	r2, [r9, #11]	@ zero_extendqisi2
-	ldr	r1, .L33+100
+	ldr	r1, .L40+92
 	strb	r2, [r4]
 	mov	r0, r6
 	bl	furi_string_printf
-	ldr	r3, .L33+108
-	movs	r7, #0
+	ldr	r3, .L40+100
+	mov	r8, #0
 	str	r4, [r3]
-	b	.L30
-.L34:
+	b	.L36
+.L41:
 	.align	2
-.L33:
-	.word	counter_mode
+.L40:
 	.word	.LC0
-	.word	.LC11
 	.word	.LC12
+	.word	.LC13
 	.word	.LC3
-	.word	.LC14
 	.word	.LC15
+	.word	.LC16
 	.word	byte_input_text
 	.word	subghz_scene_signal_settings_variable_item_list_enter_callback
 	.word	subghz_scene_signal_settings_counter_mode_changed
-	.word	.LC16
-	.word	counter_mode_value
-	.word	counter_mode_text
 	.word	.LC17
+	.word	counter_mode_text
 	.word	.LC19
 	.word	.LC22
 	.word	.LC23
 	.word	.LC24
-	.word	.LC13
+	.word	.LC14
+	.word	protocols
 	.word	.LC18
 	.word	counter32
 	.word	.LC20
@@ -551,8 +543,8 @@ subghz_scene_signal_settings_on_enter:
 	.word	.LC21
 	.word	button
 	.word	btn_byte_ptr
+	.word	counter_mode
 	.word	subghz_block_generic_global
-	.word	protocols
 	.word	.LC1
 	.size	subghz_scene_signal_settings_on_enter, .-subghz_scene_signal_settings_on_enter
 	.section	.text.subghz_scene_signal_settings_on_event,"ax",%progbits
@@ -571,42 +563,42 @@ subghz_scene_signal_settings_on_event:
 	ldrb	r5, [sp]	@ zero_extendqisi2
 	mov	r4, r0
 	cmp	r5, #0
-	bne	.L42
+	bne	.L49
 	cmp	r2, #155
-	bne	.L43
-	ldr	r3, .L45
+	bne	.L50
+	ldr	r3, .L52
 	ldrb	r3, [r3]	@ zero_extendqisi2
 	cmp	r3, #1
-	beq	.L37
+	beq	.L44
 	cmp	r3, #2
-	beq	.L38
-.L39:
+	beq	.L45
+.L46:
 	ldr	r0, [r4, #12]
 	bl	scene_manager_previous_scene
 	movs	r0, #1
-.L36:
+.L43:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, pc}
-.L37:
-	ldr	r3, .L45+4
+.L44:
+	ldr	r3, .L52+4
 	ldrb	r3, [r3]	@ zero_extendqisi2
 	cmp	r3, #2
-	beq	.L40
+	beq	.L47
 	cmp	r3, #4
-	bne	.L39
-	ldr	r3, .L45+8
+	bne	.L46
+	ldr	r3, .L52+8
 	ldr	r0, [r3]
 	rev	r0, r0
 	str	r0, [r3]
-	b	.L44
-.L40:
-	ldr	r3, .L45+12
+	b	.L51
+.L47:
+	ldr	r3, .L52+12
 	ldrh	r0, [r3]
 	rev16	r0, r0
 	strh	r0, [r3]	@ movhi
 	uxth	r0, r0
-.L44:
+.L51:
 	bl	subghz_block_generic_global_counter_override_set
 	ldr	r0, [r4, #8]
 	bl	subghz_txrx_get_fff_data
@@ -615,9 +607,9 @@ subghz_scene_signal_settings_on_event:
 	bl	subghz_tx_start
 	ldr	r0, [r4, #8]
 	bl	subghz_txrx_stop
-	b	.L39
-.L38:
-	ldr	r3, .L45+16
+	b	.L46
+.L45:
+	ldr	r3, .L52+16
 	ldrb	r0, [r3]	@ zero_extendqisi2
 	bl	subghz_block_generic_global_button_override_set
 	bl	furi_hal_subghz_get_rolling_counter_mult
@@ -633,16 +625,16 @@ subghz_scene_signal_settings_on_event:
 	bl	subghz_txrx_stop
 	mov	r0, r6
 	bl	furi_hal_subghz_set_rolling_counter_mult
-	b	.L39
-.L42:
+	b	.L46
+.L49:
 	movs	r0, #0
-	b	.L36
-.L43:
+	b	.L43
+.L50:
 	mov	r0, r5
-	b	.L36
-.L46:
+	b	.L43
+.L53:
 	.align	2
-.L45:
+.L52:
 	.word	submenu_called
 	.word	cnt_byte_count
 	.word	counter32
@@ -673,18 +665,18 @@ subghz_scene_signal_settings_on_exit:
 	ldr	r0, [r4, #32]
 	bl	byte_input_set_result_callback
 	ldr	r0, [r4, #32]
-	ldr	r1, .L48
+	ldr	r1, .L55
 	bl	byte_input_set_header_text
-	ldr	r3, .L48+4
+	ldr	r3, .L55+4
 	ldr	r0, [r3]
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, lr}
 	b	furi_string_free
-.L49:
+.L56:
 	.align	2
-.L48:
-	.word	.LC11
+.L55:
+	.word	.LC12
 	.word	byte_input_text
 	.size	subghz_scene_signal_settings_on_exit, .-subghz_scene_signal_settings_on_exit
 	.section	.rodata.str1.1,"aMS",%progbits,1
@@ -718,19 +710,6 @@ protocols:
 	.word	.LC29
 	.byte	3
 	.space	3
-	.section	.rodata.counter_mode_value,"a"
-	.align	2
-	.type	counter_mode_value, %object
-	.size	counter_mode_value, 32
-counter_mode_value:
-	.word	0
-	.word	1
-	.word	2
-	.word	3
-	.word	4
-	.word	5
-	.word	6
-	.word	7
 	.section	.rodata.str1.1
 .LC30:
 	.ascii	"System\000"

@@ -1,5 +1,5 @@
 @ Main firmware build of lib/FreeRTOS-Kernel/queue.c
-@ hand-written: -
+@ hand-written: xQueueGenericSend xQueueReceive xQueueSemaphoreTake
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -440,136 +440,122 @@ xQueueCreateCountingSemaphore:
 	str	r4, [r0, #56]
 	b	.L86
 	.size	xQueueCreateCountingSemaphore, .-xQueueCreateCountingSemaphore
+@ BaseType_t xQueueGenericSend(QueueHandle_t xQueue, const void* pvItemToQueue,
+@                              TickType_t xTicksToWait, const BaseType_t xCopyPosition)
+@
+@ Nine of ten calls give back a semaphore or a mutex. They have no data, so that
+@ part of prvCopyDataToQueue is done right here. The usual way of
+@ xTaskPriorityDisinherit is built in: nobody has raised the priority of the holder.
+@ Waiting for space is at the end and only then takes the stack for it.
+@
+@ Interrupts are masked without counting it in uxCriticalNesting, see vPortExitCritical.s.
+@ The parts of the wait that all three functions share are in xQueueReceive.s. They use r6.
+@
+@ r4 = queue, r5 = item, r6 = ticks to wait, r7 = position
 	.section	.text.xQueueGenericSend,"ax",%progbits
-	.align	1
+	.align	3
 	.global	xQueueGenericSend
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	xQueueGenericSend, %function
 xQueueGenericSend:
-	@ args = 0, pretend = 0, frame = 16
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, lr}
+	push	{r3, r4, r5, r6, r7, lr}
 	mov	r4, r0
-	sub	sp, sp, #20
-	mov	r5, r3
-	str	r2, [sp, #4]
-	mov	r6, r1
-	bl	vPortEnterCritical
-	ldr	r2, [r4, #56]
-	ldr	r3, [r4, #60]
+	mov	r5, r1
+	mov	r6, r2
+	mov	r7, r3
+	mov	r3, #80			@ configMAX_SYSCALL_INTERRUPT_PRIORITY
+	msr	basepri, r3
+	isb
+	dsb
+	ldr	r2, [r4, #56]		@ uxMessagesWaiting
+	ldr	r3, [r4, #60]		@ uxLength
 	cmp	r2, r3
-	bcs	.L116
-.L94:
-	mov	r2, r5
-	mov	r1, r6
-	mov	r0, r4
+	bhs	10f
+1:	ldr	r3, [r4, #64]		@ uxItemSize
+	cbnz	r3, 6f
+	ldr	r3, [r4]		@ uxQueueType, 0 for a mutex
+	movs	r0, #0
+	cbnz	r3, 2f
+	ldr	r1, [r4, #8]		@ xMutexHolder
+	str	r3, [r4, #8]
+	cbz	r1, 2f
+	ldr	r3, [r1, #44]		@ priority
+	ldr	r5, [r1, #96]		@ own priority. There is no item, r5 is free
+	cmp	r3, r5
+	bne	9f
+	ldr	r3, [r1, #100]		@ uxMutexesHeld
+	subs	r3, r3, #1
+	str	r3, [r1, #100]
+2:	adds	r2, r2, #1
+	str	r2, [r4, #56]
+3:	ldr	r3, [r4, #36]		@ xTasksWaitingToReceive
+	cbnz	r3, 7f
+4:	cbnz	r0, 8f
+5:	movs	r0, #1
+	pop	{r3, r4, r5, r6, r7, lr}
+	b	prvUnmask
+
+6:	mov	r0, r4
+	mov	r1, r5
+	mov	r2, r7
 	bl	prvCopyDataToQueue
-	ldr	r3, [r4, #36]
-	cbz	r3, .L98
-	add	r0, r4, #36
+	b	3b
+7:	add	r0, r4, #36		@ only the woken task decides about the switch
 	bl	xTaskRemoveFromEventList
-.L98:
-	cbz	r0, .L100
-	mov	r3, #-536813568
-	mov	r2, #268435456
-	str	r2, [r3, #3332]
-	.syntax unified
+	b	4b
+8:	mov	r3, #0xe000e000
+	mov	r2, #0x10000000
+	str	r2, [r3, #0xd04]
 	dsb
 	isb
-	.thumb
-	.syntax unified
-.L100:
-	bl	vPortExitCritical
-	movs	r0, #1
-.L93:
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, r6, r7, pc}
-.L116:
-	cmp	r5, #2
-	beq	.L94
-	movs	r3, #0
-	mov	r7, r3
-	b	.L97
-.L103:
-	cbnz	r3, .L105
+	b	5b
+9:	mov	r5, r2
+	mov	r0, r1
+	bl	xTaskPriorityDisinherit
+	mov	r2, r5
+	b	2b
+
+	@ The queue is full. sp + 0 = ticks left, sp + 8 = start of the wait
+10:	cmp	r7, #2			@ queueOVERWRITE
+	beq	1b
+	cmp	r6, #0
+	beq	18f
+	sub	sp, sp, #16
+	str	r6, [sp]
 	add	r0, sp, #8
 	bl	vTaskInternalSetTimeOutState
-.L105:
-	bl	vPortExitCritical
-	bl	vTaskSuspendAll
-	bl	vPortEnterCritical
-	ldrb	r3, [r4, #68]	@ zero_extendqisi2
-	cmp	r3, #255
-	it	eq
-	strbeq	r7, [r4, #68]
-	ldrb	r3, [r4, #69]	@ zero_extendqisi2
-	cmp	r3, #255
-	it	eq
-	strbeq	r7, [r4, #69]
-	bl	vPortExitCritical
-	add	r1, sp, #4
-	add	r0, sp, #8
-	bl	xTaskCheckForTimeOut
-	cmp	r0, #0
-	bne	.L108
+11:	bl	prvWaitBegin
+	cbnz	r0, 16f
 	bl	vPortEnterCritical
 	ldr	r2, [r4, #56]
 	ldr	r3, [r4, #60]
-	cmp	r2, r3
-	bne	.L109
+	subs	r6, r2, r3
 	bl	vPortExitCritical
-	ldr	r1, [sp, #4]
-	add	r0, r4, #16
-	bl	vTaskPlaceOnEventList
-	mov	r0, r4
-	bl	prvUnlockQueue
-	bl	xTaskResumeAll
-	cbz	r0, .L110
-	bl	vPortEnterCritical
-	ldr	r3, [r4, #56]
-	ldr	r2, [r4, #60]
+	cbnz	r6, 14f
+	add	r0, r4, #16		@ xTasksWaitingToSend
+	bl	prvWaitBlock
+	b	15f
+14:	bl	prvWaitEnd		@ there is space again
+15:	bl	prvMask
+	ldr	r2, [r4, #56]
+	ldr	r3, [r4, #60]
 	cmp	r2, r3
-	bhi	.L94
-.L96:
-	movs	r3, #1
-.L97:
-	ldr	r2, [sp, #4]
-	cmp	r2, #0
-	bne	.L103
-	bl	vPortExitCritical
-.L104:
+	itt	lo
+	addlo	sp, sp, #16
+	blo	1b
+	ldr	r3, [sp]
+	cmp	r3, #0
+	bne	11b
+	add	sp, sp, #16
+18:	movs	r0, #0
+	pop	{r3, r4, r5, r6, r7, lr}
+	b	prvUnmask
+16:	bl	prvWaitEnd		@ time is up
+	add	sp, sp, #16
 	movs	r0, #0
-	b	.L93
-.L109:
-	bl	vPortExitCritical
-	mov	r0, r4
-	bl	prvUnlockQueue
-	bl	xTaskResumeAll
-.L119:
-	bl	vPortEnterCritical
-	ldr	r2, [r4, #56]
-	ldr	r3, [r4, #60]
-	cmp	r2, r3
-	bcs	.L96
-	b	.L94
-.L110:
-	mov	r3, #-536813568
-	mov	r2, #268435456
-	str	r2, [r3, #3332]
-	.syntax unified
-	dsb
-	isb
-	.thumb
-	.syntax unified
-	b	.L119
-.L108:
-	mov	r0, r4
-	bl	prvUnlockQueue
-	bl	xTaskResumeAll
-	b	.L104
+	pop	{r3, r4, r5, r6, r7, pc}
 	.size	xQueueGenericSend, .-xQueueGenericSend
 	.section	.text.xQueueCreateMutexStatic,"ax",%progbits
 	.align	1
@@ -790,252 +776,277 @@ xQueueGiveFromISR:
 	movs	r0, #0
 	b	.L152
 	.size	xQueueGiveFromISR, .-xQueueGiveFromISR
+@ BaseType_t xQueueReceive(QueueHandle_t xQueue, void* const pvBuffer, TickType_t xTicksToWait)
+@
+@ Includes prvCopyDataFromQueue. Waiting is at the end and only then takes the
+@ stack for it.
+@
+@ Interrupts are masked without counting it in uxCriticalNesting, see vPortExitCritical.s.
+@ The parts of the wait that all three functions share are in xQueueReceive.s. They use r6.
+@
+@ r4 = queue, r5 = buffer, r6 = ticks to wait, r7 = number of items
 	.section	.text.xQueueReceive,"ax",%progbits
-	.align	1
+	.align	3
 	.global	xQueueReceive
+	.global	prvWaitBegin
+	.global	prvWaitBlock
+	.global	prvWaitEnd
+	.global	prvMask
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	xQueueReceive, %function
 xQueueReceive:
-	@ args = 0, pretend = 0, frame = 16
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, lr}
+	push	{r3, r4, r5, r6, r7, lr}
 	mov	r4, r0
-	sub	sp, sp, #20
-	mov	r6, r1
-	str	r2, [sp, #4]
-	bl	vPortEnterCritical
-	ldr	r5, [r4, #56]
-	cbz	r5, .L196
-.L165:
-	mov	r1, r6
-	mov	r0, r4
-	subs	r5, r5, #1
-	bl	prvCopyDataFromQueue
-	str	r5, [r4, #56]
-	ldr	r3, [r4, #16]
-	cbz	r3, .L170
-	add	r0, r4, #16
+	mov	r5, r1
+	mov	r6, r2
+	mov	r3, #80			@ configMAX_SYSCALL_INTERRUPT_PRIORITY
+	msr	basepri, r3
+	isb
+	dsb
+	ldr	r7, [r4, #56]		@ uxMessagesWaiting
+	cbz	r7, 10f
+1:	ldr	r2, [r4, #64]		@ uxItemSize
+	cbz	r2, 2f
+	ldr	r1, [r4, #12]		@ pcReadFrom
+	ldr	r3, [r4, #8]		@ pcTail
+	add	r1, r1, r2
+	cmp	r1, r3
+	it	hs
+	ldrhs	r1, [r4]		@ pcHead
+	str	r1, [r4, #12]
+	mov	r0, r5
+	bl	memcpy
+2:	subs	r7, r7, #1
+	str	r7, [r4, #56]
+	ldr	r3, [r4, #16]		@ xTasksWaitingToSend
+	cbnz	r3, 4f
+3:	movs	r0, #1
+	pop	{r3, r4, r5, r6, r7, lr}
+	b	prvUnmask
+
+4:	add	r0, r4, #16
 	bl	xTaskRemoveFromEventList
-	cbz	r0, .L170
-	mov	r3, #-536813568
-	mov	r2, #268435456
-	str	r2, [r3, #3332]
-	.syntax unified
+	cmp	r0, #0
+	beq	3b
+	mov	r3, #0xe000e000
+	mov	r2, #0x10000000
+	str	r2, [r3, #0xd04]
 	dsb
 	isb
-	.thumb
-	.syntax unified
-.L170:
-	bl	vPortExitCritical
-	movs	r0, #1
-.L164:
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, r6, r7, pc}
-.L196:
-	ldr	r3, [sp, #4]
-	cbnz	r3, .L173
-.L167:
-	bl	vPortExitCritical
-.L174:
-	movs	r0, #0
-	b	.L164
-.L173:
+	b	3b
+
+	@ The queue is empty. sp + 0 = ticks left, sp + 8 = start of the wait
+10:	cmp	r6, #0
+	beq	18f
+	sub	sp, sp, #16
+	str	r6, [sp]
 	add	r0, sp, #8
 	bl	vTaskInternalSetTimeOutState
-	mov	r7, r5
-.L175:
-	bl	vPortExitCritical
-	bl	vTaskSuspendAll
-	bl	vPortEnterCritical
-	ldrb	r3, [r4, #68]	@ zero_extendqisi2
-	cmp	r3, #255
-	it	eq
-	strbeq	r7, [r4, #68]
-	ldrb	r3, [r4, #69]	@ zero_extendqisi2
-	cmp	r3, #255
-	it	eq
-	strbeq	r7, [r4, #69]
-	bl	vPortExitCritical
-	add	r1, sp, #4
-	add	r0, sp, #8
-	bl	xTaskCheckForTimeOut
-	cbnz	r0, .L178
+11:	bl	prvWaitBegin
+	cbnz	r0, 16f
 	mov	r0, r4
 	bl	prvIsQueueEmpty
-	cbz	r0, .L179
-	ldr	r1, [sp, #4]
-	add	r0, r4, #36
+	cbz	r0, 14f
+	add	r0, r4, #36		@ xTasksWaitingToReceive
+	bl	prvWaitBlock
+	b	15f
+14:	bl	prvWaitEnd		@ something is there again
+15:	bl	prvMask
+	ldr	r7, [r4, #56]
+	cmp	r7, #0
+	itt	ne
+	addne	sp, sp, #16
+	bne	1b
+	ldr	r3, [sp]
+	cmp	r3, #0
+	bne	11b
+	add	sp, sp, #16
+18:	movs	r0, #0
+	pop	{r3, r4, r5, r6, r7, lr}
+	b	prvUnmask
+
+16:	bl	prvWaitEnd		@ time is up
+	mov	r0, r4
+	bl	prvIsQueueEmpty
+	cmp	r0, #0
+	beq	15b
+	add	sp, sp, #16
+	movs	r0, #0
+	pop	{r3, r4, r5, r6, r7, pc}
+
+	@ Shared parts of the wait: r4 = queue, sp + 0 = ticks left, sp + 8 = start of the wait.
+	@ The return address stays in r6, so they need no stack.
+
+	@ Interrupts on, scheduler off, queue locked. Result: time is up
+	.thumb_func
+prvWaitBegin:
+	mov	r6, lr
+	bl	prvUnmask
+	bl	vTaskSuspendAll
+	bl	vPortEnterCritical
+	movs	r2, #0
+	ldrb	r3, [r4, #68]		@ cRxLock
+	cmp	r3, #255
+	it	eq
+	strbeq	r2, [r4, #68]
+	ldrb	r3, [r4, #69]		@ cTxLock
+	cmp	r3, #255
+	it	eq
+	strbeq	r2, [r4, #69]
+	bl	vPortExitCritical
+	mov	r1, sp
+	add	r0, sp, #8
+	mov	lr, r6
+	b	xTaskCheckForTimeOut
+
+	@ Waits in the list r0, then unlocks the queue and lets the scheduler run
+	.thumb_func
+prvWaitBlock:
+	mov	r6, lr
+	ldr	r1, [sp]
 	bl	vTaskPlaceOnEventList
 	mov	r0, r4
 	bl	prvUnlockQueue
 	bl	xTaskResumeAll
-	cbnz	r0, .L202
-	mov	r3, #-536813568
-	mov	r2, #268435456
-	str	r2, [r3, #3332]
-	.syntax unified
+	cbnz	r0, 1f
+	mov	r3, #0xe000e000
+	mov	r2, #0x10000000
+	str	r2, [r3, #0xd04]
 	dsb
 	isb
-	.thumb
-	.syntax unified
-.L202:
-	bl	vPortEnterCritical
-	ldr	r5, [r4, #56]
-	cmp	r5, #0
-	bne	.L165
-	ldr	r3, [sp, #4]
-	cmp	r3, #0
-	bne	.L175
-	b	.L167
-.L179:
+1:	bx	r6
+
+	@ Doesn't wait: unlocks the queue and lets the scheduler run
+	.thumb_func
+prvWaitEnd:
+	mov	r6, lr
 	mov	r0, r4
 	bl	prvUnlockQueue
-	bl	xTaskResumeAll
-	b	.L202
-.L178:
-	mov	r0, r4
-	bl	prvUnlockQueue
-	bl	xTaskResumeAll
-	mov	r0, r4
-	bl	prvIsQueueEmpty
-	cmp	r0, #0
-	beq	.L202
-	b	.L174
+	mov	lr, r6
+	b	xTaskResumeAll
+
+	@ Interrupts off as in vPortEnterCritical, but not counted. Ends with prvUnmask
+	.thumb_func
+prvMask:
+	mov	r3, #80			@ configMAX_SYSCALL_INTERRUPT_PRIORITY
+	msr	basepri, r3
+	isb
+	dsb
+	bx	lr
 	.size	xQueueReceive, .-xQueueReceive
+@ BaseType_t xQueueSemaphoreTake(QueueHandle_t xQueue, TickType_t xTicksToWait)
+@
+@ Taking a free semaphore or mutex runs straight through. Waiting is at the end
+@ and only then takes the stack for it. pvTaskIncrementMutexHeldCount is built in.
+@
+@ Interrupts are masked without counting it in uxCriticalNesting, see vPortExitCritical.s.
+@ The parts of the wait that all three functions share are in xQueueReceive.s. They use r6.
+@
+@ r4 = queue, r5 = ticks to wait, while waiting: the holder got our priority
 	.section	.text.xQueueSemaphoreTake,"ax",%progbits
-	.align	1
+	.align	3
 	.global	xQueueSemaphoreTake
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	xQueueSemaphoreTake, %function
 xQueueSemaphoreTake:
-	@ args = 0, pretend = 0, frame = 16
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r4, r5, r6, r7, lr}
-	sub	sp, sp, #20
-	movs	r5, #0
+	push	{r4, r5, r6, lr}
 	mov	r4, r0
-	str	r1, [sp, #4]
-	mov	r7, r5
-	mov	r6, r5
-.L205:
-	bl	vPortEnterCritical
-	ldr	r3, [r4, #56]
-	cbz	r3, .L206
-	subs	r3, r3, #1
+	mov	r5, r1
+	mov	r3, #80			@ configMAX_SYSCALL_INTERRUPT_PRIORITY
+	msr	basepri, r3
+	isb
+	dsb
+	ldr	r3, [r4, #56]		@ uxMessagesWaiting
+	cbz	r3, 10f
+1:	subs	r3, r3, #1
 	str	r3, [r4, #56]
-	ldr	r3, [r4]
-	cbnz	r3, .L207
-	bl	pvTaskIncrementMutexHeldCount
-	str	r0, [r4, #8]
-.L207:
-	ldr	r3, [r4, #16]
-	cbz	r3, .L209
-	add	r0, r4, #16
+	ldr	r3, [r4]		@ uxQueueType, 0 for a mutex
+	cbnz	r3, 2f
+	movw	r3, #:lower16:pxCurrentTCB
+	movt	r3, #:upper16:pxCurrentTCB
+	ldr	r3, [r3]
+	str	r3, [r4, #8]		@ xMutexHolder
+	cbz	r3, 2f			@ no task runs yet
+	ldr	r2, [r3, #100]		@ uxMutexesHeld
+	adds	r2, r2, #1
+	str	r2, [r3, #100]
+2:	ldr	r3, [r4, #16]		@ xTasksWaitingToSend
+	cbnz	r3, 4f
+3:	movs	r0, #1
+	pop	{r4, r5, r6, lr}
+	b	prvUnmask
+
+4:	add	r0, r4, #16
 	bl	xTaskRemoveFromEventList
-	cbz	r0, .L209
-	mov	r3, #-536813568
-	mov	r2, #268435456
-	str	r2, [r3, #3332]
-	.syntax unified
+	cmp	r0, #0
+	beq	3b
+	mov	r3, #0xe000e000
+	mov	r2, #0x10000000
+	str	r2, [r3, #0xd04]
 	dsb
 	isb
-	.thumb
-	.syntax unified
-.L209:
-	bl	vPortExitCritical
-	movs	r0, #1
-.L204:
-	add	sp, sp, #20
-	@ sp needed
-	pop	{r4, r5, r6, r7, pc}
-.L206:
-	ldr	r3, [sp, #4]
-	cbnz	r3, .L212
-.L234:
-	bl	vPortExitCritical
-.L213:
-	movs	r0, #0
-	b	.L204
-.L212:
-	cbnz	r7, .L214
+	b	3b
+
+	@ Nothing to take. sp + 0 = ticks left, sp + 8 = start of the wait
+10:	cmp	r5, #0
+	beq	19f
+	sub	sp, sp, #16
+	str	r5, [sp]
+	movs	r5, #0
 	add	r0, sp, #8
 	bl	vTaskInternalSetTimeOutState
-.L214:
-	bl	vPortExitCritical
-	bl	vTaskSuspendAll
-	bl	vPortEnterCritical
-	ldrb	r3, [r4, #68]	@ zero_extendqisi2
-	cmp	r3, #255
-	it	eq
-	strbeq	r6, [r4, #68]
-	ldrb	r3, [r4, #69]	@ zero_extendqisi2
-	cmp	r3, #255
-	it	eq
-	strbeq	r6, [r4, #69]
-	bl	vPortExitCritical
-	add	r1, sp, #4
-	add	r0, sp, #8
-	bl	xTaskCheckForTimeOut
-	cbnz	r0, .L217
+11:	bl	prvWaitBegin
+	cbnz	r0, 16f
 	mov	r0, r4
 	bl	prvIsQueueEmpty
-	cbz	r0, .L218
+	cbz	r0, 14f
 	ldr	r3, [r4]
-	cbnz	r3, .L219
+	cbnz	r3, 12f
 	bl	vPortEnterCritical
 	ldr	r0, [r4, #8]
 	bl	xTaskPriorityInherit
 	mov	r5, r0
 	bl	vPortExitCritical
-.L219:
-	ldr	r1, [sp, #4]
-	add	r0, r4, #36
-	bl	vTaskPlaceOnEventList
-	mov	r0, r4
-	bl	prvUnlockQueue
-	bl	xTaskResumeAll
-	cbnz	r0, .L223
-	mov	r3, #-536813568
-	mov	r2, #268435456
-	str	r2, [r3, #3332]
-	.syntax unified
-	dsb
-	isb
-	.thumb
-	.syntax unified
-.L223:
-	movs	r7, #1
-	b	.L205
-.L218:
-	mov	r0, r4
-	bl	prvUnlockQueue
-	bl	xTaskResumeAll
-	b	.L223
-.L217:
-	mov	r0, r4
-	bl	prvUnlockQueue
-	bl	xTaskResumeAll
+12:	add	r0, r4, #36		@ xTasksWaitingToReceive
+	bl	prvWaitBlock
+	b	15f
+14:	bl	prvWaitEnd		@ something is there again
+15:	bl	prvMask
+	ldr	r3, [r4, #56]
+	cmp	r3, #0
+	itt	ne
+	addne	sp, sp, #16
+	bne	1b
+	ldr	r3, [sp]
+	cmp	r3, #0
+	bne	11b
+18:	add	sp, sp, #16
+19:	movs	r0, #0
+	pop	{r4, r5, r6, lr}
+	b	prvUnmask
+
+16:	bl	prvWaitEnd		@ time is up
 	mov	r0, r4
 	bl	prvIsQueueEmpty
 	cmp	r0, #0
-	beq	.L223
-	cmp	r5, #0
-	beq	.L213
-	bl	vPortEnterCritical
+	beq	15b
+	cbz	r5, 17f
+	bl	prvMask			@ the holder goes back to the priority it needs
 	ldr	r1, [r4, #36]
-	cbz	r1, .L224
-	ldr	r3, [r4, #48]
+	cbz	r1, 20f
+	ldr	r3, [r4, #48]		@ first waiting task
 	ldr	r1, [r3]
 	rsb	r1, r1, #32
-.L224:
-	ldr	r0, [r4, #8]
+20:	ldr	r0, [r4, #8]
 	bl	vTaskPriorityDisinheritAfterTimeout
-	b	.L234
+	b	18b
+17:	add	sp, sp, #16
+	movs	r0, #0
+	pop	{r4, r5, r6, pc}
 	.size	xQueueSemaphoreTake, .-xQueueSemaphoreTake
 	.section	.text.xQueueTakeMutexRecursive,"ax",%progbits
 	.align	1

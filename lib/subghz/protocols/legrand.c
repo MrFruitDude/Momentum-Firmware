@@ -4,6 +4,7 @@
 #include "../blocks/decoder.h"
 #include "../blocks/encoder.h"
 #include "../blocks/generic.h"
+#include "../blocks/common_i.h"
 #include "../blocks/math.h"
 
 #define TAG "SubGhzProtocolLegrand"
@@ -40,6 +41,9 @@ typedef enum {
     LegrandDecoderStepSaveDuration,
     LegrandDecoderStepCheckDuration,
 } LegrandDecoderStep;
+
+SUBGHZ_ASSERT_DECODER(SubGhzProtocolDecoderLegrand);
+SUBGHZ_ASSERT_ENCODER(SubGhzProtocolEncoderLegrand);
 
 const SubGhzProtocolDecoder subghz_protocol_legrand_decoder = {
     .alloc = subghz_protocol_decoder_legrand_alloc,
@@ -79,16 +83,11 @@ const SubGhzProtocol subghz_protocol_legrand = {
 
 void* subghz_protocol_encoder_legrand_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolEncoderLegrand* instance = malloc(sizeof(SubGhzProtocolEncoderLegrand));
-
-    instance->base.protocol = &subghz_protocol_legrand;
-    instance->generic.protocol_name = instance->base.protocol->name;
-
-    instance->encoder.repeat = 3;
-    instance->encoder.size_upload = subghz_protocol_legrand_const.min_count_bit_for_found * 2 + 1;
-    instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
-    instance->encoder.is_running = false;
-    return instance;
+    return subghz_block_encoder_alloc(
+        &subghz_protocol_legrand,
+        sizeof(SubGhzProtocolEncoderLegrand),
+        subghz_protocol_legrand_const.min_count_bit_for_found * 2 + 1,
+        3);
 }
 
 void subghz_protocol_encoder_legrand_free(void* context) {
@@ -98,42 +97,7 @@ void subghz_protocol_encoder_legrand_free(void* context) {
     free(instance);
 }
 
-/**
- * Generating an upload from data.
- * @param instance Pointer to a SubGhzProtocolEncoderLegrand instance
- * @return true On success
- */
-static bool subghz_protocol_encoder_legrand_get_upload(SubGhzProtocolEncoderLegrand* instance) {
-    furi_assert(instance);
-
-    size_t size_upload = (instance->generic.data_count_bit * 2) + 1;
-    if(size_upload != instance->encoder.size_upload) {
-        FURI_LOG_E(TAG, "Invalid data bit count");
-        return false;
-    }
-
-    size_t index = 0;
-
-    // Send sync
-    instance->encoder.upload[index++] = level_duration_make(false, (uint32_t)instance->te * 16);
-
-    // Send key data
-    for(uint8_t i = instance->generic.data_count_bit; i > 0; i--) {
-        if(bit_read(instance->generic.data, i - 1)) {
-            // send bit 1
-            instance->encoder.upload[index++] = level_duration_make(false, (uint32_t)instance->te);
-            instance->encoder.upload[index++] =
-                level_duration_make(true, (uint32_t)instance->te * 3);
-        } else {
-            // send bit 0
-            instance->encoder.upload[index++] =
-                level_duration_make(false, (uint32_t)instance->te * 3);
-            instance->encoder.upload[index++] = level_duration_make(true, (uint32_t)instance->te);
-        }
-    }
-
-    return true;
-}
+static const SubGhzBlockPwmBits subghz_protocol_legrand_bits = {.pulse = {{3, 1}, {1, 3}}};
 
 SubGhzProtocolStatus
     subghz_protocol_encoder_legrand_deserialize(void* context, FlipperFormat* flipper_format) {
@@ -148,24 +112,19 @@ SubGhzProtocolStatus
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            ret = SubGhzProtocolStatusErrorParserOthers;
-            break;
-        }
-        if(!flipper_format_read_uint32(flipper_format, "TE", (uint32_t*)&instance->te, 1)) {
-            FURI_LOG_E(TAG, "Missing TE");
-            ret = SubGhzProtocolStatusErrorParserTe;
-            break;
-        }
+        ret = subghz_block_read_te(flipper_format, &instance->te);
+        if(ret != SubGhzProtocolStatusOk) break;
         // optional parameter
-        flipper_format_read_uint32(
-            flipper_format, "Repeat", (uint32_t*)&instance->encoder.repeat, 1);
+        subghz_block_encoder_read_repeat(instance, flipper_format);
 
-        if(!subghz_protocol_encoder_legrand_get_upload(instance)) {
-            ret = SubGhzProtocolStatusErrorEncoderGetUpload;
-            break;
-        }
+        // The pause in front is as low as the first pulse of a bit
+        instance->encoder.upload[0] = level_duration_make(false, instance->te * 16);
+        subghz_block_upload_bits(
+            &instance->encoder.upload[1],
+            &subghz_protocol_legrand_bits,
+            instance->generic.data,
+            instance->generic.data_count_bit,
+            instance->te);
         instance->encoder.is_running = true;
     } while(false);
 
@@ -197,10 +156,8 @@ LevelDuration subghz_protocol_encoder_legrand_yield(void* context) {
 
 void* subghz_protocol_decoder_legrand_alloc(SubGhzEnvironment* environment) {
     UNUSED(environment);
-    SubGhzProtocolDecoderLegrand* instance = malloc(sizeof(SubGhzProtocolDecoderLegrand));
-    instance->base.protocol = &subghz_protocol_legrand;
-    instance->generic.protocol_name = instance->base.protocol->name;
-    return instance;
+    return subghz_block_decoder_alloc(
+        &subghz_protocol_legrand, sizeof(SubGhzProtocolDecoderLegrand));
 }
 
 void subghz_protocol_decoder_legrand_free(void* context) {
@@ -351,16 +308,8 @@ SubGhzProtocolStatus
         if(ret != SubGhzProtocolStatusOk) {
             break;
         }
-        if(!flipper_format_rewind(flipper_format)) {
-            FURI_LOG_E(TAG, "Rewind error");
-            ret = SubGhzProtocolStatusErrorParserOthers;
-            break;
-        }
-        if(!flipper_format_read_uint32(flipper_format, "TE", (uint32_t*)&instance->te, 1)) {
-            FURI_LOG_E(TAG, "Missing TE");
-            ret = SubGhzProtocolStatusErrorParserTe;
-            break;
-        }
+        ret = subghz_block_read_te(flipper_format, &instance->te);
+        if(ret != SubGhzProtocolStatusOk) break;
     } while(false);
 
     return ret;

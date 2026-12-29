@@ -1,5 +1,5 @@
 @ Main firmware build of lib/nfc/helpers/iso14443_crc.c
-@ hand-written: -
+@ hand-written: iso14443_crc_calculate
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -20,57 +20,53 @@
 	.section	.rodata.iso14443_crc_calculate.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"Wrong ISO14443 CRC type\000"
+@ static uint16_t iso14443_crc_calculate(Iso14443CrcType type, const uint8_t* data, size_t data_size)
+@
+@ One byte at once and without a table. Let x be the CRC xor the next byte.
+@ Taking multiples of the polynomial P away until these 8 bits are 0 needs the
+@ multiple q = x / P modulo y^8, and the upper part of q * P is the new CRC.
+@ Both are a few shifts and exclusive ors.
+@
+@ r0	type: 0 is A, 1 is B
+@ r1	data
+@ r2	bytes left
+@ r3	CRC
+@ r12	x << 24, then q << 24
 	.section	.text.iso14443_crc_calculate,"ax",%progbits
-	.align	1
+	.align	2
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	iso14443_crc_calculate, %function
+
 iso14443_crc_calculate:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
-	mov	r5, r0
-	cbz	r0, .L7
 	cmp	r0, #1
-	bne	.L3
-	movw	r0, #65535
-.L2:
-	add	r2, r2, r1
-.L4:
-	cmp	r2, r1
-	bne	.L5
-	cbz	r5, .L6
-	mvns	r0, r0
-	uxth	r0, r0
-.L6:
-	pop	{r3, r4, r5, pc}
-.L7:
-	movw	r0, #25443
-	b	.L2
-.L3:
-	ldr	ip, .L11
-	.syntax unified
-	sukima41:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L5:
-	ldrb	r4, [r1], #1	@ zero_extendqisi2
-	eors	r4, r4, r0
-	uxtb	r4, r4
-	lsls	r3, r4, #4
-	uxtb	r3, r3
-	eors	r3, r3, r4
-	lsrs	r4, r3, #4
-	eor	r4, r4, r0, lsr #8
-	orr	r4, r4, r3, lsl #8
-	eor	r0, r4, r3, lsl #3
-	b	.L4
-.L12:
+	bhi	4f
+	ite	eq
+	movweq	r3, #0xffff
+	movwne	r3, #0x6363
+	cbz	r2, 2f
+	.align	3
+1:	ldrb	r12, [r1], #1
+	eor	r12, r12, r3
+	lsl	r12, r12, #24
+	eor	r12, r12, r12, lsl #4
+	lsrs	r3, r3, #8
+	eor	r3, r3, r12, lsr #16
+	eor	r3, r3, r12, lsr #21
+	eor	r3, r3, r12, lsr #28
+	subs	r2, r2, #1
+	bne	1b
+2:	cbz	r0, 3f			@ type B is inverted
+	mvns	r3, r3
+3:	uxth	r0, r3
+	bx	lr
+
+4:	adr	r12, 5f
+	bl	__furi_crash_implementation	@ does not return
 	.align	2
-.L11:
-	.word	.LC0
+5:	.asciz	"Wrong ISO14443 CRC type"
+	.align	1
 	.size	iso14443_crc_calculate, .-iso14443_crc_calculate
 	.section	.text.iso14443_crc_append,"ax",%progbits
 	.align	1

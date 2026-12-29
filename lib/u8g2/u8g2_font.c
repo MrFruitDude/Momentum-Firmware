@@ -481,6 +481,59 @@ static void u8g2_font_setup_decode(u8g2_t* u8g2, const uint8_t* glyph_data) {
     decode->bg_color = (decode->fg_color == 0 ? 1 : 0);
 }
 
+/*==============================================*/
+/* The fonts of the firmware: ready columns of pixels instead of runs, see scripts/u8g2_column_fonts.py */
+
+#include "u8g2_column_fonts.h"
+
+#define U8G2_FONT_IS_COLUMNS(u8g2) ((u8g2)->font_info.bbx_mode & 0x80)
+
+static uint32_t u8g2_font_column_head(const uint8_t* glyph_data) {
+    return glyph_data[0] | (glyph_data[1] << 8) | (glyph_data[2] << 16);
+}
+
+/* Any place, direction, rotation and color. Draws the upright runs of every column. */
+static int8_t u8g2_font_draw_columns(u8g2_t* u8g2, const uint8_t* glyph_data) U8G2_NOINLINE;
+static int8_t u8g2_font_draw_columns(u8g2_t* u8g2, const uint8_t* glyph_data) {
+    const u8g2_font_decode_t* decode = &(u8g2->font_decode);
+    const uint32_t head = u8g2_font_column_head(glyph_data);
+    const int32_t x_end = ((head >> 18) & 7) - 1 + ((head >> 4) & 15);
+    int32_t lines = (head >> 8) & 31;
+    int32_t y = -((head >> 13) & 31);
+    glyph_data += 3;
+
+#ifdef U8G2_WITH_INTERSECTION
+    if(decode->dir == 0) {
+        const u8g2_uint_t x0 = decode->target_x + ((head >> 18) & 7) - 1;
+        const u8g2_uint_t y0 = decode->target_y + y;
+        if(!u8g2_IsIntersection(u8g2, x0, y0, decode->target_x + x_end, y0 + lines)) lines = 0;
+    }
+#endif /* U8G2_WITH_INTERSECTION */
+
+    for(; lines > 0; lines -= 8) {
+        for(int32_t x = ((head >> 18) & 7) - 1; x < x_end; x++) {
+            uint32_t bits = *glyph_data++;
+            int32_t run_y = y;
+            while(bits) {
+                const uint32_t gap = __builtin_ctz(bits);
+                bits >>= gap;
+                run_y += gap;
+                const uint32_t len = __builtin_ctz(~bits);
+                bits >>= len;
+                u8g2_DrawHVLine(
+                    u8g2,
+                    u8g2_add_vector_x(decode->target_x, x, run_y, decode->dir),
+                    u8g2_add_vector_y(decode->target_y, x, run_y, decode->dir),
+                    len,
+                    (decode->dir + 1) & 3);
+                run_y += len;
+            }
+        }
+        y += 8;
+    }
+    return head & 15;
+}
+
 /*
   Description:
     Decode and draw a glyph.
@@ -495,7 +548,8 @@ static void u8g2_font_setup_decode(u8g2_t* u8g2, const uint8_t* glyph_data) {
     u8g2_font_decode_len()
 */
 /* optimized */
-int8_t u8g2_font_decode_glyph(u8g2_t* u8g2, const uint8_t* glyph_data) {
+static int8_t u8g2_font_decode_runs(u8g2_t* u8g2, const uint8_t* glyph_data) U8G2_NOINLINE;
+static int8_t u8g2_font_decode_runs(u8g2_t* u8g2, const uint8_t* glyph_data) {
     uint8_t a, b;
     int8_t x, y;
     int8_t d;
@@ -588,6 +642,11 @@ int8_t u8g2_font_decode_glyph(u8g2_t* u8g2, const uint8_t* glyph_data) {
     return d;
 }
 
+int8_t u8g2_font_decode_glyph(u8g2_t* u8g2, const uint8_t* glyph_data) {
+    if(U8G2_FONT_IS_COLUMNS(u8g2)) return u8g2_font_draw_columns(u8g2, glyph_data);
+    return u8g2_font_decode_runs(u8g2, glyph_data);
+}
+
 /*
   Description:
     Find the starting point of the glyph data.
@@ -598,6 +657,15 @@ int8_t u8g2_font_decode_glyph(u8g2_t* u8g2, const uint8_t* glyph_data) {
 */
 const uint8_t* u8g2_font_get_glyph_data(u8g2_t* u8g2, uint16_t encoding) {
     const uint8_t* font = u8g2->font;
+
+    if(U8G2_FONT_IS_COLUMNS(u8g2)) {
+        const uint32_t index = encoding - 32;
+        if(index >= font[2]) return NULL;
+        const uint8_t* entry = font + U8G2_FONT_DATA_STRUCT_SIZE + index * 2;
+        const uint32_t place = entry[0] | (entry[1] << 8);
+        return place ? font + place : NULL;
+    }
+
     font += U8G2_FONT_DATA_STRUCT_SIZE;
 
     if(encoding <= 255) {
@@ -692,6 +760,14 @@ uint8_t u8g2_IsGlyph(u8g2_t* u8g2, uint16_t requested_encoding) {
 int8_t u8g2_GetGlyphWidth(u8g2_t* u8g2, uint16_t requested_encoding) {
     const uint8_t* glyph_data = u8g2_font_get_glyph_data(u8g2, requested_encoding);
     if(glyph_data == NULL) return 0;
+
+    if(U8G2_FONT_IS_COLUMNS(u8g2)) {
+        /* Only the sum of these two matters, and if the width is 0 */
+        const uint32_t head = u8g2_font_column_head(glyph_data);
+        u8g2->font_decode.glyph_width = ((head >> 4) & 15) + (head >> 21);
+        u8g2->glyph_x_offset = ((head >> 18) & 7) - 1;
+        return head & 15;
+    }
 
     u8g2_font_setup_decode(u8g2, glyph_data);
     u8g2->glyph_x_offset =

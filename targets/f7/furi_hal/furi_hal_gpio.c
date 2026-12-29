@@ -5,45 +5,37 @@
 #include <stm32wbxx_ll_comp.h>
 #include <stm32wbxx_ll_pwr.h>
 
-static uint32_t furi_hal_gpio_invalid_argument_crash(void) {
+FURI_NORETURN static void furi_hal_gpio_invalid_argument_crash(void) {
     furi_crash("Invalid argument");
-    return 0;
 }
 
-#define GPIO_PORT_MAP(port, prefix)    \
-    (((port) == (GPIOA)) ? prefix##A : \
-     ((port) == (GPIOB)) ? prefix##B : \
-     ((port) == (GPIOC)) ? prefix##C : \
-     ((port) == (GPIOD)) ? prefix##D : \
-     ((port) == (GPIOE)) ? prefix##E : \
-     ((port) == (GPIOH)) ? prefix##H : \
-                           furi_hal_gpio_invalid_argument_crash())
+// The settings of a pin are looked up by these numbers instead of comparing it with every pin
+static_assert(LL_SYSCFG_EXTI_PORTE == 4 && LL_SYSCFG_EXTI_PORTH == 7);
+static_assert((GPIOE_BASE - GPIOA_BASE) == 4 * (GPIOB_BASE - GPIOA_BASE));
+static_assert((GPIOH_BASE - GPIOA_BASE) == 7 * (GPIOB_BASE - GPIOA_BASE));
+static_assert(offsetof(PWR_TypeDef, PUCRH) - offsetof(PWR_TypeDef, PUCRA) == 7 * 8);
+static_assert(LL_GPIO_PIN_15 == 1 << 15 && LL_EXTI_LINE_15 == 1 << 15);
+static_assert(LL_PWR_GPIO_BIT_0 == 1 << 0 && LL_PWR_GPIO_BIT_15 == 1 << 15);
 
-#define GPIO_PIN_MAP(pin, prefix)               \
-    (((pin) == (LL_GPIO_PIN_0))  ? prefix##0 :  \
-     ((pin) == (LL_GPIO_PIN_1))  ? prefix##1 :  \
-     ((pin) == (LL_GPIO_PIN_2))  ? prefix##2 :  \
-     ((pin) == (LL_GPIO_PIN_3))  ? prefix##3 :  \
-     ((pin) == (LL_GPIO_PIN_4))  ? prefix##4 :  \
-     ((pin) == (LL_GPIO_PIN_5))  ? prefix##5 :  \
-     ((pin) == (LL_GPIO_PIN_6))  ? prefix##6 :  \
-     ((pin) == (LL_GPIO_PIN_7))  ? prefix##7 :  \
-     ((pin) == (LL_GPIO_PIN_8))  ? prefix##8 :  \
-     ((pin) == (LL_GPIO_PIN_9))  ? prefix##9 :  \
-     ((pin) == (LL_GPIO_PIN_10)) ? prefix##10 : \
-     ((pin) == (LL_GPIO_PIN_11)) ? prefix##11 : \
-     ((pin) == (LL_GPIO_PIN_12)) ? prefix##12 : \
-     ((pin) == (LL_GPIO_PIN_13)) ? prefix##13 : \
-     ((pin) == (LL_GPIO_PIN_14)) ? prefix##14 : \
-     ((pin) == (LL_GPIO_PIN_15)) ? prefix##15 : \
-                                   furi_hal_gpio_invalid_argument_crash())
+/** Number of a port, A is 0 and H is 7. There is no port F and G. */
+static inline uint32_t furi_hal_gpio_get_port_num(const GPIO_TypeDef* port) {
+    const uint32_t offset = (uint32_t)port - GPIOA_BASE;
+    const uint32_t port_num = offset / (GPIOB_BASE - GPIOA_BASE);
+    if(offset % (GPIOB_BASE - GPIOA_BASE) || port_num > 7 || port_num == 5 || port_num == 6) {
+        furi_hal_gpio_invalid_argument_crash();
+    }
+    return port_num;
+}
 
-#define GET_SYSCFG_EXTI_PORT(port) GPIO_PORT_MAP(port, LL_SYSCFG_EXTI_PORT)
-#define GET_SYSCFG_EXTI_LINE(pin)  GPIO_PIN_MAP(pin, LL_SYSCFG_EXTI_LINE)
-#define GET_EXTI_LINE(pin)         GPIO_PIN_MAP(pin, LL_EXTI_LINE_)
+/** Bit of a pin, which is also its bit in the EXTI and PWR registers. Only one pin is allowed. */
+static inline uint32_t furi_hal_gpio_get_pin_bit(uint32_t pin) {
+    if(pin == 0 || (pin & (pin - 1))) {
+        furi_hal_gpio_invalid_argument_crash();
+    }
+    return pin;
+}
 
-#define GET_PWR_PORT(port) GPIO_PORT_MAP(port, LL_PWR_GPIO_)
-#define GET_PWR_PIN(pin)   GPIO_PIN_MAP(pin, LL_PWR_GPIO_BIT_)
+#define GET_EXTI_LINE(pin) furi_hal_gpio_get_pin_bit(pin)
 
 static volatile GpioInterrupt gpio_interrupt[GPIO_NUMBER];
 
@@ -77,118 +69,107 @@ void furi_hal_gpio_init_ex(
     const GpioPull pull,
     const GpioSpeed speed,
     const GpioAltFn alt_fn) {
-    const uint32_t sys_exti_port = GET_SYSCFG_EXTI_PORT(gpio->port);
-    const uint32_t sys_exti_line = GET_SYSCFG_EXTI_LINE(gpio->pin);
-    const uint32_t exti_line = GET_EXTI_LINE(gpio->pin);
-    const uint32_t pwr_port = GET_PWR_PORT(gpio->port);
-    const uint32_t pwr_pin = GET_PWR_PIN(gpio->pin);
+    GPIO_TypeDef* port = gpio->port;
+    const uint32_t port_num = furi_hal_gpio_get_port_num(port);
+    const uint32_t pin_bit = furi_hal_gpio_get_pin_bit(gpio->pin);
+    const uint32_t pin_num = __builtin_ctz(pin_bit);
 
     // Configure gpio with interrupts disabled
     FURI_CRITICAL_ENTER();
 
-    // Set gpio speed
-    switch(speed) {
-    case GpioSpeedLow:
-        LL_GPIO_SetPinSpeed(gpio->port, gpio->pin, LL_GPIO_SPEED_FREQ_LOW);
-        break;
-    case GpioSpeedMedium:
-        LL_GPIO_SetPinSpeed(gpio->port, gpio->pin, LL_GPIO_SPEED_FREQ_MEDIUM);
-        break;
-    case GpioSpeedHigh:
-        LL_GPIO_SetPinSpeed(gpio->port, gpio->pin, LL_GPIO_SPEED_FREQ_HIGH);
-        break;
-    case GpioSpeedVeryHigh:
-        LL_GPIO_SetPinSpeed(gpio->port, gpio->pin, LL_GPIO_SPEED_FREQ_VERY_HIGH);
-        break;
+    // Place of the pin in registers with 2 bits for each pin
+    const uint32_t shift_2 = pin_num * 2;
+    // Place of the pin in the interrupt source registers
+    __IO uint32_t* exti_source = &SYSCFG->EXTICR[pin_num / 4];
+    const uint32_t exti_shift = (pin_num % 4) * 4;
+
+    // Set gpio speed, the values are the same as in the register
+    if(speed <= GpioSpeedVeryHigh) {
+        MODIFY_REG(port->OSPEEDR, 3UL << shift_2, (uint32_t)speed << shift_2);
     }
 
-    // Set gpio pull mode
-    switch(pull) {
-    case GpioPullNo:
-        LL_GPIO_SetPinPull(gpio->port, gpio->pin, LL_GPIO_PULL_NO);
-        LL_PWR_DisableGPIOPullUp(pwr_port, pwr_pin);
-        LL_PWR_DisableGPIOPullDown(pwr_port, pwr_pin);
-        break;
-    case GpioPullUp:
-        LL_GPIO_SetPinPull(gpio->port, gpio->pin, LL_GPIO_PULL_UP);
-        LL_PWR_DisableGPIOPullDown(pwr_port, pwr_pin);
-        LL_PWR_EnableGPIOPullUp(pwr_port, pwr_pin);
-        break;
-    case GpioPullDown:
-        LL_GPIO_SetPinPull(gpio->port, gpio->pin, LL_GPIO_PULL_DOWN);
-        LL_PWR_DisableGPIOPullUp(pwr_port, pwr_pin);
-        LL_PWR_EnableGPIOPullDown(pwr_port, pwr_pin);
-        break;
-    default:
+    // Set gpio pull mode, the values are the same as in the register
+    if(pull > GpioPullDown) {
         furi_crash("Incorrect GpioPull");
+    }
+    MODIFY_REG(port->PUPDR, 3UL << shift_2, (uint32_t)pull << shift_2);
+    const uint32_t pwr_port = LL_PWR_GPIO_A + port_num * 8;
+    if(pull == GpioPullUp) {
+        LL_PWR_DisableGPIOPullDown(pwr_port, pin_bit);
+        LL_PWR_EnableGPIOPullUp(pwr_port, pin_bit);
+    } else {
+        LL_PWR_DisableGPIOPullUp(pwr_port, pin_bit);
+        if(pull == GpioPullDown) {
+            LL_PWR_EnableGPIOPullDown(pwr_port, pin_bit);
+        } else {
+            LL_PWR_DisableGPIOPullDown(pwr_port, pin_bit);
+        }
     }
 
     // Set gpio mode
     if(mode >= GpioModeInterruptRise) {
         // Set pin in interrupt mode
-        LL_GPIO_SetPinMode(gpio->port, gpio->pin, LL_GPIO_MODE_INPUT);
-        LL_SYSCFG_SetEXTISource(sys_exti_port, sys_exti_line);
+        MODIFY_REG(port->MODER, 3UL << shift_2, LL_GPIO_MODE_INPUT << shift_2);
+        MODIFY_REG(*exti_source, 0xFUL << exti_shift, port_num << exti_shift);
         if(mode == GpioModeInterruptRise || mode == GpioModeInterruptRiseFall) {
-            LL_EXTI_EnableRisingTrig_0_31(exti_line);
+            LL_EXTI_EnableRisingTrig_0_31(pin_bit);
         }
         if(mode == GpioModeInterruptFall || mode == GpioModeInterruptRiseFall) {
-            LL_EXTI_EnableFallingTrig_0_31(exti_line);
+            LL_EXTI_EnableFallingTrig_0_31(pin_bit);
         }
         if(mode == GpioModeEventRise || mode == GpioModeEventRiseFall) {
-            LL_EXTI_EnableEvent_0_31(exti_line);
-            LL_EXTI_EnableRisingTrig_0_31(exti_line);
+            LL_EXTI_EnableEvent_0_31(pin_bit);
+            LL_EXTI_EnableRisingTrig_0_31(pin_bit);
         }
         if(mode == GpioModeEventFall || mode == GpioModeEventRiseFall) {
-            LL_EXTI_EnableEvent_0_31(exti_line);
-            LL_EXTI_EnableFallingTrig_0_31(exti_line);
+            LL_EXTI_EnableEvent_0_31(pin_bit);
+            LL_EXTI_EnableFallingTrig_0_31(pin_bit);
         }
     } else {
         // Disable interrupts if set
-        if(LL_SYSCFG_GetEXTISource(sys_exti_line) == sys_exti_port &&
-           LL_EXTI_IsEnabledIT_0_31(exti_line)) {
-            LL_EXTI_DisableIT_0_31(exti_line);
-            LL_EXTI_ClearFlag_0_31(exti_line);
-            LL_EXTI_DisableRisingTrig_0_31(exti_line);
-            LL_EXTI_DisableFallingTrig_0_31(exti_line);
+        if(((*exti_source >> exti_shift) & 0xF) == port_num && LL_EXTI_IsEnabledIT_0_31(pin_bit)) {
+            LL_EXTI_DisableIT_0_31(pin_bit);
+            LL_EXTI_ClearFlag_0_31(pin_bit);
+            LL_EXTI_DisableRisingTrig_0_31(pin_bit);
+            LL_EXTI_DisableFallingTrig_0_31(pin_bit);
         }
 
         // Prepare alternative part if any
         if(mode == GpioModeAltFunctionPushPull || mode == GpioModeAltFunctionOpenDrain) {
             // set alternate function
-            if(furi_hal_gpio_get_pin_num(gpio) < 8) {
-                LL_GPIO_SetAFPin_0_7(gpio->port, gpio->pin, alt_fn);
-            } else {
-                LL_GPIO_SetAFPin_8_15(gpio->port, gpio->pin, alt_fn);
-            }
+            const uint32_t shift_4 = (pin_num % 8) * 4;
+            MODIFY_REG(port->AFR[pin_num / 8], 0xFUL << shift_4, (uint32_t)alt_fn << shift_4);
         }
 
         // Set not interrupt pin modes
+        uint32_t pin_mode;
         switch(mode) {
         case GpioModeInput:
-            LL_GPIO_SetPinMode(gpio->port, gpio->pin, LL_GPIO_MODE_INPUT);
+            pin_mode = LL_GPIO_MODE_INPUT;
             break;
         case GpioModeOutputPushPull:
-            LL_GPIO_SetPinOutputType(gpio->port, gpio->pin, LL_GPIO_OUTPUT_PUSHPULL);
-            LL_GPIO_SetPinMode(gpio->port, gpio->pin, LL_GPIO_MODE_OUTPUT);
+            LL_GPIO_SetPinOutputType(port, pin_bit, LL_GPIO_OUTPUT_PUSHPULL);
+            pin_mode = LL_GPIO_MODE_OUTPUT;
             break;
         case GpioModeAltFunctionPushPull:
-            LL_GPIO_SetPinOutputType(gpio->port, gpio->pin, LL_GPIO_OUTPUT_PUSHPULL);
-            LL_GPIO_SetPinMode(gpio->port, gpio->pin, LL_GPIO_MODE_ALTERNATE);
+            LL_GPIO_SetPinOutputType(port, pin_bit, LL_GPIO_OUTPUT_PUSHPULL);
+            pin_mode = LL_GPIO_MODE_ALTERNATE;
             break;
         case GpioModeOutputOpenDrain:
-            LL_GPIO_SetPinOutputType(gpio->port, gpio->pin, LL_GPIO_OUTPUT_OPENDRAIN);
-            LL_GPIO_SetPinMode(gpio->port, gpio->pin, LL_GPIO_MODE_OUTPUT);
+            LL_GPIO_SetPinOutputType(port, pin_bit, LL_GPIO_OUTPUT_OPENDRAIN);
+            pin_mode = LL_GPIO_MODE_OUTPUT;
             break;
         case GpioModeAltFunctionOpenDrain:
-            LL_GPIO_SetPinOutputType(gpio->port, gpio->pin, LL_GPIO_OUTPUT_OPENDRAIN);
-            LL_GPIO_SetPinMode(gpio->port, gpio->pin, LL_GPIO_MODE_ALTERNATE);
+            LL_GPIO_SetPinOutputType(port, pin_bit, LL_GPIO_OUTPUT_OPENDRAIN);
+            pin_mode = LL_GPIO_MODE_ALTERNATE;
             break;
         case GpioModeAnalog:
-            LL_GPIO_SetPinMode(gpio->port, gpio->pin, LL_GPIO_MODE_ANALOG);
+            pin_mode = LL_GPIO_MODE_ANALOG;
             break;
         default:
             furi_crash("Incorrect GpioMode");
         }
+        MODIFY_REG(port->MODER, 3UL << shift_2, pin_mode << shift_2);
     }
     FURI_CRITICAL_EXIT();
 }

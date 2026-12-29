@@ -1,5 +1,5 @@
 @ Main firmware build of lib/nfc/helpers/felica_crc.c
-@ hand-written: -
+@ hand-written: felica_crc_calculate
 @ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
 	.cpu cortex-m4
 	.arch armv7e-m
@@ -17,48 +17,46 @@
 	.eabi_attribute 18, 4
 	.file	"felica_crc.c"
 	.text
+@ uint16_t felica_crc_calculate(const uint8_t* data, size_t length)
+@
+@ One byte at once and without a table. Let x be the CRC xor the next byte.
+@ Taking multiples of the polynomial P away until these 8 bits are 0 needs the
+@ multiple q = x / P modulo y^8, and the upper part of q * P is the new CRC.
+@ Both are a few shifts and exclusive ors.
+@ This CRC starts with the top bit, so the CRC is kept in the top half and
+@ everything moves in the other direction.
+@
+@ r0	data
+@ r1	bytes left
+@ r2	CRC << 16
+@ r3	x, then q
 	.section	.text.felica_crc_calculate,"ax",%progbits
-	.align	1
+	.align	2
 	.global	felica_crc_calculate
 	.syntax unified
 	.thumb
 	.thumb_func
 	.type	felica_crc_calculate, %function
+
 felica_crc_calculate:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	push	{r3, r4, r5, lr}
-	cbz	r0, .L2
-	add	r1, r1, r0
-	movs	r3, #0
-	movw	r4, #4129
-.L3:
-	cmp	r1, r0
-	bne	.L6
-	rev16	r0, r3
-	uxth	r0, r0
-	pop	{r3, r4, r5, pc}
-.L2:
-	mov	ip, #2
-	.syntax unified
-	sukima27:
-	.thumb
-	.syntax unified
-	bl	__furi_crash_implementation
-.L6:
-	ldrb	r2, [r0], #1	@ zero_extendqisi2
-	eor	r3, r3, r2, lsl #8
-	movs	r2, #8
-.L5:
-	sxth	r5, r3
-	lsls	r3, r3, #1
-	cmp	r5, #0
-	uxth	r3, r3
-	it	lt
-	eorlt	r3, r3, r4
-	subs	r2, r2, #1
-	bne	.L5
-	b	.L3
+	cbz	r0, 3f
+	movs	r2, #0
+	cbz	r1, 2f
+	.align	3
+1:	ldrb	r3, [r0], #1
+	eor	r3, r3, r2, lsr #24
+	eor	r3, r3, r3, lsr #4
+	lsls	r2, r2, #8
+	eor	r2, r2, r3, lsl #16
+	eor	r2, r2, r3, lsl #21
+	eor	r2, r2, r3, lsl #28
+	subs	r1, r1, #1
+	bne	1b
+2:	rev	r0, r2			@ the result has its bytes swapped
+	bx	lr
+
+3:	mov	r12, #2			@ furi_check failed
+	bl	__furi_crash_implementation	@ does not return
 	.size	felica_crc_calculate, .-felica_crc_calculate
 	.section	.text.felica_crc_append,"ax",%progbits
 	.align	1
