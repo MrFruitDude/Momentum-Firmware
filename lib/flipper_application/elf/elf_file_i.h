@@ -14,6 +14,7 @@ DICT_DEF2(AddressCache, int, M_DEFAULT_OPLIST, Elf32_Addr, M_DEFAULT_OPLIST) //-
 typedef int32_t(entry_t)(void*);
 
 typedef struct ELFSection ELFSection;
+typedef struct ELFTrampolineBlock ELFTrampolineBlock;
 
 struct ELFSection {
     void* data;
@@ -39,8 +40,11 @@ struct ELFFile {
     off_t entry;
     ELFSectionDict_t sections;
 
+    // Only while the sections are loaded
     AddressCache_t relocation_cache;
     AddressCache_t trampoline_cache;
+
+    ELFTrampolineBlock* trampoline_blocks;
 
     File* fd;
     const ElfApiInterface* api_interface;

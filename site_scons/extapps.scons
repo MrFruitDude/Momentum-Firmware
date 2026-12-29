@@ -23,7 +23,6 @@ appenv.Replace(
 appenv.AppendUnique(
     CCFLAGS=[
         "-mword-relocations",
-        "-mlong-calls",
         "-fno-common",
         "-nostdlib",
     ],

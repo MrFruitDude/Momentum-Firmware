@@ -9,7 +9,8 @@
 #include "toolbox/path.h"
 
 #define MAX_NAME_LENGTH  254
-#define FILE_BUFFER_SIZE 512
+// Several sectors, the SD card is much faster when they are read with one command
+#define FILE_BUFFER_SIZE 2048
 
 #define TAG "StorageApi"
 
@@ -313,7 +314,7 @@ bool storage_file_copy_to_file(File* source, File* destination, size_t size) {
     furi_check(source);
     furi_check(destination);
 
-    uint8_t* buffer = malloc(FILE_BUFFER_SIZE);
+    uint8_t* buffer = malloc(CLAMP(size, (size_t)FILE_BUFFER_SIZE, 1U));
 
     while(size) {
         uint32_t read_size = size > FILE_BUFFER_SIZE ? FILE_BUFFER_SIZE : size;

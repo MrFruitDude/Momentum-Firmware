@@ -15,4 +15,7 @@ void u8g2_Setup_st756x_flipper(
 
 void u8x8_d_st756x_init(u8x8_t* u8x8, uint8_t contrast, uint8_t regulation_ratio, bool bias);
 
+/** Send the whole frame buffer, same result as u8g2_SendBuffer but faster */
+void u8g2_send_frame_flipper(u8g2_t* u8g2);
+
 void u8x8_d_st756x_set_contrast(u8x8_t* u8x8, int8_t contrast_offset);

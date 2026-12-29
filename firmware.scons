@@ -12,6 +12,7 @@ Import("ENV", "fw_build_meta")
 env = ENV.Clone(
     tools=[
         ("compilation_db", {"COMPILATIONDB_COMSTR": "\tCDB\t${TARGET}"}),
+        "fbt_asm",
         "fwbin",
         "fbt_apps",
         "pvsstudio",
@@ -99,6 +100,21 @@ else:
         ],
     )
 env.AppendUnique(CPPDEFINES=["FW_CFG_${FIRMWARE_APP_SET}"])
+
+# asm/ is made for this configuration only, everything else is built from C
+asm_only = (
+    env["IS_BASE_FIRMWARE"]
+    and env["COMPACT"]
+    and not (env["DEBUG"] or env["LIB_DEBUG"])
+    and str(env["TARGET_HW"]) == "7"
+)
+env.Replace(
+    ASM_ONLY=asm_only,
+    USE_ASM_SOURCES=asm_only and env["ASM"],
+    # Sources that depend on the selected apps
+    USE_ASM_APPS=env.subst("$FIRMWARE_APP_SET") == "default"
+    and not GetOption("extra_int_apps"),
+)
 
 if env.subst("$FIRMWARE_APP_SET").startswith("unit_tests"):
     env.Replace(SKIP_EXTERNAL=True)
@@ -209,10 +225,17 @@ if advanced_faps := list(
 
 sources = [apps_c]
 # Gather sources only from app folders in current configuration
+# Each app's list is used as a whole, so that its exclusions ("!file.c") work like in external apps.
+# Apps in the same folder may share files
 sources.extend(
-    itertools.chain.from_iterable(
-        fwenv.GatherSources([source_type, "!lib"], appdir.relpath)
-        for appdir, source_type in fwenv["APPBUILD"].get_builtin_app_folders()
+    dict.fromkeys(
+        itertools.chain.from_iterable(
+            fwenv.GatherSources([*app.sources, "!lib"], app._appdir.relpath)
+            for app in sorted(
+                fwenv["APPBUILD"].get_builtin_apps(),
+                key=lambda app: (app._appdir.path, app.appid),
+            )
+        )
     )
 )
 
@@ -247,16 +270,40 @@ AddPostAction(
     ),
 )
 
+Alias(fwenv["FIRMWARE_BUILD_CFG"] + "_elf", fwelf)
+
 # Produce extra firmware files
 fwhex = fwenv["FW_HEX"] = fwenv.HEXBuilder("${FIRMWARE_BUILD_CFG}")
 fwbin = fwenv["FW_BIN"] = fwenv.BINBuilder("${FIRMWARE_BUILD_CFG}")
 AddPostAction(
     fwbin,
-    Action([["@${PYTHON3}", "${BIN_SIZE_SCRIPT}", "bin", "${TARGET}"]]),
+    Action(
+        [
+            [
+                "@${PYTHON3}",
+                "${BIN_SIZE_SCRIPT}",
+                "bin",
+                "${TARGET}",
+                "--radio",
+                "${ROOT_DIR.abspath}/${COPRO_STACK_BIN_DIR}/${COPRO_STACK_BIN}",
+            ]
+        ]
+    ),
 )
 
 fwdfu = fwenv["FW_DFU"] = fwenv.DFUBuilder("${FIRMWARE_BUILD_CFG}")
 Alias(fwenv["FIRMWARE_BUILD_CFG"] + "_dfu", fwdfu)
+
+# asm/ is made from the elf of the C build, but only the assembly may end up on a device
+if fwenv["ASM_ONLY"] and not fwenv["USE_ASM_SOURCES"]:
+
+    def refuse_c_firmware(target, source, env):
+        print(
+            "ASM=0 is only for making asm/ again: ./fbt firmware_elf firmware_cdb ASM=0"
+        )
+        return 1
+
+    AddPreAction([fwhex, fwbin, fwdfu], Action(refuse_c_firmware, None))
 
 fwdump = fwenv.ObjDump("${FIRMWARE_BUILD_CFG}")
 Alias(fwenv["FIRMWARE_BUILD_CFG"] + "_list", fwdump)

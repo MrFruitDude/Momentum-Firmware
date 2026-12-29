@@ -35,23 +35,23 @@ typedef enum {
     InfraredWorkerStateStartTx,
 } InfraredWorkerState;
 
+/* +1 is for pause we add at the beginning */
+#define RAW_TIMINGS_AMOUNT (MAX_TIMINGS_AMOUNT + 1)
+
 struct InfraredWorkerSignal {
     bool decoded;
     size_t timings_cnt;
-    union {
-        InfraredMessage message;
-        struct {
-            /* +1 is for pause we add at the beginning */
-            uint32_t timings[MAX_TIMINGS_AMOUNT + 1];
-            uint32_t frequency;
-            float duty_cycle;
-        } raw;
-    };
+    InfraredMessage message;
+    struct {
+        uint32_t* timings; // RAW_TIMINGS_AMOUNT, allocated when needed
+        uint32_t frequency;
+        float duty_cycle;
+    } raw;
 };
 
 struct InfraredWorker {
     FuriThread* thread;
-    FuriStreamBuffer* stream;
+    FuriStreamBuffer* stream; // Allocated by the first start
 
     InfraredWorkerSignal signal;
     InfraredWorkerState state;
@@ -230,10 +230,6 @@ InfraredWorker* infrared_worker_alloc(void) {
 
     instance->thread = furi_thread_alloc_ex("InfraredWorker", 2048, NULL, instance);
 
-    size_t buffer_size =
-        MAX(sizeof(InfraredWorkerTiming) * (MAX_TIMINGS_AMOUNT + 1),
-            sizeof(LevelDuration) * MAX_TIMINGS_AMOUNT);
-    instance->stream = furi_stream_buffer_alloc(buffer_size, sizeof(InfraredWorkerTiming));
     instance->infrared_decoder = infrared_alloc_decoder();
     instance->infrared_encoder = infrared_alloc_encoder();
     instance->blink_enable = false;
@@ -252,17 +248,36 @@ void infrared_worker_free(InfraredWorker* instance) {
     furi_record_close(RECORD_NOTIFICATION);
     infrared_free_decoder(instance->infrared_decoder);
     infrared_free_encoder(instance->infrared_encoder);
-    furi_stream_buffer_free(instance->stream);
+    if(instance->stream) furi_stream_buffer_free(instance->stream);
+    if(instance->signal.raw.timings) free(instance->signal.raw.timings);
     furi_thread_free(instance->thread);
 
     free(instance);
+}
+
+static void infrared_worker_prepare_timings(InfraredWorker* instance) {
+    if(!instance->signal.raw.timings) {
+        instance->signal.raw.timings = malloc(RAW_TIMINGS_AMOUNT * sizeof(uint32_t));
+    }
+}
+
+static void infrared_worker_prepare_stream(InfraredWorker* instance, size_t trigger_level) {
+    if(!instance->stream) {
+        const size_t buffer_size =
+            MAX(sizeof(InfraredWorkerTiming) * (MAX_TIMINGS_AMOUNT + 1),
+                sizeof(LevelDuration) * MAX_TIMINGS_AMOUNT);
+        instance->stream = furi_stream_buffer_alloc(buffer_size, trigger_level);
+    } else {
+        furi_stream_set_trigger_level(instance->stream, trigger_level);
+    }
 }
 
 void infrared_worker_rx_start(InfraredWorker* instance) {
     furi_check(instance);
     furi_check(instance->state == InfraredWorkerStateIdle);
 
-    furi_stream_set_trigger_level(instance->stream, sizeof(LevelDuration));
+    infrared_worker_prepare_stream(instance, sizeof(LevelDuration));
+    infrared_worker_prepare_timings(instance);
 
     furi_thread_set_callback(instance->thread, infrared_worker_rx_thread);
     furi_thread_start(instance->thread);
@@ -341,7 +356,7 @@ void infrared_worker_tx_start(InfraredWorker* instance) {
     furi_check(instance->tx.get_signal_callback);
 
     // size have to be greater than api hal infrared async tx buffer size
-    furi_stream_set_trigger_level(instance->stream, sizeof(InfraredWorkerTiming));
+    infrared_worker_prepare_stream(instance, sizeof(InfraredWorkerTiming));
 
     furi_thread_set_callback(instance->thread, infrared_worker_tx_thread);
 
@@ -623,11 +638,12 @@ void infrared_worker_set_raw_signal(
     furi_check((frequency <= INFRARED_MAX_FREQUENCY) && (frequency >= INFRARED_MIN_FREQUENCY));
     furi_check((duty_cycle <= 1.0f) && (duty_cycle > 0.0f));
 
-    size_t max_copy_num = COUNT_OF(instance->signal.raw.timings) - 1;
+    size_t max_copy_num = RAW_TIMINGS_AMOUNT - 1;
     furi_check(timings_cnt <= max_copy_num);
 
     instance->signal.raw.frequency = frequency;
     instance->signal.raw.duty_cycle = duty_cycle;
+    infrared_worker_prepare_timings(instance);
     instance->signal.raw.timings[0] = INFRARED_RAW_TX_TIMING_DELAY_US;
     memcpy(&instance->signal.raw.timings[1], timings, timings_cnt * sizeof(uint32_t));
     instance->signal.decoded = false;

@@ -33,6 +33,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include <furi/core/thread.h>
+
 #include "printf_tiny.h"
 
 // define this globally (e.g. gcc -DPRINTF_INCLUDE_CONFIG_H ...) to include the
@@ -136,16 +138,6 @@ static inline void _out_null(char character, void* buffer, size_t idx, size_t ma
     (void)buffer;
     (void)idx;
     (void)maxlen;
-}
-
-// internal _putchar wrapper
-static inline void _out_char(char character, void* buffer, size_t idx, size_t maxlen) {
-    (void)buffer;
-    (void)idx;
-    (void)maxlen;
-    if(character) {
-        _putchar(character);
-    }
 }
 
 // internal output function wrapper
@@ -997,8 +989,7 @@ static int
 int printf_(const char* format, ...) {
     va_list va;
     va_start(va, format);
-    char buffer[1];
-    const int ret = _vsnprintf(_out_char, buffer, (size_t)-1, format, va);
+    const int ret = vprintf_(format, va);
     va_end(va);
     return ret;
 }
@@ -1019,9 +1010,33 @@ int snprintf_(char* buffer, size_t count, const char* format, ...) {
     return ret;
 }
 
+// collects characters, so that the output is not written one by one
+typedef struct {
+    size_t used;
+    char data[28];
+} out_chunk_type;
+
+static void _out_chunk_flush(out_chunk_type* chunk) {
+    if(chunk->used) furi_thread_stdout_write(chunk->data, chunk->used);
+    chunk->used = 0;
+}
+
+static void _out_chunk(char character, void* buffer, size_t idx, size_t maxlen) {
+    (void)idx;
+    (void)maxlen;
+    out_chunk_type* chunk = buffer;
+    if(character) {
+        chunk->data[chunk->used++] = character;
+        if(chunk->used == sizeof(chunk->data)) _out_chunk_flush(chunk);
+    }
+}
+
 int vprintf_(const char* format, va_list va) {
-    char buffer[1];
-    return _vsnprintf(_out_char, buffer, (size_t)-1, format, va);
+    out_chunk_type chunk;
+    chunk.used = 0;
+    const int ret = _vsnprintf(_out_chunk, (char*)&chunk, (size_t)-1, format, va);
+    _out_chunk_flush(&chunk);
+    return ret;
 }
 
 int vsnprintf_(char* buffer, size_t count, const char* format, va_list va) {

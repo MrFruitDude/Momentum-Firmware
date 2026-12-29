@@ -1,0 +1,189 @@
+@ Main firmware build of lib/nfc/protocols/iso15693_3/iso15693_3_poller.c
+@ hand-written: -
+@ Made by scripts/asm_firmware.py. Edit asm/hand/ or the C source instead.
+	.cpu cortex-m4
+	.arch armv7e-m
+	.fpu fpv4-sp-d16
+	.eabi_attribute 27, 1
+	.eabi_attribute 28, 1
+	.eabi_attribute 20, 1
+	.eabi_attribute 21, 1
+	.eabi_attribute 23, 3
+	.eabi_attribute 24, 1
+	.eabi_attribute 25, 1
+	.eabi_attribute 26, 1
+	.eabi_attribute 30, 4
+	.eabi_attribute 34, 1
+	.eabi_attribute 18, 4
+	.file	"iso15693_3_poller.c"
+	.text
+	.set	iso15693_3_poller_set_callback, folded_lib_nfc_protocols_iso14443_3b_iso14443_3b_poller_c_iso14443_3b_poller_set_callback
+	.section	.text.iso15693_3_poller_free,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	iso15693_3_poller_free, %function
+iso15693_3_poller_free:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, lr}
+	mov	r4, r0
+	ldr	r0, [r0, #12]
+	bl	bit_buffer_free
+	ldr	r0, [r4, #16]
+	bl	bit_buffer_free
+	ldr	r0, [r4, #8]
+	bl	iso15693_3_free
+	mov	r0, r4
+	pop	{r4, lr}
+	b	free
+	.size	iso15693_3_poller_free, .-iso15693_3_poller_free
+	.section	.text.iso15693_3_poller_alloc,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	iso15693_3_poller_alloc, %function
+iso15693_3_poller_alloc:
+	@ args = 0, pretend = 0, frame = 0
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r3, r4, r5, lr}
+	mov	r5, r0
+	movs	r0, #52
+	bl	malloc
+	mov	r4, r0
+	str	r5, [r0]
+	movs	r0, #64
+	bl	bit_buffer_alloc
+	str	r0, [r4, #12]
+	movs	r0, #64
+	bl	bit_buffer_alloc
+	movs	r2, #2
+	str	r0, [r4, #16]
+	movs	r1, #0
+	ldr	r0, [r4]
+	bl	nfc_config
+	ldr	r0, [r4]
+	movw	r1, #5000
+	bl	nfc_set_guard_time_us
+	ldr	r0, [r4]
+	movw	r1, #4202
+	bl	nfc_set_fdt_poll_fc
+	ldr	r0, [r4]
+	movw	r1, #1500
+	bl	nfc_set_fdt_poll_poll_us
+	bl	iso15693_3_alloc
+	add	r3, r4, #40
+	str	r3, [r4, #36]
+	movs	r3, #4
+	strb	r3, [r4, #20]
+	add	r3, r4, #32
+	str	r0, [r4, #8]
+	strd	r4, r3, [r4, #24]
+	mov	r0, r4
+	pop	{r3, r4, r5, pc}
+	.size	iso15693_3_poller_alloc, .-iso15693_3_poller_alloc
+	.section	.text.iso15693_3_poller_detect,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	iso15693_3_poller_detect, %function
+iso15693_3_poller_detect:
+	@ args = 0, pretend = 0, frame = 24
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r4, lr}
+	sub	sp, sp, #24
+	add	r4, sp, #4
+	stm	r4, {r0, r1, r2}
+	mov	r0, r3
+	ldrb	r3, [r2]	@ zero_extendqisi2
+	cmp	r3, #8
+	bne	.L7
+	add	r1, sp, #16
+	bl	iso15693_3_poller_inventory
+	clz	r0, r0
+	lsrs	r0, r0, #5
+.L6:
+	add	sp, sp, #24
+	@ sp needed
+	pop	{r4, pc}
+.L7:
+	movs	r0, #0
+	b	.L6
+	.size	iso15693_3_poller_detect, .-iso15693_3_poller_detect
+	.section	.text.iso15693_3_poller_run,"ax",%progbits
+	.align	1
+	.syntax unified
+	.thumb
+	.thumb_func
+	.type	iso15693_3_poller_run, %function
+iso15693_3_poller_run:
+	@ args = 0, pretend = 0, frame = 16
+	@ frame_needed = 0, uses_anonymous_args = 0
+	push	{r0, r1, r2, r3, r4, r5, r6, lr}
+	add	r4, sp, #16
+	stmdb	r4, {r0, r1, r2}
+	mov	r4, r3
+	ldrb	r3, [r2]	@ zero_extendqisi2
+	cmp	r3, #8
+	bne	.L12
+	ldrb	r3, [r4, #4]	@ zero_extendqisi2
+	cmp	r3, #3
+	add	r5, r4, #20
+	beq	.L10
+	ldr	r1, [r4, #8]
+	mov	r0, r4
+	bl	iso15693_3_poller_activate
+	ldr	r6, [r4, #44]
+	cbnz	r0, .L11
+	movs	r3, #1
+	strb	r3, [r4, #32]
+	strb	r0, [r4, #40]
+.L13:
+	ldm	r5, {r0, r1, r2}
+	ldr	r3, [r4, #48]
+	mov	ip, r6
+	add	sp, sp, #16
+	@ sp needed
+	pop	{r4, r5, r6, lr}
+	bx	ip
+.L11:
+	movs	r3, #0
+	strb	r3, [r4, #32]
+	strb	r0, [r4, #40]
+	ldr	r3, [r4, #48]
+	ldm	r5, {r0, r1, r2}
+	blx	r6
+	mov	r4, r0
+	movs	r0, #100
+	bl	furi_delay_ms
+.L9:
+	mov	r0, r4
+	add	sp, sp, #16
+	@ sp needed
+	pop	{r4, r5, r6, pc}
+.L10:
+	movs	r3, #1
+	strb	r3, [r4, #32]
+	movs	r3, #0
+	ldr	r6, [r4, #44]
+	strb	r3, [r4, #40]
+	b	.L13
+.L12:
+	movs	r4, #0
+	b	.L9
+	.size	iso15693_3_poller_run, .-iso15693_3_poller_run
+	.global	nfc_poller_iso15693_3
+	.section	.rodata.nfc_poller_iso15693_3,"a"
+	.align	2
+	.type	nfc_poller_iso15693_3, %object
+	.size	nfc_poller_iso15693_3, 24
+nfc_poller_iso15693_3:
+	.word	iso15693_3_poller_alloc
+	.word	iso15693_3_poller_free
+	.word	iso15693_3_poller_set_callback
+	.word	iso15693_3_poller_run
+	.word	iso15693_3_poller_detect
+	.word	iso15693_3_poller_get_data

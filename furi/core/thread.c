@@ -30,19 +30,19 @@
 
 typedef struct {
     FuriThreadStdoutWriteCallback write_callback;
-    FuriString* buffer;
+    FuriString* buffer; // <! allocated by the first incomplete line
     void* context;
 } FuriThreadStdout;
 
 typedef struct {
     FuriThreadStdinReadCallback read_callback;
-    FuriString* unread_buffer; // <! stores data from `ungetc` and friends
+    FuriString* unread_buffer; // <! stores data from `ungetc` and friends, allocated by them
     void* context;
 } FuriThreadStdin;
 
 struct FuriThread {
     StaticTask_t container;
-    StackType_t* stack_buffer;
+    StackType_t* stack_buffer; // <! allocated by the first start, except for services
 
     volatile FuriThreadState state;
     int32_t ret;
@@ -158,9 +158,6 @@ static void furi_thread_body(void* context) {
 }
 
 static void furi_thread_init_common(FuriThread* thread) {
-    thread->output.buffer = furi_string_alloc();
-    thread->input.unread_buffer = furi_string_alloc();
-
     FuriThread* parent = NULL;
     if(xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED) {
         // TLS is not available, if we called not from thread context
@@ -268,8 +265,8 @@ void furi_thread_free(FuriThread* thread) {
         free(thread->stack_buffer);
     }
 
-    furi_string_free(thread->output.buffer);
-    furi_string_free(thread->input.unread_buffer);
+    if(thread->output.buffer) furi_string_free(thread->output.buffer);
+    if(thread->input.unread_buffer) furi_string_free(thread->input.unread_buffer);
     free(thread);
 }
 
@@ -306,9 +303,10 @@ void furi_thread_set_stack_size(FuriThread* thread, size_t stack_size) {
 
     if(thread->stack_buffer) {
         free(thread->stack_buffer);
+        thread->stack_buffer = NULL;
     }
 
-    thread->stack_buffer = malloc(stack_size);
+    // Many apps create threads that they rarely start: memory is taken in furi_thread_start
     thread->stack_size = stack_size;
 }
 
@@ -397,6 +395,11 @@ void furi_thread_start(FuriThread* thread) {
     furi_check(thread->callback);
     furi_check(thread->state == FuriThreadStateStopped);
     furi_check(thread->stack_size > 0);
+
+    if(thread->stack_buffer == NULL) {
+        // Kept until the thread is freed, starting it again always works
+        thread->stack_buffer = malloc(thread->stack_size);
+    }
 
     furi_thread_set_state(thread, FuriThreadStateStarting);
 
@@ -761,6 +764,7 @@ static size_t
 
 static int32_t __furi_thread_stdout_flush(FuriThread* thread) {
     FuriString* buffer = thread->output.buffer;
+    if(buffer == NULL) return 0;
     size_t size = furi_string_size(buffer);
     if(size > 0) {
         __furi_thread_stdout_write(thread, furi_string_get_cstr(buffer), size);
@@ -809,11 +813,13 @@ size_t furi_thread_stdout_write(const char* data, size_t size) {
     if(size == 0 || data == NULL) {
         return __furi_thread_stdout_flush(thread);
     } else {
-        if(data[size - 1] == '\n') {
+        FuriString* buffer = thread->output.buffer;
+        if(data[size - 1] == '\n' && (size > 32 || !buffer || furi_string_empty(buffer))) {
             // if the last character is a newline, we can flush buffer and write data as is, wo buffers
             __furi_thread_stdout_flush(thread);
             __furi_thread_stdout_write(thread, data, size);
         } else {
+            if(thread->output.buffer == NULL) thread->output.buffer = furi_string_alloc();
             // string_cat doesn't work here because we need to write the exact size data
             for(size_t i = 0; i < size; i++) {
                 furi_string_push_back(thread->output.buffer, data[i]);
@@ -838,12 +844,15 @@ size_t furi_thread_stdin_read(char* buffer, size_t size, FuriWait timeout) {
     FuriThread* thread = furi_thread_get_current();
     furi_check(thread);
 
-    size_t from_buffer = MIN(furi_string_size(thread->input.unread_buffer), size);
+    FuriString* unread_buffer = thread->input.unread_buffer;
+    size_t from_buffer = unread_buffer ? MIN(furi_string_size(unread_buffer), size) : 0;
     size_t from_input = size - from_buffer;
     size_t from_input_actual =
         __furi_thread_stdin_read(thread, buffer + from_buffer, from_input, timeout);
-    memcpy(buffer, furi_string_get_cstr(thread->input.unread_buffer), from_buffer);
-    furi_string_right(thread->input.unread_buffer, from_buffer);
+    if(from_buffer) {
+        memcpy(buffer, furi_string_get_cstr(unread_buffer), from_buffer);
+        furi_string_right(unread_buffer, from_buffer);
+    }
 
     return from_buffer + from_input_actual;
 }
@@ -854,8 +863,10 @@ void furi_thread_stdin_unread(char* buffer, size_t size) {
 
     FuriString* new_buf = furi_string_alloc(); // there's no furi_string_alloc_set_strn :(
     furi_string_set_strn(new_buf, buffer, size);
-    furi_string_cat(new_buf, thread->input.unread_buffer);
-    furi_string_free(thread->input.unread_buffer);
+    if(thread->input.unread_buffer) {
+        furi_string_cat(new_buf, thread->input.unread_buffer);
+        furi_string_free(thread->input.unread_buffer);
+    }
     thread->input.unread_buffer = new_buf;
 }
 

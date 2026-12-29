@@ -91,22 +91,6 @@ static const uint8_t u8x8_d_st756x_powersave1_seq[] = {
     U8X8_END() /* end of sequence */
 };
 
-static const uint8_t u8x8_d_st756x_flip0_seq[] = {
-    U8X8_START_TRANSFER(), /* enable chip, delay is part of the transfer start */
-    U8X8_C(0x0a1), /* segment remap a0/a1*/
-    U8X8_C(0x0c0), /* c0: scan dir normal, c8: reverse */
-    U8X8_END_TRANSFER(), /* disable chip */
-    U8X8_END() /* end of sequence */
-};
-
-static const uint8_t u8x8_d_st756x_flip1_seq[] = {
-    U8X8_START_TRANSFER(), /* enable chip, delay is part of the transfer start */
-    U8X8_C(0x0a0), /* segment remap a0/a1*/
-    U8X8_C(0x0c8), /* c0: scan dir normal, c8: reverse */
-    U8X8_END_TRANSFER(), /* disable chip */
-    U8X8_END() /* end of sequence */
-};
-
 static const u8x8_display_info_t u8x8_st756x_128x64_display_info = {
     .chip_enable_level = 0,
     .chip_disable_level = 1,
@@ -131,41 +115,10 @@ static const u8x8_display_info_t u8x8_st756x_128x64_display_info = {
     .pixel_height = 64};
 
 uint8_t u8x8_d_st756x_common(u8x8_t* u8x8, uint8_t msg, uint8_t arg_int, void* arg_ptr) {
-    uint8_t x, c;
-    uint8_t* ptr;
-
+    // No U8X8_MSG_DISPLAY_DRAW_TILE, u8g2_send_frame_flipper sends the whole frame instead,
+    // and no U8X8_MSG_DISPLAY_SET_FLIP_MODE, canvas orientation is done with u8g2 rotation
+    UNUSED(arg_ptr);
     switch(msg) {
-    case U8X8_MSG_DISPLAY_DRAW_TILE:
-        u8x8_cad_StartTransfer(u8x8);
-
-        x = ((u8x8_tile_t*)arg_ptr)->x_pos;
-        x *= 8;
-        x += u8x8->x_offset;
-        u8x8_cad_SendCmd(u8x8, 0x010 | (x >> 4));
-        u8x8_cad_SendCmd(u8x8, 0x000 | (x & 15));
-        u8x8_cad_SendCmd(u8x8, 0x0b0 | (((u8x8_tile_t*)arg_ptr)->y_pos));
-
-        c = ((u8x8_tile_t*)arg_ptr)->cnt;
-        c *= 8;
-        ptr = ((u8x8_tile_t*)arg_ptr)->tile_ptr;
-        /* 
-                The following if condition checks the hardware limits of the st7565 
-                controller: It is not allowed to write beyond the display limits.
-                This is in fact an issue within flip mode.
-            */
-        if(c + x > 132u) {
-            c = 132u;
-            c -= x;
-        }
-
-        do {
-            u8x8_cad_SendData(
-                u8x8, c, ptr); /* note: SendData can not handle more than 255 bytes */
-            arg_int--;
-        } while(arg_int > 0);
-
-        u8x8_cad_EndTransfer(u8x8);
-        break;
     case U8X8_MSG_DISPLAY_SET_POWER_SAVE:
         if(arg_int == 0)
             u8x8_cad_SendSequence(u8x8, u8x8_d_st756x_powersave0_seq);
@@ -252,15 +205,6 @@ uint8_t u8x8_d_st756x_flipper(u8x8_t* u8x8, uint8_t msg, uint8_t arg_int, void* 
                 u8x8_d_st756x_init(u8x8, CONTRAST_ERC, 0b101, false);
             }
             break;
-        case U8X8_MSG_DISPLAY_SET_FLIP_MODE:
-            if(arg_int == 0) {
-                u8x8_cad_SendSequence(u8x8, u8x8_d_st756x_flip1_seq);
-                u8x8->x_offset = u8x8->display_info->default_x_offset;
-            } else {
-                u8x8_cad_SendSequence(u8x8, u8x8_d_st756x_flip0_seq);
-                u8x8->x_offset = u8x8->display_info->flipmode_x_offset;
-            }
-            break;
         default:
             /* msg unknown */
             return 0;
@@ -279,4 +223,27 @@ void u8g2_Setup_st756x_flipper(
     u8g2_SetupDisplay(u8g2, u8x8_d_st756x_flipper, u8x8_cad_001, byte_cb, gpio_and_delay_cb);
     buf = u8g2_m_16_8_f(&tile_buf_height);
     u8g2_SetupBuffer(u8g2, buf, tile_buf_height, u8g2_ll_hvline_vertical_top_lsb, rotation);
+}
+
+void u8g2_send_frame_flipper(u8g2_t* u8g2) {
+    const FuriHalSpiBusHandle* spi = &furi_hal_spi_bus_handle_display;
+    const uint8_t x = u8g2_GetU8x8(u8g2)->x_offset;
+    uint8_t* row = u8g2_GetBufferPtr(u8g2);
+
+    // One bus session for the whole frame, setting up the bus takes as long as drawing some text
+    furi_hal_spi_acquire(spi);
+    for(uint8_t page = 0; page < 8; page++) {
+        const uint8_t position[] = {
+            ST756X_CMD_SET_COLUMN_MSB | (x >> 4),
+            ST756X_CMD_SET_COLUMN_LSB | (x & 15),
+            ST756X_CMD_SET_PAGE | page,
+        };
+        furi_hal_gpio_write(&gpio_display_di, false);
+        furi_hal_spi_bus_tx(spi, position, sizeof(position), 10000);
+        furi_hal_gpio_write(&gpio_display_di, true);
+        // Other threads can run during the transfer
+        furi_hal_spi_bus_trx_dma(spi, row, NULL, 128, 1000);
+        row += 128;
+    }
+    furi_hal_spi_release(spi);
 }

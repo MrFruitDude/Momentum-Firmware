@@ -315,11 +315,13 @@ size_t stream_copy(Stream* stream_from, Stream* stream_to, size_t size) {
     furi_check(stream_from);
     furi_check(stream_to);
 
-    uint8_t* buffer = malloc(STREAM_CACHE_SIZE);
+    // Several sectors, the SD card is much faster when they are read with one command
+    const size_t buffer_size = CLAMP(size, 2048U, 1U);
+    uint8_t* buffer = malloc(buffer_size);
     size_t copied = 0;
 
     do {
-        size_t bytes_count = MIN(STREAM_CACHE_SIZE, size - copied);
+        size_t bytes_count = MIN(buffer_size, size - copied);
         if(bytes_count <= 0) {
             break;
         }

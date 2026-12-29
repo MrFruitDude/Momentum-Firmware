@@ -81,6 +81,11 @@ vars.AddVariables(
         help="Optimize for size",
         default=True,
     ),
+    BoolVariable(
+        "ASM",
+        help="Build the main firmware from the assembly in asm/, 0 only to make asm/ again",
+        default=True,
+    ),
     EnumVariable(
         "TARGET_HW",
         help="Hardware target",

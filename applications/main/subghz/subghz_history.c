@@ -6,7 +6,8 @@
 
 #define SUBGHZ_HISTORY_MAX       65535 // uint16_t index max, ram limit below
 // #define SUBGHZ_HISTORY_FREE_HEAP (23624 * (1 - MIN(rpc_get_sessions_count(instance->rpc), 1U)))
-#define SUBGHZ_HISTORY_FREE_HEAP (4 * 1024)
+// Includes 2 KB for the stack of a thread that is only started later, like the frequency analyzer
+#define SUBGHZ_HISTORY_FREE_HEAP (6 * 1024)
 // Heap block header and alignment
 #define SUBGHZ_HISTORY_OVERHEAD  16
 
