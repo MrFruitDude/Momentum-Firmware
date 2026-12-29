@@ -72,7 +72,7 @@ evil_portal_app_alloc:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, lr}
-	mov	r0, #368
+	movw	r0, #1428
 	bl	malloc
 	movs	r5, #0
 	strb	r5, [r0, #88]

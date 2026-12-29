@@ -221,11 +221,11 @@ evil_portal_scene_start_on_event:
 	.global	items
 	.section	.rodata.str1.1,"aMS",%progbits,1
 .LC0:
-	.ascii	"Start portal\000"
+	.ascii	"Scan & Start\000"
 .LC1:
 	.ascii	"\000"
 .LC2:
-	.ascii	"sethtml\000"
+	.ascii	"scanstart\000"
 .LC3:
 	.ascii	"Stop portal\000"
 .LC4:

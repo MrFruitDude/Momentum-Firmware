@@ -121,5 +121,7 @@ evil_portal_scene_rename_on_exit:
 	b	variable_item_list_reset
 	.size	evil_portal_scene_rename_on_exit, .-evil_portal_scene_rename_on_exit
 @ The same code is also used as:
+	.global	evil_portal_scene_select_network_on_exit
+	.thumb_set	evil_portal_scene_select_network_on_exit, evil_portal_scene_rename_on_exit
 	.global	evil_portal_scene_start_on_exit
 	.thumb_set	evil_portal_scene_start_on_exit, evil_portal_scene_rename_on_exit

@@ -23,9 +23,18 @@
 #define EVIL_PORTAL_TEXT_BOX_STORE_SIZE (4096)
 #define UART_CH                         (momentum_settings.uart_esp_channel)
 
-#define SET_HTML_CMD "sethtml"
-#define SET_AP_CMD   "setap"
-#define RESET_CMD    "reset"
+#define SET_HTML_CMD   "sethtml"
+#define SET_AP_CMD     "setap"
+#define RESET_CMD      "reset"
+#define SCAN_START_CMD "scanstart"
+
+#define MAX_SCAN_APS 24
+
+typedef struct {
+    char ssid[33];
+    int rssi;
+    uint8_t channel;
+} EvilPortalScanAp;
 
 struct Evil_PortalApp {
     Gui* gui;
@@ -61,6 +70,9 @@ struct Evil_PortalApp {
 
     uint8_t* index_html;
     uint8_t* ap_name;
+
+    EvilPortalScanAp scan_aps[MAX_SCAN_APS];
+    uint8_t scan_ap_count;
 };
 
 typedef enum {
