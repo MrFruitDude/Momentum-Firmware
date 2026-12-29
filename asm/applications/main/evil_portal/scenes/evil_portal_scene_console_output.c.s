@@ -137,24 +137,26 @@ captured.isra.0:
 	.ascii	"No WiFi networks found.\012Press BACK to return\012"
 	.ascii	"\000"
 .LC20:
-	.ascii	"setap=%s\012\000"
+	.ascii	"reboot\012\000"
 .LC21:
-	.ascii	"ap set\000"
+	.ascii	"setap=%s\012\000"
 .LC22:
-	.ascii	"clearlist -a -s -c\012ssid -a -n '%s'\012\000"
+	.ascii	"ap set\000"
 .LC23:
-	.ascii	"evilportal -c sethtmlstr\012\000"
+	.ascii	"clearlist -a -s -c\012ssid -a -n '%s'\012\000"
 .LC24:
-	.ascii	"Setting HTML from serial...\000"
+	.ascii	"evilportal -c sethtmlstr\012\000"
 .LC25:
-	.ascii	"\012\000"
+	.ascii	"Setting HTML from serial...\000"
 .LC26:
-	.ascii	"evilportal -c start\012\000"
+	.ascii	"\012\000"
 .LC27:
-	.ascii	"html set\000"
+	.ascii	"evilportal -c start\012\000"
 .LC28:
-	.ascii	"sethtml=\000"
+	.ascii	"html set\000"
 .LC29:
+	.ascii	"sethtml=\000"
+.LC30:
 	.ascii	"\012stopscan\012\000"
 	.section	.text.evil_portal_scene_console_output_on_enter,"ax",%progbits
 	.align	1
@@ -179,7 +181,7 @@ evil_portal_scene_console_output_on_enter:
 	cmp	r3, #0
 	beq	.L11
 	movs	r1, #0
-.L136:
+.L141:
 	mov	r0, r5
 	bl	text_box_set_focus
 	ldrb	r3, [r4, #84]	@ zero_extendqisi2
@@ -189,13 +191,13 @@ evil_portal_scene_console_output_on_enter:
 	bl	furi_string_reset
 	movs	r3, #0
 	ldr	r1, [r4, #80]
-	ldr	r0, .L141
+	ldr	r0, .L146
 	str	r3, [r4, #24]
 	strb	r3, [r4, #88]
 	movs	r2, #4
 	bl	strncmp
 	cbnz	r0, .L15
-	ldr	r1, .L141+4
+	ldr	r1, .L146+4
 	ldr	r0, [r4, #20]
 	bl	furi_string_cat_str
 	ldr	r3, [r4, #24]
@@ -203,11 +205,11 @@ evil_portal_scene_console_output_on_enter:
 	str	r3, [r4, #24]
 .L15:
 	ldr	r1, [r4, #80]
-	ldr	r0, .L141+8
+	ldr	r0, .L146+8
 	movs	r2, #8
 	bl	strncmp
 	cbnz	r0, .L16
-	ldr	r1, .L141+12
+	ldr	r1, .L146+12
 	ldr	r0, [r4, #20]
 	bl	furi_string_cat_str
 	ldr	r3, [r4, #24]
@@ -224,13 +226,13 @@ evil_portal_scene_console_output_on_enter:
 	bl	furi_mutex_release
 .L16:
 	ldr	r5, [r4, #80]
-	ldr	r0, .L141+16
+	ldr	r0, .L146+16
 	movs	r2, #9
 	mov	r1, r5
 	bl	strncmp
 	cbnz	r0, .L17
 	movs	r1, #2
-.L139:
+.L144:
 	ldr	r0, [r4, #8]
 	add	sp, sp, #204
 	@ sp needed
@@ -238,22 +240,22 @@ evil_portal_scene_console_output_on_enter:
 	b	scene_manager_next_scene
 .L11:
 	movs	r1, #1
-	b	.L136
+	b	.L141
 .L17:
-	ldr	r0, .L141+20
+	ldr	r0, .L146+20
 	movs	r2, #10
 	mov	r1, r5
 	bl	strncmp
 	cbnz	r0, .L18
 	movs	r1, #3
-	b	.L139
+	b	.L144
 .L18:
-	ldr	r0, .L141+24
+	ldr	r0, .L146+24
 	movs	r2, #9
 	mov	r1, r5
 	bl	strncmp
 	cbnz	r0, .L19
-	ldr	r1, .L141+28
+	ldr	r1, .L146+28
 	ldr	r0, [r4, #20]
 	bl	furi_string_cat_str
 	ldr	r3, [r4, #24]
@@ -261,13 +263,13 @@ evil_portal_scene_console_output_on_enter:
 	str	r3, [r4, #24]
 .L19:
 	ldr	r1, [r4, #80]
-	ldr	r0, .L141+32
+	ldr	r0, .L146+32
 	movs	r2, #7
 	bl	strncmp
 	cbnz	r0, .L20
 	ldrb	r3, [r4, #87]	@ zero_extendqisi2
 	cbz	r3, .L20
-	ldr	r1, .L141+36
+	ldr	r1, .L146+36
 	ldr	r0, [r4, #20]
 	bl	furi_string_cat_str
 	ldr	r3, [r4, #24]
@@ -275,7 +277,7 @@ evil_portal_scene_console_output_on_enter:
 	str	r3, [r4, #24]
 .L20:
 	ldr	r1, [r4, #80]
-	ldr	r0, .L141+40
+	ldr	r0, .L146+40
 	movs	r2, #5
 	bl	strncmp
 	ldr	r3, [r4, #20]
@@ -285,7 +287,7 @@ evil_portal_scene_console_output_on_enter:
 	ldrb	r2, [r4, #87]	@ zero_extendqisi2
 	cbz	r2, .L14
 	mov	r0, r3
-	ldr	r1, .L141+44
+	ldr	r1, .L146+44
 	bl	furi_string_cat_str
 	ldr	r3, [r4, #24]
 	adds	r3, r3, #40
@@ -304,7 +306,7 @@ evil_portal_scene_console_output_on_enter:
 	ldr	r0, [r4, #4]
 	movs	r1, #1
 	bl	view_dispatcher_switch_to_view
-	ldr	r1, .L141+48
+	ldr	r1, .L146+48
 	ldr	r0, [r4, #36]
 	bl	evil_portal_uart_set_handle_rx_data_cb
 	ldrb	r3, [r4, #84]	@ zero_extendqisi2
@@ -313,7 +315,7 @@ evil_portal_scene_console_output_on_enter:
 	ldr	r5, [r4, #80]
 	cmp	r5, #0
 	beq	.L10
-	ldr	r0, .L141+24
+	ldr	r0, .L146+24
 	movs	r2, #9
 	mov	r1, r5
 	bl	strncmp
@@ -323,9 +325,9 @@ evil_portal_scene_console_output_on_enter:
 	ldr	r0, [r4, #356]
 	strb	r3, [r4, #354]
 	bl	furi_string_reset
-	ldr	r1, .L141+52
+	ldr	r1, .L146+52
 	ldr	r0, [r4, #36]
-	ldr	r6, .L141+56
+	ldr	r6, .L146+56
 	movs	r2, #9
 	bl	evil_portal_uart_tx
 	movs	r5, #20
@@ -342,7 +344,7 @@ evil_portal_scene_console_output_on_enter:
 .L26:
 	ldr	r0, [r4, #356]
 	bl	furi_string_reset
-	ldr	r1, .L141+60
+	ldr	r1, .L146+60
 	ldr	r0, [r4, #36]
 	movs	r2, #8
 	bl	evil_portal_uart_tx
@@ -354,9 +356,9 @@ evil_portal_scene_console_output_on_enter:
 	ands	r5, r5, #255
 	bne	.L25
 	ldr	r0, [r4, #356]
-	ldr	r6, .L141+56
+	ldr	r6, .L146+56
 	bl	furi_string_reset
-	ldr	r1, .L141+52
+	ldr	r1, .L146+52
 	ldr	r0, [r4, #36]
 	movs	r2, #9
 	bl	evil_portal_uart_tx
@@ -373,9 +375,9 @@ evil_portal_scene_console_output_on_enter:
 	bne	.L28
 .L30:
 	ldr	r0, [r4, #356]
-	ldr	r6, .L141+56
+	ldr	r6, .L146+56
 	bl	furi_string_reset
-	ldr	r1, .L141+64
+	ldr	r1, .L146+64
 	ldr	r0, [r4, #36]
 	movs	r2, #8
 	bl	evil_portal_uart_tx
@@ -437,10 +439,10 @@ evil_portal_scene_console_output_on_enter:
 	cmp	r3, #0
 	beq	.L59
 	movs	r1, #4
-	b	.L139
-.L142:
+	b	.L144
+.L147:
 	.align	2
-.L141:
+.L146:
 	.word	.LC1
 	.word	.LC2
 	.word	.LC3
@@ -483,12 +485,12 @@ evil_portal_scene_console_output_on_enter:
 	ldrb	r3, [sp, #40]	@ zero_extendqisi2
 	cmp	r3, #91
 	bne	.L46
-	ldr	r1, .L143
+	ldr	r1, .L148
 	mov	r0, r8
 	bl	strstr
 	mov	r5, r0
 	cbz	r0, .L46
-	ldr	r1, .L143+4
+	ldr	r1, .L148+4
 	bl	strstr
 	mov	r6, r0
 	cbz	r0, .L46
@@ -547,7 +549,7 @@ evil_portal_scene_console_output_on_enter:
 	adds	r3, r5, #1
 	cbz	r0, .L50
 	mov	r5, r3
-.L81:
+.L84:
 	uxtb	r3, r5
 	cmp	r3, r6
 	bcc	.L51
@@ -617,7 +619,7 @@ evil_portal_scene_console_output_on_enter:
 	adds	r7, r7, #44
 	b	.L39
 .L59:
-	ldr	r1, .L143+8
+	ldr	r1, .L148+8
 	ldr	r0, [r4, #20]
 	bl	furi_string_cat_str
 	ldr	r3, [r4, #24]
@@ -633,7 +635,7 @@ evil_portal_scene_console_output_on_enter:
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	b	text_box_set_text
 .L23:
-	ldr	r0, .L143+12
+	ldr	r0, .L148+12
 	movs	r2, #7
 	mov	r1, r5
 	bl	strncmp
@@ -643,11 +645,32 @@ evil_portal_scene_console_output_on_enter:
 	movs	r3, #1
 	strb	r3, [r4, #354]
 	mov	r5, r0
+	ldr	r0, [r4, #356]
+	ldr	r7, .L148+16
+	bl	furi_string_reset
+	ldr	r1, .L148+20
+	ldr	r0, [r4, #36]
+	movs	r2, #7
+	bl	evil_portal_uart_tx
+	movs	r6, #150
+.L61:
+	ldr	r0, [r4, #356]
+	mov	r1, r7
+	bl	captured.isra.0
+	cbnz	r0, .L63
+	movs	r0, #100
+	subs	r6, r6, #1
+	bl	furi_delay_ms
+	ands	r6, r6, #255
+	bne	.L61
+.L63:
+	ldr	r0, [r4, #356]
+	ldr	r8, .L148+28
+	bl	furi_string_reset
 	mov	r0, r4
 	bl	evil_portal_read_ap_name
 	ldr	r2, [r4, #364]
-	ldr	r1, .L143+16
-	ldr	r8, .L143+24
+	ldr	r1, .L148+24
 	mov	r0, r5
 	bl	furi_string_printf
 	ldr	r0, [r4, #356]
@@ -662,37 +685,38 @@ evil_portal_scene_console_output_on_enter:
 	mov	r2, r0
 	mov	r0, r7
 	bl	evil_portal_uart_tx
-	ldr	r7, .L143+20
+	ldr	r7, .L148+16
 	movs	r6, #69
-.L61:
+.L62:
 	ldr	r0, [r4, #356]
 	mov	r1, r8
 	bl	captured.isra.0
-	cbnz	r0, .L64
+	cbnz	r0, .L67
 	ldr	r0, [r4, #356]
 	mov	r1, r7
 	bl	captured.isra.0
-	cbnz	r0, .L64
+	cbnz	r0, .L67
 	movs	r0, #100
 	subs	r6, r6, #1
 	bl	furi_delay_ms
 	ands	r6, r6, #255
-	bne	.L61
-.L64:
-	ldr	r1, .L143+24
+	bne	.L62
+.L67:
+	ldr	r1, .L148+28
 	ldr	r0, [r4, #356]
 	bl	captured.isra.0
-	cbnz	r0, .L137
-	ldr	r1, .L143+20
+	cbnz	r0, .L142
+	ldr	r1, .L148+16
 	ldr	r0, [r4, #356]
 	bl	captured.isra.0
-	cbnz	r0, .L67
-.L137:
+	cmp	r0, #0
+	bne	.L70
+.L142:
 	ldr	r0, [r4, #364]
 	bl	free
 	mov	r0, r4
 	bl	evil_portal_read_index_html
-	ldr	r1, .L143+28
+	ldr	r1, .L148+32
 	mov	r0, r5
 	bl	furi_string_set_str
 	ldr	r1, [r4, #360]
@@ -709,27 +733,28 @@ evil_portal_scene_console_output_on_enter:
 	mov	r2, r0
 	mov	r0, r7
 	bl	evil_portal_uart_tx
-	ldr	r1, .L143+32
+	ldr	r1, .L148+36
 	movs	r2, #1
-.L138:
+.L143:
 	ldr	r0, [r4, #36]
 	bl	evil_portal_uart_tx
-	b	.L77
-.L144:
+	b	.L80
+.L149:
 	.align	2
-.L143:
+.L148:
 	.word	.LC17
 	.word	.LC18
 	.word	.LC19
 	.word	.LC9
-	.word	.LC20
 	.word	.LC15
+	.word	.LC20
 	.word	.LC21
-	.word	.LC28
-	.word	.LC25
-.L67:
+	.word	.LC22
+	.word	.LC29
+	.word	.LC26
+.L70:
 	ldr	r2, [r4, #364]
-	ldr	r1, .L145
+	ldr	r1, .L150
 	mov	r0, r5
 	bl	furi_string_printf
 	ldr	r0, [r4, #356]
@@ -745,52 +770,52 @@ evil_portal_scene_console_output_on_enter:
 	mov	r0, r7
 	bl	evil_portal_uart_tx
 	movs	r6, #10
-.L68:
+.L71:
 	ldr	r1, [r4, #364]
 	ldr	r0, [r4, #356]
 	bl	captured.isra.0
-	cbnz	r0, .L70
+	cbnz	r0, .L73
 	movs	r0, #100
 	subs	r6, r6, #1
 	bl	furi_delay_ms
 	ands	r6, r6, #255
-	bne	.L68
-.L70:
+	bne	.L71
+.L73:
 	ldr	r0, [r4, #364]
-	ldr	r8, .L145+12
-	ldr	r7, .L145+4
+	ldr	r8, .L150+12
+	ldr	r7, .L150+4
 	bl	free
 	mov	r0, r4
 	bl	evil_portal_read_index_html
 	ldr	r0, [r4, #356]
 	bl	furi_string_reset
-	ldr	r1, .L145+8
+	ldr	r1, .L150+8
 	ldr	r0, [r4, #36]
 	movs	r2, #25
 	bl	evil_portal_uart_tx
 	movs	r6, #10
-.L69:
+.L72:
 	ldr	r0, [r4, #356]
 	mov	r1, r8
 	bl	captured.isra.0
-	cbnz	r0, .L74
+	cbnz	r0, .L77
 	ldr	r0, [r4, #356]
 	mov	r1, r7
 	bl	captured.isra.0
-	cbnz	r0, .L74
+	cbnz	r0, .L77
 	movs	r0, #100
 	subs	r6, r6, #1
 	bl	furi_delay_ms
 	ands	r6, r6, #255
-	bne	.L69
-.L74:
-	ldr	r1, .L145+12
+	bne	.L72
+.L77:
+	ldr	r1, .L150+12
 	ldr	r0, [r4, #356]
 	bl	captured.isra.0
-	cbnz	r0, .L72
-.L73:
+	cbnz	r0, .L75
+.L76:
 	ldr	r0, [r4, #356]
-	ldr	r7, .L145+16
+	ldr	r7, .L150+16
 	bl	furi_string_reset
 	ldr	r6, [r4, #360]
 	mov	r0, r6
@@ -799,32 +824,32 @@ evil_portal_scene_console_output_on_enter:
 	mov	r2, r0
 	ldr	r0, [r4, #36]
 	bl	evil_portal_uart_tx
-	ldr	r1, .L145+20
+	ldr	r1, .L150+20
 	ldr	r0, [r4, #36]
 	movs	r2, #1
 	bl	evil_portal_uart_tx
 	movs	r6, #20
-.L76:
+.L79:
 	ldr	r0, [r4, #356]
 	mov	r1, r7
 	bl	captured.isra.0
-	cbnz	r0, .L78
+	cbnz	r0, .L81
 	movs	r0, #100
 	subs	r6, r6, #1
 	bl	furi_delay_ms
 	ands	r6, r6, #255
-	bne	.L76
-.L78:
-	ldr	r1, .L145+24
+	bne	.L79
+.L81:
+	ldr	r1, .L150+24
 	movs	r2, #20
-	b	.L138
-.L72:
-	ldr	r1, .L145+4
+	b	.L143
+.L75:
+	ldr	r1, .L150+4
 	ldr	r0, [r4, #356]
 	bl	captured.isra.0
 	cmp	r0, #0
-	bne	.L73
-.L77:
+	bne	.L76
+.L80:
 	ldr	r0, [r4, #360]
 	bl	free
 	movs	r3, #0
@@ -837,27 +862,27 @@ evil_portal_scene_console_output_on_enter:
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	b	furi_string_free
 .L60:
-	ldr	r0, .L145+28
+	ldr	r0, .L150+28
 	movs	r2, #5
 	mov	r1, r5
 	bl	strncmp
-	cbnz	r0, .L80
+	cbnz	r0, .L83
 	mov	r0, r5
 	bl	strlen
 	mov	r1, r5
 	mov	r2, r0
 	ldr	r0, [r4, #36]
 	bl	evil_portal_uart_tx
-	ldr	r1, .L145+32
+	ldr	r1, .L150+32
 	movs	r2, #10
-.L140:
+.L145:
 	ldr	r0, [r4, #36]
 	add	sp, sp, #204
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	b	evil_portal_uart_tx
-.L80:
-	ldr	r0, .L145+36
+.L83:
+	ldr	r0, .L150+36
 	movs	r2, #4
 	mov	r1, r5
 	bl	strncmp
@@ -870,30 +895,30 @@ evil_portal_scene_console_output_on_enter:
 	mov	r2, r0
 	ldr	r0, [r4, #36]
 	bl	evil_portal_uart_tx
-	ldr	r1, .L145+20
+	ldr	r1, .L150+20
 	mov	r2, r6
-	b	.L140
+	b	.L145
 .L47:
 	ldrb	r6, [r4, #1424]	@ zero_extendqisi2
 	add	fp, r4, #368
 	movs	r5, #0
-	b	.L81
+	b	.L84
 .L10:
 	add	sp, sp, #204
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L146:
+.L151:
 	.align	2
-.L145:
-	.word	.LC22
-	.word	.LC24
+.L150:
 	.word	.LC23
-	.word	.LC15
-	.word	.LC27
 	.word	.LC25
+	.word	.LC24
+	.word	.LC15
+	.word	.LC28
 	.word	.LC26
+	.word	.LC27
 	.word	.LC11
-	.word	.LC29
+	.word	.LC30
 	.word	.LC1
 	.size	evil_portal_scene_console_output_on_enter, .-evil_portal_scene_console_output_on_enter
 	.section	.text.evil_portal_scene_console_output_on_event,"ax",%progbits

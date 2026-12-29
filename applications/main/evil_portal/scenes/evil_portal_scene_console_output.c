@@ -219,6 +219,12 @@ void evil_portal_scene_console_output_on_enter(void* context) {
         if(0 == strncmp(SET_HTML_CMD, app->selected_tx_string, strlen(SET_HTML_CMD))) {
             FuriString* data = furi_string_alloc();
             app->capture_line = true;
+            furi_string_reset(app->captured_line);
+            // A scan stops the WiFi driver in Marauder; restart it so the portal can start
+            evil_portal_uart_tx(app->uart, (uint8_t*)"reboot\n", strlen("reboot\n"));
+            for(uint8_t t = 0; t < 150 && !captured(app, "\n>"); t++)
+                furi_delay_ms(100);
+            furi_string_reset(app->captured_line);
 
             evil_portal_read_ap_name(context);
             // Test evil portal syntax and response, marauder ignores it
