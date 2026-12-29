@@ -366,6 +366,7 @@ subghz_protocol_encoder_smc5326_deserialize:
 	.section	.rodata.subghz_protocol_decoder_smc5326_serialize.str1.1,"aMS",%progbits,1
 .LC9:
 	.ascii	"TE\000"
+@ Furi log format
 .LC10:
 	.ascii	"Unable to add TE\000"
 .LC11:

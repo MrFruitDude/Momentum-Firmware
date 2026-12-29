@@ -145,20 +145,23 @@ digital_sequence_add_signal:
 	.size	digital_sequence_add_signal, .-digital_sequence_add_signal
 	.section	.rodata.digital_sequence_transmit.str1.4,"aMS",%progbits,1
 	.align	2
+@ Furi log format
 .LC0:
-	.ascii	"[SEQ] hung %lu ms in queue (ARR 0x%08lx, read %lu, "
-	.ascii	"write %lu)\000"
+	.ascii	"[SEQ] hung %lu ms in queue (ARR 0x%08lx"
+	.ascii	", read %lu, write %lu)\000"
 	.align	2
 .LC1:
 	.ascii	"DigitalSequence\000"
 	.align	2
+@ Furi log format
 .LC2:
-	.ascii	"[SEQ] buffer underrun in queue (ARR 0x%08lx, read %"
-	.ascii	"lu, write %lu)\000"
+	.ascii	"[SEQ] buffer underrun in queue (ARR 0x%"
+	.ascii	"08lx, read %lu, write %lu)\000"
 	.align	2
+@ Furi log format
 .LC3:
-	.ascii	"[SEQ] hung %lu ms in finish (ARR 0x%08lx, read %lu,"
-	.ascii	" write %lu)\000"
+	.ascii	"[SEQ] hung %lu ms in finish (ARR 0x%08l"
+	.ascii	"x, read %lu, write %lu)\000"
 	.section	.text.digital_sequence_transmit,"ax",%progbits
 	.align	1
 	.p2align 2,,3

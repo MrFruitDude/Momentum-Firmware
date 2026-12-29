@@ -20,6 +20,7 @@
 	.section	.rodata.expansion_settings_load.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"/int/.expansion.settings\000"
+@ Furi log format
 .LC1:
 	.ascii	"Failed to load file, using defaults\000"
 .LC2:
@@ -62,6 +63,7 @@ expansion_settings_load:
 	.word	.LC2
 	.size	expansion_settings_load, .-expansion_settings_load
 	.section	.rodata.expansion_settings_save.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Failed to save file\000"
 	.section	.text.expansion_settings_save,"ax",%progbits

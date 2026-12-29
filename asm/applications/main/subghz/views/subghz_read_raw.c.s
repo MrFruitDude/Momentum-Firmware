@@ -458,6 +458,7 @@ subghz_read_raw_update_sample_write:
 	.word	.LC1
 	.size	subghz_read_raw_update_sample_write, .-subghz_read_raw_update_sample_write
 	.section	.rodata.subghz_read_raw_stop_send.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"unknown status\000"
 .LC3:

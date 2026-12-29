@@ -71,6 +71,7 @@ update_task_worker_thread_cb:
 	.section	.rodata.update_task_set_progress.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"Unknown error\000"
+@ Furi log format
 .LC1:
 	.ascii	"Stage %d, progress %d\000"
 .LC2:

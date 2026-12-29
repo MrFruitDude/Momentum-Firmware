@@ -20,8 +20,10 @@
 	.section	.rodata.bt_settings_load.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"/int/.bt.settings\000"
+@ Furi log format
 .LC1:
-	.ascii	"Failed to load settings, using defaults\000"
+	.ascii	"Failed to load settings, using defaults"
+	.ascii	"\000"
 .LC2:
 	.ascii	"BtSettings\000"
 	.section	.text.bt_settings_load,"ax",%progbits
@@ -62,6 +64,7 @@ bt_settings_load:
 	.word	.LC2
 	.size	bt_settings_load, .-bt_settings_load
 	.section	.rodata.bt_settings_save.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Failed to save settings\000"
 	.section	.text.bt_settings_save,"ax",%progbits

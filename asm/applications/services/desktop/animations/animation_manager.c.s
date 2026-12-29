@@ -52,6 +52,7 @@ animation_manager_interact_callback:
 	bx	lr
 	.size	animation_manager_interact_callback, .-animation_manager_interact_callback
 	.section	.rodata.animation_manager_replace_current_animation.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Select '%s' animation\000"
 .LC1:
@@ -376,10 +377,13 @@ animation_manager_storage_callback:
 	.section	.rodata.animation_manager_start_new_idle.str1.1,"aMS",%progbits,1
 .LC13:
 	.ascii	"L1_AnimationError_128x64\000"
+@ Furi log format
 .LC14:
 	.ascii	"Can't find valid animation in manifest\000"
+@ Furi log format
 .LC15:
-	.ascii	"Can't upload animation described in manifest: '%s'\000"
+	.ascii	"Can't upload animation described in man"
+	.ascii	"ifest: '%s'\000"
 	.section	.text.animation_manager_start_new_idle,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -972,6 +976,7 @@ animation_manager_is_animation_loaded:
 	bx	lr
 	.size	animation_manager_is_animation_loaded, .-animation_manager_is_animation_loaded
 	.section	.rodata.animation_manager_unload_and_stall_animation.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC16:
 	.ascii	"Unload animation '%s'\000"
 	.section	.text.animation_manager_unload_and_stall_animation,"ax",%progbits
@@ -1039,8 +1044,10 @@ animation_manager_unload_and_stall_animation:
 	.word	.LC1
 	.size	animation_manager_unload_and_stall_animation, .-animation_manager_unload_and_stall_animation
 	.section	.rodata.animation_manager_load_and_continue_animation.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC17:
 	.ascii	"Failed to restore '%s'\000"
+@ Furi log format
 .LC18:
 	.ascii	"Load animation '%s'\000"
 	.section	.text.animation_manager_load_and_continue_animation,"ax",%progbits

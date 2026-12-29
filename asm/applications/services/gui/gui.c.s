@@ -1334,18 +1334,21 @@ gui_alloc:
 	.section	.rodata.gui_srv.str1.1,"aMS",%progbits,1
 .LC3:
 	.ascii	"gui\000"
+@ Furi log format
 .LC4:
-	.ascii	"non-complementary input, discarding key: %s type: %"
-	.ascii	"s, sequence: %p\000"
+	.ascii	"non-complementary input, discarding key"
+	.ascii	": %s type: %s, sequence: %p\000"
 .LC5:
 	.ascii	"GuiSrv\000"
+@ Furi log format
 .LC6:
-	.ascii	"ViewPort changed while key press %p -> %p. Sending "
-	.ascii	"key: %s, type: %s, sequence: %p to previous view po"
-	.ascii	"rt\000"
+	.ascii	"ViewPort changed while key press %p -> "
+	.ascii	"%p. Sending key: %s, type: %s, sequence: %p to prev"
+	.ascii	"ious view port\000"
+@ Furi log format
 .LC7:
-	.ascii	"ViewPort changed while key press %p -> %p. Discardi"
-	.ascii	"ng key: %s, type: %s, sequence: %p\000"
+	.ascii	"ViewPort changed while key press %p -> "
+	.ascii	"%p. Discarding key: %s, type: %s, sequence: %p\000"
 	.section	.text.gui_srv,"ax",%progbits
 	.align	1
 	.global	gui_srv

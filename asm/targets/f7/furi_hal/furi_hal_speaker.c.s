@@ -60,6 +60,7 @@ furi_hal_speaker_calculate_compare:
 	.word	0
 	.size	furi_hal_speaker_calculate_compare, .-furi_hal_speaker_calculate_compare
 	.section	.rodata.furi_hal_speaker_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Init OK\000"
 .LC1:

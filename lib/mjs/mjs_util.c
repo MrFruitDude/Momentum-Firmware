@@ -219,7 +219,8 @@ MJS_PRIVATE size_t
     }
     case OP_EXPR: {
         int op = code[i + 1];
-        const char* name = "???";
+        // Keep the distant keyword token out of the operator lookup table.
+        const char* name = op == TOK_KEYWORD_TYPEOF ? "typeof" : "???";
         /* clang-format off */
       switch (op) {
         case TOK_DOT:       name = "."; break;
@@ -253,7 +254,6 @@ MJS_PRIVATE size_t
         case TOK_PLUS_PLUS:     name = "++"; break;
         case TOK_LOGICAL_AND:   name = "&&"; break;
         case TOK_LOGICAL_OR:    name = "||"; break;
-        case TOK_KEYWORD_TYPEOF:  name = "typeof"; break;
         case TOK_PLUS_ASSIGN:     name = "+="; break;
         case TOK_MINUS_ASSIGN:    name = "-="; break;
         case TOK_MUL_ASSIGN:      name = "*="; break;

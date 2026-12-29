@@ -86,14 +86,18 @@ ble_app_hci_event_handler:
 	.word	ble_app
 	.size	ble_app_hci_event_handler, .-ble_app_hci_event_handler
 	.section	.rodata.ble_app_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Failed to configure 2nd core: %d\000"
 .LC1:
 	.ascii	"Bt\000"
+@ Furi log format
 .LC2:
 	.ascii	"Failed to start ble stack: %d\000"
+@ Furi log format
 .LC3:
-	.ascii	"Failed to set flash activity control: %d\000"
+	.ascii	"Failed to set flash activity control: %"
+	.ascii	"d\000"
 	.section	.text.ble_app_init,"ax",%progbits
 	.align	1
 	.global	ble_app_init

@@ -52,12 +52,15 @@ protocol_securakey_decoder_start:
 	b	manchester_advance
 	.size	protocol_securakey_decoder_start, .-protocol_securakey_decoder_start
 	.section	.rodata.protocol_securakey_decoder_feed.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Plaintext RKKTH detected\000"
 .LC1:
 	.ascii	"SECURAKEY\000"
+@ Furi log format
 .LC2:
 	.ascii	"26-bit RKKT detected\000"
+@ Furi log format
 .LC3:
 	.ascii	"32-bit RKKT detected\000"
 	.section	.text.protocol_securakey_decoder_feed,"ax",%progbits

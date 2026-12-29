@@ -913,6 +913,7 @@ desktop_api_set_settings:
 	b	view_dispatcher_send_custom_event
 	.size	desktop_api_set_settings, .-desktop_api_set_settings
 	.section	.rodata.desktop_srv.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC13:
 	.ascii	"Skipping start in special boot mode\000"
 .LC14:
@@ -929,13 +930,15 @@ desktop_api_set_settings:
 	.ascii	"ascii_events\000"
 .LC20:
 	.ascii	"desktop\000"
+@ Furi log format
 .LC21:
 	.ascii	"SD Card not ready, skipping settings\000"
 .LC22:
 	.ascii	"/int/.slideshow\000"
+@ Furi log format
 .LC23:
-	.ascii	"Secure Enclave verification failed: total %hhu, val"
-	.ascii	"id %hhu\000"
+	.ascii	"Secure Enclave verification failed: tot"
+	.ascii	"al %hhu, valid %hhu\000"
 	.section	.text.desktop_srv,"ax",%progbits
 	.align	1
 	.global	desktop_srv

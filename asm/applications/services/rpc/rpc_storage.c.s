@@ -62,6 +62,7 @@ rpc_system_storage_reset_state:
 	pop	{r4, pc}
 	.size	rpc_system_storage_reset_state, .-rpc_system_storage_reset_state
 	.section	.rodata.rpc_system_storage_tar_extract_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"TarExtract\000"
 .LC5:
@@ -130,6 +131,7 @@ rpc_system_storage_tar_extract_process:
 	.word	.LC5
 	.size	rpc_system_storage_tar_extract_process, .-rpc_system_storage_tar_extract_process
 	.section	.rodata.rpc_system_storage_backup_restore_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"BackupRestore\000"
 	.section	.text.rpc_system_storage_backup_restore_process,"ax",%progbits
@@ -169,6 +171,7 @@ rpc_system_storage_backup_restore_process:
 	.word	.LC5
 	.size	rpc_system_storage_backup_restore_process, .-rpc_system_storage_backup_restore_process
 	.section	.rodata.rpc_system_storage_backup_create_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"BackupCreate\000"
 	.section	.text.rpc_system_storage_backup_create_process,"ax",%progbits
@@ -230,6 +233,7 @@ rpc_system_storage_get_error:
 	.word	CSWTCH.12
 	.size	rpc_system_storage_get_error, .-rpc_system_storage_get_error
 	.section	.rodata.rpc_system_storage_rename_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
 	.ascii	"Rename\000"
 	.section	.text.rpc_system_storage_rename_process,"ax",%progbits
@@ -276,6 +280,7 @@ rpc_system_storage_rename_process:
 	.word	.LC5
 	.size	rpc_system_storage_rename_process, .-rpc_system_storage_rename_process
 	.section	.rodata.rpc_system_storage_md5sum_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC9:
 	.ascii	"Md5sum\000"
 .LC10:
@@ -370,6 +375,7 @@ rpc_system_storage_md5sum_process:
 	.word	.LC10
 	.size	rpc_system_storage_md5sum_process, .-rpc_system_storage_md5sum_process
 	.section	.rodata.rpc_system_storage_mkdir_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC11:
 	.ascii	"Mkdir\000"
 	.section	.text.rpc_system_storage_mkdir_process,"ax",%progbits
@@ -421,6 +427,7 @@ rpc_system_storage_mkdir_process:
 	.word	.LC5
 	.size	rpc_system_storage_mkdir_process, .-rpc_system_storage_mkdir_process
 	.section	.rodata.rpc_system_storage_delete_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC12:
 	.ascii	"Delete\000"
 	.section	.text.rpc_system_storage_delete_process,"ax",%progbits
@@ -538,6 +545,7 @@ rpc_system_storage_delete_process:
 	.word	.LC5
 	.size	rpc_system_storage_delete_process, .-rpc_system_storage_delete_process
 	.section	.rodata.rpc_system_storage_write_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC13:
 	.ascii	"Write\000"
 	.section	.text.rpc_system_storage_write_process,"ax",%progbits
@@ -646,6 +654,7 @@ rpc_system_storage_write_process:
 	.word	.LC5
 	.size	rpc_system_storage_write_process, .-rpc_system_storage_write_process
 	.section	.rodata.rpc_system_storage_stat_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC14:
 	.ascii	"Stat\000"
 	.section	.text.rpc_system_storage_stat_process,"ax",%progbits
@@ -712,6 +721,7 @@ rpc_system_storage_stat_process:
 	.word	.LC5
 	.size	rpc_system_storage_stat_process, .-rpc_system_storage_stat_process
 	.section	.rodata.rpc_system_storage_timestamp_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC15:
 	.ascii	"Timestamp\000"
 	.section	.text.rpc_system_storage_timestamp_process,"ax",%progbits
@@ -774,6 +784,7 @@ rpc_system_storage_timestamp_process:
 	.word	.LC5
 	.size	rpc_system_storage_timestamp_process, .-rpc_system_storage_timestamp_process
 	.section	.rodata.rpc_system_storage_info_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC16:
 	.ascii	"Info\000"
 	.section	.text.rpc_system_storage_info_process,"ax",%progbits
@@ -828,6 +839,7 @@ rpc_system_storage_info_process:
 	.word	.LC5
 	.size	rpc_system_storage_info_process, .-rpc_system_storage_info_process
 	.section	.rodata.rpc_system_storage_list_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC17:
 	.ascii	"List\000"
 .LC18:
@@ -1055,6 +1067,7 @@ rpc_system_storage_list_process:
 	.word	.LC10
 	.size	rpc_system_storage_list_process, .-rpc_system_storage_list_process
 	.section	.rodata.rpc_system_storage_read_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC21:
 	.ascii	"Read\000"
 	.section	.text.rpc_system_storage_read_process,"ax",%progbits

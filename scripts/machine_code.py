@@ -14,6 +14,7 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 from asm_firmware import FUNCTION_RE
 from fbt.asm_data import ApiTable, DataPlacer, share_equal_objects
 from fbt.asm_fold import Folder
+from fbt.asm_logs import pack_formats
 from fbt.asm_order import name_pairs, normalise
 from fbt.asm_outline import Outliner
 from fbt.asm_place import Placer
@@ -32,6 +33,7 @@ TOOLS = (
     "scripts/fbt/api_resolve.s",
     "scripts/fbt/asm_data.py",
     "scripts/fbt/asm_fold.py",
+    "scripts/fbt/asm_logs.py",
     "scripts/fbt/asm_order.py",
     "scripts/fbt/asm_outline.py",
     "scripts/fbt/asm_place.py",
@@ -184,8 +186,18 @@ class Main(App):
 
     def sizes(self, text):
         """Bytes that each line of an assembly file puts into the firmware."""
+        # A short branch can span constants placed after a function. Include all
+        # 4 KiB reachable by ADR, even for a single long .ascii or .space line.
         listing = subprocess.run(
-            ["arm-none-eabi-as", *ARCH, "-aln", "-o", os.devnull, "-"],
+            [
+                "arm-none-eabi-as",
+                *ARCH,
+                "-aln",
+                "--listing-cont-lines=1024",
+                "-o",
+                os.devnull,
+                "-",
+            ],
             input=text,
             check=True,
             capture_output=True,
@@ -272,12 +284,22 @@ class Main(App):
             sizes.update(self.all_sizes(changed, texts, pool))
             if outliner.saved < 100:
                 break
+        before = dict(texts)
+        outliner = Outliner(texts, sizes.get, self.is_cold, "shared5", known)
+        count = outliner.run(credit_literals=True)
+        self.logger.info(
+            f"{count} sequences shared including single-use constants, {outliner.saved} bytes less"
+        )
+        changed = [f for f in texts if texts[f] != before[f]]
+        sizes.update(self.all_sizes(changed, texts, pool))
 
     def shrink_data(self, texts, objects):
         """Smaller constants, see asm_data.py. Gives the objects to link instead of the ones that are not assembly."""
         self.api = None
         if self.args.no_data or self.args.only_normalise:
             return {}
+        count = pack_formats(texts)
+        self.logger.info(f"{count} log formats packed")
         others = {}
         for path, entry in objects:
             if entry and self.from_asm(entry):

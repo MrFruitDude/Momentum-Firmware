@@ -18,14 +18,17 @@
 	.file	"saved_struct.c"
 	.text
 	.section	.rodata.saved_struct_save.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Saving \"%s\"\000"
 .LC1:
 	.ascii	"SavedStruct\000"
 .LC2:
 	.ascii	"storage\000"
+@ Furi log format
 .LC3:
 	.ascii	"Open failed \"%s\". Error: '%s'\000"
+@ Furi log format
 .LC4:
 	.ascii	"Write failed \"%s\". Error: '%s'\000"
 	.section	.text.saved_struct_save,"ax",%progbits
@@ -139,17 +142,23 @@ saved_struct_save:
 	.word	.LC4
 	.size	saved_struct_save, .-saved_struct_save
 	.section	.rodata.saved_struct_load.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"Loading \"%s\"\000"
+@ Furi log format
 .LC6:
 	.ascii	"Failed to read \"%s\". Error: %s\000"
+@ Furi log format
 .LC7:
 	.ascii	"Size mismatch of file \"%s\"\000"
+@ Furi log format
 .LC8:
-	.ascii	"Magic(%d != %d) or Version(%d != %d) mismatch of fi"
-	.ascii	"le \"%s\"\000"
+	.ascii	"Magic(%d != %d) or Version(%d != %d) mi"
+	.ascii	"smatch of file \"%s\"\000"
+@ Furi log format
 .LC9:
-	.ascii	"Checksum(%d != %d) mismatch of file \"%s\"\000"
+	.ascii	"Checksum(%d != %d) mismatch of file \"%"
+	.ascii	"s\"\000"
 	.section	.text.saved_struct_load,"ax",%progbits
 	.align	1
 	.global	saved_struct_load
@@ -294,6 +303,7 @@ saved_struct_load:
 	.word	.LC9
 	.size	saved_struct_load, .-saved_struct_load
 	.section	.rodata.saved_struct_get_metadata.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
 	.ascii	"Failed to read header\000"
 	.section	.text.saved_struct_get_metadata,"ax",%progbits

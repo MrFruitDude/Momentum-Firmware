@@ -1188,14 +1188,17 @@ view_dispatcher_switch_to_view:
 	pop	{r4, pc}
 	.size	view_dispatcher_switch_to_view, .-view_dispatcher_switch_to_view
 	.section	.rodata.view_dispatcher_handle_input.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
-	.ascii	"non-complementary input, discarding key: %s, type: "
-	.ascii	"%s, sequence: %p\000"
+	.ascii	"non-complementary input, discarding key"
+	.ascii	": %s, type: %s, sequence: %p\000"
 .LC1:
 	.ascii	"ViewDispatcher\000"
+@ Furi log format
 .LC2:
-	.ascii	"View changed while key press %p -> %p. Sending key:"
-	.ascii	" %s, type: %s, sequence: %p to previous view\000"
+	.ascii	"View changed while key press %p -> %p. "
+	.ascii	"Sending key: %s, type: %s, sequence: %p to previous"
+	.ascii	" view\000"
 	.section	.text.view_dispatcher_handle_input,"ax",%progbits
 	.align	1
 	.global	view_dispatcher_handle_input

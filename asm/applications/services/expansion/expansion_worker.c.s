@@ -235,10 +235,12 @@ expansion_worker_send_heartbeat:
 	pop	{r4, pc}
 	.size	expansion_worker_send_heartbeat, .-expansion_worker_send_heartbeat
 	.section	.rodata.expansion_worker.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"Worker started\000"
 .LC2:
 	.ascii	"ExpansionSrv\000"
+@ Furi log format
 .LC3:
 	.ascii	"Worker stopped\000"
 	.section	.text.expansion_worker,"ax",%progbits
@@ -499,8 +501,10 @@ expansion_worker_handle_state_connected:
 	.word	.LC4
 	.size	expansion_worker_handle_state_connected, .-expansion_worker_handle_state_connected
 	.section	.rodata.expansion_worker_handle_state_handshake.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"Proposed baud rate: %lu\000"
+@ Furi log format
 .LC6:
 	.ascii	"Bad baud rate\000"
 	.section	.text.expansion_worker_handle_state_handshake,"ax",%progbits

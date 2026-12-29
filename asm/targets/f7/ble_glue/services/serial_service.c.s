@@ -18,17 +18,22 @@
 	.file	"serial_service.c"
 	.text
 	.section	.rodata.ble_svc_serial_event_handler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"RX descriptor event\000"
 .LC1:
 	.ascii	"BtSerialSvc\000"
+@ Furi log format
 .LC2:
 	.ascii	"Received %d bytes\000"
+@ Furi log format
 .LC3:
-	.ascii	"Received %d, while was ready to receive %d bytes. C"
-	.ascii	"an lead to buffer overflow!\000"
+	.ascii	"Received %d, while was ready to receive"
+	.ascii	" %d bytes. Can lead to buffer overflow!\000"
+@ Furi log format
 .LC4:
 	.ascii	"Available buff size: %ld\000"
+@ Furi log format
 .LC5:
 	.ascii	"Ack received\000"
 	.section	.text.ble_svc_serial_event_handler,"ax",%progbits
@@ -276,6 +281,7 @@ ble_svc_serial_set_callbacks:
 	ldr	pc, [sp], #4
 	.size	ble_svc_serial_set_callbacks, .-ble_svc_serial_set_callbacks
 	.section	.rodata.ble_svc_serial_notify_buffer_is_empty.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"Buffer is empty. Notifying client\000"
 	.section	.text.ble_svc_serial_notify_buffer_is_empty,"ax",%progbits
@@ -374,6 +380,7 @@ ble_svc_serial_stop:
 	b	free
 	.size	ble_svc_serial_stop, .-ble_svc_serial_stop
 	.section	.rodata.ble_svc_serial_update_tx.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"Failed updating TX characteristic: %d\000"
 	.section	.text.ble_svc_serial_update_tx,"ax",%progbits

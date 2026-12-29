@@ -181,6 +181,7 @@ storage_file_exists.part.0:
 	.thumb_set storage_common_exists.part.0,storage_file_exists.part.0
 	.thumb_set storage_dir_exists.part.0,storage_file_exists.part.0
 	.section	.rodata.storage_file_close.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"File %p - %p closed\000"
 .LC1:
@@ -664,6 +665,7 @@ storage_file_eof:
 	pop	{r4, r5, r6, pc}
 	.size	storage_file_eof, .-storage_file_eof
 	.section	.rodata.storage_dir_close.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Dir %p - %p closed\000"
 	.section	.text.storage_dir_close,"ax",%progbits
@@ -2088,6 +2090,7 @@ storage_sd_status:
 	pop	{r4, r5, pc}
 	.size	storage_sd_status, .-storage_sd_status
 	.section	.rodata.storage_virtual_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"VirtualInit %p - %p %s\000"
 	.section	.text.storage_virtual_init,"ax",%progbits
@@ -2163,6 +2166,7 @@ storage_virtual_init:
 	.word	.LC1
 	.size	storage_virtual_init, .-storage_virtual_init
 	.section	.rodata.storage_virtual_format.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"VirtualFormat %s\000"
 	.section	.text.storage_virtual_format,"ax",%progbits
@@ -2231,6 +2235,7 @@ storage_virtual_format:
 	.word	.LC1
 	.size	storage_virtual_format, .-storage_virtual_format
 	.section	.rodata.storage_virtual_mount.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"VirtualMount %s\000"
 	.section	.text.storage_virtual_mount,"ax",%progbits
@@ -2299,6 +2304,7 @@ storage_virtual_mount:
 	.word	.LC1
 	.size	storage_virtual_mount, .-storage_virtual_mount
 	.section	.rodata.storage_virtual_unmount.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"VirtualUnmount %s\000"
 	.section	.text.storage_virtual_unmount,"ax",%progbits
@@ -2367,6 +2373,7 @@ storage_virtual_unmount:
 	.word	.LC1
 	.size	storage_virtual_unmount, .-storage_virtual_unmount
 	.section	.rodata.storage_virtual_quit.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
 	.ascii	"VirtualQuit %s\000"
 	.section	.text.storage_virtual_quit,"ax",%progbits
@@ -2435,6 +2442,7 @@ storage_virtual_quit:
 	.word	.LC1
 	.size	storage_virtual_quit, .-storage_virtual_quit
 	.section	.rodata.storage_file_alloc.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC9:
 	.ascii	"File/Dir %p alloc\000"
 	.section	.text.storage_file_alloc,"ax",%progbits
@@ -2534,6 +2542,7 @@ storage_file_is_dir:
 	pop	{r3, pc}
 	.size	storage_file_is_dir, .-storage_file_is_dir
 	.section	.rodata.storage_file_free.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
 	.ascii	"File/Dir %p free\000"
 	.section	.text.storage_file_free,"ax",%progbits

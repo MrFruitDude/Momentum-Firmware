@@ -208,12 +208,14 @@ subghz_scene_add_to_history_callback:
 	pop	{r4, r5, r6, r7, r8, r9, pc}
 	.size	subghz_scene_add_to_history_callback, .-subghz_scene_add_to_history_callback
 	.section	.rodata.subghz_scene_decode_raw_start.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"Rewind error\000"
 .LC2:
 	.ascii	"SubGhzDecodeRaw\000"
 .LC3:
 	.ascii	"File_name\000"
+@ Furi log format
 .LC4:
 	.ascii	"Missing File_name\000"
 	.section	.text.subghz_scene_decode_raw_start,"ax",%progbits
@@ -286,8 +288,10 @@ subghz_scene_decode_raw_start:
 	.word	.LC4
 	.size	subghz_scene_decode_raw_start, .-subghz_scene_decode_raw_start
 	.section	.rodata.subghz_scene_decode_raw_next.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"LD tells wait!\000"
+@ Furi log format
 .LC6:
 	.ascii	"LD came with overflow: %ld\000"
 .LC7:
@@ -603,6 +607,7 @@ subghz_scene_decode_raw_on_enter:
 	.word	subghz_scene_decode_raw_timer_callback
 	.size	subghz_scene_decode_raw_on_enter, .-subghz_scene_decode_raw_on_enter
 	.section	.rodata.subghz_scene_decode_raw_on_event.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
 	.ascii	"No config options\000"
 	.section	.text.subghz_scene_decode_raw_on_event,"ax",%progbits

@@ -37,6 +37,7 @@ subghz_protocol_decoder_nice_flor_s_magic_xor:
 	bx	lr
 	.size	subghz_protocol_decoder_nice_flor_s_magic_xor, .-subghz_protocol_decoder_nice_flor_s_magic_xor
 	.section	.rodata.subghz_protocol_encoder_nice_flor_s_alloc.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Loading rainbow table from %s\000"
 .LC1:
@@ -479,10 +480,12 @@ subghz_protocol_decoder_nice_flor_s_feed:
 	b	.L79
 	.size	subghz_protocol_decoder_nice_flor_s_feed, .-subghz_protocol_decoder_nice_flor_s_feed
 	.section	.rodata.subghz_protocol_decoder_nice_flor_s_serialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Rewind error\000"
 .LC3:
 	.ascii	"Data\000"
+@ Furi log format
 .LC4:
 	.ascii	"Unable to add Data\000"
 	.section	.text.subghz_protocol_decoder_nice_flor_s_serialize,"ax",%progbits
@@ -609,8 +612,10 @@ subghz_protocol_decoder_nice_flor_s_get_string:
 	.word	.LC7
 	.size	subghz_protocol_decoder_nice_flor_s_get_string, .-subghz_protocol_decoder_nice_flor_s_get_string
 	.section	.rodata.subghz_protocol_decoder_nice_flor_s_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
 	.ascii	"Wrong number of bits in key\000"
+@ Furi log format
 .LC9:
 	.ascii	"Missing Data\000"
 	.section	.text.subghz_protocol_decoder_nice_flor_s_deserialize,"ax",%progbits
@@ -776,10 +781,12 @@ subghz_protocol_nice_flor_s_encrypt:
 	b	.L139
 	.size	subghz_protocol_nice_flor_s_encrypt, .-subghz_protocol_nice_flor_s_encrypt
 	.section	.rodata.subghz_protocol_encoder_nice_flor_s_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
 	.ascii	"Button sucessfully changed to 0x%X\000"
 .LC11:
 	.ascii	"Key\000"
+@ Furi log format
 .LC12:
 	.ascii	"Unable to update Data\000"
 	.section	.text.subghz_protocol_encoder_nice_flor_s_deserialize,"ax",%progbits

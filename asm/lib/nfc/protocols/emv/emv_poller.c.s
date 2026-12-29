@@ -46,6 +46,7 @@ emv_poller_set_callback:
 	bx	lr
 	.size	emv_poller_set_callback, .-emv_poller_set_callback
 	.section	.rodata.emv_poller_handler_read_success.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Read success\000"
 .LC1:
@@ -83,6 +84,7 @@ emv_poller_handler_read_success:
 	.word	.LC1
 	.size	emv_poller_handler_read_success, .-emv_poller_handler_read_success
 	.section	.rodata.emv_poller_handler_read_fail.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Read failed\000"
 	.section	.text.emv_poller_handler_read_fail,"ax",%progbits
@@ -164,8 +166,10 @@ emv_poller_handler_read_files:
 	pop	{r4, pc}
 	.size	emv_poller_handler_read_files, .-emv_poller_handler_read_files
 	.section	.rodata.emv_poller_handler_get_processing_options.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Get processing options success\000"
+@ Furi log format
 .LC4:
 	.ascii	"Failed to get processing options\000"
 	.section	.text.emv_poller_handler_get_processing_options,"ax",%progbits
@@ -204,8 +208,10 @@ emv_poller_handler_get_processing_options:
 	.word	.LC4
 	.size	emv_poller_handler_get_processing_options, .-emv_poller_handler_get_processing_options
 	.section	.rodata.emv_poller_handler_select_application.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"Select application success\000"
+@ Furi log format
 .LC6:
 	.ascii	"Failed to select application\000"
 	.section	.text.emv_poller_handler_select_application,"ax",%progbits
@@ -407,8 +413,10 @@ emv_poller_detect:
 	b	.L32
 	.size	emv_poller_detect, .-emv_poller_detect
 	.section	.rodata.emv_poller_handler_select_ppse.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"Select PPSE success\000"
+@ Furi log format
 .LC8:
 	.ascii	"Failed to select PPSE\000"
 	.section	.text.emv_poller_handler_select_ppse,"ax",%progbits

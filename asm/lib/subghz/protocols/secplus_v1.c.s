@@ -488,15 +488,19 @@ subghz_protocol_decoder_secplus_v1_get_string:
 	.word	.LC9
 	.size	subghz_protocol_decoder_secplus_v1_get_string, .-subghz_protocol_decoder_secplus_v1_get_string
 	.section	.rodata.subghz_protocol_encoder_secplus_v1_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
 	.ascii	"Encode wrong fixed data\000"
 .LC11:
 	.ascii	"SubGhzProtocoSecPlusV1\000"
+@ Furi log format
 .LC12:
-	.ascii	"Encoder size upload exceeds allocated encoder buffe"
-	.ascii	"r.\000"
+	.ascii	"Encoder size upload exceeds allocated e"
+	.ascii	"ncoder buffer.\000"
+@ Furi log format
 .LC13:
 	.ascii	"Encoder error, wrong bit type\000"
+@ Furi log format
 .LC14:
 	.ascii	"Encoder error, wrong bit type.\000"
 .LC15:

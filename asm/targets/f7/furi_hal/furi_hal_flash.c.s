@@ -374,6 +374,7 @@ furi_hal_flash_get_free_page_count:
 	.word	__free_flash_start__
 	.size	furi_hal_flash_get_free_page_count, .-furi_hal_flash_get_free_page_count
 	.section	.rodata.furi_hal_flash_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"FLASH->SR 0x%08lX(Known ERRATA)\000"
 .LC1:
@@ -507,6 +508,7 @@ furi_hal_flash_write_dword_internal:
 	pop	{r3, pc}
 	.size	furi_hal_flash_write_dword_internal, .-furi_hal_flash_write_dword_internal
 	.section	.rodata.furi_hal_flash_erase.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"erase took %lu clocks or %luus\000"
 	.section	.text.furi_hal_flash_erase,"ax",%progbits
@@ -612,6 +614,7 @@ furi_hal_flash_erase:
 	.word	.LC1
 	.size	furi_hal_flash_erase, .-furi_hal_flash_erase
 	.section	.rodata.furi_hal_flash_write_dword.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"write_dword took %lu clocks or %fus\000"
 	.global	__aeabi_f2d
@@ -704,6 +707,7 @@ furi_hal_flash_write_dword:
 	.word	.LC1
 	.size	furi_hal_flash_write_dword, .-furi_hal_flash_write_dword
 	.section	.rodata.furi_hal_flash_program_page.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"program_page took %lu clocks or %luus\000"
 	.section	.text.furi_hal_flash_program_page,"ax",%progbits
@@ -1016,11 +1020,13 @@ furi_hal_flash_ob_apply:
 	.word	1476411392
 	.size	furi_hal_flash_ob_apply, .-furi_hal_flash_ob_apply
 	.section	.rodata.furi_hal_flash_ob_set_word.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"Attempt to set RO OB word %d\000"
+@ Furi log format
 .LC6:
-	.ascii	"Setting OB reg %d for word %d (addr 0x%08lX) to 0x%"
-	.ascii	"08lX\000"
+	.ascii	"Setting OB reg %d for word %d (addr 0x%"
+	.ascii	"08lX) to 0x%08lX\000"
 	.section	.text.furi_hal_flash_ob_set_word,"ax",%progbits
 	.align	1
 	.global	furi_hal_flash_ob_set_word

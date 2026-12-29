@@ -18,6 +18,7 @@
 	.file	"rpc_app.c"
 	.text
 	.section	.rodata.rpc_system_app_send_state_response.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"%s\000"
 .LC1:
@@ -59,6 +60,7 @@ rpc_system_app_send_state_response:
 	.word	.LC1
 	.size	rpc_system_app_send_state_response, .-rpc_system_app_send_state_response
 	.section	.rodata.rpc_system_app_get_error_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"GetError\000"
 	.section	.text.rpc_system_app_get_error_process,"ax",%progbits
@@ -121,6 +123,7 @@ rpc_system_app_set_error_code.part.0:
 	.thumb_set rpc_system_app_error_reset.part.0,rpc_system_app_set_error_code.part.0
 	.thumb_set rpc_system_app_set_error_text.part.0,rpc_system_app_set_error_code.part.0
 	.section	.rodata.rpc_system_app_send_error_response.constprop.0.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"%s: %s, id %lu, status: %d\000"
 .LC4:
@@ -223,8 +226,10 @@ rpc_system_app_send_exited:
 	.word	.LC6
 	.size	rpc_system_app_send_exited, .-rpc_system_app_send_exited
 	.section	.rodata.rpc_system_app_confirm.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
-	.ascii	"AppConfirm: event %d last_id %lu status %d\000"
+	.ascii	"AppConfirm: event %d last_id %lu status"
+	.ascii	" %d\000"
 	.section	.text.rpc_system_app_confirm,"ax",%progbits
 	.align	1
 	.global	rpc_system_app_confirm
@@ -368,7 +373,10 @@ rpc_system_app_error_reset:
 	b	rpc_system_app_set_error_text
 	.size	rpc_system_app_error_reset, .-rpc_system_app_error_reset
 	.section	.rodata.rpc_system_app_data_exchange_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
+	.ascii	"DataExchange\000"
+.LC9:
 	.ascii	"DataExchange\000"
 	.section	.text.rpc_system_app_data_exchange_process,"ax",%progbits
 	.align	1
@@ -381,11 +389,11 @@ rpc_system_app_data_exchange_process:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, lr}
 	ldr	r3, [r1, #4]
-	ldr	r2, .L51
 	sub	sp, sp, #20
 	mov	r5, r0
 	mov	r4, r1
 	cbz	r3, .L46
+	ldr	r2, .L51
 	ldr	r1, .L51+4
 	movs	r0, #5
 	bl	furi_log_print_format
@@ -417,6 +425,7 @@ rpc_system_app_data_exchange_process:
 	b	.L48
 .L46:
 	ldr	r1, [r0]
+	ldr	r2, .L51+8
 	mov	r0, r4
 	add	sp, sp, #20
 	@ sp needed
@@ -427,9 +436,13 @@ rpc_system_app_data_exchange_process:
 .L51:
 	.word	.LC8
 	.word	.LC1
+	.word	.LC9
 	.size	rpc_system_app_data_exchange_process, .-rpc_system_app_data_exchange_process
 	.section	.rodata.rpc_system_app_button_press_release.str1.1,"aMS",%progbits,1
-.LC9:
+@ Furi log format
+.LC10:
+	.ascii	"ButtonPressRelease\000"
+.LC11:
 	.ascii	"ButtonPressRelease\000"
 	.section	.text.rpc_system_app_button_press_release,"ax",%progbits
 	.align	1
@@ -442,11 +455,11 @@ rpc_system_app_button_press_release:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, lr}
 	ldr	r3, [r1, #4]
-	ldr	r2, .L60
 	sub	sp, sp, #20
 	mov	r5, r0
 	mov	r4, r1
 	cbz	r3, .L54
+	ldr	r2, .L60
 	ldr	r1, .L60+4
 	movs	r0, #5
 	bl	furi_log_print_format
@@ -478,6 +491,7 @@ rpc_system_app_button_press_release:
 	b	.L59
 .L54:
 	ldr	r1, [r0]
+	ldr	r2, .L60+8
 	mov	r0, r4
 	add	sp, sp, #20
 	@ sp needed
@@ -486,11 +500,15 @@ rpc_system_app_button_press_release:
 .L61:
 	.align	2
 .L60:
-	.word	.LC9
+	.word	.LC10
 	.word	.LC1
+	.word	.LC11
 	.size	rpc_system_app_button_press_release, .-rpc_system_app_button_press_release
 	.section	.rodata.rpc_system_app_button_release.str1.1,"aMS",%progbits,1
-.LC10:
+@ Furi log format
+.LC12:
+	.ascii	"ButtonRelease\000"
+.LC13:
 	.ascii	"ButtonRelease\000"
 	.section	.text.rpc_system_app_button_release,"ax",%progbits
 	.align	1
@@ -503,11 +521,11 @@ rpc_system_app_button_release:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, lr}
 	ldr	r3, [r1, #4]
-	ldr	r2, .L66
 	sub	sp, sp, #20
 	mov	r5, r0
 	mov	r4, r1
 	cbz	r3, .L63
+	ldr	r2, .L66
 	ldr	r1, .L66+4
 	movs	r0, #5
 	bl	furi_log_print_format
@@ -531,6 +549,7 @@ rpc_system_app_button_release:
 	pop	{r4, r5, pc}
 .L63:
 	ldr	r1, [r0]
+	ldr	r2, .L66+8
 	mov	r0, r4
 	add	sp, sp, #20
 	@ sp needed
@@ -539,11 +558,15 @@ rpc_system_app_button_release:
 .L67:
 	.align	2
 .L66:
-	.word	.LC10
+	.word	.LC12
 	.word	.LC1
+	.word	.LC13
 	.size	rpc_system_app_button_release, .-rpc_system_app_button_release
 	.section	.rodata.rpc_system_app_button_press.str1.1,"aMS",%progbits,1
-.LC11:
+@ Furi log format
+.LC14:
+	.ascii	"ButtonPress\000"
+.LC15:
 	.ascii	"ButtonPress\000"
 	.section	.text.rpc_system_app_button_press,"ax",%progbits
 	.align	1
@@ -556,11 +579,11 @@ rpc_system_app_button_press:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, lr}
 	ldr	r3, [r1, #4]
-	ldr	r2, .L75
 	sub	sp, sp, #20
 	mov	r5, r0
 	mov	r4, r1
 	cbz	r3, .L69
+	ldr	r2, .L75
 	ldr	r1, .L75+4
 	movs	r0, #5
 	bl	furi_log_print_format
@@ -592,6 +615,7 @@ rpc_system_app_button_press:
 	b	.L74
 .L69:
 	ldr	r1, [r0]
+	ldr	r2, .L75+8
 	mov	r0, r4
 	add	sp, sp, #20
 	@ sp needed
@@ -600,13 +624,15 @@ rpc_system_app_button_press:
 .L76:
 	.align	2
 .L75:
-	.word	.LC11
+	.word	.LC14
 	.word	.LC1
+	.word	.LC15
 	.size	rpc_system_app_button_press, .-rpc_system_app_button_press
 	.section	.rodata.rpc_system_app_load_file.str1.1,"aMS",%progbits,1
-.LC12:
+@ Furi log format
+.LC16:
 	.ascii	"LoadFile: id %lu\000"
-.LC13:
+.LC17:
 	.ascii	"LoadFile\000"
 	.section	.text.rpc_system_app_load_file,"ax",%progbits
 	.align	1
@@ -661,14 +687,15 @@ rpc_system_app_load_file:
 .L82:
 	.align	2
 .L81:
-	.word	.LC12
+	.word	.LC16
 	.word	.LC1
-	.word	.LC13
+	.word	.LC17
 	.size	rpc_system_app_load_file, .-rpc_system_app_load_file
 	.section	.rodata.rpc_system_app_exit_request.str1.1,"aMS",%progbits,1
-.LC14:
+@ Furi log format
+.LC18:
 	.ascii	"ExitRequest: id %lu\000"
-.LC15:
+.LC19:
 	.ascii	"ExitRequest\000"
 	.section	.text.rpc_system_app_exit_request,"ax",%progbits
 	.align	1
@@ -719,16 +746,18 @@ rpc_system_app_exit_request:
 .L88:
 	.align	2
 .L87:
-	.word	.LC14
+	.word	.LC18
 	.word	.LC1
-	.word	.LC15
+	.word	.LC19
 	.size	rpc_system_app_exit_request, .-rpc_system_app_exit_request
 	.section	.rodata.rpc_system_app_lock_status_process.str1.1,"aMS",%progbits,1
-.LC16:
+@ Furi log format
+.LC20:
 	.ascii	"LockStatus\000"
-.LC17:
+.LC21:
 	.ascii	"loader\000"
-.LC18:
+@ Furi log format
+.LC22:
 	.ascii	"LockStatus: response\000"
 	.section	.text.rpc_system_app_lock_status_process,"ax",%progbits
 	.align	1
@@ -777,19 +806,22 @@ rpc_system_app_lock_status_process:
 	.align	2
 .L90:
 	.word	.LC1
-	.word	.LC16
-	.word	.LC17
-	.word	.LC18
+	.word	.LC20
+	.word	.LC21
+	.word	.LC22
 	.size	rpc_system_app_lock_status_process, .-rpc_system_app_lock_status_process
 	.section	.rodata.rpc_system_app_start_process.str1.1,"aMS",%progbits,1
-.LC19:
+@ Furi log format
+.LC23:
 	.ascii	"StartProcess: id %lu\000"
-.LC20:
+.LC24:
 	.ascii	"RPC\000"
-.LC21:
+.LC25:
 	.ascii	"RPC %08lX\000"
-.LC22:
-	.ascii	"StartProcess: response id %lu, result %d\000"
+@ Furi log format
+.LC26:
+	.ascii	"StartProcess: response id %lu, result %"
+	.ascii	"d\000"
 	.section	.text.rpc_system_app_start_process,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -844,7 +876,7 @@ rpc_system_app_start_process:
 	cbz	r0, .L93
 	mov	ip, #0
 	.syntax unified
-	sukima834:
+	sukima842:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -875,12 +907,12 @@ rpc_system_app_start_process:
 .L107:
 	.align	2
 .L106:
-	.word	.LC19
+	.word	.LC23
 	.word	.LC1
-	.word	.LC17
-	.word	.LC20
 	.word	.LC21
-	.word	.LC22
+	.word	.LC24
+	.word	.LC25
+	.word	.LC26
 	.size	rpc_system_app_start_process, .-rpc_system_app_start_process
 	.section	.text.rpc_system_app_exchange_data,"ax",%progbits
 	.align	1
@@ -899,7 +931,7 @@ rpc_system_app_exchange_data:
 	cbnz	r0, .L109
 	mov	ip, #2
 	.syntax unified
-	sukima894:
+	sukima902:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation

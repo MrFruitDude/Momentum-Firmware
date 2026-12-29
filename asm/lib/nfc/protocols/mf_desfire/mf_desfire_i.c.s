@@ -702,14 +702,19 @@ mf_desfire_file_id_parse:
 	pop	{r3, r4, r5, r6, r7, pc}
 	.size	mf_desfire_file_id_parse, .-mf_desfire_file_id_parse
 	.section	.rodata.mf_desfire_file_settings_parse.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
-	.ascii	"File settings size %zu less than minimum %zu\000"
+	.ascii	"File settings size %zu less than minimu"
+	.ascii	"m %zu\000"
 .LC8:
 	.ascii	"MfDesfire\000"
+@ Furi log format
 .LC9:
 	.ascii	"Unknown file type: %02x\000"
+@ Furi log format
 .LC10:
 	.ascii	"Has additional rights: %d\000"
+@ Furi log format
 .LC11:
 	.ascii	"Unexpected command length: %zu\000"
 .LC12:

@@ -18,22 +18,30 @@
 	.file	"mf_plus_i.c"
 	.text
 	.section	.rodata.mf_plus_get_type_from_version.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Mifare Plus EV1\000"
 .LC1:
 	.ascii	"MfPlus\000"
+@ Furi log format
 .LC2:
 	.ascii	"Mifare Plus EV2\000"
+@ Furi log format
 .LC3:
 	.ascii	"Unknown Mifare Plus EV type\000"
+@ Furi log format
 .LC4:
 	.ascii	"2K\000"
+@ Furi log format
 .LC5:
 	.ascii	"4K\000"
+@ Furi log format
 .LC6:
 	.ascii	"Unknown storage size\000"
+@ Furi log format
 .LC7:
 	.ascii	"Mifare Plus EV1/2 SL3\000"
+@ Furi log format
 .LC8:
 	.ascii	"Mifare Plus EV1/2 SL1\000"
 	.section	.text.mf_plus_get_type_from_version,"ax",%progbits
@@ -136,12 +144,17 @@ mf_plus_get_type_from_version:
 	.ascii	"X\000"
 .LC11:
 	.ascii	"S\000"
+@ Furi log format
 .LC12:
 	.ascii	"Sak %02X but no known Mifare Plus type\000"
+@ Furi log format
 .LC13:
 	.ascii	"Mifare Plus %c SL3\000"
+@ Furi log format
 .LC14:
-	.ascii	"Sak 20 but no known Mifare Plus type (%c)\000"
+	.ascii	"Sak 20 but no known Mifare Plus type (%"
+	.ascii	"c)\000"
+@ Furi log format
 .LC15:
 	.ascii	"Mifare Plus %s %uK SL%u\000"
 	.section	.text.mf_plus_get_type_from_iso4,"ax",%progbits
@@ -438,6 +451,10 @@ mf_plus_security_level_load:
 	.ascii	"Mifare Plus S\000"
 .LC22:
 	.ascii	"Mifare Plus SE\000"
+.LC23:
+	.ascii	"Mifare Plus EV1\000"
+.LC24:
+	.ascii	"Mifare Plus EV2\000"
 	.section	.text.mf_plus_type_load,"ax",%progbits
 	.align	1
 	.global	mf_plus_type_load
@@ -513,14 +530,18 @@ mf_plus_type_load:
 	.word	.LC20
 	.word	.LC21
 	.word	.LC22
-	.word	.LC0
-	.word	.LC2
+	.word	.LC23
+	.word	.LC24
 	.size	mf_plus_type_load, .-mf_plus_type_load
 	.section	.rodata.mf_plus_size_load.str1.1,"aMS",%progbits,1
-.LC23:
+.LC25:
 	.ascii	"Memory Size\000"
-.LC24:
+.LC26:
 	.ascii	"1K\000"
+.LC27:
+	.ascii	"2K\000"
+.LC28:
+	.ascii	"4K\000"
 	.section	.text.mf_plus_size_load,"ax",%progbits
 	.align	1
 	.global	mf_plus_size_load
@@ -568,21 +589,21 @@ mf_plus_size_load:
 .L98:
 	.align	2
 .L97:
-	.word	.LC23
-	.word	.LC24
-	.word	.LC4
-	.word	.LC5
+	.word	.LC25
+	.word	.LC26
+	.word	.LC27
+	.word	.LC28
 	.size	mf_plus_size_load, .-mf_plus_size_load
 	.section	.rodata.mf_plus_security_level_save.str1.1,"aMS",%progbits,1
-.LC25:
-	.ascii	"SL0\000"
-.LC26:
-	.ascii	"SL1\000"
-.LC27:
-	.ascii	"SL2\000"
-.LC28:
-	.ascii	"SL3\000"
 .LC29:
+	.ascii	"SL0\000"
+.LC30:
+	.ascii	"SL1\000"
+.LC31:
+	.ascii	"SL2\000"
+.LC32:
+	.ascii	"SL3\000"
+.LC33:
 	.ascii	"Unknown\000"
 	.section	.text.mf_plus_security_level_save,"ax",%progbits
 	.align	1
@@ -638,12 +659,12 @@ mf_plus_security_level_save:
 .L112:
 	.align	2
 .L111:
-	.word	.LC25
-	.word	.LC17
-	.word	.LC26
-	.word	.LC27
-	.word	.LC28
 	.word	.LC29
+	.word	.LC17
+	.word	.LC30
+	.word	.LC31
+	.word	.LC32
+	.word	.LC33
 	.size	mf_plus_security_level_save, .-mf_plus_security_level_save
 	.section	.text.mf_plus_type_save,"ax",%progbits
 	.align	1
@@ -712,9 +733,9 @@ mf_plus_type_save:
 	.word	.LC20
 	.word	.LC21
 	.word	.LC22
-	.word	.LC0
-	.word	.LC2
-	.word	.LC29
+	.word	.LC23
+	.word	.LC24
+	.word	.LC33
 	.size	mf_plus_type_save, .-mf_plus_type_save
 	.section	.text.mf_plus_size_save,"ax",%progbits
 	.align	1
@@ -761,11 +782,11 @@ mf_plus_size_save:
 .L133:
 	.align	2
 .L132:
-	.word	.LC24
-	.word	.LC23
-	.word	.LC4
-	.word	.LC5
-	.word	.LC29
+	.word	.LC26
+	.word	.LC25
+	.word	.LC27
+	.word	.LC28
+	.word	.LC33
 	.size	mf_plus_size_save, .-mf_plus_size_save
 	.global	mf_plus_ats_t1_tk_values
 	.section	.rodata.mf_plus_ats_t1_tk_values,"a"

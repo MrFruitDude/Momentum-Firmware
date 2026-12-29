@@ -18,6 +18,7 @@
 	.file	"subghz_worker.c"
 	.text
 	.section	.rodata.subghz_worker_thread_callback.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Overrun buffer\000"
 .LC1:

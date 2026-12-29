@@ -18,6 +18,7 @@
 	.file	"rpc_gui.c"
 	.text
 	.section	.rodata.rpc_system_gui_stop_virtual_display_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"StopVirtualDisplay\000"
 .LC1:
@@ -65,10 +66,13 @@ rpc_system_gui_stop_virtual_display_process:
 	.word	.LC1
 	.size	rpc_system_gui_stop_virtual_display_process, .-rpc_system_gui_stop_virtual_display_process
 	.section	.rodata.rpc_system_gui_start_virtual_display_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"StartVirtualDisplay\000"
+@ Furi log format
 .LC3:
-	.ascii	"VirtualDisplay: input forwarding requested\000"
+	.ascii	"VirtualDisplay: input forwarding reques"
+	.ascii	"ted\000"
 	.section	.text.rpc_system_gui_start_virtual_display_process,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -145,6 +149,7 @@ rpc_system_gui_start_virtual_display_process:
 	.word	rpc_system_gui_virtual_display_input_callback
 	.size	rpc_system_gui_start_virtual_display_process, .-rpc_system_gui_start_virtual_display_process
 	.section	.rodata.rpc_system_gui_virtual_display_input_callback.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"VirtualDisplay: SendInputEvent\000"
 	.section	.text.rpc_system_gui_virtual_display_input_callback,"ax",%progbits
@@ -185,10 +190,13 @@ rpc_system_gui_virtual_display_input_callback:
 	.word	.LC1
 	.size	rpc_system_gui_virtual_display_input_callback, .-rpc_system_gui_virtual_display_input_callback
 	.section	.rodata.rpc_system_gui_send_input_event_request_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"SendInputEvent\000"
+@ Furi log format
 .LC6:
-	.ascii	"Out of sequence input event: key %d, type %d,\000"
+	.ascii	"Out of sequence input event: key %d, ty"
+	.ascii	"pe %d,\000"
 	.section	.text.rpc_system_gui_send_input_event_request_process,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -276,6 +284,7 @@ rpc_system_gui_send_input_event_request_process:
 	.word	.LC6
 	.size	rpc_system_gui_send_input_event_request_process, .-rpc_system_gui_send_input_event_request_process
 	.section	.rodata.rpc_system_gui_send_ascii_event_request_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"SendAsciiEvent\000"
 .LC8:
@@ -330,6 +339,7 @@ rpc_system_gui_send_ascii_event_request_process:
 	.word	.LC8
 	.size	rpc_system_gui_send_ascii_event_request_process, .-rpc_system_gui_send_ascii_event_request_process
 	.section	.rodata.rpc_system_gui_stop_screen_stream_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC9:
 	.ascii	"StopScreenStream\000"
 	.section	.text.rpc_system_gui_stop_screen_stream_process,"ax",%progbits
@@ -465,6 +475,7 @@ rpc_system_gui_screen_stream_frame_callback:
 	.word	momentum_settings
 	.size	rpc_system_gui_screen_stream_frame_callback, .-rpc_system_gui_screen_stream_frame_callback
 	.section	.rodata.rpc_system_gui_start_screen_stream_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
 	.ascii	"StartScreenStream\000"
 .LC11:
@@ -593,11 +604,13 @@ rpc_active_session_icon_draw_callback:
 	b	canvas_draw_icon
 	.size	rpc_active_session_icon_draw_callback, .-rpc_active_session_icon_draw_callback
 	.section	.rodata.rpc_system_gui_virtual_display_frame_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC12:
 	.ascii	"VirtualDisplayFrame\000"
+@ Furi log format
 .LC13:
-	.ascii	"Virtual display is not started, ignoring incoming f"
-	.ascii	"rame packet\000"
+	.ascii	"Virtual display is not started, ignorin"
+	.ascii	"g incoming frame packet\000"
 	.section	.text.rpc_system_gui_virtual_display_frame_process,"ax",%progbits
 	.align	1
 	.syntax unified

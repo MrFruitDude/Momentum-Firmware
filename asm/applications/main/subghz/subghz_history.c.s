@@ -436,12 +436,14 @@ subghz_history_get_type_protocol:
 	bx	lr
 	.size	subghz_history_get_type_protocol, .-subghz_history_get_type_protocol
 	.section	.rodata.subghz_history_get_protocol_name.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"Missing Item\000"
 .LC2:
 	.ascii	"SubGhzHistory\000"
 .LC3:
 	.ascii	"Protocol\000"
+@ Furi log format
 .LC4:
 	.ascii	"Missing Protocol\000"
 	.section	.text.subghz_history_get_protocol_name,"ax",%progbits
@@ -738,6 +740,7 @@ subghz_history_full:
 	pop	{r4, pc}
 	.size	subghz_history_full, .-subghz_history_full
 	.section	.rodata.subghz_history_add_to_history.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
 	.ascii	"Rewind error\000"
 .LC11:
@@ -748,6 +751,7 @@ subghz_history_full:
 	.ascii	"Manufacture\000"
 .LC14:
 	.ascii	"Key\000"
+@ Furi log format
 .LC15:
 	.ascii	"No Key\000"
 .LC16:

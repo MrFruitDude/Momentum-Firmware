@@ -345,24 +345,31 @@ lfrfid_worker_delay:
 	b	.L44
 	.size	lfrfid_worker_delay, .-lfrfid_worker_delay
 	.section	.rodata.lfrfid_worker_read_internal.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"Start ASK\000"
 .LC2:
 	.ascii	"LfRfidWorker\000"
+@ Furi log format
 .LC3:
 	.ascii	"Start PSK\000"
+@ Furi log format
 .LC4:
 	.ascii	"Read started\000"
+@ Furi log format
 .LC5:
 	.ascii	"Read overrun, recovering\000"
+@ Furi log format
 .LC6:
 	.ascii	"can't unpack varint pair\000"
 .LC7:
 	.ascii	" \000"
 .LC8:
 	.ascii	"%02X\000"
+@ Furi log format
 .LC9:
 	.ascii	"%s, %zu, [%s]\000"
+@ Furi log format
 .LC10:
 	.ascii	"Read stopped\000"
 	.section	.text.lfrfid_worker_read_internal,"ax",%progbits
@@ -822,12 +829,16 @@ lfrfid_worker_mode_read_process:
 	pop	{r4, r5, pc}
 	.size	lfrfid_worker_mode_read_process, .-lfrfid_worker_mode_read_process
 	.section	.rodata.t5577_trace.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC11:
 	.ascii	"%s\000"
+@ Furi log format
 .LC12:
 	.ascii	"\012Block %u %08lX\000"
+@ Furi log format
 .LC13:
 	.ascii	"Mask: %u\000"
+@ Furi log format
 .LC14:
 	.ascii	"Blocks to write: %lu\000"
 	.section	.text.t5577_trace,"ax",%progbits
@@ -899,6 +910,7 @@ t5577_trace:
 	.ascii	"Write with password\000"
 .LC18:
 	.ascii	"Unknown write type\000"
+@ Furi log format
 .LC19:
 	.ascii	"Write with password %08lX success\000"
 	.section	.text.lfrfid_worker_write,"ax",%progbits

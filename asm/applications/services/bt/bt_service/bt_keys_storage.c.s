@@ -68,14 +68,18 @@ bt_keys_storage_save:
 	pop	{r4, r5, r6, r7, pc}
 	.size	bt_keys_storage_save, .-bt_keys_storage_save
 	.section	.rodata.bt_keys_storage_validate_file.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Failed to get metadata\000"
 .LC1:
 	.ascii	"BtKeyStorage\000"
+@ Furi log format
 .LC2:
 	.ascii	"File magic mismatch\000"
+@ Furi log format
 .LC3:
-	.ascii	"File version %d is newer than supported version %d\000"
+	.ascii	"File version %d is newer than supported"
+	.ascii	" version %d\000"
 	.section	.text.bt_keys_storage_validate_file,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -136,8 +140,10 @@ bt_keys_storage_validate_file:
 	.word	.LC3
 	.size	bt_keys_storage_validate_file, .-bt_keys_storage_validate_file
 	.section	.rodata.bt_keys_storage_delete.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Root keys regen\000"
+@ Furi log format
 .LC5:
 	.ascii	"Save after delete failed\000"
 	.section	.text.bt_keys_storage_delete,"ax",%progbits
@@ -269,12 +275,16 @@ bt_keys_storage_set_ram_params:
 	.section	.rodata.bt_keys_storage_is_changed.str1.1,"aMS",%progbits,1
 .LC6:
 	.ascii	"storage\000"
+@ Furi log format
 .LC7:
 	.ascii	"Missing or empty file\000"
+@ Furi log format
 .LC8:
 	.ascii	"Invalid or corrupted file\000"
+@ Furi log format
 .LC9:
 	.ascii	"Failed to load file\000"
+@ Furi log format
 .LC10:
 	.ascii	"NVRAM sz mismatch (v1)\000"
 	.section	.text.bt_keys_storage_is_changed,"ax",%progbits
@@ -384,16 +394,22 @@ bt_keys_storage_is_changed:
 	.word	.LC10
 	.size	bt_keys_storage_is_changed, .-bt_keys_storage_is_changed
 	.section	.rodata.bt_keys_storage_load.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC11:
 	.ascii	"Failed to load\000"
+@ Furi log format
 .LC12:
 	.ascii	"Loaded v0, upgrading to v1\000"
+@ Furi log format
 .LC14:
 	.ascii	"Pairing too large\000"
+@ Furi log format
 .LC15:
 	.ascii	"Upgrade to v1 failed\000"
+@ Furi log format
 .LC16:
 	.ascii	"Upgraded to v1\000"
+@ Furi log format
 .LC17:
 	.ascii	"BLE data too large for SRAM buffer\000"
 .LC13:
@@ -540,11 +556,14 @@ bt_keys_storage_load:
 	.word	.LC17
 	.size	bt_keys_storage_load, .-bt_keys_storage_load
 	.section	.rodata.bt_keys_storage_update.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC18:
-	.ascii	"Base address: %p. Start update address: %p. Size ch"
-	.ascii	"anged: %lu\000"
+	.ascii	"Base address: %p. Start update address:"
+	.ascii	" %p. Size changed: %lu\000"
+@ Furi log format
 .LC19:
 	.ascii	"NVM RAM buffer overflow\000"
+@ Furi log format
 .LC20:
 	.ascii	"Failed to update key storage\000"
 	.section	.text.bt_keys_storage_update,"ax",%progbits

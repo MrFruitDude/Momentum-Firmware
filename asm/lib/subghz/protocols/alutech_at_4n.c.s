@@ -119,6 +119,7 @@ subghz_protocol_decoder_alutech_at_4n_get_hash_data:
 	bx	lr
 	.size	subghz_protocol_decoder_alutech_at_4n_get_hash_data, .-subghz_protocol_decoder_alutech_at_4n_get_hash_data
 	.section	.rodata.subghz_protocol_encoder_alutech_at_4n_alloc.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Loading rainbow table from %s\000"
 .LC1:
@@ -161,10 +162,12 @@ subghz_protocol_encoder_alutech_at_4n_alloc:
 	.word	.LC1
 	.size	subghz_protocol_encoder_alutech_at_4n_alloc, .-subghz_protocol_encoder_alutech_at_4n_alloc
 	.section	.rodata.subghz_protocol_decoder_alutech_at_4n_serialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Rewind error\000"
 .LC3:
 	.ascii	"CRC\000"
+@ Furi log format
 .LC4:
 	.ascii	"Unable to add CRC\000"
 	.section	.text.subghz_protocol_decoder_alutech_at_4n_serialize,"ax",%progbits
@@ -806,6 +809,7 @@ subghz_protocol_decoder_alutech_at_4n_get_string:
 	.word	.LC5
 	.size	subghz_protocol_decoder_alutech_at_4n_get_string, .-subghz_protocol_decoder_alutech_at_4n_get_string
 	.section	.rodata.subghz_protocol_decoder_alutech_at_4n_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"Missing CRC\000"
 	.section	.text.subghz_protocol_decoder_alutech_at_4n_deserialize,"ax",%progbits
@@ -862,8 +866,10 @@ subghz_protocol_decoder_alutech_at_4n_deserialize:
 	.word	alutech_at4n_counter_mode
 	.size	subghz_protocol_decoder_alutech_at_4n_deserialize, .-subghz_protocol_decoder_alutech_at_4n_deserialize
 	.section	.rodata.subghz_protocol_encoder_alutech_at_4n_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"Deserialize error\000"
+@ Furi log format
 .LC8:
 	.ascii	"Button sucessfully changed to 0x%X\000"
 .LC9:
@@ -1117,6 +1123,7 @@ subghz_protocol_encoder_alutech_at_4n_deserialize:
 	.word	.LC4
 	.size	subghz_protocol_encoder_alutech_at_4n_deserialize, .-subghz_protocol_encoder_alutech_at_4n_deserialize
 	.section	.rodata.subghz_protocol_alutech_at_4n_create_data.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
 	.ascii	"Serialize error\000"
 	.section	.text.subghz_protocol_alutech_at_4n_create_data,"ax",%progbits

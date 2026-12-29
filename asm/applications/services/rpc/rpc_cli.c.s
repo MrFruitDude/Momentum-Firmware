@@ -67,6 +67,7 @@ rpc_cli_session_terminated_callback:
 	b	furi_semaphore_release
 	.size	rpc_cli_session_terminated_callback, .-rpc_cli_session_terminated_callback
 	.section	.rodata.rpc_cli_command_start_session.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Free memory %lu\000"
 .LC1:

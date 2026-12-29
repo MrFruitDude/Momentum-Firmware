@@ -3,6 +3,7 @@
 #include "mutex.h"
 #include <furi_hal.h>
 #include <m-list.h>
+#include <string.h>
 
 LIST_DEF(FuriLogHandlersList, FuriLogHandler, M_POD_OPLIST)
 
@@ -107,6 +108,42 @@ void furi_log_puts(const char* data) {
     furi_log_tx((const uint8_t*)data, strlen(data));
 }
 
+#ifdef FURI_LOG_MARK_FORMATS
+// Only the machine build supplies these symbols. Other builds and formats from
+// apps use normal strings. See scripts/fbt/asm_logs.py for the table layout.
+extern const uint8_t __furi_log_formats__[] __attribute__((weak));
+extern const uint8_t __furi_log_formats_end__[] __attribute__((weak));
+extern const uint16_t __furi_log_words__[] __attribute__((weak));
+
+static char* furi_log_unpack_format(const char* format) {
+    if((uintptr_t)format < (uintptr_t)__furi_log_formats__ ||
+       (uintptr_t)format >= (uintptr_t)__furi_log_formats_end__) {
+        return NULL;
+    }
+
+    const uint8_t* input = (const uint8_t*)format;
+    size_t left = *input++;
+    char* result = malloc(left + 1);
+    char* out = result;
+    while(left && input < __furi_log_formats_end__) {
+        unsigned code = *input++;
+        if(code < 128) {
+            *out++ = code;
+            left--;
+        } else {
+            unsigned start = __furi_log_words__[code - 128];
+            unsigned length = __furi_log_words__[code - 127] - start;
+            if(length > left) break;
+            memcpy(out, (const uint8_t*)__furi_log_words__ + start, length);
+            out += length;
+            left -= length;
+        }
+    }
+    *out = '\0';
+    return result;
+}
+#endif
+
 void furi_log_print_format(FuriLogLevel level, const char* tag, const char* format, ...) {
     do {
         if(level > furi_log.log_level) {
@@ -155,7 +192,13 @@ void furi_log_print_format(FuriLogLevel level, const char* tag, const char* form
 
         va_list args;
         va_start(args, format);
+#ifdef FURI_LOG_MARK_FORMATS
+        char* unpacked = furi_log_unpack_format(format);
+        furi_string_vprintf(string, unpacked ? unpacked : format, args);
+        if(unpacked) free(unpacked);
+#else
         furi_string_vprintf(string, format, args);
+#endif
         va_end(args);
 
         furi_log_puts(furi_string_get_cstr(string));

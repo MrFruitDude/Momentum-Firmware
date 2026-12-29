@@ -238,38 +238,46 @@ subghz_block_generic_get_preset_name:
 	.section	.rodata.subghz_block_generic_serialize_common.str1.1,"aMS",%progbits,1
 .LC11:
 	.ascii	"Flipper SubGhz Key File\000"
+@ Furi log format
 .LC12:
 	.ascii	"Unable to add header\000"
 .LC13:
 	.ascii	"SubGhzBlockGeneric\000"
 .LC14:
 	.ascii	"Frequency\000"
+@ Furi log format
 .LC15:
 	.ascii	"Unable to add Frequency\000"
 .LC16:
 	.ascii	"Preset\000"
+@ Furi log format
 .LC17:
 	.ascii	"Unable to add Preset\000"
 .LC18:
 	.ascii	"CC1101\000"
 .LC19:
 	.ascii	"Custom_preset_module\000"
+@ Furi log format
 .LC20:
 	.ascii	"Unable to add Custom_preset_module\000"
 .LC21:
 	.ascii	"Custom_preset_data\000"
+@ Furi log format
 .LC22:
 	.ascii	"Unable to add Custom_preset_data\000"
 .LC23:
 	.ascii	"Lat\000"
+@ Furi log format
 .LC24:
 	.ascii	"Unable to add Lat\000"
 .LC25:
 	.ascii	"Lon\000"
+@ Furi log format
 .LC26:
 	.ascii	"Unable to add Lon\000"
 .LC27:
 	.ascii	"Protocol\000"
+@ Furi log format
 .LC28:
 	.ascii	"Unable to add Protocol\000"
 	.section	.text.subghz_block_generic_serialize_common,"ax",%progbits
@@ -431,16 +439,19 @@ subghz_block_generic_serialize_common:
 	.section	.rodata.subghz_block_generic_serialize.str1.1,"aMS",%progbits,1
 .LC29:
 	.ascii	"Bit\000"
+@ Furi log format
 .LC30:
 	.ascii	"Unable to add Bit\000"
 .LC31:
 	.ascii	"Key\000"
+@ Furi log format
 .LC32:
 	.ascii	"Unable to add Key\000"
 .LC33:
 	.ascii	"Nice FloR-S\000"
 .LC34:
 	.ascii	"Data\000"
+@ Furi log format
 .LC35:
 	.ascii	"Unable to add Data\000"
 	.section	.text.subghz_block_generic_serialize,"ax",%progbits
@@ -554,6 +565,7 @@ subghz_block_generic_serialize:
 	.word	.LC35
 	.size	subghz_block_generic_serialize, .-subghz_block_generic_serialize
 	.section	.rodata.subghz_block_rewind.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC36:
 	.ascii	"Rewind error\000"
 	.section	.text.subghz_block_rewind,"ax",%progbits
@@ -584,8 +596,10 @@ subghz_block_rewind:
 	.word	.LC13
 	.size	subghz_block_rewind, .-subghz_block_rewind
 	.section	.rodata.subghz_block_generic_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC37:
 	.ascii	"Missing Bit\000"
+@ Furi log format
 .LC38:
 	.ascii	"Missing Key\000"
 	.section	.text.subghz_block_generic_deserialize,"ax",%progbits
@@ -664,6 +678,7 @@ subghz_block_generic_deserialize:
 	.word	.LC38
 	.size	subghz_block_generic_deserialize, .-subghz_block_generic_deserialize
 	.section	.rodata.subghz_block_generic_deserialize_check_count_bit.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC39:
 	.ascii	"Wrong number of bits in key\000"
 	.section	.text.subghz_block_generic_deserialize_check_count_bit,"ax",%progbits
@@ -706,6 +721,7 @@ subghz_block_generic_deserialize_check_count_bit:
 	.word	.LC13
 	.size	subghz_block_generic_deserialize_check_count_bit, .-subghz_block_generic_deserialize_check_count_bit
 	.section	.rodata.subghz_block_update_hex64.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC40:
 	.ascii	"Unable to update %s\000"
 	.section	.text.subghz_block_update_hex64,"ax",%progbits
@@ -747,6 +763,7 @@ subghz_block_update_hex64:
 	.section	.rodata.subghz_block_read_te.str1.1,"aMS",%progbits,1
 .LC41:
 	.ascii	"TE\000"
+@ Furi log format
 .LC42:
 	.ascii	"Missing TE\000"
 	.section	.text.subghz_block_read_te,"ax",%progbits
@@ -830,6 +847,7 @@ subghz_block_read_counter_mode:
 	.word	.LC43
 	.size	subghz_block_read_counter_mode, .-subghz_block_read_counter_mode
 	.section	.rodata.subghz_block_read_data_2.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC44:
 	.ascii	"Missing Data\000"
 	.section	.text.subghz_block_read_data_2,"ax",%progbits

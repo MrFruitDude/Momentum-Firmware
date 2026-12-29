@@ -136,7 +136,8 @@ static bool storage_open_or_wait(
         furi_event_flag_free(event);
     }
 
-    FURI_LOG_T(
+    furi_log_print_format(
+        FuriLogLevelTrace,
         TAG,
         (open_mode == STORAGE_OPEN_DIR) ? "Dir %p - %p open (%s)" : "File %p - %p open (%s)",
         (void*)((uint32_t)file - SRAM_BASE),

@@ -18,6 +18,7 @@
 	.file	"rpc_property.c"
 	.text
 	.section	.rodata.rpc_system_property_get_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"GetProperty\000"
 .LC1:

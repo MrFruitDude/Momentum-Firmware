@@ -397,10 +397,12 @@ mf_ultralight_poller_read_page:
 	b	.L47
 	.size	mf_ultralight_poller_read_page, .-mf_ultralight_poller_read_page
 	.section	.rodata.mf_ultralight_poller_read_page_from_sector.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Failed to issue sector select command\000"
 .LC1:
 	.ascii	"MfUltralightPoller\000"
+@ Furi log format
 .LC2:
 	.ascii	"Sector %u select NAK'd\000"
 	.section	.text.mf_ultralight_poller_read_page_from_sector,"ax",%progbits
@@ -551,6 +553,7 @@ mf_ultralight_poller_write_page:
 	b	.L64
 	.size	mf_ultralight_poller_write_page, .-mf_ultralight_poller_write_page
 	.section	.rodata.mf_ultralight_poller_read_version.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Read Version failed: %zu\000"
 	.section	.text.mf_ultralight_poller_read_version,"ax",%progbits

@@ -119,6 +119,7 @@ mf_desfire_poller_send_chunks:
 	ldr	pc, [sp], #4
 	.size	mf_desfire_poller_send_chunks, .-mf_desfire_poller_send_chunks
 	.section	.rodata.mf_desfire_poller_read_file.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Read %zu out of %zu bytes\000"
 .LC1:
@@ -1008,8 +1009,10 @@ mf_desfire_poller_read_file_records:
 	pop	{r4, pc}
 	.size	mf_desfire_poller_read_file_records, .-mf_desfire_poller_read_file_records
 	.section	.rodata.mf_desfire_poller_read_file_data_multi.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
-	.ascii	"Can't read file %zu data without authentication\000"
+	.ascii	"Can't read file %zu data without authen"
+	.ascii	"tication\000"
 	.section	.text.mf_desfire_poller_read_file_data_multi,"ax",%progbits
 	.align	1
 	.global	mf_desfire_poller_read_file_data_multi
@@ -1152,13 +1155,17 @@ mf_desfire_poller_read_file_data_multi:
 	.word	.LC1
 	.size	mf_desfire_poller_read_file_data_multi, .-mf_desfire_poller_read_file_data_multi
 	.section	.rodata.mf_desfire_poller_read_application.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
-	.ascii	"Auth is required to read master key settings and ap"
-	.ascii	"p ids\000"
+	.ascii	"Auth is required to read master key set"
+	.ascii	"tings and app ids\000"
+@ Furi log format
 .LC4:
 	.ascii	"Failed to read key version: %d\000"
+@ Furi log format
 .LC5:
 	.ascii	"Failed to read file ids: %d\000"
+@ Furi log format
 .LC6:
 	.ascii	"Failed to read file settings: %d\000"
 	.section	.text.mf_desfire_poller_read_application,"ax",%progbits
@@ -1249,8 +1256,10 @@ mf_desfire_poller_read_application:
 	.word	.LC6
 	.size	mf_desfire_poller_read_application, .-mf_desfire_poller_read_application
 	.section	.rodata.mf_desfire_poller_read_applications.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"Selecting app %zu\000"
+@ Furi log format
 .LC8:
 	.ascii	"Reading app %zu\000"
 	.section	.text.mf_desfire_poller_read_applications,"ax",%progbits

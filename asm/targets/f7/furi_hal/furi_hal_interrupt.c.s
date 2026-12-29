@@ -81,6 +81,7 @@ NVIC_EncodePriority.constprop.0:
 	bx	lr
 	.size	NVIC_EncodePriority.constprop.0, .-NVIC_EncodePriority.constprop.0
 	.section	.rodata.furi_hal_interrupt_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Init OK\000"
 .LC1:
@@ -1016,8 +1017,10 @@ HSEM_IRQHandler:
 	.word	-536866816
 	.size	HSEM_IRQHandler, .-HSEM_IRQHandler
 	.section	.rodata.TAMP_STAMP_LSECSS_IRQHandler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"LSE CSS fired: resetting system\000"
+@ Furi log format
 .LC3:
 	.ascii	"LSE CSS fired: but LSE is alive\000"
 	.section	.text.TAMP_STAMP_LSECSS_IRQHandler,"ax",%progbits
@@ -1099,6 +1102,7 @@ RCC_IRQHandler:
 	.word	-536866816
 	.size	RCC_IRQHandler, .-RCC_IRQHandler
 	.section	.rodata.NMI_Handler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"HSE CSS fired: resetting system\000"
 	.section	.text.NMI_Handler,"ax",%progbits

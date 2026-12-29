@@ -557,10 +557,12 @@ subghz_setting_get_inx_preset_by_name:
 	.section	.rodata.subghz_setting_load_custom_preset.str1.1,"aMS",%progbits,1
 .LC6:
 	.ascii	"Custom_preset_data\000"
+@ Furi log format
 .LC7:
 	.ascii	"Integrity error Custom_preset_data\000"
 .LC8:
 	.ascii	"SubGhzSetting\000"
+@ Furi log format
 .LC9:
 	.ascii	"Missing Custom_preset_data\000"
 	.section	.text.subghz_setting_load_custom_preset,"ax",%progbits
@@ -642,44 +644,59 @@ subghz_setting_load_custom_preset:
 	.section	.rodata.subghz_setting_load.str1.1,"aMS",%progbits,1
 .LC10:
 	.ascii	"storage\000"
+@ Furi log format
 .LC11:
 	.ascii	"File is not used %s\000"
+@ Furi log format
 .LC12:
 	.ascii	"Missing or incorrect header\000"
 .LC13:
 	.ascii	"Flipper SubGhz Setting File\000"
+@ Furi log format
 .LC14:
 	.ascii	"Type or version mismatch\000"
 .LC15:
 	.ascii	"Add_standard_frequencies\000"
+@ Furi log format
 .LC16:
 	.ascii	"Skipping standard frequencies\000"
+@ Furi log format
 .LC17:
 	.ascii	"Adding standard frequencies\000"
+@ Furi log format
 .LC18:
 	.ascii	"Rewind error\000"
+@ Furi log format
 .LC19:
 	.ascii	"Frequency loaded %lu\000"
+@ Furi log format
 .LC20:
 	.ascii	"Frequency not supported %lu\000"
 .LC21:
 	.ascii	"Frequency\000"
+@ Furi log format
 .LC22:
 	.ascii	"Hopper frequency loaded %lu\000"
+@ Furi log format
 .LC23:
 	.ascii	"Hopper frequency not supported %lu\000"
 .LC24:
 	.ascii	"Hopper_frequency\000"
 .LC25:
 	.ascii	"Default_frequency\000"
+@ Furi log format
 .LC26:
 	.ascii	"Custom preset loaded %s\000"
 .LC27:
 	.ascii	"Custom_preset_name\000"
+@ Furi log format
 .LC28:
-	.ascii	"Empty static frequency list, loading default ones\000"
+	.ascii	"Empty static frequency list, loading de"
+	.ascii	"fault ones\000"
+@ Furi log format
 .LC29:
-	.ascii	"Empty hopper frequency list, loading default ones\000"
+	.ascii	"Empty hopper frequency list, loading de"
+	.ascii	"fault ones\000"
 	.section	.text.subghz_setting_load,"ax",%progbits
 	.align	1
 	.global	subghz_setting_load
@@ -1223,8 +1240,10 @@ subghz_setting_get_default_frequency:
 	b	subghz_setting_get_frequency
 	.size	subghz_setting_get_default_frequency, .-subghz_setting_get_default_frequency
 	.section	.rodata.subghz_setting_customs_presets_to_log.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC30:
-	.ascii	"Logging loaded presets allow only Debug build\000"
+	.ascii	"Logging loaded presets allow only Debug"
+	.ascii	" build\000"
 	.section	.text.subghz_setting_customs_presets_to_log,"ax",%progbits
 	.align	1
 	.global	subghz_setting_customs_presets_to_log

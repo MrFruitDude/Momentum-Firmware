@@ -528,10 +528,12 @@ furi_hal_subghz_get_data_gpio:
 	.word	gpio_cc1101_g0
 	.size	furi_hal_subghz_get_data_gpio, .-furi_hal_subghz_get_data_gpio
 	.section	.rodata.furi_hal_subghz_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Init OK\000"
 .LC1:
 	.ascii	"FuriHalSubGhz\000"
+@ Furi log format
 .LC2:
 	.ascii	"Init Fail\000"
 	.section	.text.furi_hal_subghz_init,"ax",%progbits
@@ -1033,10 +1035,13 @@ furi_hal_subghz_reset:
 	.word	gpio_cc1101_g0
 	.size	furi_hal_subghz_reset, .-furi_hal_subghz_reset
 	.section	.rodata.furi_hal_subghz_load_custom_preset.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Loading custom preset\000"
+@ Furi log format
 .LC5:
 	.ascii	"Reg[%lu]: %02X=%02X\000"
+@ Furi log format
 .LC6:
 	.ascii	"PA[%u]:  %02X\000"
 	.section	.text.furi_hal_subghz_load_custom_preset,"ax",%progbits
@@ -1391,14 +1396,22 @@ furi_hal_subghz_is_frequency_valid:
 	.word	213000000
 	.size	furi_hal_subghz_is_frequency_valid, .-furi_hal_subghz_is_frequency_valid
 	.section	.rodata.furi_hal_subghz_check_tx.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
-	.ascii	"Frequency blocked - outside supported range\000"
+	.ascii	"Frequency blocked - outside supported r"
+	.ascii	"ange\000"
+@ Furi log format
 .LC8:
-	.ascii	"Frequency blocked - outside default range\000"
+	.ascii	"Frequency blocked - outside default ran"
+	.ascii	"ge\000"
+@ Furi log format
 .LC9:
-	.ascii	"Frequency blocked - region not provisioned\000"
+	.ascii	"Frequency blocked - region not provisio"
+	.ascii	"ned\000"
+@ Furi log format
 .LC10:
-	.ascii	"Frequency blocked - outside region range\000"
+	.ascii	"Frequency blocked - outside region rang"
+	.ascii	"e\000"
 	.section	.text.furi_hal_subghz_check_tx,"ax",%progbits
 	.align	1
 	.global	furi_hal_subghz_check_tx
@@ -2121,9 +2134,10 @@ furi_hal_subghz_is_async_tx_complete:
 	.size	furi_hal_subghz_is_async_tx_complete, .-furi_hal_subghz_is_async_tx_complete
 	.global	__aeabi_ul2f
 	.section	.rodata.furi_hal_subghz_stop_async_tx.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC13:
-	.ascii	"Async TX Radio stats: on %0.0fus, off %0.0fus, Duty"
-	.ascii	"Cycle: %0.0f%%\000"
+	.ascii	"Async TX Radio stats: on %0.0fus, off %"
+	.ascii	"0.0fus, DutyCycle: %0.0f%%\000"
 	.global	__aeabi_f2d
 	.global	__aeabi_ul2d
 	.section	.text.furi_hal_subghz_stop_async_tx,"ax",%progbits

@@ -110,6 +110,7 @@ lfrfid_search_data:
 	.word	.LC4
 	.size	lfrfid_search_data, .-lfrfid_search_data
 	.section	.rodata.iso_3166_get_two_letter.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"Not enough data for two-letter code\000"
 .LC6:
@@ -168,6 +169,7 @@ iso_3166_get_two_letter:
 	.word	.LC6
 	.size	iso_3166_get_two_letter, .-iso_3166_get_two_letter
 	.section	.rodata.iso_3166_get_three_letter.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"Not enough data for three-letter code\000"
 	.section	.text.iso_3166_get_three_letter,"ax",%progbits
@@ -227,6 +229,7 @@ iso_3166_get_three_letter:
 	.word	.LC6
 	.size	iso_3166_get_three_letter, .-iso_3166_get_three_letter
 	.section	.rodata.iso_3166_get_full_name.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
 	.ascii	"Not enough data for full name\000"
 	.section	.text.iso_3166_get_full_name,"ax",%progbits

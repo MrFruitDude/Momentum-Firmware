@@ -185,8 +185,10 @@ update_operation_get_current_package_manifest_path:
 	.ascii	"storage\000"
 .LC5:
 	.ascii	"/int\000"
+@ Furi log format
 .LC6:
-	.ascii	"Manifest pointer check failed: '%s' != '%s'\000"
+	.ascii	"Manifest pointer check failed: '%s' != "
+	.ascii	"'%s'\000"
 .LC7:
 	.ascii	"update\000"
 	.section	.text.update_operation_prepare,"ax",%progbits

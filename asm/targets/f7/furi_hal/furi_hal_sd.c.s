@@ -473,6 +473,7 @@ sd_spi_get_card_state:
 	.word	sd_last_ok
 	.size	sd_spi_get_card_state, .-sd_spi_get_card_state
 	.section	.rodata.sd_device_access.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"CMD18 failed\000"
 .LC2:

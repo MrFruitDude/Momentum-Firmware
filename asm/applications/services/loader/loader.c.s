@@ -281,6 +281,7 @@ loader_start_app_thread:
 	.word	loader_thread_state_callback
 	.size	loader_start_app_thread, .-loader_start_app_thread
 	.section	.rodata.loader_start_internal_app.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Starting %s\000"
 .LC3:
@@ -364,8 +365,10 @@ loader_make_success_status:
 	.word	.LC4
 	.size	loader_make_success_status, .-loader_make_success_status
 	.section	.rodata.loader_make_status_error.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"Status [%d]: %s\000"
+@ Furi log format
 .LC6:
 	.ascii	"Status [%d]\000"
 	.section	.text.loader_make_status_error,"ax",%progbits
@@ -772,6 +775,7 @@ loader_show_gui_error:
 	.word	.LC21
 	.size	loader_show_gui_error, .-loader_show_gui_error
 	.section	.rodata.loader_do_emit_queue_empty_event.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC22:
 	.ascii	"Launch queue empty\000"
 	.section	.text.loader_do_emit_queue_empty_event,"ax",%progbits
@@ -821,12 +825,15 @@ loader_do_emit_queue_empty_event:
 	.ascii	"Apps\000"
 .LC29:
 	.ascii	"Bad USB\000"
+@ Furi log format
 .LC30:
 	.ascii	"Loading %s\000"
 .LC31:
 	.ascii	"Preload failed, %s: %s\000"
+@ Furi log format
 .LC32:
 	.ascii	"Mapping\000"
+@ Furi log format
 .LC33:
 	.ascii	"Loaded in %zums\000"
 .LC34:
@@ -838,10 +845,12 @@ loader_do_emit_queue_empty_event:
 	.ascii	"Continue\000"
 .LC37:
 	.ascii	"Cancel\000"
+@ Furi log format
 .LC38:
 	.ascii	"Starting app\000"
 .LC39:
 	.ascii	"Plugin %s is not runnable\000"
+@ Furi log format
 .LC40:
 	.ascii	"Triggering BP for debugger\000"
 .LC41:
@@ -1272,6 +1281,7 @@ loader_do_start_by_name:
 	.word	.LC41
 	.size	loader_do_start_by_name, .-loader_do_start_by_name
 	.section	.rodata.loader_do_next_deferred_launch_if_available.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC43:
 	.ascii	"Deferred launch: %s\000"
 	.section	.text.loader_do_next_deferred_launch_if_available,"ax",%progbits
@@ -1800,12 +1810,16 @@ loader_clear_launch_queue:
 	.ascii	"gui\000"
 .LC45:
 	.ascii	"loader\000"
+@ Furi log format
 .LC46:
 	.ascii	"Executing system start hooks\000"
+@ Furi log format
 .LC47:
 	.ascii	"Starting autorun app: %s\000"
+@ Furi log format
 .LC48:
 	.ascii	"App returned: %li\000"
+@ Furi log format
 .LC49:
 	.ascii	"Application stopped. Free heap: %zu\000"
 	.section	.text.loader_srv,"ax",%progbits

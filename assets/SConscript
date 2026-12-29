@@ -76,6 +76,15 @@ assetsenv.Alias("proto_ver", proto_ver)
 assets_parts = (icons, proto, dolphin_blocking, dolphin_internal, proto_ver)
 env.Replace(FW_ASSETS_HEADERS=assets_parts)
 
+if assetsenv["IS_BASE_FIRMWARE"]:
+    text = assetsenv.Dir("#/applications/main/acres_guardian/text")
+    guardian = assetsenv.Command(
+        "${ASSETS_WORK_DIR}/ag_text.h",
+        [text.File("pack.py"), text.File("translations.json"), *text.glob("help_*.txt")],
+        Action("${PYTHON3} $SOURCE $TARGET", "\tTEXT\t$TARGET"),
+    )
+    env.Replace(FW_ASSETS_HEADERS=(*assets_parts, guardian))
+
 assetslib = assetsenv.Library("fw${FW_LIB_NAME}", assets_parts)
 assetsenv.Install("${LIB_DIST_DIR}", assetslib)
 

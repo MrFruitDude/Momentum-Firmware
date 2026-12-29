@@ -24,20 +24,29 @@
 	.ascii	"storage\000"
 .LC2:
 	.ascii	"/ext/apps_data/subghz_gps/plugins/subghz_gps.fal\000"
+@ Furi log format
 .LC3:
-	.ascii	"Failed to preload GPS plugin. Code: %d\015\012\000"
+	.ascii	"Failed to preload GPS plugin. Code: %d\015"
+	.ascii	"\012\000"
 .LC4:
 	.ascii	"SubGhzGPS\000"
+@ Furi log format
 .LC5:
-	.ascii	"GPS plugin file is not a library\015\012\000"
+	.ascii	"GPS plugin file is not a library\015\012"
+	.ascii	"\000"
+@ Furi log format
 .LC6:
-	.ascii	"Failed to load GPS plugin file. Code %d\015\012\000"
+	.ascii	"Failed to load GPS plugin file. Code %d"
+	.ascii	"\015\012\000"
 .LC7:
 	.ascii	"subghz_gps\000"
+@ Furi log format
 .LC8:
 	.ascii	"GPS plugin type doesn't match\015\012\000"
+@ Furi log format
 .LC9:
-	.ascii	"GPS plugin version %lu doesn't match\015\012\000"
+	.ascii	"GPS plugin version %lu doesn't match\015"
+	.ascii	"\012\000"
 	.section	.text.subghz_gps_plugin_init,"ax",%progbits
 	.align	1
 	.global	subghz_gps_plugin_init

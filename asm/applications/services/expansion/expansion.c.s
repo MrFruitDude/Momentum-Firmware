@@ -121,6 +121,7 @@ expansion_control:
 	.word	expansion_control_handlers
 	.size	expansion_control, .-expansion_control
 	.section	.rodata.expansion_control_handler_set_listen_serial.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Listen serial changed to %s\000"
 .LC1:
@@ -284,6 +285,7 @@ expansion_control_handler_module_connected:
 	.word	expansion_worker_callback
 	.size	expansion_control_handler_module_connected, .-expansion_control_handler_module_connected
 	.section	.rodata.expansion_control_handler_enable.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Detection enabled on %s\000"
 	.section	.text.expansion_control_handler_enable,"ax",%progbits
@@ -330,6 +332,7 @@ expansion_control_handler_enable:
 	.word	.LC2
 	.size	expansion_control_handler_enable, .-expansion_control_handler_enable
 	.section	.rodata.expansion_control_handler_disable.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Detection disabled\000"
 	.section	.text.expansion_control_handler_disable,"ax",%progbits
@@ -494,6 +497,7 @@ expansion_enable:
 	.ascii	"expansion\000"
 .LC5:
 	.ascii	"storage\000"
+@ Furi log format
 .LC6:
 	.ascii	"SD Card not ready, skipping settings\000"
 	.section	.text.expansion_on_system_start,"ax",%progbits

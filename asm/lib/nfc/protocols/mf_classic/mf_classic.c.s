@@ -1784,6 +1784,7 @@ mf_classic_is_allowed_access_data_block:
 	b	.L269
 	.size	mf_classic_is_allowed_access_data_block, .-mf_classic_is_allowed_access_data_block
 	.section	.rodata.mf_classic_is_allowed_access.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
 	.ascii	"AC: %02X\000"
 .LC9:

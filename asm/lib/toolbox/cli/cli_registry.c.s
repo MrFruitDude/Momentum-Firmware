@@ -707,18 +707,21 @@ cli_registry_remove_external_commands:
 	pop	{r4, r5, r6, r7, pc}
 	.size	cli_registry_remove_external_commands, .-cli_registry_remove_external_commands
 	.section	.rodata.cli_registry_reload_external_commands.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Reloading ext commands\000"
 .LC4:
 	.ascii	"CliRegistry\000"
 .LC5:
 	.ascii	"storage\000"
+@ Furi log format
 .LC6:
 	.ascii	"Plugin: %s\000"
 .LC7:
 	.ascii	".fal\000"
 .LC8:
 	.ascii	"\000"
+@ Furi log format
 .LC9:
 	.ascii	"Done reloading ext commands\000"
 	.section	.text.cli_registry_reload_external_commands,"ax",%progbits

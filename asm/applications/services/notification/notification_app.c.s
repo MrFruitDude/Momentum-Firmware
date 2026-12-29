@@ -308,6 +308,7 @@ notification_message_save_settings:
 	.ascii	"ascii_events\000"
 .LC3:
 	.ascii	"storage\000"
+@ Furi log format
 .LC4:
 	.ascii	"SD Card not ready, skipping settings\000"
 .LC5:
@@ -316,6 +317,7 @@ notification_message_save_settings:
 	.ascii	"/int/.notification.settings\000"
 .LC7:
 	.ascii	"notification\000"
+@ Furi log format
 .LC9:
 	.ascii	"Incorrect BacklightEnforce use\000"
 	.section	.text.notification_srv,"ax",%progbits

@@ -18,6 +18,7 @@
 	.file	"api_hashtable.cpp"
 	.text
 	.section	.rodata.elf_resolve_from_hashtable.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Can't find symbol with hash %lx @ %p!\000"
 .LC1:

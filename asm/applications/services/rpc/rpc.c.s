@@ -1045,22 +1045,30 @@ rpc_send_and_release_empty:
 	.section	.rodata.rpc_session_worker.str1.1,"aMS",%progbits,1
 .LC4:
 	.ascii	"(none)\000"
+@ Furi log format
 .LC5:
 	.ascii	"Session started\000"
 .LC6:
 	.ascii	"RpcSrv\000"
+@ Furi log format
 .LC7:
-	.ascii	"Message(%d) decoded, but not implemented\000"
+	.ascii	"Message(%d) decoded, but not implemente"
+	.ascii	"d\000"
+@ Furi log format
 .LC8:
 	.ascii	"Decode failed, error: '%.128s'\000"
+@ Furi log format
 .LC9:
-	.ascii	"BLE session closed due to a decode error\000"
+	.ascii	"BLE session closed due to a decode erro"
+	.ascii	"r\000"
 .LC10:
 	.ascii	"RPC\000"
 .LC11:
 	.ascii	"bt\000"
+@ Furi log format
 .LC12:
 	.ascii	"Finished disconnecting the BLE session\000"
+@ Furi log format
 .LC13:
 	.ascii	"Session terminated\000"
 	.section	.text.rpc_session_worker,"ax",%progbits
@@ -1220,8 +1228,10 @@ rpc_session_worker:
 	.word	.LC4
 	.size	rpc_session_worker, .-rpc_session_worker
 	.section	.rodata.rpc_close_session_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC14:
-	.ascii	"Session stop isn't processed by transport layer\000"
+	.ascii	"Session stop isn't processed by transpo"
+	.ascii	"rt layer\000"
 	.section	.text.rpc_close_session_process,"ax",%progbits
 	.align	1
 	.syntax unified

@@ -49,12 +49,14 @@ subghz_scene_read_raw_callback_end_tx:
 	b	view_dispatcher_send_custom_event
 	.size	subghz_scene_read_raw_callback_end_tx, .-subghz_scene_read_raw_callback_end_tx
 	.section	.rodata.subghz_scene_read_raw_update_filename.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Rewind error\000"
 .LC1:
 	.ascii	"SubGhzSceneReadRAW\000"
 .LC2:
 	.ascii	"File_name\000"
+@ Furi log format
 .LC3:
 	.ascii	"Missing File_name\000"
 	.section	.text.subghz_scene_read_raw_update_filename,"ax",%progbits

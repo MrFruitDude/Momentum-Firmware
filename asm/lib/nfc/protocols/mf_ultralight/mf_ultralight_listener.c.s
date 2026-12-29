@@ -109,6 +109,7 @@ mf_ultralight_listener_free:
 	b	free
 	.size	mf_ultralight_listener_free, .-mf_ultralight_listener_free
 	.section	.rodata.mf_ultralight_c_authenticate_handler_p1.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"CMD_ULC_AUTH_1\000"
 .LC1:
@@ -188,6 +189,7 @@ mf_ultralight_c_authenticate_handler_p1:
 	.word	mf_ultralight_c_authenticate_handler_p2
 	.size	mf_ultralight_c_authenticate_handler_p1, .-mf_ultralight_c_authenticate_handler_p1
 	.section	.rodata.mf_ultralight_sector_select_handler_p1.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"CMD_SEC_SEL_1\000"
 	.section	.text.mf_ultralight_sector_select_handler_p1,"ax",%progbits
@@ -233,6 +235,7 @@ mf_ultralight_sector_select_handler_p1:
 	.word	mf_ultralight_sector_select_handler_p2
 	.size	mf_ultralight_sector_select_handler_p1, .-mf_ultralight_sector_select_handler_p1
 	.section	.rodata.mf_ultralight_sector_select_handler_p2.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"CMD_SEC_SEL_2\000"
 	.section	.text.mf_ultralight_sector_select_handler_p2,"ax",%progbits
@@ -275,6 +278,7 @@ mf_ultralight_sector_select_handler_p2:
 	.word	.LC1
 	.size	mf_ultralight_sector_select_handler_p2, .-mf_ultralight_sector_select_handler_p2
 	.section	.rodata.mf_ultralight_c_authenticate_handler_p2.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"CMD_ULC_AUTH_2\000"
 	.section	.text.mf_ultralight_c_authenticate_handler_p2,"ax",%progbits
@@ -375,6 +379,7 @@ mf_ultralight_c_authenticate_handler_p2:
 	.word	.LC1
 	.size	mf_ultralight_c_authenticate_handler_p2, .-mf_ultralight_c_authenticate_handler_p2
 	.section	.rodata.mf_ultralight_listener_vcsl_handler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"CMD_VCSL\000"
 	.section	.text.mf_ultralight_listener_vcsl_handler,"ax",%progbits
@@ -426,6 +431,7 @@ mf_ultralight_listener_vcsl_handler:
 	.word	.LC5
 	.size	mf_ultralight_listener_vcsl_handler, .-mf_ultralight_listener_vcsl_handler
 	.section	.rodata.mf_ultralight_listener_check_tearing_handler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"CMD_CHECK_TEARING\000"
 	.section	.text.mf_ultralight_listener_check_tearing_handler,"ax",%progbits
@@ -555,6 +561,7 @@ mf_ultralight_listener_perform_write:
 	b	.L56
 	.size	mf_ultralight_listener_perform_write, .-mf_ultralight_listener_perform_write
 	.section	.rodata.mf_ultralight_listener_increase_counter_handler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"CMD_INCR_CNT\000"
 	.section	.text.mf_ultralight_listener_increase_counter_handler,"ax",%progbits
@@ -627,6 +634,7 @@ mf_ultralight_listener_increase_counter_handler:
 	.word	.LC1
 	.size	mf_ultralight_listener_increase_counter_handler, .-mf_ultralight_listener_increase_counter_handler
 	.section	.rodata.mf_ultralight_listener_auth_handler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
 	.ascii	"CMD_AUTH\000"
 	.section	.text.mf_ultralight_listener_auth_handler,"ax",%progbits
@@ -703,6 +711,7 @@ mf_ultralight_listener_auth_handler:
 	.word	.LC1
 	.size	mf_ultralight_listener_auth_handler, .-mf_ultralight_listener_auth_handler
 	.section	.rodata.mf_ultralight_listener_read_counter_handler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC9:
 	.ascii	"CMD_READ_CNT\000"
 	.section	.text.mf_ultralight_listener_read_counter_handler,"ax",%progbits
@@ -917,6 +926,7 @@ mf_ultralight_listener_run:
 	.word	mf_ultralight_command
 	.size	mf_ultralight_listener_run, .-mf_ultralight_listener_run
 	.section	.rodata.mf_ultralight_listener_fast_write_handler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
 	.ascii	"CMD_FAST_WRITE\000"
 	.section	.text.mf_ultralight_listener_fast_write_handler,"ax",%progbits
@@ -967,6 +977,7 @@ mf_ultralight_listener_fast_write_handler:
 	.word	.LC1
 	.size	mf_ultralight_listener_fast_write_handler, .-mf_ultralight_listener_fast_write_handler
 	.section	.rodata.mf_ultralight_comp_write_handler_p2.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC11:
 	.ascii	"CMD_CM_WR_2\000"
 	.section	.text.mf_ultralight_comp_write_handler_p2,"ax",%progbits
@@ -1044,10 +1055,13 @@ mf_ultralight_listener_check_access:
 	pop	{r4, r5, r6, pc}
 	.size	mf_ultralight_listener_check_access, .-mf_ultralight_listener_check_access
 	.section	.rodata.mf_ultralight_listener_write_page_handler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC12:
 	.ascii	"CMD_WRITE page %d\000"
+@ Furi log format
 .LC13:
-	.ascii	"MAGIC: Allowing write to ULC key page %d\000"
+	.ascii	"MAGIC: Allowing write to ULC key page %"
+	.ascii	"d\000"
 	.section	.text.mf_ultralight_listener_write_page_handler,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -1229,6 +1243,7 @@ mf_ultralight_listener_perform_read:
 	b	.L180
 	.size	mf_ultralight_listener_perform_read, .-mf_ultralight_listener_perform_read
 	.section	.rodata.mf_ultralight_listener_fast_read_handler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC14:
 	.ascii	"CMD_FAST_READ\000"
 	.section	.text.mf_ultralight_listener_fast_read_handler,"ax",%progbits
@@ -1333,6 +1348,7 @@ mf_ultralight_listener_fast_read_handler:
 	.word	.LC1
 	.size	mf_ultralight_listener_fast_read_handler, .-mf_ultralight_listener_fast_read_handler
 	.section	.rodata.mf_ultralight_listener_read_page_handler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC15:
 	.ascii	"CMD_READ: %d\000"
 	.section	.text.mf_ultralight_listener_read_page_handler,"ax",%progbits
@@ -1409,6 +1425,7 @@ mf_ultralight_listener_read_page_handler:
 	.word	.LC1
 	.size	mf_ultralight_listener_read_page_handler, .-mf_ultralight_listener_read_page_handler
 	.section	.rodata.mf_ultralight_comp_write_handler_p1.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC16:
 	.ascii	"CMD_CM_WR_1\000"
 	.section	.text.mf_ultralight_comp_write_handler_p1,"ax",%progbits
@@ -1481,6 +1498,7 @@ mf_ultralight_comp_write_handler_p1:
 	.word	mf_ultralight_comp_write_handler_p2
 	.size	mf_ultralight_comp_write_handler_p1, .-mf_ultralight_comp_write_handler_p1
 	.section	.rodata.mf_ultralight_listener_read_signature_handler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC17:
 	.ascii	"CMD_READ_SIG\000"
 	.section	.text.mf_ultralight_listener_read_signature_handler,"ax",%progbits
@@ -1523,6 +1541,7 @@ mf_ultralight_listener_read_signature_handler:
 	.word	.LC17
 	.size	mf_ultralight_listener_read_signature_handler, .-mf_ultralight_listener_read_signature_handler
 	.section	.rodata.mf_ultralight_listener_read_version_handler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC18:
 	.ascii	"CMD_GET_VERSION\000"
 	.section	.text.mf_ultralight_listener_read_version_handler,"ax",%progbits

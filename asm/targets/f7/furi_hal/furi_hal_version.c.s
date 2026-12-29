@@ -125,6 +125,7 @@ furi_hal_version_get_otp_version:
 	.word	536834048
 	.size	furi_hal_version_get_otp_version, .-furi_hal_version_get_otp_version
 	.section	.rodata.furi_hal_version_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Init OK\000"
 .LC3:

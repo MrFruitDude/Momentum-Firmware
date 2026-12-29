@@ -750,12 +750,14 @@ subghz_scene_receiver_on_enter:
 	.word	.LC9
 	.size	subghz_scene_receiver_on_enter, .-subghz_scene_receiver_on_enter
 	.section	.rodata.subghz_scene_receiver_on_event.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
 	.ascii	"Rewind error\000"
 .LC11:
 	.ascii	"SubGhzSceneReceiver\000"
 .LC12:
 	.ascii	"TE\000"
+@ Furi log format
 .LC13:
 	.ascii	"Missing TE\000"
 	.section	.text.subghz_scene_receiver_on_event,"ax",%progbits

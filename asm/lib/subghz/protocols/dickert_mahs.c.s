@@ -321,6 +321,7 @@ subghz_protocol_decoder_dickert_mahs_get_string:
 	.word	.LC2
 	.size	subghz_protocol_decoder_dickert_mahs_get_string, .-subghz_protocol_decoder_dickert_mahs_get_string
 	.section	.rodata.subghz_protocol_decoder_dickert_mahs_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"Wrong number of bits in key\000"
 .LC7:

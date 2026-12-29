@@ -364,6 +364,7 @@ furi_hal_rtc_get_log_baud_rate:
 	.word	1073750016
 	.size	furi_hal_rtc_get_log_baud_rate, .-furi_hal_rtc_get_log_baud_rate
 	.section	.rodata.furi_hal_rtc_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Init OK\000"
 .LC1:

@@ -147,6 +147,7 @@ lfrfid_raw_read_worker_thread:
 	.word	lfrfid_raw_worker_capture
 	.size	lfrfid_raw_read_worker_thread, .-lfrfid_raw_read_worker_thread
 	.section	.rodata.lfrfid_raw_emulate_worker_thread.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"overruns: %zu\000"
 .LC2:

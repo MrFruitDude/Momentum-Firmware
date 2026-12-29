@@ -1,0 +1,63 @@
+COMO USAR
+Varredura rapida (inicio):
+ouve 18 segundos radio
+Sub-GHz, leitores NFC e
+125 kHz, e infravermelho.
+Nao ouve cameras: elas
+usam Wi-Fi ou Bluetooth.
+Use o celular e a placa
+Wi-Fi.
+
+Procurar escutas: percorre
+todas as faixas e lista
+sinais quase sempre
+ligados. OK segue o mais
+forte: a barra sobe quando
+voce chega perto. Torres de
+celular nunca dao ALERTA.
+
+Modo sentinela: deixe o
+Flipper num comodo. Ele
+aprende e depois avisa de
+qualquer sinal NOVO.
+
+Espectro: imagem ao vivo
+das faixas. OK zera.
+
+Verificar o carro: desligue
+todos os celulares e
+espere 10 minutos. Rajadas
+com tudo desligado podem
+ser um rastreador.
+
+Detectar leitor NFC/125k:
+avisa quando um leitor
+liga perto. Normal em
+caixas e portas.
+
+Meu cartao e Testar capa:
+so leitura, nada e copiado
+nem salvo.
+
+Wi-Fi, BT e camera: placa
+ESP32 com Marauder no
+GPIO.
+
+Ajustes e idioma: idioma,
+regiao (faixas das Americas
+ou Europa) e alertas
+(vibra, so luz ou
+silencio).
+
+Tudo fica salvo com data e
+hora no cartao SD:
+apps_data/acres_guardian/
+findings.log
+
+LIMITES
+So escuta: nunca bloqueia
+nem ataca. Uma deteccao e
+uma pista, nao uma prova.
+Use no seu ambiente e nos
+seus aparelhos, seguindo as
+leis locais.

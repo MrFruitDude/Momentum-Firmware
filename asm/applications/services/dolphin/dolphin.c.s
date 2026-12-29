@@ -56,6 +56,7 @@ dolphin_event_send_wait:
 	b	furi_event_flag_free
 	.size	dolphin_event_send_wait, .-dolphin_event_send_wait
 	.section	.rodata.dolphin_update_clear_limits_timer_period.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Daily limits reset in %lu ms\000"
 .LC1:
@@ -117,6 +118,7 @@ dolphin_update_clear_limits_timer_period:
 	.word	.LC1
 	.size	dolphin_update_clear_limits_timer_period, .-dolphin_update_clear_limits_timer_period
 	.section	.rodata.dolphin_flush_timer_callback.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Flush stats\000"
 	.section	.text.dolphin_flush_timer_callback,"ax",%progbits
@@ -144,6 +146,7 @@ dolphin_flush_timer_callback:
 	.word	.LC1
 	.size	dolphin_flush_timer_callback, .-dolphin_flush_timer_callback
 	.section	.rodata.dolphin_clear_limits_timer_callback.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Clear limits\000"
 	.section	.text.dolphin_clear_limits_timer_callback,"ax",%progbits
@@ -173,6 +176,7 @@ dolphin_clear_limits_timer_callback:
 	.word	.LC1
 	.size	dolphin_clear_limits_timer_callback, .-dolphin_clear_limits_timer_callback
 	.section	.rodata.dolphin_butthurt_timer_callback.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Increase butthurt\000"
 	.section	.text.dolphin_butthurt_timer_callback,"ax",%progbits
@@ -639,10 +643,12 @@ dolphin_reload_state:
 	ldr	pc, [sp], #4
 	.size	dolphin_reload_state, .-dolphin_reload_state
 	.section	.rodata.dolphin_srv.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"Skipping start in special boot mode\000"
 .LC7:
 	.ascii	"storage\000"
+@ Furi log format
 .LC8:
 	.ascii	"SD Card not ready, skipping state\000"
 	.section	.text.dolphin_srv,"ax",%progbits

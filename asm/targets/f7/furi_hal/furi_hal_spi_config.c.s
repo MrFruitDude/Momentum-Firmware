@@ -709,6 +709,7 @@ furi_hal_spi_config_deinit_early:
 	.word	furi_hal_spi_bus_d
 	.size	furi_hal_spi_config_deinit_early, .-furi_hal_spi_config_deinit_early
 	.section	.rodata.furi_hal_spi_config_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Init OK\000"
 .LC1:

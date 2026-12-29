@@ -968,14 +968,18 @@ sd_unmount_card:
 	.section	.rodata.sd_mount_card.str1.1,"aMS",%progbits,1
 .LC1:
 	.ascii	"notification\000"
+@ Furi log format
 .LC2:
 	.ascii	"init cycle %d, error: %s\000"
 .LC3:
 	.ascii	"StorageExt\000"
+@ Furi log format
 .LC4:
 	.ascii	"sd init error: %s\000"
+@ Furi log format
 .LC5:
 	.ascii	"card mounted\000"
+@ Furi log format
 .LC6:
 	.ascii	"deleting internal storage directory\000"
 .LC7:
@@ -1239,10 +1243,13 @@ sd_mount_card:
 	.word	.LC2
 	.size	sd_mount_card, .-sd_mount_card
 	.section	.rodata.storage_ext_tick_internal.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
 	.ascii	"card detected\000"
+@ Furi log format
 .LC11:
 	.ascii	"card removed while mounting\000"
+@ Furi log format
 .LC12:
 	.ascii	"card removed\000"
 	.section	.text.storage_ext_tick_internal,"ax",%progbits

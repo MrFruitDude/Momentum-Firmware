@@ -216,6 +216,7 @@ view_port_get_height:
 	.section	.rodata.view_port_enabled_set.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"applications/services/gui/view_port.c\000"
+@ Furi log format
 .LC1:
 	.ascii	"ViewPort lockup: see %s:%d\000"
 .LC2:

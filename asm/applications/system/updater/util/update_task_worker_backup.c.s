@@ -40,20 +40,25 @@ update_task_resource_unpack_cb:
 	.section	.rodata.update_task_worker_backup_restore.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"backup.tar\000"
+@ Furi log format
 .LC1:
 	.ascii	"Cleaning up old manifest\000"
 .LC2:
 	.ascii	"UpdWorkerBackup\000"
 .LC3:
 	.ascii	"/ext/Manifest\000"
+@ Furi log format
 .LC4:
 	.ascii	"No existing manifest\000"
 .LC5:
 	.ascii	"/ext\000"
+@ Furi log format
 .LC6:
 	.ascii	"Removing %s\000"
+@ Furi log format
 .LC7:
 	.ascii	"%s remove failed, cause %s\000"
+@ Furi log format
 .LC8:
 	.ascii	"Removing folder %s\000"
 .LC9:

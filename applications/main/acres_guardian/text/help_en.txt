@@ -1,0 +1,117 @@
+HOW TO USE
+Quick Sweep (start here)
+listens for 18 seconds on
+Sub-GHz remotes and sensors,
+NFC and 125 kHz card
+readers, and infrared. It
+cannot identify cameras.
+
+Bug Sweep: all bands steps
+through every band the radio
+hears (300-348, 387-464 and
+779-928 MHz) again and again
+and lists signals that are on
+nearly all the time, like a
+hidden audio bug. Press OK to
+lock onto the strongest one:
+the bar and clicks grow as
+you get closer. AM and FM
+radio bands are outside the
+Flipper's radio.
+Cell towers and radio towers
+are labeled and never flash
+ALERT. ALERT means an
+unknown always-on signal
+close by. Mark a signal as
+yours in the phone's alert
+list to stop its alerts.
+
+Your normal: save a room as
+normal in the phone's alert
+list. Those signals show as
+"usual" and never ALERT.
+
+Sentry Mode: leave the
+Flipper in a room. It learns
+the room for about 30 passes,
+then logs and buzzes for any
+NEW always-on signal, like a
+bug planted while you were
+out.
+
+Spectrum: a live picture of
+all three bands, with peak
+dots. OK clears the peaks.
+The phone shows it larger
+as a waterfall.
+
+Car Check: turn off every
+phone in the car, then sit
+or drive for 10 minutes. It
+listens on the bands phones
+and cellular GPS trackers
+send on. Bursts with all
+phones off can mean a hidden
+tracker. OK starts over.
+
+Sub-GHz Monitor: bars show
+signal strength on common
+remote and sensor bands. A
+tall bar that stays up is a
+strong transmitter close by.
+Many bands loud at once can
+mean a jammer, like those
+used to block car key fobs.
+
+NFC Reader Detect: alerts
+when a card reader powers up
+near the back of your
+Flipper. Normal at payment
+terminals and doors, worth a
+look anywhere else.
+
+125kHz Reader Detect: the
+same for older access-card
+readers.
+
+Check My NFC Card: shows
+what your own card tells any
+reader. Read-only, nothing
+is saved or copied. If it
+reads through your wallet,
+a blocking sleeve can help.
+Sleeve Test shows whether
+your sleeve or wallet really
+blocks: read the card bare,
+then inside the sleeve.
+Each card counts once and
+shows its type. It keeps
+listening until you press
+Back, so check card after
+card.
+
+IR Watch: shows infrared
+remote signals nearby.
+
+Board alerts: use an ESP32
+running Marauder on GPIO.
+AirTag, glasses and skimmer
+alerts need Bluetooth.
+Motion alerts require the
+Guardian ESP32-CAM sketch.
+
+GPIO & 5V: shows pin states
+and switches 5V for your
+own modules.
+
+Findings are saved to the SD
+card: apps_data/
+acres_guardian/findings.log
+
+LIMITS
+Bluetooth checks need an
+external Bluetooth board.
+A detection is a hint, not
+proof. Use it on your own
+surroundings and gear, and
+follow local laws.

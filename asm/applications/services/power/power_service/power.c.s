@@ -722,12 +722,15 @@ power_update_info:
 	.section	.rodata.power_tick_callback.str1.1,"aMS",%progbits,1
 .LC2:
 	.ascii	"notification\000"
+@ Furi log format
 .LC3:
 	.ascii	"OTG fault detected, disabling OTG\000"
 .LC4:
 	.ascii	"Power\000"
+@ Furi log format
 .LC5:
-	.ascii	"OTG requested but not enabled, enabling OTG\000"
+	.ascii	"OTG requested but not enabled, enabling"
+	.ascii	" OTG\000"
 	.section	.text.power_tick_callback,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -978,8 +981,10 @@ power_auto_poweroff_arm.part.0:
 	.word	power_auto_poweroff_callback
 	.size	power_auto_poweroff_arm.part.0, .-power_auto_poweroff_arm.part.0
 	.section	.rodata.power_auto_poweroff_timer_callback.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
-	.ascii	"We dont auto_power_off until battery is charging\000"
+	.ascii	"We dont auto_power_off until battery is"
+	.ascii	" charging\000"
 	.section	.text.power_auto_poweroff_timer_callback,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -1072,10 +1077,13 @@ power_settings_apply:
 	.section	.rodata.power_message_callback.str1.1,"aMS",%progbits,1
 .LC7:
 	.ascii	"Disconnect USB for safe shutdown\000"
+@ Furi log format
 .LC8:
 	.ascii	"Failed to enable OTG, will try later\000"
+@ Furi log format
 .LC9:
-	.ascii	"Postponing OTG enable: VBUS(%0.1f) >= 4.5v\000"
+	.ascii	"Postponing OTG enable: VBUS(%0.1f) >= 4"
+	.ascii	".5v\000"
 	.global	__aeabi_f2d
 	.section	.text.power_message_callback,"ax",%progbits
 	.align	1
@@ -1279,6 +1287,7 @@ power_loader_callback:
 	bx	lr
 	.size	power_loader_callback, .-power_loader_callback
 	.section	.rodata.power_srv.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
 	.ascii	"Skipping start in special boot mode\000"
 .LC11:
@@ -1291,6 +1300,7 @@ power_loader_callback:
 	.ascii	"ascii_events\000"
 .LC15:
 	.ascii	"storage\000"
+@ Furi log format
 .LC16:
 	.ascii	"SD Card not ready, skipping settings\000"
 .LC17:

@@ -199,6 +199,7 @@ storage_path_trim_trailing_slashes:
 	.word	.LC4
 	.size	storage_path_trim_trailing_slashes, .-storage_path_trim_trailing_slashes
 	.section	.rodata.storage_get_data.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"/any is deprecated, use /ext instead\000"
 .LC6:

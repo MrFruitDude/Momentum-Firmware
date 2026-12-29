@@ -18,20 +18,27 @@
 	.file	"furi_hal_memory.c"
 	.text
 	.section	.rodata.furi_hal_memory_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"SNBRSA workaround\000"
 .LC1:
 	.ascii	"FuriHalMemory\000"
+@ Furi log format
 .LC2:
 	.ascii	"SRAM2A: 0x%p, %lu\000"
+@ Furi log format
 .LC3:
 	.ascii	"SRAM2B: 0x%p, %lu\000"
+@ Furi log format
 .LC4:
 	.ascii	"SRAM2B clear\000"
+@ Furi log format
 .LC5:
 	.ascii	"SRAM2A clear\000"
+@ Furi log format
 .LC6:
 	.ascii	"Enabled\000"
+@ Furi log format
 .LC7:
 	.ascii	"No SRAM2 available\000"
 	.section	.text.furi_hal_memory_init,"ax",%progbits

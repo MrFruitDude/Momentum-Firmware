@@ -216,10 +216,12 @@ str_prefix:
 	pop	{r3, r4, r5, pc}
 	.size	str_prefix, .-str_prefix
 	.section	.rodata.elf_load_section_data.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Not enough memory to load section data\000"
 .LC1:
 	.ascii	"Elf\000"
+@ Furi log format
 .LC2:
 	.ascii	"    seek/read fail\000"
 	.section	.text.elf_load_section_data,"ax",%progbits
@@ -685,6 +687,7 @@ elf_get_trampoline:
 	.word	-268371745
 	.size	elf_get_trampoline, .-elf_get_trampoline
 	.section	.rodata.elf_relocate_symbol.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"  Undefined relocation %d\000"
 @ static bool elf_relocate_symbol(ELFFile* elf, Elf32_Addr relAddr, ELFRelocationTarget* target)
@@ -1156,8 +1159,10 @@ elf_file_alloc:
 	pop	{r4, r5, r6, pc}
 	.size	elf_file_alloc, .-elf_file_alloc
 	.section	.rodata.elf_file_free.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
-	.ascii	"Init array was called, but fini array wasn't\000"
+	.ascii	"Init array was called, but fini array w"
+	.ascii	"asn't\000"
 	.section	.text.elf_file_free,"ax",%progbits
 	.align	1
 	.global	elf_file_free
@@ -1323,10 +1328,12 @@ elf_file_open:
 	.ascii	".rel.ARM.\000"
 .LC9:
 	.ascii	".fast.rel.ARM.\000"
+@ Furi log format
 .LC10:
 	.ascii	"Error loading section '%s'\000"
 .LC11:
 	.ascii	".rel\000"
+@ Furi log format
 .LC12:
 	.ascii	"Unknown link info section '%s'\000"
 .LC13:
@@ -1337,10 +1344,13 @@ elf_file_open:
 	.ascii	".strtab\000"
 .LC16:
 	.ascii	".gnu_debuglink\000"
+@ Furi log format
 .LC17:
 	.ascii	"Not enough memory\000"
+@ Furi log format
 .LC18:
 	.ascii	"No valid sections found\000"
+@ Furi log format
 .LC19:
 	.ascii	"Error loading section\000"
 	.section	.text.elf_file_load_section_table,"ax",%progbits
@@ -1674,25 +1684,35 @@ elf_process_section:
 	b	.L319
 	.size	elf_process_section, .-elf_process_section
 	.section	.rodata.elf_file_load_sections.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC20:
 	.ascii	"Unsupported fast relocation version %d\000"
+@ Furi log format
 .LC21:
-	.ascii	"Failed to resolve address for symbol %s (hash %lX)\000"
+	.ascii	"Failed to resolve address for symbol %s"
+	.ascii	" (hash %lX)\000"
+@ Furi log format
 .LC22:
-	.ascii	"Failed to resolve address for hash %lX (string not "
-	.ascii	"found)\000"
+	.ascii	"Failed to resolve address for hash %lX "
+	.ascii	"(string not found)\000"
+@ Furi log format
 .LC23:
 	.ascii	"  reloc read fail\000"
+@ Furi log format
 .LC24:
 	.ascii	"  symbol read fail\000"
+@ Furi log format
 .LC25:
 	.ascii	"  No symbol address of %s\000"
+@ Furi log format
 .LC26:
 	.ascii	"Error relocating section '%s'\000"
 .LC27:
 	.ascii	".text\000"
+@ Furi log format
 .LC28:
 	.ascii	"No .text section found\000"
+@ Furi log format
 .LC29:
 	.ascii	"Total size of loaded sections: %zu\000"
 	.section	.text.elf_file_load_sections,"ax",%progbits

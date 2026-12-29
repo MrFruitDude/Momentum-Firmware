@@ -86,10 +86,12 @@ gap_extra_beacon_set_config:
 	.word	extra_beacon
 	.size	gap_extra_beacon_set_config, .-gap_extra_beacon_set_config
 	.section	.rodata.gap_extra_beacon_start.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Starting\000"
 .LC1:
 	.ascii	"BleExtraBeacon\000"
+@ Furi log format
 .LC2:
 	.ascii	"Failed to start: 0x%x\000"
 	.section	.text.gap_extra_beacon_start,"ax",%progbits
@@ -179,8 +181,10 @@ gap_extra_beacon_start:
 	.word	.LC2
 	.size	gap_extra_beacon_start, .-gap_extra_beacon_start
 	.section	.rodata.gap_extra_beacon_stop.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Stopping\000"
+@ Furi log format
 .LC4:
 	.ascii	"Failed to stop: 0x%x\000"
 	.section	.text.gap_extra_beacon_stop,"ax",%progbits
@@ -242,6 +246,7 @@ gap_extra_beacon_stop:
 	.word	.LC4
 	.size	gap_extra_beacon_stop, .-gap_extra_beacon_stop
 	.section	.rodata.gap_extra_beacon_set_data.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"Failed updating adv data: %d\000"
 	.section	.text.gap_extra_beacon_set_data,"ax",%progbits
@@ -307,8 +312,10 @@ gap_extra_beacon_set_data:
 	.word	.LC1
 	.size	gap_extra_beacon_set_data, .-gap_extra_beacon_set_data
 	.section	.rodata.gap_extra_beacon_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"Restoring state\000"
+@ Furi log format
 .LC7:
 	.ascii	"Init\000"
 	.section	.text.gap_extra_beacon_init,"ax",%progbits

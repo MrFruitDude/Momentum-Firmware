@@ -261,20 +261,27 @@ iso14443_3a_poller_send_standard_frame:
 	b	iso14443_3a_poller_standard_frame_exchange
 	.size	iso14443_3a_poller_send_standard_frame, .-iso14443_3a_poller_send_standard_frame
 	.section	.rodata.iso14443_3a_poller_activate.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Wrong sens response size\000"
 .LC1:
 	.ascii	"ISO14443_3A\000"
+@ Furi log format
 .LC2:
 	.ascii	"Sdd request failed: %d\000"
+@ Furi log format
 .LC3:
 	.ascii	"Sdd response wrong length\000"
+@ Furi log format
 .LC4:
 	.ascii	"Sel request failed: %d\000"
+@ Furi log format
 .LC5:
 	.ascii	"Sel response wrong length\000"
+@ Furi log format
 .LC6:
 	.ascii	"Sel resp: %02X\000"
+@ Furi log format
 .LC7:
 	.ascii	"Col resolution complete\000"
 	.section	.text.iso14443_3a_poller_activate,"ax",%progbits

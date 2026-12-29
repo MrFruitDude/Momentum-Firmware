@@ -718,22 +718,29 @@ browser_folder_init.isra.0:
 	.word	.LC1
 	.size	browser_folder_init.isra.0, .-browser_folder_init.isra.0
 	.section	.rodata.browser_worker.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"Start\000"
 .LC8:
 	.ascii	"BrowserWorker\000"
 .LC9:
 	.ascii	"/\000"
+@ Furi log format
 .LC10:
 	.ascii	"Config to: %s items: %lu idx: %ld\000"
+@ Furi log format
 .LC11:
 	.ascii	"Enter folder: %s items: %lu idx: %ld\000"
+@ Furi log format
 .LC12:
 	.ascii	"Exit to: %s items: %lu idx: %ld\000"
+@ Furi log format
 .LC13:
 	.ascii	"Refresh folder: %s items: %lu idx: %ld\000"
+@ Furi log format
 .LC14:
 	.ascii	"Load offset: %lu cnt: %lu\000"
+@ Furi log format
 .LC15:
 	.ascii	"End\000"
 	.section	.text.browser_worker,"ax",%progbits

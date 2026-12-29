@@ -254,6 +254,7 @@ furi_hal_i2c_deinit_early:
 	.word	furi_hal_i2c_bus_power
 	.size	furi_hal_i2c_deinit_early, .-furi_hal_i2c_deinit_early
 	.section	.rodata.furi_hal_i2c_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Init OK\000"
 .LC1:

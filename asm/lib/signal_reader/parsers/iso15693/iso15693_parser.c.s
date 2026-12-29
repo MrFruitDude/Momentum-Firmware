@@ -500,6 +500,7 @@ iso15693_parser_stop:
 	.size	iso15693_parser_stop, .-iso15693_parser_stop
 	.section	.rodata.iso15693_parser_run.str1.4,"aMS",%progbits,1
 	.align	2
+@ Furi log format
 .LC0:
 	.ascii	"Frame parse failed\000"
 	.align	2

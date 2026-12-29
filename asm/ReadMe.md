@@ -30,6 +30,8 @@ Then make the machine code again, see [`machine/ReadMe.md`](../machine/ReadMe.md
 
 Functions with the same machine code are only stored once, the other names point to it. This is done inside each library, because some apps link a library on their own.
 
+The generator marks literal log formats with a comment for the machine build. The assembly still contains plain strings. For a format chosen at runtime, call `furi_log_print_format` directly so the generator only marks literals.
+
 With `--no-hand --no-fold` the hand-written functions are left out and nothing is shared. The firmware is then byte for byte the same as the one from C.
 
 ## Size

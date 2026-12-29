@@ -123,6 +123,7 @@ desktop_scene_main_on_enter:
 	.section	.rodata.desktop_scene_main_on_event.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"loader\000"
+@ Furi log format
 .LC1:
 	.ascii	"Thread is already running\000"
 .LC2:

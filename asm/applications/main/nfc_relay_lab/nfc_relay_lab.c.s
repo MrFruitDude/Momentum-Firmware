@@ -154,6 +154,7 @@ ble_send_text:
 	.ascii	"PING\000"
 .LC6:
 	.ascii	"PONG\012\000"
+@ Furi log format
 .LC7:
 	.ascii	"BLE response queued (%d bytes)\000"
 .LC8:
@@ -513,12 +514,14 @@ nfc_listener_callback:
 	.ascii	"bt\000"
 .LC17:
 	.ascii	"/data/.bt_serial.keys\000"
+@ Furi log format
 .LC19:
 	.ascii	"BLE profile start failed\000"
 .LC20:
 	.ascii	"BLE start failed\000"
 .LC21:
 	.ascii	"BLE advertising...\000"
+@ Furi log format
 .LC22:
 	.ascii	"Failed to restore default BLE profile\000"
 	.section	.text.nfc_relay_lab_app,"ax",%progbits

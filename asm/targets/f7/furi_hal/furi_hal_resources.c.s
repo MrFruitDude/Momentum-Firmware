@@ -237,6 +237,7 @@ furi_hal_resources_deinit_early:
 	b	furi_hal_bus_disable
 	.size	furi_hal_resources_deinit_early, .-furi_hal_resources_deinit_early
 	.section	.rodata.furi_hal_resources_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Init OK\000"
 .LC1:

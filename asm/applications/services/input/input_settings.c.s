@@ -20,6 +20,7 @@
 	.section	.rodata.input_settings_load.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"/int/.input.settings\000"
+@ Furi log format
 .LC1:
 	.ascii	"Failed to load file, using defaults\000"
 .LC2:
@@ -86,6 +87,7 @@ input_settings_load:
 	.word	.LC2
 	.size	input_settings_load, .-input_settings_load
 	.section	.rodata.input_settings_save.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Failed to save file\000"
 	.section	.text.input_settings_save,"ax",%progbits

@@ -286,14 +286,17 @@ archive_delete_file:
 	.ascii	"Copy\000"
 .LC5:
 	.ascii	"Move\000"
+@ Furi log format
 .LC6:
 	.ascii	"%s from %s to %s\000"
 .LC7:
 	.ascii	"Archive\000"
 .LC8:
 	.ascii	"/%s%s\000"
+@ Furi log format
 .LC9:
 	.ascii	"%s from %s to %s is DONE\000"
+@ Furi log format
 .LC10:
 	.ascii	"%s from %s to %s failed: %s, Code: %d\000"
 	.section	.text.archive_copy_rename_file_or_dir,"ax",%progbits

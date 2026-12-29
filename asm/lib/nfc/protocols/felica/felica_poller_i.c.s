@@ -283,6 +283,7 @@ felica_poller_write_blocks:
 	.word	200000
 	.size	felica_poller_write_blocks, .-felica_poller_write_blocks
 	.section	.rodata.felica_poller_activate.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Activation failed error: %d\000"
 .LC1:
@@ -344,8 +345,10 @@ felica_poller_activate:
 	.word	.LC1
 	.size	felica_poller_activate, .-felica_poller_activate
 	.section	.rodata.felica_poller_list_service_by_cursor.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
-	.ascii	"List service by cursor failed with error: %d\000"
+	.ascii	"List service by cursor failed with erro"
+	.ascii	"r: %d\000"
 	.section	.text.felica_poller_list_service_by_cursor,"ax",%progbits
 	.align	1
 	.global	felica_poller_list_service_by_cursor
@@ -414,8 +417,10 @@ felica_poller_list_service_by_cursor:
 	.word	.LC1
 	.size	felica_poller_list_service_by_cursor, .-felica_poller_list_service_by_cursor
 	.section	.rodata.felica_poller_list_system_code.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
-	.ascii	"Request system code failed with error: %d\000"
+	.ascii	"Request system code failed with error: "
+	.ascii	"%d\000"
 	.section	.text.felica_poller_list_system_code,"ax",%progbits
 	.align	1
 	.global	felica_poller_list_system_code

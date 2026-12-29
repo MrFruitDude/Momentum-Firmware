@@ -496,6 +496,7 @@ furi_hal_spi_bus_rx:
 	pop	{r4, r5, r6, pc}
 	.size	furi_hal_spi_bus_rx, .-furi_hal_spi_bus_rx
 	.section	.rodata.furi_hal_spi_bus_trx_dma.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"DMA timeout\015\012\000"
 .LC1:

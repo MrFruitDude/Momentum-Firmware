@@ -74,10 +74,12 @@ cli_vcp_data_from_shell:
 	b	cli_vcp_maybe_send_data
 	.size	cli_vcp_data_from_shell, .-cli_vcp_data_from_shell
 	.section	.rodata.cli_vcp_message_received.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Enabling\000"
 .LC1:
 	.ascii	"CliVcp\000"
+@ Furi log format
 .LC2:
 	.ascii	"Disabling\000"
 	.section	.text.cli_vcp_message_received,"ax",%progbits
@@ -240,8 +242,10 @@ cli_vcp_shell_ready:
 	b	cli_vcp_maybe_receive_data
 	.size	cli_vcp_shell_ready, .-cli_vcp_shell_ready
 	.section	.rodata.cli_vcp_internal_event_happened.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Disconnected\000"
+@ Furi log format
 .LC4:
 	.ascii	"Connected\000"
 	.section	.text.cli_vcp_internal_event_happened,"ax",%progbits
@@ -451,6 +455,7 @@ cli_vcp_cdc_tx_done:
 	b	cli_vcp_signal_internal_event
 	.size	cli_vcp_cdc_tx_done, .-cli_vcp_cdc_tx_done
 	.section	.rodata.cli_vcp_srv.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"Skipping start in special boot mode\000"
 .LC6:

@@ -18,6 +18,7 @@
 	.file	"nxp_native_command.c"
 	.text
 	.section	.rodata.nxp_native_command_iso14443_4a_poller.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"RX buffer overflow: ignoring %zu bytes\000"
 .LC1:

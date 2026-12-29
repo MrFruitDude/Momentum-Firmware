@@ -68,6 +68,7 @@ mf_desfire_poller_detect:
 	b	.L6
 	.size	mf_desfire_poller_detect, .-mf_desfire_poller_detect
 	.section	.rodata.mf_desfire_poller_handler_read_success.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Read success.\000"
 .LC1:
@@ -104,6 +105,7 @@ mf_desfire_poller_handler_read_success:
 	.word	.LC1
 	.size	mf_desfire_poller_handler_read_success, .-mf_desfire_poller_handler_read_success
 	.section	.rodata.mf_desfire_poller_handler_read_fail.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Read Failed\000"
 	.section	.text.mf_desfire_poller_handler_read_fail,"ax",%progbits
@@ -140,11 +142,14 @@ mf_desfire_poller_handler_read_fail:
 	.word	.LC1
 	.size	mf_desfire_poller_handler_read_fail, .-mf_desfire_poller_handler_read_fail
 	.section	.rodata.mf_desfire_poller_handler_read_application_ids.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Read application ids success\000"
+@ Furi log format
 .LC4:
-	.ascii	"Read application ids impossible without authenticat"
-	.ascii	"ion\000"
+	.ascii	"Read application ids impossible without"
+	.ascii	" authentication\000"
+@ Furi log format
 .LC5:
 	.ascii	"Failed to read application ids\000"
 	.section	.text.mf_desfire_poller_handler_read_application_ids,"ax",%progbits
@@ -199,11 +204,14 @@ mf_desfire_poller_handler_read_application_ids:
 	.word	.LC5
 	.size	mf_desfire_poller_handler_read_application_ids, .-mf_desfire_poller_handler_read_application_ids
 	.section	.rodata.mf_desfire_poller_handler_read_master_key_settings.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"Read master key settings success\000"
+@ Furi log format
 .LC7:
-	.ascii	"Auth is required to read master key settings and ap"
-	.ascii	"p ids\000"
+	.ascii	"Auth is required to read master key set"
+	.ascii	"tings and app ids\000"
+@ Furi log format
 .LC8:
 	.ascii	"Failed to read master key settings\000"
 	.section	.text.mf_desfire_poller_handler_read_master_key_settings,"ax",%progbits
@@ -263,12 +271,16 @@ mf_desfire_poller_handler_read_master_key_settings:
 	.word	.LC8
 	.size	mf_desfire_poller_handler_read_master_key_settings, .-mf_desfire_poller_handler_read_master_key_settings
 	.section	.rodata.mf_desfire_poller_handler_read_free_memory.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC9:
 	.ascii	"Read free memory success\000"
+@ Furi log format
 .LC10:
 	.ascii	"Read free memory is not present\000"
+@ Furi log format
 .LC11:
 	.ascii	"Read free memory is unsupported\000"
+@ Furi log format
 .LC12:
 	.ascii	"Failed to read free memory\000"
 	.section	.text.mf_desfire_poller_handler_read_free_memory,"ax",%progbits
@@ -476,8 +488,10 @@ mf_desfire_poller_run:
 	.word	mf_desfire_poller_read_handler
 	.size	mf_desfire_poller_run, .-mf_desfire_poller_run
 	.section	.rodata.mf_desfire_poller_handler_read_version.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC13:
 	.ascii	"Read version success\000"
+@ Furi log format
 .LC14:
 	.ascii	"Failed to read version\000"
 	.section	.text.mf_desfire_poller_handler_read_version,"ax",%progbits
@@ -522,8 +536,10 @@ mf_desfire_poller_handler_read_version:
 	.word	.LC14
 	.size	mf_desfire_poller_handler_read_version, .-mf_desfire_poller_handler_read_version
 	.section	.rodata.mf_desfire_poller_handler_read_applications.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC15:
 	.ascii	"Read applications success\000"
+@ Furi log format
 .LC16:
 	.ascii	"Failed to read applications\000"
 	.section	.text.mf_desfire_poller_handler_read_applications,"ax",%progbits
@@ -568,8 +584,10 @@ mf_desfire_poller_handler_read_applications:
 	.word	.LC16
 	.size	mf_desfire_poller_handler_read_applications, .-mf_desfire_poller_handler_read_applications
 	.section	.rodata.mf_desfire_poller_handler_read_master_key_version.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC17:
 	.ascii	"Read master key version success\000"
+@ Furi log format
 .LC18:
 	.ascii	"Failed to read master key version\000"
 	.section	.text.mf_desfire_poller_handler_read_master_key_version,"ax",%progbits

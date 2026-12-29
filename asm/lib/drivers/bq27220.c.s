@@ -200,16 +200,21 @@ bq27220_block_check:
 	b	.L20
 	.size	bq27220_block_check, .-bq27220_block_check
 	.section	.rodata.bq27220_parameter_check.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"DM write failed\000"
 .LC1:
 	.ascii	"Gauge\000"
+@ Furi log format
 .LC2:
 	.ascii	"CRC write failed\000"
+@ Furi log format
 .LC3:
 	.ascii	"DM SelectSubclass for read failed\000"
+@ Furi log format
 .LC4:
 	.ascii	"DM read failed\000"
+@ Furi log format
 .LC5:
 	.ascii	"Data at 0x%04x(%zu): 0x%08lx!=0x%08lx\000"
 	.section	.text.bq27220_parameter_check,"ax",%progbits
@@ -342,6 +347,7 @@ bq27220_parameter_check:
 	.word	.LC5
 	.size	bq27220_parameter_check, .-bq27220_parameter_check
 	.section	.rodata.bq27220_read_word.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"bq27220_read_word failed\000"
 	.section	.text.bq27220_read_word,"ax",%progbits
@@ -454,16 +460,22 @@ bq27220_get_operation_status:
 	b	bq27220_read_reg
 	.size	bq27220_get_operation_status, .-bq27220_get_operation_status
 	.section	.rodata.bq27220_data_memory_check.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"ENTER_CFG_UPDATE command failed\000"
+@ Furi log format
 .LC8:
-	.ascii	"Failed to get operation status, retries left %lu\000"
+	.ascii	"Failed to get operation status, retries"
+	.ascii	" left %lu\000"
 .LC9:
 	.ascii	"Invalid DM Type\000"
+@ Furi log format
 .LC10:
 	.ascii	"Exit CFGUPDATE mode failed\000"
+@ Furi log format
 .LC11:
-	.ascii	"Enter CFGUPDATE mode failed, CFG %u, SEC %u\000"
+	.ascii	"Enter CFGUPDATE mode failed, CFG %u, SE"
+	.ascii	"C %u\000"
 	.section	.text.bq27220_data_memory_check,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -626,8 +638,10 @@ bq27220_data_memory_check:
 	.word	.LC9
 	.size	bq27220_data_memory_check, .-bq27220_data_memory_check
 	.section	.rodata.bq27220_reset.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC12:
 	.ascii	"Reset request failed\000"
+@ Furi log format
 .LC13:
 	.ascii	"INITCOMP timeout after reset\000"
 	.section	.text.bq27220_reset,"ax",%progbits
@@ -690,10 +704,13 @@ bq27220_reset:
 	.word	.LC13
 	.size	bq27220_reset, .-bq27220_reset
 	.section	.rodata.bq27220_seal.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC14:
 	.ascii	"Status query failed\000"
+@ Furi log format
 .LC15:
 	.ascii	"Seal request failed\000"
+@ Furi log format
 .LC16:
 	.ascii	"Seal failed\000"
 	.section	.text.bq27220_seal,"ax",%progbits
@@ -760,6 +777,7 @@ bq27220_seal:
 	.word	.LC16
 	.size	bq27220_seal, .-bq27220_seal
 	.section	.rodata.bq27220_unseal.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC17:
 	.ascii	"Unseal failed %u\000"
 	.section	.text.bq27220_unseal,"ax",%progbits
@@ -830,10 +848,13 @@ bq27220_unseal:
 	.word	.LC17
 	.size	bq27220_unseal, .-bq27220_unseal
 	.section	.rodata.bq27220_full_access.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC18:
 	.ascii	"Not in unsealed state\000"
+@ Furi log format
 .LC19:
 	.ascii	"Full access failed %u\000"
+@ Furi log format
 .LC20:
 	.ascii	"Failed to get operation status\000"
 	.section	.text.bq27220_full_access,"ax",%progbits
@@ -924,24 +945,35 @@ bq27220_full_access:
 	.word	.LC19
 	.size	bq27220_full_access, .-bq27220_full_access
 	.section	.rodata.bq27220_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC21:
 	.ascii	"ID: Device is not responding\000"
+@ Furi log format
 .LC22:
 	.ascii	"Invalid Device Number %04x != 0x0220\000"
+@ Furi log format
 .LC23:
 	.ascii	"Incorrect state, reset needed\000"
+@ Furi log format
 .LC24:
 	.ascii	"Failed to get control status\000"
+@ Furi log format
 .LC25:
 	.ascii	"Incorrect profile, reset needed\000"
+@ Furi log format
 .LC26:
-	.ascii	"Incorrect configuration data, reset needed\000"
+	.ascii	"Incorrect configuration data, reset nee"
+	.ascii	"ded\000"
+@ Furi log format
 .LC27:
 	.ascii	"Resetting device\000"
+@ Furi log format
 .LC28:
 	.ascii	"Failed to reset device\000"
+@ Furi log format
 .LC29:
 	.ascii	"Updating data memory\000"
+@ Furi log format
 .LC30:
 	.ascii	"Data memory update failed\000"
 	.section	.text.bq27220_init,"ax",%progbits

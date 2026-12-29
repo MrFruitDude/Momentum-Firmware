@@ -133,11 +133,13 @@ subghz_tx_rx_worker_set_callback_have_read:
 	pop	{r3, pc}
 	.size	subghz_tx_rx_worker_set_callback_have_read, .-subghz_tx_rx_worker_set_callback_have_read
 	.section	.rodata.subghz_tx_rx_worker_rx.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"RX cc1101_g0 timeout\000"
 .LC1:
 	.ascii	"SubGhzTxRxWorker\000"
 	.global	__aeabi_f2d
+@ Furi log format
 .LC2:
 	.ascii	"RSSI: %03.1fdbm LQI: %d\000"
 	.section	.text.subghz_tx_rx_worker_rx,"ax",%progbits
@@ -231,8 +233,10 @@ subghz_tx_rx_worker_rx:
 	.word	.LC2
 	.size	subghz_tx_rx_worker_rx, .-subghz_tx_rx_worker_rx
 	.section	.rodata.subghz_tx_rx_worker_tx.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"TX !cc1101_g0 timeout\000"
+@ Furi log format
 .LC4:
 	.ascii	"TX cc1101_g0 timeout\000"
 	.section	.text.subghz_tx_rx_worker_tx,"ax",%progbits
@@ -309,8 +313,10 @@ subghz_tx_rx_worker_tx:
 	.word	.LC4
 	.size	subghz_tx_rx_worker_tx, .-subghz_tx_rx_worker_tx
 	.section	.rodata.subghz_tx_rx_worker_thread.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"Worker start\000"
+@ Furi log format
 .LC6:
 	.ascii	"Worker stop\000"
 	.section	.text.subghz_tx_rx_worker_thread,"ax",%progbits

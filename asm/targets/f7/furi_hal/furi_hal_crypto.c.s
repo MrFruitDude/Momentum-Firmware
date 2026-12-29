@@ -344,6 +344,7 @@ furi_hal_crypto_process_block_bswap:
 	pop	{r4, r5, r6, pc}
 	.size	furi_hal_crypto_process_block_bswap, .-furi_hal_crypto_process_block_bswap
 	.section	.rodata.furi_hal_crypto_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Init OK\000"
 .LC1:
@@ -844,8 +845,10 @@ furi_hal_crypto_enclave_verify:
 	.word	enclave_signature_expected
 	.size	furi_hal_crypto_enclave_verify, .-furi_hal_crypto_enclave_verify
 	.section	.rodata.furi_hal_crypto_enclave_ensure_key.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Generating keys %u..%u\000"
+@ Furi log format
 .LC5:
 	.ascii	"Error writing key to slot %u\000"
 	.section	.text.furi_hal_crypto_enclave_ensure_key,"ax",%progbits

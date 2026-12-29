@@ -18,6 +18,7 @@
 	.file	"rpc_system.c"
 	.text
 	.section	.rodata.rpc_system_system_update_request_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"SystemUpdate\000"
 .LC1:
@@ -68,6 +69,7 @@ rpc_system_system_update_request_process:
 	.word	.LC1
 	.size	rpc_system_system_update_request_process, .-rpc_system_system_update_request_process
 	.section	.rodata.rpc_system_system_protobuf_version_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"ProtobufVersion\000"
 	.section	.text.rpc_system_system_protobuf_version_process,"ax",%progbits
@@ -111,6 +113,7 @@ rpc_system_system_protobuf_version_process:
 	.word	.LC1
 	.size	rpc_system_system_protobuf_version_process, .-rpc_system_system_protobuf_version_process
 	.section	.rodata.rpc_system_system_get_power_info_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"GetPowerInfo\000"
 	.section	.text.rpc_system_system_get_power_info_process,"ax",%progbits
@@ -193,6 +196,7 @@ rpc_system_system_power_info_callback:
 	b	rpc_system_system_device_info_callback
 	.size	rpc_system_system_power_info_callback, .-rpc_system_system_power_info_callback
 	.section	.rodata.rpc_system_system_play_audiovisual_alert_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Alert\000"
 .LC5:
@@ -234,6 +238,7 @@ rpc_system_system_play_audiovisual_alert_process:
 	.word	sequence_audiovisual_alert
 	.size	rpc_system_system_play_audiovisual_alert_process, .-rpc_system_system_play_audiovisual_alert_process
 	.section	.rodata.rpc_system_system_get_datetime_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"GetDatetime\000"
 	.section	.text.rpc_system_system_get_datetime_process,"ax",%progbits
@@ -290,6 +295,7 @@ rpc_system_system_get_datetime_process:
 	.word	.LC1
 	.size	rpc_system_system_get_datetime_process, .-rpc_system_system_get_datetime_process
 	.section	.rodata.rpc_system_system_factory_reset_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"Reset\000"
 .LC8:
@@ -324,6 +330,7 @@ rpc_system_system_factory_reset_process:
 	.word	.LC8
 	.size	rpc_system_system_factory_reset_process, .-rpc_system_system_factory_reset_process
 	.section	.rodata.rpc_system_system_reboot_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC9:
 	.ascii	"Reboot\000"
 	.section	.text.rpc_system_system_reboot_process,"ax",%progbits
@@ -370,6 +377,7 @@ rpc_system_system_reboot_process:
 	.word	.LC8
 	.size	rpc_system_system_reboot_process, .-rpc_system_system_reboot_process
 	.section	.rodata.rpc_system_system_device_info_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
 	.ascii	"DeviceInfo\000"
 	.section	.text.rpc_system_system_device_info_process,"ax",%progbits
@@ -415,6 +423,7 @@ rpc_system_system_device_info_process:
 	.word	rpc_system_system_device_info_callback
 	.size	rpc_system_system_device_info_process, .-rpc_system_system_device_info_process
 	.section	.rodata.rpc_system_system_ping_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC11:
 	.ascii	"Ping\000"
 	.section	.text.rpc_system_system_ping_process,"ax",%progbits
@@ -479,6 +488,7 @@ rpc_system_system_ping_process:
 	.word	.LC1
 	.size	rpc_system_system_ping_process, .-rpc_system_system_ping_process
 	.section	.rodata.rpc_system_system_set_datetime_process.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC12:
 	.ascii	"SetDatetime\000"
 	.section	.text.rpc_system_system_set_datetime_process,"ax",%progbits

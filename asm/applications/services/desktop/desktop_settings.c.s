@@ -20,6 +20,7 @@
 	.section	.rodata.desktop_settings_load.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"/int/.desktop.settings\000"
+@ Furi log format
 .LC1:
 	.ascii	"Failed to load file, using defaults\000"
 .LC2:
@@ -63,6 +64,7 @@ desktop_settings_load:
 	.word	.LC2
 	.size	desktop_settings_load, .-desktop_settings_load
 	.section	.rodata.desktop_settings_save.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Failed to save file\000"
 	.section	.text.desktop_settings_save,"ax",%progbits

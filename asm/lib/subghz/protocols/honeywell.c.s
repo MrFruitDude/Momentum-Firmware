@@ -76,6 +76,7 @@ subghz_protocol_encoder_honeywell_alloc:
 	.word	subghz_protocol_honeywell
 	.size	subghz_protocol_encoder_honeywell_alloc, .-subghz_protocol_encoder_honeywell_alloc
 	.section	.rodata.subghz_protocol_encoder_honeywell_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Rewind error\000"
 .LC1:

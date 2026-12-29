@@ -409,10 +409,12 @@ protocol_indala224_decoder_feed_internal:
 	b	.L41
 	.size	protocol_indala224_decoder_feed_internal, .-protocol_indala224_decoder_feed_internal
 	.section	.rodata.protocol_indala224_decoder_feed.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"Positive\000"
 .LC7:
 	.ascii	"Indala224\000"
+@ Furi log format
 .LC8:
 	.ascii	"Negative\000"
 	.section	.text.protocol_indala224_decoder_feed,"ax",%progbits

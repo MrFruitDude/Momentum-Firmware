@@ -289,78 +289,143 @@ furi_log_puts:
 	.thumb_func
 	.type	furi_log_print_format, %function
 furi_log_print_format:
-	@ args = 4, pretend = 8, frame = 8
+	@ args = 4, pretend = 8, frame = 16
 	@ frame_needed = 0, uses_anonymous_args = 1
 	push	{r2, r3}
-	push	{r0, r1, r2, r3, r4, r5, r6, r7, r8, lr}
-	ldr	r6, .L50
-	ldrb	r3, [r6]	@ zero_extendqisi2
+	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
+	ldr	r10, .L64+32
+	ldrb	r3, [r10]	@ zero_extendqisi2
 	cmp	r3, r0
-	mov	r4, r0
-	mov	r7, r1
+	sub	sp, sp, #28
+	mov	r5, r0
+	mov	r6, r1
 	bcc	.L45
-	ldr	r5, [r6, #4]
+	ldr	r4, [r10, #4]
 	bl	furi_kernel_is_running
 	rsbs	r1, r0, #0
-	mov	r0, r5
+	mov	r0, r4
 	bl	furi_mutex_acquire
 	cmp	r0, #0
 	bne	.L45
 	bl	furi_string_alloc
-	subs	r2, r4, #2
-	uxtb	r2, r2
-	cmp	r2, #4
+	mov	r4, r0
+	subs	r0, r5, #2
+	uxtb	r0, r0
+	cmp	r0, #4
 	itett	ls
-	ldrls	r3, .L50+4
-	ldrhi	r8, .L50+24
-	ldrls	r4, [r3, r2, lsl #2]
-	ldrls	r3, .L50+8
+	ldrls	r3, .L64
+	ldrhi	r7, .L64+4
+	ldrls	r5, [r3, r0, lsl #2]
+	ldrls	r3, .L64+8
 	ite	hi
-	ldrhi	r4, .L50+12
-	ldrls	r8, [r3, r2, lsl #2]
-	mov	r5, r0
+	ldrhi	r5, .L64+12
+	ldrls	r7, [r3, r0, lsl #2]
 	bl	furi_get_tick
-	mov	r3, r4
+	mov	r3, r5
 	mov	r2, r0
-	ldr	r1, .L50+16
-	strd	r8, r7, [sp]
-	mov	r0, r5
+	ldr	r1, .L64+16
+	strd	r7, r6, [sp]
+	mov	r0, r4
 	bl	furi_string_printf
-	mov	r0, r5
+	mov	r0, r4
 	bl	furi_string_get_cstr
 	bl	furi_log_puts
-	mov	r0, r5
+	mov	r0, r4
 	bl	furi_string_reset
-	add	r2, sp, #44
-	ldr	r1, [sp, #40]
-	str	r2, [sp, #12]
-	mov	r0, r5
+	add	r3, sp, #68
+	ldr	r2, [sp, #64]
+	str	r3, [sp, #20]
+	ldr	r3, .L64+20
+	cmp	r2, r3
+	bcs	.L48
+.L50:
+	ldr	r2, [sp, #20]
+	ldr	r1, [sp, #64]
+	mov	r0, r4
 	bl	furi_string_vprintf
-	mov	r0, r5
+.L49:
+	mov	r0, r4
 	bl	furi_string_get_cstr
 	bl	furi_log_puts
-	mov	r0, r5
+	mov	r0, r4
 	bl	furi_string_free
-	ldr	r0, .L50+20
+	ldr	r0, .L64+24
 	bl	furi_log_puts
-	ldr	r0, [r6, #4]
+	ldr	r0, [r10, #4]
 	bl	furi_mutex_release
 .L45:
-	add	sp, sp, #16
+	add	sp, sp, #28
 	@ sp needed
-	pop	{r4, r5, r6, r7, r8, lr}
+	pop	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
 	add	sp, sp, #8
 	bx	lr
+.L48:
+	ldr	r3, [sp, #64]
+	ldr	r2, .L64+28
+	cmp	r3, r2
+	bcs	.L50
+	mov	r7, r3
+	ldr	fp, .L64+36
+	ldrb	r5, [r7], #1	@ zero_extendqisi2
+	adds	r0, r5, #1
+	bl	malloc
+	mov	r6, r0
+	mov	r3, r0
 .L51:
+	cbz	r5, .L54
+	ldr	r2, .L64+28
+	cmp	r7, r2
+	bcc	.L55
+.L54:
+	movs	r2, #0
+	strb	r2, [r3]
+	cmp	r6, #0
+	beq	.L50
+	ldr	r2, [sp, #20]
+	mov	r1, r6
+	mov	r0, r4
+	bl	furi_string_vprintf
+	mov	r0, r6
+	bl	free
+	b	.L49
+.L55:
+	ldrb	r2, [r7], #1	@ zero_extendqisi2
+	cmp	r2, #127
+	bhi	.L52
+	strb	r2, [r3], #1
+	subs	r5, r5, #1
+	b	.L51
+.L52:
+	sub	r1, r2, #128
+	subs	r2, r2, #127
+	ldrh	r8, [fp, r1, lsl #1]
+	ldrh	r9, [fp, r2, lsl #1]
+	sub	r2, r9, r8
+	cmp	r5, r2
+	bcc	.L54
+	add	r1, fp, r8
+	mov	r0, r3
+	str	r2, [sp, #12]
+	bl	memcpy
+	ldr	r2, [sp, #12]
+	mov	r3, r0
+	add	r8, r8, r5
+	add	r3, r3, r2
+	sub	r5, r8, r9
+	b	.L51
+.L65:
 	.align	2
-.L50:
-	.word	furi_log
-	.word	CSWTCH.19
-	.word	CSWTCH.20
+.L64:
+	.word	CSWTCH.28
+	.word	.LC0
+	.word	CSWTCH.29
 	.word	.LC1
 	.word	.LC2
+	.word	__furi_log_formats__
 	.word	.LC3
-	.word	.LC0
+	.word	__furi_log_formats_end__
+	.word	furi_log
+	.word	__furi_log_words__
 	.size	furi_log_print_format, .-furi_log_print_format
 	.section	.text.furi_log_print_raw_format,"ax",%progbits
 	.align	1
@@ -374,14 +439,14 @@ furi_log_print_raw_format:
 	@ frame_needed = 0, uses_anonymous_args = 1
 	push	{r1, r2, r3}
 	push	{r0, r1, r4, r5, lr}
-	ldr	r5, .L56
+	ldr	r5, .L70
 	ldrb	r3, [r5]	@ zero_extendqisi2
 	cmp	r3, r0
-	bcc	.L52
+	bcc	.L66
 	ldr	r0, [r5, #4]
 	mov	r1, #-1
 	bl	furi_mutex_acquire
-	cbnz	r0, .L52
+	cbnz	r0, .L66
 	bl	furi_string_alloc
 	add	r2, sp, #24
 	ldr	r1, [sp, #20]
@@ -395,15 +460,15 @@ furi_log_print_raw_format:
 	bl	furi_string_free
 	ldr	r0, [r5, #4]
 	bl	furi_mutex_release
-.L52:
+.L66:
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, lr}
 	add	sp, sp, #12
 	bx	lr
-.L57:
+.L71:
 	.align	2
-.L56:
+.L70:
 	.word	furi_log
 	.size	furi_log_print_raw_format, .-furi_log_print_raw_format
 	.section	.text.furi_log_set_level,"ax",%progbits
@@ -418,23 +483,23 @@ furi_log_set_level:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	cmp	r0, #6
 	push	{r3, lr}
-	bls	.L59
+	bls	.L73
 	mov	ip, #2
 	.syntax unified
-	sukima438:
+	sukima523:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
-.L59:
-	ldr	r3, .L61
+.L73:
+	ldr	r3, .L75
 	cmp	r0, #0
 	it	eq
 	moveq	r0, #4
 	strb	r0, [r3]
 	pop	{r3, pc}
-.L62:
+.L76:
 	.align	2
-.L61:
+.L75:
 	.word	furi_log
 	.size	furi_log_set_level, .-furi_log_set_level
 	.section	.text.furi_log_get_level,"ax",%progbits
@@ -448,12 +513,12 @@ furi_log_get_level:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	@ link register save eliminated.
-	ldr	r3, .L64
+	ldr	r3, .L78
 	ldrb	r0, [r3]	@ zero_extendqisi2
 	bx	lr
-.L65:
+.L79:
 	.align	2
-.L64:
+.L78:
 	.word	furi_log
 	.size	furi_log_get_level, .-furi_log_get_level
 	.section	.text.furi_log_level_to_string,"ax",%progbits
@@ -467,27 +532,27 @@ furi_log_level_to_string:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, lr}
-	ldr	r2, .L71
+	ldr	r2, .L85
 	movs	r3, #0
-.L69:
+.L83:
 	ldrb	r4, [r2, r3, lsl #3]	@ zero_extendqisi2
 	cmp	r4, r0
-	bne	.L67
-	ldr	r2, .L71+4
+	bne	.L81
+	ldr	r2, .L85+4
 	ldr	r3, [r2, r3, lsl #3]
 	str	r3, [r1]
 	movs	r0, #1
-.L68:
+.L82:
 	pop	{r4, pc}
-.L67:
+.L81:
 	adds	r3, r3, #1
 	cmp	r3, #7
-	bne	.L69
+	bne	.L83
 	movs	r0, #0
-	b	.L68
-.L72:
+	b	.L82
+.L86:
 	.align	2
-.L71:
+.L85:
 	.word	FURI_LOG_LEVEL_DESCRIPTIONS+4
 	.word	FURI_LOG_LEVEL_DESCRIPTIONS
 	.size	furi_log_level_to_string, .-furi_log_level_to_string
@@ -502,30 +567,30 @@ furi_log_level_from_string:
 	@ args = 0, pretend = 0, frame = 0
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, lr}
-	ldr	r7, .L78
+	ldr	r7, .L92
 	mov	r5, r0
 	mov	r6, r1
 	movs	r4, #0
-.L76:
+.L90:
 	ldr	r1, [r7, r4, lsl #3]
 	mov	r0, r5
 	add	r8, r7, r4, lsl #3
 	bl	strcmp
-	cbnz	r0, .L74
+	cbnz	r0, .L88
 	ldrb	r3, [r8, #4]	@ zero_extendqisi2
 	strb	r3, [r6]
 	movs	r0, #1
-.L75:
+.L89:
 	pop	{r4, r5, r6, r7, r8, pc}
-.L74:
+.L88:
 	adds	r4, r4, #1
 	cmp	r4, #7
-	bne	.L76
+	bne	.L90
 	movs	r0, #0
-	b	.L75
-.L79:
+	b	.L89
+.L93:
 	.align	2
-.L78:
+.L92:
 	.word	FURI_LOG_LEVEL_DESCRIPTIONS
 	.size	furi_log_level_from_string, .-furi_log_level_from_string
 	.section	.rodata.str1.1,"aMS",%progbits,1
@@ -539,11 +604,11 @@ furi_log_level_from_string:
 	.ascii	"D\000"
 .LC8:
 	.ascii	"T\000"
-	.section	.rodata.CSWTCH.20,"a"
+	.section	.rodata.CSWTCH.29,"a"
 	.align	2
-	.type	CSWTCH.20, %object
-	.size	CSWTCH.20, 20
-CSWTCH.20:
+	.type	CSWTCH.29, %object
+	.size	CSWTCH.29, 20
+CSWTCH.29:
 	.word	.LC4
 	.word	.LC5
 	.word	.LC6
@@ -560,11 +625,11 @@ CSWTCH.20:
 	.ascii	"\033[0;34m\000"
 .LC13:
 	.ascii	"\033[0;35m\000"
-	.section	.rodata.CSWTCH.19,"a"
+	.section	.rodata.CSWTCH.28,"a"
 	.align	2
-	.type	CSWTCH.19, %object
-	.size	CSWTCH.19, 20
-CSWTCH.19:
+	.type	CSWTCH.28, %object
+	.size	CSWTCH.28, 20
+CSWTCH.28:
 	.word	.LC9
 	.word	.LC10
 	.word	.LC11
@@ -617,3 +682,6 @@ FURI_LOG_LEVEL_DESCRIPTIONS:
 	.size	furi_log, 12
 furi_log:
 	.space	12
+	.weak	__furi_log_words__
+	.weak	__furi_log_formats_end__
+	.weak	__furi_log_formats__

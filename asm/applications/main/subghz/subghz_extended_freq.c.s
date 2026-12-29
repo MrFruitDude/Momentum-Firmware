@@ -18,6 +18,7 @@
 	.file	"subghz_extended_freq.c"
 	.text
 	.section	.rodata.subghz_extended_freq_apply.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Loading settings\000"
 .LC1:
@@ -112,6 +113,7 @@ subghz_extended_freq_mount_callback:
 	.word	subghz_extended_freq_apply
 	.size	subghz_extended_freq_mount_callback, .-subghz_extended_freq_mount_callback
 	.section	.rodata.subghz_extended_freq.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"SD Card not ready, skipping settings\000"
 	.section	.text.subghz_extended_freq,"ax",%progbits

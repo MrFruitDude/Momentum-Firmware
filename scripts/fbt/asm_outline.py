@@ -413,7 +413,13 @@ class Outliner:
 
     # Finding
 
-    def run(self):
+    def run(self, credit_literals=False):
+        # Only the final pass credits pool words. Earlier passes keep their
+        # choices and the names referenced by machine/order.txt.
+        if credit_literals:
+            single = {
+                file: single_use_literals(text) for file, text in self.texts.items()
+            }
         ids = {}
         tokens, owner = [], []
         for f in self.functions:
@@ -462,6 +468,12 @@ class Outliner:
             for p in usable:
                 g, j = owner[p]
                 total += sum(x.size for x in g.items[j : j + length]) - cost
+                if credit_literals and pool:
+                    total += 4 * sum(
+                        n in single[g.file]
+                        for x in g.items[j : j + length]
+                        for n in x.lines
+                    )
             return total - size - pool - (2 if pool else 0), usable, kind
 
         # Positions with the same sequence of `length` instructions
@@ -559,11 +571,14 @@ class Outliner:
             self.texts[file] = drop_unused_constants(text)
 
 
-def drop_unused_constants(text):
-    """Removes constants behind a function that no instruction loads any more."""
-    refs = defaultdict(set)
+POOL_RE = re.compile(r"(?<!:\n)^(\.L\d+):\n((?:\t\.word\t.*\n)+)", re.M)
+
+
+def literal_references(text):
+    """Map each pool offset to its only load, or None when shared."""
+    refs = defaultdict(dict)
     fixed = set()  # Tables, or loaded in another way
-    for line in text.split("\n"):
+    for n, line in enumerate(text.split("\n")):
         if LABEL_RE.match(line):
             continue
         single = re.match(
@@ -571,9 +586,30 @@ def drop_unused_constants(text):
             line,
         )
         if single:
-            refs[single[1]].add(int(single[2] or 0))
+            offsets = refs[single[1]]
+            offset = int(single[2] or 0)
+            offsets[offset] = None if offset in offsets else n
         else:
             fixed.update(re.findall(r"\.L\d+", line))
+    return refs, fixed
+
+
+def single_use_literals(text):
+    """Loads whose removal will also delete a word from their original pool."""
+    refs, fixed = literal_references(text)
+    lines = set()
+    for m in POOL_RE.finditer(text):
+        offsets = refs[m[1]]
+        if m[1] not in fixed and all(
+            o % 4 == 0 and o < 4 * m[2].count("\n") for o in offsets
+        ):
+            lines.update(n for n in offsets.values() if n is not None)
+    return lines
+
+
+def drop_unused_constants(text):
+    """Removes constants behind a function that no instruction loads any more."""
+    refs, fixed = literal_references(text)
     moved = {}
 
     def pool(m):
@@ -590,7 +626,7 @@ def drop_unused_constants(text):
             return ""
         return f"{label}:\n" + "".join(words[o // 4] for o in used)
 
-    text = re.sub(r"(?<!:\n)^(\.L\d+):\n((?:\t\.word\t.*\n)+)", pool, text, flags=re.M)
+    text = POOL_RE.sub(pool, text)
     return re.sub(
         r"(?<=, )(\.L\d+)(?:\+(\d+))?(?=\s*(?:@.*)?$)",
         lambda m: moved.get((m[1], int(m[2] or 0)), m[0]),

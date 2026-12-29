@@ -18,10 +18,12 @@
 	.file	"gatt.c"
 	.text
 	.section	.rodata.ble_gatt_characteristic_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Failed to add %s char: %d\000"
 .LC1:
 	.ascii	"GattChar\000"
+@ Furi log format
 .LC2:
 	.ascii	"Failed to add %s char descriptor: %d\000"
 	.section	.text.ble_gatt_characteristic_init,"ax",%progbits
@@ -169,6 +171,7 @@ ble_gatt_characteristic_init:
 	.word	.LC2
 	.size	ble_gatt_characteristic_init, .-ble_gatt_characteristic_init
 	.section	.rodata.ble_gatt_characteristic_delete.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Failed to delete %s char: %d\000"
 	.section	.text.ble_gatt_characteristic_delete,"ax",%progbits
@@ -206,10 +209,14 @@ ble_gatt_characteristic_delete:
 	.word	.LC1
 	.size	ble_gatt_characteristic_delete, .-ble_gatt_characteristic_delete
 	.section	.rodata.ble_gatt_characteristic_update.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Updating %s char\000"
+@ Furi log format
 .LC5:
-	.ascii	"Insufficient resources for %s characteristic\000"
+	.ascii	"Insufficient resources for %s character"
+	.ascii	"istic\000"
+@ Furi log format
 .LC6:
 	.ascii	"Failed updating %s characteristic: %d\000"
 	.section	.text.ble_gatt_characteristic_update,"ax",%progbits
@@ -324,6 +331,7 @@ ble_gatt_characteristic_update:
 	.word	.LC5
 	.size	ble_gatt_characteristic_update, .-ble_gatt_characteristic_update
 	.section	.rodata.ble_gatt_service_add.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"Failed to add service: %x\000"
 	.section	.text.ble_gatt_service_add,"ax",%progbits
@@ -360,6 +368,7 @@ ble_gatt_service_add:
 	.word	.LC1
 	.size	ble_gatt_service_add, .-ble_gatt_service_add
 	.section	.rodata.ble_gatt_service_delete.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
 	.ascii	"Failed to delete service: %x\000"
 	.section	.text.ble_gatt_service_delete,"ax",%progbits

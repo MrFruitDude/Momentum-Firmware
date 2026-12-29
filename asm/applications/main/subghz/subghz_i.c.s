@@ -175,32 +175,41 @@ subghz_tx_start:
 	.section	.rodata.subghz_key_load.str1.1,"aMS",%progbits,1
 .LC1:
 	.ascii	"storage\000"
+@ Furi log format
 .LC2:
 	.ascii	"Error open file %s\000"
 .LC3:
 	.ascii	"SubGhz\000"
+@ Furi log format
 .LC4:
 	.ascii	"Missing or incorrect header\000"
 .LC5:
 	.ascii	"Flipper SubGhz Key File\000"
 .LC6:
 	.ascii	"Flipper SubGhz RAW File\000"
+@ Furi log format
 .LC7:
 	.ascii	"Type or version mismatch\000"
 .LC8:
 	.ascii	"Frequency\000"
+@ Furi log format
 .LC9:
 	.ascii	"Missing Frequency\000"
+@ Furi log format
 .LC10:
-	.ascii	"Frequency not supported on chosen radio module\000"
+	.ascii	"Frequency not supported on chosen radio"
+	.ascii	" module\000"
+@ Furi log format
 .LC11:
 	.ascii	"This frequency can only be used for RX\000"
 .LC12:
 	.ascii	"Preset\000"
+@ Furi log format
 .LC13:
 	.ascii	"Missing Preset\000"
 .LC14:
 	.ascii	"CUSTOM\000"
+@ Furi log format
 .LC15:
 	.ascii	"Missing Custom preset\000"
 .LC16:
@@ -209,16 +218,19 @@ subghz_tx_start:
 	.ascii	"Latitute\000"
 .LC18:
 	.ascii	"Lon\000"
+@ Furi log format
 .LC19:
 	.ascii	"Missing Lat and Lon (optional)\000"
 .LC20:
 	.ascii	"Longitude\000"
 .LC21:
 	.ascii	"Protocol\000"
+@ Furi log format
 .LC22:
 	.ascii	"Missing Protocol\000"
 .LC23:
 	.ascii	"RAW\000"
+@ Furi log format
 .LC24:
 	.ascii	"Protocol not found\000"
 .LC25:

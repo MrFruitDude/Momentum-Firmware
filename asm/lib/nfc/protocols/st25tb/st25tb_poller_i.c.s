@@ -18,6 +18,7 @@
 	.file	"st25tb_poller_i.c"
 	.text
 	.section	.rodata.st25tb_poller_send_frame.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"error during trx: %d\000"
 .LC1:
@@ -99,8 +100,10 @@ st25tb_poller_send_frame:
 	.word	.LC1
 	.size	st25tb_poller_send_frame, .-st25tb_poller_send_frame
 	.section	.rodata.st25tb_poller_initiate.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Unexpected Initiate response size\000"
+@ Furi log format
 .LC3:
 	.ascii	"Got chip_id=0x%02X\000"
 	.section	.text.st25tb_poller_initiate,"ax",%progbits
@@ -180,11 +183,13 @@ st25tb_poller_initiate:
 	.word	.LC3
 	.size	st25tb_poller_initiate, .-st25tb_poller_initiate
 	.section	.rodata.st25tb_poller_get_uid.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Unexpected Get_UID() response size\000"
+@ Furi log format
 .LC5:
-	.ascii	"Got tag with uid: %02X %02X %02X %02X %02X %02X %02"
-	.ascii	"X %02X\000"
+	.ascii	"Got tag with uid: %02X %02X %02X %02X %"
+	.ascii	"02X %02X %02X %02X\000"
 	.section	.text.st25tb_poller_get_uid,"ax",%progbits
 	.align	1
 	.global	st25tb_poller_get_uid
@@ -278,8 +283,10 @@ st25tb_poller_get_uid:
 	.word	.LC5
 	.size	st25tb_poller_get_uid, .-st25tb_poller_get_uid
 	.section	.rodata.st25tb_poller_select.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"Unexpected Select response size\000"
+@ Furi log format
 .LC7:
 	.ascii	"ChipID mismatch\000"
 	.section	.text.st25tb_poller_select,"ax",%progbits
@@ -380,10 +387,14 @@ st25tb_poller_select:
 	.word	.LC7
 	.size	st25tb_poller_select, .-st25tb_poller_select
 	.section	.rodata.st25tb_poller_read_block.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
 	.ascii	"reading block %d\000"
+@ Furi log format
 .LC9:
-	.ascii	"Unexpected Read_block(Addr) response size\000"
+	.ascii	"Unexpected Read_block(Addr) response si"
+	.ascii	"ze\000"
+@ Furi log format
 .LC10:
 	.ascii	"Read_block(%d) result: %08lX\000"
 	.section	.text.st25tb_poller_read_block,"ax",%progbits
@@ -519,13 +530,17 @@ st25tb_poller_read:
 	pop	{r3, r4, r5, r6, r7, pc}
 	.size	st25tb_poller_read, .-st25tb_poller_read
 	.section	.rodata.st25tb_poller_write_block.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC11:
 	.ascii	"writing block %d\000"
+@ Furi log format
 .LC12:
 	.ascii	"write verification failed: read error\000"
+@ Furi log format
 .LC13:
-	.ascii	"write verification failed: wrote %08lX but read bac"
-	.ascii	"k %08lX\000"
+	.ascii	"write verification failed: wrote %08lX "
+	.ascii	"but read back %08lX\000"
+@ Furi log format
 .LC14:
 	.ascii	"wrote %08lX to block %d\000"
 	.section	.text.st25tb_poller_write_block,"ax",%progbits

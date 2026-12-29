@@ -55,6 +55,7 @@ keys_dict_int_to_str:
 	.word	.LC0
 	.size	keys_dict_int_to_str, .-keys_dict_int_to_str
 	.section	.rodata.keys_dict_read_key_line.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"Read line: %s, len: %zu\000"
 .LC2:
@@ -161,8 +162,10 @@ keys_dict_check_presence:
 	.word	.LC3
 	.size	keys_dict_check_presence, .-keys_dict_check_presence
 	.section	.rodata.keys_dict_alloc.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Adding new line ending\000"
+@ Furi log format
 .LC5:
 	.ascii	"Loaded dictionary with %zu keys\000"
 	.section	.text.keys_dict_alloc,"ax",%progbits
@@ -528,6 +531,7 @@ keys_dict_is_key_present:
 	.section	.rodata.keys_dict_add_key.str1.1,"aMS",%progbits,1
 .LC6:
 	.ascii	"\012\000"
+@ Furi log format
 .LC7:
 	.ascii	"Added key %s\000"
 	.section	.text.keys_dict_add_key,"ax",%progbits
@@ -643,6 +647,7 @@ keys_dict_add_key:
 	.word	.LC2
 	.size	keys_dict_add_key, .-keys_dict_add_key
 	.section	.rodata.keys_dict_delete_key.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
 	.ascii	"Removed key %s\000"
 	.section	.text.keys_dict_delete_key,"ax",%progbits

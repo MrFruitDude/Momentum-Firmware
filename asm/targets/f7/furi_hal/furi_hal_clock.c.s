@@ -71,6 +71,7 @@ furi_hal_clock_deinit_early:
 	bx	lr
 	.size	furi_hal_clock_deinit_early, .-furi_hal_clock_deinit_early
 	.section	.rodata.furi_hal_clock_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Init OK\000"
 .LC1:

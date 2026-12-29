@@ -22,6 +22,7 @@
 	.ascii	"/int/.desktop_keybinds.txt\000"
 .LC1:
 	.ascii	"%s%s\000"
+@ Furi log format
 .LC2:
 	.ascii	"Failed to load file, using defaults\000"
 .LC3:
@@ -133,6 +134,7 @@ desktop_keybinds_load:
 	.word	desktop_keybind_keys
 	.size	desktop_keybinds_load, .-desktop_keybinds_load
 	.section	.rodata.desktop_keybinds_save.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Failed to save file\000"
 	.section	.text.desktop_keybinds_save,"ax",%progbits

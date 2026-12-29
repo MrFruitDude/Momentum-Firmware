@@ -233,10 +233,12 @@ subghz_protocol_decoder_came_atomo_feed:
 	.word	71999
 	.size	subghz_protocol_decoder_came_atomo_feed, .-subghz_protocol_decoder_came_atomo_feed
 	.section	.rodata.subghz_protocol_decoder_came_atomo_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Deserialize error\000"
 .LC1:
 	.ascii	"SubGhzProtocoCameAtomo\000"
+@ Furi log format
 .LC2:
 	.ascii	"Wrong number of bits in key\000"
 	.section	.text.subghz_protocol_decoder_came_atomo_deserialize,"ax",%progbits
@@ -546,6 +548,7 @@ subghz_protocol_came_atomo_remote_controller:
 	b	.L103
 	.size	subghz_protocol_came_atomo_remote_controller, .-subghz_protocol_came_atomo_remote_controller
 	.section	.rodata.subghz_protocol_encoder_came_atomo_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Button sucessfully changed to 0x%X\000"
 	.section	.text.subghz_protocol_encoder_came_atomo_deserialize,"ax",%progbits

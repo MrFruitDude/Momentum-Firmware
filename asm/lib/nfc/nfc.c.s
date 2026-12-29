@@ -271,6 +271,7 @@ nfc_worker_listener:
 	b	.L24
 	.size	nfc_worker_listener, .-nfc_worker_listener
 	.section	.rodata.nfc_poller_trx_state_machine.constprop.0.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"FWT Timeout\000"
 .LC1:
@@ -684,6 +685,7 @@ nfc_stop:
 	pop	{r4, pc}
 	.size	nfc_stop, .-nfc_stop
 	.section	.rodata.nfc_listener_tx.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Failed in listener TX\000"
 	.section	.text.nfc_listener_tx,"ax",%progbits
@@ -739,10 +741,13 @@ nfc_listener_tx:
 	.word	.LC1
 	.size	nfc_listener_tx, .-nfc_listener_tx
 	.section	.rodata.nfc_iso14443a_poller_trx_custom_parity.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"Failed in poller TX\000"
+@ Furi log format
 .LC6:
 	.ascii	"Failed TRX state machine\000"
+@ Furi log format
 .LC7:
 	.ascii	"Failed in poller RX\000"
 	.section	.text.nfc_iso14443a_poller_trx_custom_parity,"ax",%progbits

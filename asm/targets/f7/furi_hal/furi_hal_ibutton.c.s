@@ -46,6 +46,7 @@ furi_hal_ibutton_emulate_isr:
 	.word	furi_hal_ibutton
 	.size	furi_hal_ibutton_emulate_isr, .-furi_hal_ibutton_emulate_isr
 	.section	.rodata.furi_hal_ibutton_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Init OK\000"
 .LC1:

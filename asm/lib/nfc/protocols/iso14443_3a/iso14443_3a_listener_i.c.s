@@ -18,6 +18,7 @@
 	.file	"iso14443_3a_listener_i.c"
 	.text
 	.section	.rodata.iso14443_3a_listener_tx.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Tx error: %d\000"
 .LC1:

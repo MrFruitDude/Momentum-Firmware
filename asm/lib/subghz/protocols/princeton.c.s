@@ -89,6 +89,7 @@ subghz_protocol_princeton_check_remote_controller:
 	.section	.rodata.subghz_protocol_encoder_princeton_deserialize.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"Guard_time\000"
+@ Furi log format
 .LC1:
 	.ascii	"Button sucessfully changed to 0x%X\000"
 .LC2:
@@ -713,8 +714,10 @@ subghz_protocol_decoder_princeton_deserialize:
 	.section	.rodata.subghz_protocol_decoder_princeton_serialize.str1.1,"aMS",%progbits,1
 .LC5:
 	.ascii	"TE\000"
+@ Furi log format
 .LC6:
 	.ascii	"Unable to add TE\000"
+@ Furi log format
 .LC7:
 	.ascii	"Unable to add Guard_time\000"
 	.section	.text.subghz_protocol_decoder_princeton_serialize,"ax",%progbits

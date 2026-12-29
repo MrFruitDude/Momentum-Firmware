@@ -40,14 +40,17 @@ findmy_startup_mount_callback:
 	.word	findmy_startup_apply
 	.size	findmy_startup_mount_callback, .-findmy_startup_mount_callback
 	.section	.rodata.findmy_startup_apply.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Loading state\000"
 .LC1:
 	.ascii	"FindMyStartup\000"
 .LC2:
 	.ascii	"bt\000"
+@ Furi log format
 .LC3:
 	.ascii	"Activating beacon\000"
+@ Furi log format
 .LC4:
 	.ascii	"Beacon not active, bailing\000"
 	.section	.text.findmy_startup_apply,"ax",%progbits
@@ -103,8 +106,10 @@ findmy_startup_apply:
 	.section	.rodata.findmy_startup.str1.1,"aMS",%progbits,1
 .LC5:
 	.ascii	"storage\000"
+@ Furi log format
 .LC6:
-	.ascii	"SD Card not ready, skipping startup hook\000"
+	.ascii	"SD Card not ready, skipping startup hoo"
+	.ascii	"k\000"
 	.section	.text.findmy_startup,"ax",%progbits
 	.align	1
 	.global	findmy_startup

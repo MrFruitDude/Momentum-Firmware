@@ -36,9 +36,10 @@ view_holder_ascii_callback:
 	bx	lr
 	.size	view_holder_ascii_callback, .-view_holder_ascii_callback
 	.section	.rodata.view_holder_input_callback.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
-	.ascii	"non-complementary input, discarding key: %s, type: "
-	.ascii	"%s\000"
+	.ascii	"non-complementary input, discarding key"
+	.ascii	": %s, type: %s\000"
 .LC1:
 	.ascii	"ViewHolder\000"
 	.section	.text.view_holder_input_callback,"ax",%progbits

@@ -432,6 +432,7 @@ subghz_protocol_decoder_intertechno_v3_get_string:
 	.word	.LC7
 	.size	subghz_protocol_decoder_intertechno_v3_get_string, .-subghz_protocol_decoder_intertechno_v3_get_string
 	.section	.rodata.subghz_protocol_encoder_intertechno_v3_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
 	.ascii	"Wrong number of bits in key\000"
 .LC9:

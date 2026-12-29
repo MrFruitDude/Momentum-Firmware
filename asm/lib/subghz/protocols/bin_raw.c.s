@@ -213,24 +213,30 @@ subghz_protocol_decoder_bin_raw_free:
 	b	free
 	.size	subghz_protocol_decoder_bin_raw_free, .-subghz_protocol_decoder_bin_raw_free
 	.section	.rodata.subghz_protocol_encoder_bin_raw_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"Rewind error\000"
 .LC2:
 	.ascii	"SubGhzProtocolBinRaw\000"
 .LC3:
 	.ascii	"Bit\000"
+@ Furi log format
 .LC4:
 	.ascii	"Missing Bit\000"
 .LC5:
 	.ascii	"TE\000"
+@ Furi log format
 .LC6:
 	.ascii	"Missing TE\000"
+@ Furi log format
 .LC7:
 	.ascii	"Markup overflow\000"
+@ Furi log format
 .LC8:
 	.ascii	"Receive buffer overflow\000"
 .LC9:
 	.ascii	"Data_RAW\000"
+@ Furi log format
 .LC10:
 	.ascii	"Missing Data_RAW\000"
 .LC11:
@@ -522,6 +528,7 @@ subghz_protocol_decoder_bin_raw_feed:
 	b	.L64
 	.size	subghz_protocol_decoder_bin_raw_feed, .-subghz_protocol_decoder_bin_raw_feed
 	.section	.rodata.subghz_protocol_decoder_bin_raw_alloc_buffer.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC16:
 	.ascii	"Not enough memory\000"
 	.section	.text.subghz_protocol_decoder_bin_raw_alloc_buffer,"ax",%progbits
@@ -563,11 +570,17 @@ subghz_protocol_decoder_bin_raw_alloc_buffer:
 	.word	.LC2
 	.size	subghz_protocol_decoder_bin_raw_alloc_buffer, .-subghz_protocol_decoder_bin_raw_alloc_buffer
 	.section	.rodata.subghz_protocol_decoder_bin_raw_serialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC17:
 	.ascii	"Unable to add Bit\000"
+@ Furi log format
 .LC18:
 	.ascii	"Unable to add TE\000"
+@ Furi log format
 .LC19:
+	.ascii	"Bit_RAW\000"
+@ Furi log format
+.LC20:
 	.ascii	"Unable to add Data_RAW\000"
 	.section	.text.subghz_protocol_decoder_bin_raw_serialize,"ax",%progbits
 	.align	1
@@ -611,8 +624,8 @@ subghz_protocol_decoder_bin_raw_serialize:
 	mov	r0, r7
 	bl	flipper_format_write_uint32
 	cbz	r0, .L79
-	ldr	r9, .L88+16
-	ldr	r10, .L88+28
+	ldr	r9, .L88+28
+	ldr	r10, .L88+32
 	mov	r6, r4
 	add	r8, r4, #80
 .L80:
@@ -664,9 +677,10 @@ subghz_protocol_decoder_bin_raw_serialize:
 	.word	.LC17
 	.word	.LC2
 	.word	.LC5
-	.word	.LC11
-	.word	.LC18
 	.word	.LC19
+	.word	.LC18
+	.word	.LC20
+	.word	.LC11
 	.word	.LC9
 	.size	subghz_protocol_decoder_bin_raw_serialize, .-subghz_protocol_decoder_bin_raw_serialize
 	.section	.text.subghz_protocol_bin_raw_check_remote_controller.constprop.0,"ax",%progbits
@@ -1459,7 +1473,7 @@ subghz_protocol_decoder_bin_raw_data_input_rssi:
 	cbnz	r0, .L240
 	mov	ip, #2
 	.syntax unified
-	sukima1793:
+	sukima1794:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation

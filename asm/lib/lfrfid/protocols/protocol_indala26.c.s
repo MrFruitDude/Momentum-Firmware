@@ -310,14 +310,18 @@ protocol_indala26_decoder_feed_internal:
 	b	.L21
 	.size	protocol_indala26_decoder_feed_internal, .-protocol_indala26_decoder_feed_internal
 	.section	.rodata.protocol_indala26_decoder_feed.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Positive\000"
 .LC1:
 	.ascii	"Indala26\000"
+@ Furi log format
 .LC2:
 	.ascii	"Negative\000"
+@ Furi log format
 .LC3:
 	.ascii	"Positive Corrupted\000"
+@ Furi log format
 .LC4:
 	.ascii	"Negative Corrupted\000"
 	.section	.text.protocol_indala26_decoder_feed,"ax",%progbits

@@ -282,18 +282,24 @@ animation_storage_free_animation:
 	.ascii	"Active frames\000"
 .LC17:
 	.ascii	"Frames order\000"
+@ Furi log format
 .LC18:
 	.ascii	"Error loading animation: frames order\000"
 .LC19:
 	.ascii	"AnimationStorage\000"
 .LC20:
 	.ascii	"%s/%s/frame_%d.bm\000"
+@ Furi log format
 .LC21:
 	.ascii	"Can't open file '%s'\000"
+@ Furi log format
 .LC22:
-	.ascii	"Filesize %llu, max: %zu (width %u, height %u)\000"
+	.ascii	"Filesize %llu, max: %zu (width %u, heig"
+	.ascii	"ht %u)\000"
+@ Furi log format
 .LC23:
 	.ascii	"Read failed: '%s'\000"
+@ Furi log format
 .LC24:
 	.ascii	"Load '%s' failed, %ux%u, size: %llu\000"
 .LC25:
@@ -326,6 +332,7 @@ animation_storage_free_animation:
 	.ascii	"StartFrame\000"
 .LC39:
 	.ascii	"EndFrame\000"
+@ Furi log format
 .LC40:
 	.ascii	"Failed to load animation bubbles\000"
 	.section	.text.animation_storage_load_animation,"ax",%progbits
@@ -926,12 +933,15 @@ animation_storage_load_animation:
 	.ascii	"%s/%s/Anims\000"
 .LC43:
 	.ascii	"%s/manifest.txt\000"
+@ Furi log format
 .LC44:
 	.ascii	"Custom manifest selected\000"
+@ Furi log format
 .LC45:
 	.ascii	"Custom manifest does not exist!\000"
 .LC46:
 	.ascii	"/ext/dolphin\000"
+@ Furi log format
 .LC47:
 	.ascii	"Base manifest selected\000"
 	.section	.text.animation_handler_select_manifest,"ax",%progbits

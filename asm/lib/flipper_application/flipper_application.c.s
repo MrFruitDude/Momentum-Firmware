@@ -626,6 +626,7 @@ flipper_application_load_status_to_string:
 	.word	.LC4
 	.size	flipper_application_load_status_to_string, .-flipper_application_load_status_to_string
 	.section	.rodata.flipper_application_plugin_get_descriptor.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"Library for %s, API v. %lu loaded\000"
 .LC7:
@@ -685,6 +686,7 @@ flipper_application_plugin_get_descriptor:
 	.word	.LC7
 	.size	flipper_application_plugin_get_descriptor, .-flipper_application_plugin_get_descriptor
 	.section	.rodata.flipper_application_load_name_and_icon.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
 	.ascii	"Failed to preload %s\000"
 	.section	.text.flipper_application_load_name_and_icon,"ax",%progbits

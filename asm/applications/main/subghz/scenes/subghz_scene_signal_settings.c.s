@@ -22,17 +22,22 @@
 	.ascii	"storage\000"
 .LC1:
 	.ascii	"CounterMode\000"
+@ Furi log format
 .LC2:
-	.ascii	"Successfully updated/inserted CounterMode value %li"
-	.ascii	"\000"
+	.ascii	"Successfully updated/inserted CounterMo"
+	.ascii	"de value %li\000"
 .LC3:
 	.ascii	"SubGhzSceneSignalSettings\000"
+@ Furi log format
 .LC4:
 	.ascii	"Error update/insert CounterMode value\000"
+@ Furi log format
 .LC5:
 	.ascii	"Error open file %s for writing\000"
+@ Furi log format
 .LC6:
 	.ascii	"Subghz file was successfully reloaded\000"
+@ Furi log format
 .LC7:
 	.ascii	"Error reloading subghz file\000"
 	.section	.text.subghz_scene_signal_settings_counter_mode_changed,"ax",%progbits
@@ -260,29 +265,35 @@ subghz_scene_signal_settings_variable_item_list_enter_callback:
 	.section	.rodata.subghz_scene_signal_settings_on_enter.str1.1,"aMS",%progbits,1
 .LC12:
 	.ascii	"\000"
+@ Furi log format
 .LC13:
 	.ascii	"Error open file %s\000"
 .LC14:
 	.ascii	"Protocol\000"
+@ Furi log format
 .LC15:
 	.ascii	"Loaded CounterMode value %li\000"
 .LC16:
 	.ascii	"Enter \000"
 .LC17:
 	.ascii	"Counter Mode\000"
+@ Furi log format
 .LC18:
 	.ascii	"Cant deserialize this subghz file\000"
+@ Furi log format
 .LC19:
-	.ascii	"Counter mode and edit not available for this protoc"
-	.ascii	"ol\000"
+	.ascii	"Counter mode and edit not available for"
+	.ascii	" this protocol\000"
 .LC20:
 	.ascii	"%lX\000"
 .LC21:
 	.ascii	"%X\000"
 .LC22:
 	.ascii	"Edit Counter\000"
+@ Furi log format
 .LC23:
-	.ascii	"Button edit not available for this protocol\000"
+	.ascii	"Button edit not available for this prot"
+	.ascii	"ocol\000"
 .LC24:
 	.ascii	"Edit Button\000"
 	.section	.text.subghz_scene_signal_settings_on_enter,"ax",%progbits

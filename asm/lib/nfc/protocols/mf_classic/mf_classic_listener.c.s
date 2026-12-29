@@ -443,6 +443,7 @@ mf_classic_listener_read_block_handler:
 	b	.L63
 	.size	mf_classic_listener_read_block_handler, .-mf_classic_listener_read_block_handler
 	.section	.rodata.mf_classic_listener_auth_second_part_handler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Wrong reader key: %08lX != %08lX\000"
 .LC1:

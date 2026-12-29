@@ -18,6 +18,7 @@
 	.file	"furi_hal_power.c"
 	.text
 	.section	.rodata.furi_hal_power_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Init OK\000"
 .LC1:

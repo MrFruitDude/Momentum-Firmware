@@ -18,10 +18,12 @@
 	.file	"ble_glue.c"
 	.text
 	.section	.rodata.ble_sys_user_event_callback.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Core2 started\000"
 .LC1:
 	.ascii	"Core2\000"
+@ Furi log format
 .LC2:
 	.ascii	"Error during initialization\000"
 	.section	.text.ble_sys_user_event_callback,"ax",%progbits
@@ -291,17 +293,22 @@ ble_glue_get_c2_status:
 	.ascii	"FUS\000"
 .LC4:
 	.ascii	"Stack\000"
+@ Furi log format
 .LC5:
 	.ascii	"C2 boot completed, mode: %s\000"
 .LC6:
 	.ascii	"%X\000"
 .LC7:
 	.ascii	"%d.%d.%d:%s\000"
+@ Furi log format
 .LC8:
-	.ascii	"Core2: FUS: %d.%d.%d, mem %d/%d, flash %d pages\000"
+	.ascii	"Core2: FUS: %d.%d.%d, mem %d/%d, flash "
+	.ascii	"%d pages\000"
+@ Furi log format
 .LC9:
-	.ascii	"Core2: Stack: %d.%d.%d, branch %d, reltype %d, stac"
-	.ascii	"ktype %d, flash %d pages\000"
+	.ascii	"Core2: Stack: %d.%d.%d, branch %d, relt"
+	.ascii	"ype %d, stacktype %d, flash %d pages\000"
+@ Furi log format
 .LC10:
 	.ascii	"C2 startup failed\000"
 	.section	.text.ble_glue_wait_for_c2_start,"ax",%progbits
@@ -465,8 +472,10 @@ ble_glue_wait_for_c2_start:
 	.word	relcode.0
 	.size	ble_glue_wait_for_c2_start, .-ble_glue_wait_for_c2_start
 	.section	.rodata.ble_glue_start.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC11:
 	.ascii	"Radio stack startup failed\000"
+@ Furi log format
 .LC12:
 	.ascii	"Radio stack started\000"
 	.section	.text.ble_glue_start,"ax",%progbits
@@ -638,12 +647,17 @@ ble_glue_is_radio_stack_ready:
 	.word	ble_glue
 	.size	ble_glue_is_radio_stack_ready, .-ble_glue_is_radio_stack_ready
 	.section	.rodata.ble_glue_force_c2_mode.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC13:
 	.ascii	"Stack isn't installed!\000"
+@ Furi log format
 .LC14:
-	.ascii	"Failed to start Radio Stack with status: %02X\000"
+	.ascii	"Failed to start Radio Stack with status"
+	.ascii	": %02X\000"
+@ Furi log format
 .LC15:
 	.ascii	"FUS state: %X, error = %x\000"
+@ Furi log format
 .LC16:
 	.ascii	"FUS state#2: %X, error = %x\000"
 	.section	.text.ble_glue_force_c2_mode,"ax",%progbits
@@ -764,6 +778,7 @@ ble_glue_reinit_c2:
 	pop	{r3, pc}
 	.size	ble_glue_reinit_c2, .-ble_glue_reinit_c2
 	.section	.rodata.ble_glue_fus_get_status.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC17:
 	.ascii	"FUS state: %x, error: %x\000"
 	.section	.text.ble_glue_fus_get_status,"ax",%progbits
@@ -827,8 +842,10 @@ ble_glue_fus_get_status:
 	.word	.LC1
 	.size	ble_glue_fus_get_status, .-ble_glue_fus_get_status
 	.section	.rodata.ble_glue_fus_stack_delete.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC18:
 	.ascii	"Erasing stack\000"
+@ Furi log format
 .LC19:
 	.ascii	"Cmd res = %x\000"
 	.section	.text.ble_glue_fus_stack_delete,"ax",%progbits
@@ -869,6 +886,7 @@ ble_glue_fus_stack_delete:
 	.word	.LC19
 	.size	ble_glue_fus_stack_delete, .-ble_glue_fus_stack_delete
 	.section	.rodata.ble_glue_fus_stack_install.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC20:
 	.ascii	"Installing stack\000"
 	.section	.text.ble_glue_fus_stack_install,"ax",%progbits

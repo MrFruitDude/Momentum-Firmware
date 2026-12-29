@@ -257,8 +257,10 @@ subghz_protocol_decoder_megacode_get_string:
 	.word	.LC0
 	.size	subghz_protocol_decoder_megacode_get_string, .-subghz_protocol_decoder_megacode_get_string
 	.section	.rodata.subghz_protocol_encoder_megacode_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
-	.ascii	"Size upload exceeds allocated encoder buffer.\000"
+	.ascii	"Size upload exceeds allocated encoder b"
+	.ascii	"uffer.\000"
 .LC2:
 	.ascii	"SubGhzProtocolMegaCode\000"
 	.section	.text.subghz_protocol_encoder_megacode_deserialize,"ax",%progbits

@@ -43,6 +43,9 @@ The script works on the whole firmware at once:
 7. A function that ends with a jump to another one is put right in front of it, then the jump can be left out. Functions that jump to each other are put close together, then the short form of the jump reaches.
 8. Variables and constants are sorted by alignment, so there are no gaps between them.
 9. The functions in `order.txt` come first, so that code that runs together is close together and the small cache of the flash works better.
+10. Within each compiled nanopb file, identical field tables share storage. Message descriptors that refer to those tables can then share storage too, provided their bytes, alignment and relocation targets match.
+11. In the last pass over repeated instructions, a load can save another four bytes if it was the only reference to a word in the original function's literal pool.
+12. Built-in log formats share a dictionary of common byte sequences. The logger expands a format only after checking the log level and taking the lock. The temporary buffer holds the original string and its terminator. Apps, dynamic formats and raw logs still use plain text.
 
 A line in `speed.txt` is a folder or file, and after a colon the functions in it. A line that starts with `!` is an exception: code in a fast folder that rarely runs, such as setup and info functions.
 

@@ -51,14 +51,18 @@ subghz_frequency_analyzer_worker_load_registers:
 	.size	subghz_frequency_analyzer_worker_load_registers, .-subghz_frequency_analyzer_worker_load_registers
 	.global	__aeabi_f2d
 	.section	.rodata.subghz_frequency_analyzer_worker_thread.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"RSSI: avg %f, max %f at %lu, min %f\000"
 .LC1:
 	.ascii	"SubghzFrequencyAnalyzerWorker\000"
+@ Furi log format
 .LC2:
 	.ascii	"#:%lu:%f\000"
+@ Furi log format
 .LC3:
 	.ascii	"=:%lu:%f\000"
+@ Furi log format
 .LC4:
 	.ascii	"~:%lu:%f\000"
 	.section	.text.subghz_frequency_analyzer_worker_thread,"ax",%progbits

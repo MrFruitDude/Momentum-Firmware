@@ -1,0 +1,64 @@
+COMO USAR
+Barrido rapido (empieza):
+escucha 18 segundos radio
+Sub-GHz, lectores NFC y de
+125 kHz, e infrarrojo. No
+oye camaras: usan Wi-Fi o
+Bluetooth. Usa el barrido
+del telefono y la placa
+Wi-Fi.
+
+Buscar microfonos: recorre
+todas las bandas y lista
+senales que casi nunca se
+apagan. OK fija la mas
+fuerte: la barra crece al
+acercarte. Las antenas de
+celular y radio nunca dan
+ALERTA.
+
+Modo vigilancia: deja el
+Flipper en un cuarto. Lo
+aprende y luego avisa de
+cualquier senal NUEVA.
+
+Espectro: imagen en vivo
+de las bandas. OK borra.
+
+Revisar el auto: apaga
+todos los telefonos y
+espera 10 minutos. Rafagas
+con todo apagado pueden
+ser un rastreador.
+
+Detectar lector NFC/125k:
+avisa cuando un lector se
+enciende cerca. Normal en
+cajas y puertas.
+
+Mi tarjeta NFC y Probar
+funda: solo lectura, nada
+se copia ni se guarda.
+
+Wi-Fi, BT y camara: necesita
+una placa ESP32 con
+Marauder en el GPIO.
+
+Ajustes e idioma: idioma,
+region (bandas de America
+o Europa) y alertas
+(vibra, solo luz o
+silencio).
+
+Todo se guarda con fecha y
+hora en la SD:
+apps_data/acres_guardian/
+findings.log
+
+LIMITES
+Solo escucha: nunca
+bloquea ni ataca. Una
+deteccion es una pista, no
+una prueba. Usala en tu
+entorno y tus equipos, y
+sigue las leyes locales.

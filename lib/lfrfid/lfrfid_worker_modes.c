@@ -582,7 +582,8 @@ static void lfrfid_worker_write(LFRFIDWorker* worker, bool set_pass) {
     protocol_dict_get_data(worker->protocols, protocol, verify_data, data_size);
 
     while(!lfrfid_worker_check_for_stop(worker)) {
-        FURI_LOG_D(TAG, set_pass ? "Data write with pass" : "Data write");
+        furi_log_print_format(
+            FuriLogLevelDebug, TAG, set_pass ? "Data write with pass" : "Data write");
         furi_delay_ms(5); // halt
 
         if(set_pass) {

@@ -100,6 +100,7 @@ type_4_tag_poller_run:
 	.word	type_4_tag_poller_read_handler
 	.size	type_4_tag_poller_run, .-type_4_tag_poller_run
 	.section	.rodata.type_4_tag_poller_handler_success.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Operation succeeded\000"
 .LC1:
@@ -140,6 +141,7 @@ type_4_tag_poller_handler_success:
 	.word	.LC1
 	.size	type_4_tag_poller_handler_success, .-type_4_tag_poller_handler_success
 	.section	.rodata.type_4_tag_poller_handler_failed.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Operation Failed\000"
 	.section	.text.type_4_tag_poller_handler_failed,"ax",%progbits
@@ -182,8 +184,10 @@ type_4_tag_poller_handler_failed:
 	.word	.LC1
 	.size	type_4_tag_poller_handler_failed, .-type_4_tag_poller_handler_failed
 	.section	.rodata.type_4_tag_poller_handler_detect_platform.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Detect platform success\000"
+@ Furi log format
 .LC4:
 	.ascii	"Failed to detect platform\000"
 	.section	.text.type_4_tag_poller_handler_detect_platform,"ax",%progbits
@@ -337,8 +341,10 @@ type_4_tag_poller_alloc:
 	pop	{r3, r4, r5, pc}
 	.size	type_4_tag_poller_alloc, .-type_4_tag_poller_alloc
 	.section	.rodata.type_4_tag_poller_handler_select_app.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"Select application success\000"
+@ Furi log format
 .LC6:
 	.ascii	"Failed to select application\000"
 	.section	.text.type_4_tag_poller_handler_select_app,"ax",%progbits
@@ -387,8 +393,10 @@ type_4_tag_poller_handler_select_app:
 	.word	459008
 	.size	type_4_tag_poller_handler_select_app, .-type_4_tag_poller_handler_select_app
 	.section	.rodata.type_4_tag_poller_handler_write_ndef.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"Write NDEF success\000"
+@ Furi log format
 .LC8:
 	.ascii	"Failed to write NDEF\000"
 	.section	.text.type_4_tag_poller_handler_write_ndef,"ax",%progbits
@@ -437,8 +445,10 @@ type_4_tag_poller_handler_write_ndef:
 	.word	459008
 	.size	type_4_tag_poller_handler_write_ndef, .-type_4_tag_poller_handler_write_ndef
 	.section	.rodata.type_4_tag_poller_handler_create_ndef.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC9:
 	.ascii	"Create NDEF success\000"
+@ Furi log format
 .LC10:
 	.ascii	"Failed to create NDEF\000"
 	.section	.text.type_4_tag_poller_handler_create_ndef,"ax",%progbits
@@ -479,8 +489,10 @@ type_4_tag_poller_handler_create_ndef:
 	.word	.LC10
 	.size	type_4_tag_poller_handler_create_ndef, .-type_4_tag_poller_handler_create_ndef
 	.section	.rodata.type_4_tag_poller_handler_create_cc.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC11:
 	.ascii	"Create CC success\000"
+@ Furi log format
 .LC12:
 	.ascii	"Failed to create CC\000"
 	.section	.text.type_4_tag_poller_handler_create_cc,"ax",%progbits
@@ -521,8 +533,10 @@ type_4_tag_poller_handler_create_cc:
 	.word	.LC12
 	.size	type_4_tag_poller_handler_create_cc, .-type_4_tag_poller_handler_create_cc
 	.section	.rodata.type_4_tag_poller_handler_create_app.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC13:
 	.ascii	"Create application success\000"
+@ Furi log format
 .LC14:
 	.ascii	"Failed to create application\000"
 	.section	.text.type_4_tag_poller_handler_create_app,"ax",%progbits
@@ -563,8 +577,10 @@ type_4_tag_poller_handler_create_app:
 	.word	.LC14
 	.size	type_4_tag_poller_handler_create_app, .-type_4_tag_poller_handler_create_app
 	.section	.rodata.type_4_tag_poller_handler_read_ndef.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC15:
 	.ascii	"Read NDEF success\000"
+@ Furi log format
 .LC16:
 	.ascii	"Failed to read NDEF\000"
 	.section	.text.type_4_tag_poller_handler_read_ndef,"ax",%progbits
@@ -605,8 +621,10 @@ type_4_tag_poller_handler_read_ndef:
 	.word	.LC16
 	.size	type_4_tag_poller_handler_read_ndef, .-type_4_tag_poller_handler_read_ndef
 	.section	.rodata.type_4_tag_poller_handler_read_cc.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC17:
 	.ascii	"Read CC success\000"
+@ Furi log format
 .LC18:
 	.ascii	"Failed to read CC\000"
 	.section	.text.type_4_tag_poller_handler_read_cc,"ax",%progbits

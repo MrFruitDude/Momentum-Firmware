@@ -18,6 +18,7 @@
 	.file	"furi_hal_usb.c"
 	.text
 	.section	.rodata.usb_process_mode_start.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"USB Mode change done\000"
 .LC1:
@@ -310,6 +311,7 @@ usbd_connect.constprop.0.isra.0:
 	.word	udev
 	.size	usbd_connect.constprop.0.isra.0, .-usbd_connect.constprop.0.isra.0
 	.section	.rodata.usb_process_mode_reinit.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"USB Reinit\000"
 	.section	.text.usb_process_mode_reinit,"ax",%progbits
@@ -366,12 +368,16 @@ usb_process_mode_reinit:
 	.word	usb
 	.size	usb_process_mode_reinit, .-usb_process_mode_reinit
 	.section	.rodata.furi_hal_usb_thread.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Mode lock\000"
+@ Furi log format
 .LC4:
 	.ascii	"Mode unlock\000"
+@ Furi log format
 .LC5:
 	.ascii	"USB Disable\000"
+@ Furi log format
 .LC6:
 	.ascii	"USB Enable\000"
 	.section	.text.furi_hal_usb_thread,"ax",%progbits
@@ -567,6 +573,7 @@ furi_hal_usb_thread:
 	.section	.rodata.furi_hal_usb_init.str1.1,"aMS",%progbits,1
 .LC7:
 	.ascii	"UsbDriver\000"
+@ Furi log format
 .LC8:
 	.ascii	"Init OK\000"
 	.section	.text.furi_hal_usb_init,"ax",%progbits

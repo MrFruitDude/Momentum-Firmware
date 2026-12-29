@@ -213,13 +213,16 @@ electra_decode.constprop.0:
 	pop	{r4, r5, r6, r7, r8, r9, pc}
 	.size	electra_decode.constprop.0, .-electra_decode.constprop.0
 	.section	.rodata.protocol_electra_decoder_feed.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
-	.ascii	"Unexpected column parity found. EM4100 data: %016ll"
-	.ascii	"X\000"
+	.ascii	"Unexpected column parity found. EM4100 "
+	.ascii	"data: %016llX\000"
 .LC1:
 	.ascii	"ELECTRA\000"
+@ Furi log format
 .LC2:
-	.ascii	"Unexpected epilogue filler found: %016llX\000"
+	.ascii	"Unexpected epilogue filler found: %016l"
+	.ascii	"lX\000"
 	.section	.text.protocol_electra_decoder_feed,"ax",%progbits
 	.align	1
 	.global	protocol_electra_decoder_feed

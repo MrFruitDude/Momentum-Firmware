@@ -358,6 +358,7 @@ clock_settings_alarm_isr:
 	.word	clock_settings_alarm_start
 	.size	clock_settings_alarm_isr, .-clock_settings_alarm_isr
 	.section	.rodata.clock_settings_alarm_start.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"spawning alarm thread\000"
 .LC6:

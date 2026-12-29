@@ -214,16 +214,19 @@ subghz_protocol_encoder_raw_stop:
 	pop	{r3, r4, r5, pc}
 	.size	subghz_protocol_encoder_raw_stop, .-subghz_protocol_encoder_raw_stop
 	.section	.rodata.subghz_protocol_encoder_raw_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"Rewind error\000"
 .LC2:
 	.ascii	"SubGhzProtocolRaw\000"
 .LC3:
 	.ascii	"File_name\000"
+@ Furi log format
 .LC4:
 	.ascii	"Missing File_name\000"
 .LC5:
 	.ascii	"Radio_device_name\000"
+@ Furi log format
 .LC6:
 	.ascii	"Missing Radio_device_name\000"
 	.section	.text.subghz_protocol_encoder_raw_deserialize,"ax",%progbits
@@ -379,6 +382,7 @@ subghz_protocol_encoder_raw_yield:
 	.section	.rodata.subghz_protocol_raw_save_to_file_write.isra.0.str1.1,"aMS",%progbits,1
 .LC7:
 	.ascii	"RAW_Data\000"
+@ Furi log format
 .LC8:
 	.ascii	"Unable to add RAW_Data\000"
 	.section	.text.subghz_protocol_raw_save_to_file_write.isra.0,"ax",%progbits
@@ -483,18 +487,22 @@ subghz_protocol_decoder_raw_feed:
 	.ascii	"%s/%s%s\000"
 .LC12:
 	.ascii	".sub\000"
+@ Furi log format
 .LC13:
 	.ascii	"Unable to open file for write: %s\000"
 .LC14:
 	.ascii	"Flipper SubGhz RAW File\000"
+@ Furi log format
 .LC15:
 	.ascii	"Unable to add header\000"
 .LC16:
 	.ascii	"Frequency\000"
+@ Furi log format
 .LC17:
 	.ascii	"Unable to add Frequency\000"
 .LC18:
 	.ascii	"Preset\000"
+@ Furi log format
 .LC19:
 	.ascii	"Unable to add Preset\000"
 .LC20:
@@ -503,14 +511,17 @@ subghz_protocol_decoder_raw_feed:
 	.ascii	"CC1101\000"
 .LC22:
 	.ascii	"Custom_preset_module\000"
+@ Furi log format
 .LC23:
 	.ascii	"Unable to add Custom_preset_module\000"
 .LC24:
 	.ascii	"Custom_preset_data\000"
+@ Furi log format
 .LC25:
 	.ascii	"Unable to add Custom_preset_data\000"
 .LC26:
 	.ascii	"Protocol\000"
+@ Furi log format
 .LC27:
 	.ascii	"Unable to add Protocol\000"
 	.section	.text.subghz_protocol_raw_save_to_file_init,"ax",%progbits
@@ -818,8 +829,10 @@ subghz_protocol_raw_file_encoder_worker_set_callback_end:
 	.section	.rodata.subghz_protocol_raw_gen_fff_data.str1.1,"aMS",%progbits,1
 .LC28:
 	.ascii	"RAW\000"
+@ Furi log format
 .LC29:
 	.ascii	"Unable to add File_name\000"
+@ Furi log format
 .LC30:
 	.ascii	"Unable to add Radio_device_name\000"
 	.section	.text.subghz_protocol_raw_gen_fff_data,"ax",%progbits

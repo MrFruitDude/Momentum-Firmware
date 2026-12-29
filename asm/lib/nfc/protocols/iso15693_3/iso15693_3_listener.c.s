@@ -55,6 +55,7 @@ iso15693_3_listener_alloc:
 	pop	{r4, r5, r6, pc}
 	.size	iso15693_3_listener_alloc, .-iso15693_3_listener_alloc
 	.section	.rodata.iso15693_3_listener_run.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Wrong CRC, buffer size: %zu\000"
 .LC1:

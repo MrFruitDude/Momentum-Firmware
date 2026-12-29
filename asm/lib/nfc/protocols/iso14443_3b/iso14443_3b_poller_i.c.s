@@ -70,12 +70,15 @@ iso14443_3b_poller_frame_exchange:
 	b	.L3
 	.size	iso14443_3b_poller_frame_exchange, .-iso14443_3b_poller_frame_exchange
 	.section	.rodata.iso14443_3b_poller_activate.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Unexpected REQB response\000"
 .LC1:
 	.ascii	"Iso14443_3bPoller\000"
+@ Furi log format
 .LC2:
 	.ascii	"Unexpected ATTRIB response length: %zu\000"
+@ Furi log format
 .LC3:
 	.ascii	"Incorrect CID in ATTRIB response: %02X\000"
 	.section	.text.iso14443_3b_poller_activate,"ax",%progbits

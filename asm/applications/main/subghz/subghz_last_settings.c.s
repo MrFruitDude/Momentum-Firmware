@@ -85,6 +85,7 @@ subghz_last_settings_alloc:
 	.ascii	"storage\000"
 .LC3:
 	.ascii	"/ext/subghz/assets/last_subghz.settings\000"
+@ Furi log format
 .LC4:
 	.ascii	"Error open file %s\000"
 .LC5:
@@ -319,6 +320,7 @@ subghz_last_settings_is_saved:
 	.word	.LC3
 	.size	subghz_last_settings_is_saved, .-subghz_last_settings_is_saved
 	.section	.rodata.subghz_last_settings_save.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"Error save file %s\000"
 	.section	.text.subghz_last_settings_save,"ax",%progbits

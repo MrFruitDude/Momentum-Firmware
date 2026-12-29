@@ -142,10 +142,12 @@ st25tb_poller_write_handler:
 	b	.L11
 	.size	st25tb_poller_write_handler, .-st25tb_poller_write_handler
 	.section	.rodata.st25tb_poller_read_handler.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Failed to read OTP block\000"
 .LC1:
 	.ascii	"ST25TBPoller\000"
+@ Furi log format
 .LC2:
 	.ascii	"Failed to read block %d\000"
 	.section	.text.st25tb_poller_read_handler,"ax",%progbits

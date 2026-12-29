@@ -46,6 +46,7 @@ felica_poller_set_callback:
 	bx	lr
 	.size	felica_poller_set_callback, .-felica_poller_set_callback
 	.section	.rodata.felica_poller_state_handler_select_system_idx.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Select System Index %d\000"
 .LC1:
@@ -84,6 +85,7 @@ felica_poller_state_handler_select_system_idx:
 	.word	.LC1
 	.size	felica_poller_state_handler_select_system_idx, .-felica_poller_state_handler_select_system_idx
 	.section	.rodata.felica_poller_state_handler_read_failed.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Read Fail\000"
 	.section	.text.felica_poller_state_handler_read_failed,"ax",%progbits
@@ -120,6 +122,7 @@ felica_poller_state_handler_read_failed:
 	.word	.LC1
 	.size	felica_poller_state_handler_read_failed, .-felica_poller_state_handler_read_failed
 	.section	.rodata.felica_poller_state_handler_idle.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Idle\000"
 	.section	.text.felica_poller_state_handler_idle,"ax",%progbits
@@ -151,6 +154,7 @@ felica_poller_state_handler_idle:
 	.word	.LC1
 	.size	felica_poller_state_handler_idle, .-felica_poller_state_handler_idle
 	.section	.rodata.felica_poller_state_handler_list_system.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"List System\000"
 	.section	.text.felica_poller_state_handler_list_system,"ax",%progbits
@@ -224,6 +228,7 @@ felica_poller_state_handler_list_system:
 	.word	.LC1
 	.size	felica_poller_state_handler_list_system, .-felica_poller_state_handler_list_system
 	.section	.rodata.felica_poller_state_handler_auth_internal.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"Auth Internal\000"
 	.section	.text.felica_poller_state_handler_auth_internal,"ax",%progbits
@@ -342,6 +347,7 @@ felica_poller_state_handler_auth_internal:
 	.word	.LANCHOR0
 	.size	felica_poller_state_handler_auth_internal, .-felica_poller_state_handler_auth_internal
 	.section	.rodata.felica_poller_state_handler_read_success.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"Read Success\000"
 	.section	.text.felica_poller_state_handler_read_success,"ax",%progbits
@@ -407,6 +413,7 @@ felica_poller_state_handler_read_success:
 	.word	.LC1
 	.size	felica_poller_state_handler_read_success, .-felica_poller_state_handler_read_success
 	.section	.rodata.felica_poller_state_handler_auth_external.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
 	.ascii	"Auth External\000"
 	.section	.text.felica_poller_state_handler_auth_external,"ax",%progbits
@@ -539,6 +546,7 @@ felica_poller_state_handler_auth_external:
 	.word	.LC1
 	.size	felica_poller_state_handler_auth_external, .-felica_poller_state_handler_auth_external
 	.section	.rodata.felica_poller_state_handler_read_lite_blocks.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC9:
 	.ascii	"Read Lite Blocks\000"
 	.section	.text.felica_poller_state_handler_read_lite_blocks,"ax",%progbits
@@ -648,16 +656,23 @@ felica_poller_state_handler_read_lite_blocks:
 	.word	.LC1
 	.size	felica_poller_state_handler_read_lite_blocks, .-felica_poller_state_handler_read_lite_blocks
 	.section	.rodata.felica_poller_state_handler_traverse_standard_system.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
 	.ascii	"Traverse Standard System\000"
+@ Furi log format
 .LC11:
 	.ascii	"Error %d at cursor %04X\000"
+@ Furi log format
 .LC12:
-	.ascii	"Bad command resp length 0x%02X at cursor 0x%04X\000"
+	.ascii	"Bad command resp length 0x%02X at curso"
+	.ascii	"r 0x%04X\000"
+@ Furi log format
 .LC13:
 	.ascii	"Traverse complete\000"
+@ Furi log format
 .LC14:
 	.ascii	"Service %04X\000"
+@ Furi log format
 .LC15:
 	.ascii	"Services found: %lu, Areas found: %lu\000"
 	.section	.text.felica_poller_state_handler_traverse_standard_system,"ax",%progbits
@@ -892,6 +907,7 @@ felica_poller_state_handler_traverse_standard_system:
 	.word	.LC14
 	.size	felica_poller_state_handler_traverse_standard_system, .-felica_poller_state_handler_traverse_standard_system
 	.section	.rodata.felica_poller_state_handler_read_standard_blocks.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC16:
 	.ascii	"Read Standard Blocks\000"
 	.section	.text.felica_poller_state_handler_read_standard_blocks,"ax",%progbits
@@ -1194,6 +1210,7 @@ felica_poller_detect:
 	b	.L153
 	.size	felica_poller_detect, .-felica_poller_detect
 	.section	.rodata.felica_poller_state_handler_activate.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC17:
 	.ascii	"Activate\000"
 	.section	.text.felica_poller_state_handler_activate,"ax",%progbits

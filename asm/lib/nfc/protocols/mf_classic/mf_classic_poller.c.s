@@ -310,12 +310,15 @@ mf_classic_poller_free:
 	b	free
 	.size	mf_classic_poller_free, .-mf_classic_poller_free
 	.section	.rodata.mf_classic_poller_handler_detect_type.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"4K detected\000"
 .LC1:
 	.ascii	"MfClassicPoller\000"
+@ Furi log format
 .LC2:
 	.ascii	"1K detected\000"
+@ Furi log format
 .LC3:
 	.ascii	"Mini detected\000"
 	.section	.text.mf_classic_poller_handler_detect_type,"ax",%progbits
@@ -531,8 +534,10 @@ mf_classic_poller_handler_request_sector_trailer:
 	b	.L54
 	.size	mf_classic_poller_handler_request_sector_trailer, .-mf_classic_poller_handler_request_sector_trailer
 	.section	.rodata.mf_classic_handler_check_write_conditions.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"Not allowed to write block %d\000"
+@ Furi log format
 .LC6:
 	.ascii	"Not allowed to read block %d\000"
 	.section	.text.mf_classic_handler_check_write_conditions,"ax",%progbits
@@ -639,8 +644,10 @@ mf_classic_handler_check_write_conditions:
 	.word	.LC6
 	.size	mf_classic_handler_check_write_conditions, .-mf_classic_handler_check_write_conditions
 	.section	.rodata.mf_classic_poller_handler_read_block.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"Failed to auth to block %d\000"
+@ Furi log format
 .LC8:
 	.ascii	"Failed to read block %d\000"
 	.section	.text.mf_classic_poller_handler_read_block,"ax",%progbits
@@ -713,10 +720,13 @@ mf_classic_poller_handler_read_block:
 	.word	.LC8
 	.size	mf_classic_poller_handler_read_block, .-mf_classic_poller_handler_read_block
 	.section	.rodata.mf_classic_poller_handler_write_block.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC9:
 	.ascii	"Block %d is equal. Skip writing\000"
+@ Furi log format
 .LC10:
 	.ascii	"Failed to auth to block %d for writing\000"
+@ Furi log format
 .LC11:
 	.ascii	"Failed to write block %d\000"
 	.section	.text.mf_classic_poller_handler_write_block,"ax",%progbits
@@ -812,8 +822,10 @@ mf_classic_poller_handler_write_block:
 	.word	.LC11
 	.size	mf_classic_poller_handler_write_block, .-mf_classic_poller_handler_write_block
 	.section	.rodata.mf_classic_poller_handler_write_value_block.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC12:
 	.ascii	"Unable to increment value block\000"
+@ Furi log format
 .LC13:
 	.ascii	"Unable to decrement value block\000"
 	.section	.text.mf_classic_poller_handler_write_value_block,"ax",%progbits
@@ -971,10 +983,13 @@ mf_classic_poller_handler_write_value_block:
 	.word	.LC13
 	.size	mf_classic_poller_handler_write_value_block, .-mf_classic_poller_handler_write_value_block
 	.section	.rodata.mf_classic_poller_handler_analyze_backdoor.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC14:
 	.ascii	"Trying backdoor v%d\000"
+@ Furi log format
 .LC15:
 	.ascii	"No backdoor identified\000"
+@ Furi log format
 .LC16:
 	.ascii	"Backdoor identified: v%d\000"
 .LC17:
@@ -1151,9 +1166,10 @@ mf_classic_poller_handle_data_update:
 	bx	ip
 	.size	mf_classic_poller_handle_data_update, .-mf_classic_poller_handle_data_update
 	.section	.rodata.mf_classic_poller_handler_backdoor_read_sector.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC18:
-	.ascii	"Failed to authenticate with backdoor key for sector"
-	.ascii	" %d\000"
+	.ascii	"Failed to authenticate with backdoor ke"
+	.ascii	"y for sector %d\000"
 	.section	.text.mf_classic_poller_handler_backdoor_read_sector,"ax",%progbits
 	.align	1
 	.global	mf_classic_poller_handler_backdoor_read_sector
@@ -1256,8 +1272,10 @@ mf_classic_poller_handler_backdoor_read_sector:
 	.word	.LC8
 	.size	mf_classic_poller_handler_backdoor_read_sector, .-mf_classic_poller_handler_backdoor_read_sector
 	.section	.rodata.mf_classic_poller_handler_auth_a.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC19:
 	.ascii	"Auth to block %d with key A: %06llx\000"
+@ Furi log format
 .LC20:
 	.ascii	"Key A found\000"
 	.section	.text.mf_classic_poller_handler_auth_a,"ax",%progbits
@@ -1343,8 +1361,10 @@ mf_classic_poller_handler_auth_a:
 	.word	.LC20
 	.size	mf_classic_poller_handler_auth_a, .-mf_classic_poller_handler_auth_a
 	.section	.rodata.mf_classic_poller_handler_auth_b.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC21:
 	.ascii	"Auth to block %d with key B: %06llx\000"
+@ Furi log format
 .LC22:
 	.ascii	"Key B found\000"
 	.section	.text.mf_classic_poller_handler_auth_b,"ax",%progbits
@@ -1438,8 +1458,10 @@ mf_classic_poller_handler_auth_b:
 	.word	.LC22
 	.size	mf_classic_poller_handler_auth_b, .-mf_classic_poller_handler_auth_b
 	.section	.rodata.mf_classic_poller_handler_key_reuse_auth_key_a.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC23:
-	.ascii	"Key attack auth to block %d with key A: %06llx\000"
+	.ascii	"Key attack auth to block %d with key A:"
+	.ascii	" %06llx\000"
 	.section	.text.mf_classic_poller_handler_key_reuse_auth_key_a,"ax",%progbits
 	.align	1
 	.global	mf_classic_poller_handler_key_reuse_auth_key_a
@@ -1519,8 +1541,10 @@ mf_classic_poller_handler_key_reuse_auth_key_a:
 	.word	.LC20
 	.size	mf_classic_poller_handler_key_reuse_auth_key_a, .-mf_classic_poller_handler_key_reuse_auth_key_a
 	.section	.rodata.mf_classic_poller_handler_key_reuse_auth_key_b.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC24:
-	.ascii	"Key attack auth to block %d with key B: %06llx\000"
+	.ascii	"Key attack auth to block %d with key B:"
+	.ascii	" %06llx\000"
 	.section	.text.mf_classic_poller_handler_key_reuse_auth_key_b,"ax",%progbits
 	.align	1
 	.global	mf_classic_poller_handler_key_reuse_auth_key_b
@@ -1599,8 +1623,10 @@ mf_classic_poller_handler_key_reuse_auth_key_b:
 	.word	.LC22
 	.size	mf_classic_poller_handler_key_reuse_auth_key_b, .-mf_classic_poller_handler_key_reuse_auth_key_b
 	.section	.rodata.mf_classic_poller_handler_nested_analyze_prng.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC25:
 	.ascii	"Detected Hard PRNG\000"
+@ Furi log format
 .LC26:
 	.ascii	"Detected Weak PRNG\000"
 	.section	.text.mf_classic_poller_handler_nested_analyze_prng,"ax",%progbits
@@ -1704,8 +1730,10 @@ add_nested_nonce:
 	b	.L218
 	.size	add_nested_nonce, .-add_nested_nonce
 	.section	.rodata.mf_classic_poller_handler_nested_collect_nt.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC27:
 	.ascii	"Failed to collect nt\000"
+@ Furi log format
 .LC28:
 	.ascii	"nt: %02x%02x%02x%02x\000"
 	.section	.text.mf_classic_poller_handler_nested_collect_nt,"ax",%progbits
@@ -1785,32 +1813,48 @@ mf_classic_poller_handler_nested_collect_nt:
 	.ascii	"true\000"
 .LC30:
 	.ascii	"false\000"
+@ Furi log format
 .LC31:
 	.ascii	"Failed to perform full authentication\000"
+@ Furi log format
 .LC32:
 	.ascii	"Full authentication successful\000"
+@ Furi log format
 .LC33:
-	.ascii	"Failed to perform nested authentication for static "
-	.ascii	"encrypted tag\000"
+	.ascii	"Failed to perform nested authentication"
+	.ascii	" for static encrypted tag\000"
+@ Furi log format
 .LC34:
-	.ascii	"Static encrypted tag calibrated. Decrypted nonce: %"
-	.ascii	"08lx\000"
+	.ascii	"Static encrypted tag calibrated. Decryp"
+	.ascii	"ted nonce: %08lx\000"
+@ Furi log format
 .LC35:
-	.ascii	"Failed to perform nested authentication %u\000"
+	.ascii	"Failed to perform nested authentication"
+	.ascii	" %u\000"
+@ Furi log format
 .LC36:
 	.ascii	"Static encrypted nonce detected\000"
+@ Furi log format
 .LC37:
 	.ascii	"Calculating distance between nonces\000"
+@ Furi log format
 .LC38:
 	.ascii	"nt_enc (plain) %08lx\000"
+@ Furi log format
 .LC39:
 	.ascii	"dist from nt prev: %i\000"
+@ Furi log format
 .LC40:
-	.ascii	"Failed to find distance for nt_enc %08lx\000"
+	.ascii	"Failed to find distance for nt_enc %08l"
+	.ascii	"x\000"
+@ Furi log format
 .LC41:
-	.ascii	"using key %06llx and uid %08lx, nt_prev is %08lx\000"
+	.ascii	"using key %06llx and uid %08lx, nt_prev"
+	.ascii	" is %08lx\000"
+@ Furi log format
 .LC42:
-	.ascii	"Calibration completed: min=%u max=%u static=%s\000"
+	.ascii	"Calibration completed: min=%u max=%u st"
+	.ascii	"atic=%s\000"
 	.section	.text.mf_classic_poller_handler_nested_calibrate,"ax",%progbits
 	.align	1
 	.global	mf_classic_poller_handler_nested_calibrate
@@ -2226,24 +2270,39 @@ mf_classic_poller_handler_nested_calibrate:
 	.ascii	"A\000"
 .LC44:
 	.ascii	"B\000"
+@ Furi log format
 .LC45:
-	.ascii	"Failed to collect sufficient nt_enc values\000"
+	.ascii	"Failed to collect sufficient nt_enc val"
+	.ascii	"ues\000"
+@ Furi log format
 .LC46:
-	.ascii	"Duplicate nonce, dismissing collection attempt\000"
+	.ascii	"Duplicate nonce, dismissing collection "
+	.ascii	"attempt\000"
+@ Furi log format
 .LC47:
-	.ascii	"Ambiguous nonce, dismissing collection attempt\000"
+	.ascii	"Ambiguous nonce, dismissing collection "
+	.ascii	"attempt\000"
+@ Furi log format
 .LC48:
-	.ascii	"Failed to add nested nonce to array. OOM?\000"
+	.ascii	"Failed to add nested nonce to array. OO"
+	.ascii	"M?\000"
+@ Furi log format
 .LC49:
-	.ascii	"Target: %u (nonce pair %u, key type %s, block %u)\000"
+	.ascii	"Target: %u (nonce pair %u, key type %s,"
+	.ascii	" block %u)\000"
+@ Furi log format
 .LC50:
 	.ascii	"cuid: %08lx\000"
+@ Furi log format
 .LC51:
 	.ascii	"nt_enc: %08lx\000"
+@ Furi log format
 .LC52:
 	.ascii	"parity: %u%u%u%u\000"
+@ Furi log format
 .LC53:
 	.ascii	"nt_enc prev: %08lx\000"
+@ Furi log format
 .LC54:
 	.ascii	"nt_enc prev decrypted: %08lx\000"
 	.section	.text.mf_classic_poller_handler_nested_collect_nt_enc,"ax",%progbits
@@ -2610,12 +2669,17 @@ mf_classic_poller_handler_nested_collect_nt_enc:
 	.word	.LC48
 	.size	mf_classic_poller_handler_nested_collect_nt_enc, .-mf_classic_poller_handler_nested_collect_nt_enc
 	.section	.rodata.mf_classic_poller_handler_nested_dict_attack.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC55:
-	.ascii	"Failed to perform nested authentication\000"
+	.ascii	"Failed to perform nested authentication"
+	.ascii	"\000"
+@ Furi log format
 .LC56:
 	.ascii	"Found key candidate %06llx\000"
+@ Furi log format
 .LC57:
-	.ascii	"Target: %u (key type %s, block %u) cuid: %08lx\000"
+	.ascii	"Target: %u (key type %s, block %u) cuid"
+	.ascii	": %08lx\000"
 	.section	.text.mf_classic_poller_handler_nested_dict_attack,"ax",%progbits
 	.align	1
 	.global	mf_classic_poller_handler_nested_dict_attack
@@ -2928,9 +2992,10 @@ mf_classic_poller_handler_nested_dict_attack:
 	.section	.rodata.mf_classic_poller_handler_nested_log.str1.1,"aMS",%progbits,1
 .LC58:
 	.ascii	"storage\000"
+@ Furi log format
 .LC59:
-	.ascii	"MfClassicPollerStateNestedLog expected 2 nonces, re"
-	.ascii	"ceived %zu\000"
+	.ascii	"MfClassicPollerStateNestedLog expected "
+	.ascii	"2 nonces, received %zu\000"
 .LC60:
 	.ascii	"/ext/nfc/.nested.log\000"
 .LC61:
@@ -3296,8 +3361,10 @@ mf_classic_poller_check_key_b_is_readable:
 	pop	{r4, r5, r6, r7, pc}
 	.size	mf_classic_poller_check_key_b_is_readable, .-mf_classic_poller_check_key_b_is_readable
 	.section	.rodata.mf_classic_poller_handler_request_read_sector_blocks.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC66:
 	.ascii	"Auth to block %d with key %c: %06llx\000"
+@ Furi log format
 .LC67:
 	.ascii	"Reading block %d\000"
 	.section	.text.mf_classic_poller_handler_request_read_sector_blocks,"ax",%progbits
@@ -3415,6 +3482,7 @@ mf_classic_poller_handler_request_read_sector_blocks:
 	.word	.LC67
 	.size	mf_classic_poller_handler_request_read_sector_blocks, .-mf_classic_poller_handler_request_read_sector_blocks
 	.section	.rodata.mf_classic_poller_handler_read_sector.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC68:
 	.ascii	"Failed to re-auth. Go to next sector\000"
 	.section	.text.mf_classic_poller_handler_read_sector,"ax",%progbits
@@ -3759,20 +3827,26 @@ is_valid_sum:
 	.word	valid_sums
 	.size	is_valid_sum, .-is_valid_sum
 	.section	.rodata.mf_classic_poller_handler_nested_controller.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC69:
 	.ascii	"No tag detected\000"
 .LC70:
 	.ascii	"/ext/nfc/assets/mf_classic_dict_nested.nfc\000"
 .LC71:
 	.ascii	"/ext/nfc/assets/mf_classic_dict_user_nested.nfc\000"
+@ Furi log format
 .LC72:
 	.ascii	"All keys collected and sectors read\000"
+@ Furi log format
 .LC73:
 	.ascii	"Failed to collect nonce, skipping key\000"
+@ Furi log format
 .LC74:
 	.ascii	"Nested target key: %u (max: %u)\000"
+@ Furi log format
 .LC75:
 	.ascii	"All nonces collected\000"
+@ Furi log format
 .LC76:
 	.ascii	"Collecting a nonce\000"
 	.section	.text.mf_classic_poller_handler_nested_controller,"ax",%progbits

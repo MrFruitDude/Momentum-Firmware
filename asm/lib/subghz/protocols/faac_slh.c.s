@@ -356,6 +356,7 @@ subghz_protocol_decoder_faac_slh_feed:
 	.section	.rodata.subghz_protocol_decoder_faac_slh_serialize.str1.1,"aMS",%progbits,1
 .LC1:
 	.ascii	"Seed\000"
+@ Furi log format
 .LC2:
 	.ascii	"Unable to add Seed\000"
 .LC3:
@@ -417,14 +418,18 @@ subghz_protocol_decoder_faac_slh_serialize:
 	.word	.LC3
 	.size	subghz_protocol_decoder_faac_slh_serialize, .-subghz_protocol_decoder_faac_slh_serialize
 	.section	.rodata.subghz_protocol_decoder_faac_slh_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Deserialize error\000"
+@ Furi log format
 .LC5:
 	.ascii	"Wrong number of bits in key\000"
+@ Furi log format
 .LC6:
 	.ascii	"Missing Seed\000"
 .LC7:
 	.ascii	"AllowZeroSeed\000"
+@ Furi log format
 .LC8:
 	.ascii	"Rewind error\000"
 	.section	.text.subghz_protocol_decoder_faac_slh_deserialize,"ax",%progbits
@@ -688,6 +693,7 @@ subghz_protocol_faac_slh_encrypt:
 	.word	.LC0
 	.size	subghz_protocol_faac_slh_encrypt, .-subghz_protocol_faac_slh_encrypt
 	.section	.rodata.subghz_protocol_encoder_faac_slh_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC12:
 	.ascii	"Button sucessfully changed to 0x%X\000"
 	.section	.text.subghz_protocol_encoder_faac_slh_deserialize,"ax",%progbits

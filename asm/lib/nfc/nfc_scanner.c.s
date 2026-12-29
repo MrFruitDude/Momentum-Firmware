@@ -52,6 +52,7 @@ nfc_scanner_worker:
 	.word	nfc_scanner_state_handlers
 	.size	nfc_scanner_worker, .-nfc_scanner_worker
 	.section	.rodata.nfc_scanner_state_handler_idle.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Found %zu base protocols\000"
 .LC1:
@@ -199,6 +200,7 @@ nfc_scanner_state_handler_detect_children_protocols:
 	pop	{r4, r5, r6, pc}
 	.size	nfc_scanner_state_handler_detect_children_protocols, .-nfc_scanner_state_handler_detect_children_protocols
 	.section	.rodata.nfc_scanner_state_handler_find_children_protocols.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Found %zu children\000"
 	.section	.text.nfc_scanner_state_handler_find_children_protocols,"ax",%progbits
@@ -256,6 +258,7 @@ nfc_scanner_state_handler_find_children_protocols:
 	.word	.LC2
 	.size	nfc_scanner_state_handler_find_children_protocols, .-nfc_scanner_state_handler_find_children_protocols
 	.section	.rodata.nfc_scanner_state_handler_complete.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Detected %zu protocols\000"
 	.section	.text.nfc_scanner_state_handler_complete,"ax",%progbits

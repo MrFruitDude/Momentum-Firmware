@@ -218,6 +218,7 @@ subghz_protocol_decoder_nice_flo_get_string:
 	.word	.LC0
 	.size	subghz_protocol_decoder_nice_flo_get_string, .-subghz_protocol_decoder_nice_flo_get_string
 	.section	.rodata.subghz_protocol_decoder_nice_flo_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"Wrong number of bits in key\000"
 .LC2:

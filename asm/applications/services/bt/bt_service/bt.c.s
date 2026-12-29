@@ -122,10 +122,12 @@ bt_draw_statusbar_callback:
 	.word	I_Bluetooth_Connected_16x8
 	.size	bt_draw_statusbar_callback, .-bt_draw_statusbar_callback
 	.section	.rodata.bt_serial_event_callback.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Only %zu of %u bytes processed by RPC\000"
 .LC1:
 	.ascii	"BtSrv\000"
+@ Furi log format
 .LC2:
 	.ascii	"BLE restart request received\000"
 	.section	.text.bt_serial_event_callback,"ax",%progbits
@@ -484,6 +486,7 @@ bt_rpc_send_bytes_callback:
 	b	.L68
 	.size	bt_rpc_send_bytes_callback, .-bt_rpc_send_bytes_callback
 	.section	.rodata.bt_start_application.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"BLE App start failed\000"
 	.section	.text.bt_start_application,"ax",%progbits
@@ -619,10 +622,13 @@ bt_alloc:
 	.word	.LC11
 	.size	bt_alloc, .-bt_alloc
 	.section	.rodata.bt_open_rpc_connection.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC12:
 	.ascii	"Open RPC connection\000"
+@ Furi log format
 .LC13:
-	.ascii	"RPC is busy, failed to open new session\000"
+	.ascii	"RPC is busy, failed to open new session"
+	.ascii	"\000"
 	.section	.text.bt_open_rpc_connection,"ax",%progbits
 	.align	1
 	.global	bt_open_rpc_connection
@@ -696,6 +702,7 @@ bt_open_rpc_connection:
 	.word	.LC13
 	.size	bt_open_rpc_connection, .-bt_open_rpc_connection
 	.section	.rodata.bt_on_gap_event_callback.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC14:
 	.ascii	"Close RPC connection\000"
 .LC15:
@@ -945,8 +952,10 @@ bt_close_rpc_connection:
 	.section	.rodata.bt_handle_reload_keys_settings.str1.1,"aMS",%progbits,1
 .LC18:
 	.ascii	"Unsupported radio stack\000"
+@ Furi log format
 .LC19:
 	.ascii	"Loading new keys\000"
+@ Furi log format
 .LC20:
 	.ascii	"Keys unchanged\000"
 	.section	.text.bt_handle_reload_keys_settings,"ax",%progbits
@@ -1009,20 +1018,26 @@ bt_handle_reload_keys_settings:
 	.word	.LC20
 	.size	bt_handle_reload_keys_settings, .-bt_handle_reload_keys_settings
 	.section	.rodata.bt_srv.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC21:
 	.ascii	"Skipping start in special boot mode\000"
 .LC22:
 	.ascii	"bt\000"
 .LC23:
 	.ascii	"storage\000"
+@ Furi log format
 .LC24:
 	.ascii	"SD Card not ready, skipping settings\000"
+@ Furi log format
 .LC25:
 	.ascii	"Radio stack start failed\000"
+@ Furi log format
 .LC26:
 	.ascii	"call %d, lock 0x%p, result 0x%p\000"
+@ Furi log format
 .LC27:
 	.ascii	"Bt App started\000"
+@ Furi log format
 .LC28:
 	.ascii	"Failed to start Bt App\000"
 .LC29:

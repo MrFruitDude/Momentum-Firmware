@@ -263,6 +263,7 @@ subghz_protocol_decoder_ditec_gol4_feed:
 	b	.L70
 	.size	subghz_protocol_decoder_ditec_gol4_feed, .-subghz_protocol_decoder_ditec_gol4_feed
 	.section	.rodata.subghz_protocol_ditec_gol4_encode_key.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Button sucessfully changed to 0x%X\000"
 .LC1:

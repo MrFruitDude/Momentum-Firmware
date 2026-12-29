@@ -18,6 +18,7 @@
 	.file	"type_4_tag_poller_i.c"
 	.text
 	.section	.rodata.type_4_tag_apdu_trx.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"APDU failed: %02X%02X\000"
 .LC1:
@@ -145,8 +146,10 @@ type_4_tag_poller_iso_select_file:
 	.word	type_4_tag_iso_select_file_apdu.2
 	.size	type_4_tag_poller_iso_select_file, .-type_4_tag_poller_iso_select_file
 	.section	.rodata.type_4_tag_poller_iso_read.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"File too large: %zu bytes\000"
+@ Furi log format
 .LC3:
 	.ascii	"Wrong chunk len: %zu != %zu\000"
 	.section	.text.type_4_tag_poller_iso_read,"ax",%progbits
@@ -354,8 +357,10 @@ type_4_tag_poller_iso_write:
 	.word	type_4_tag_iso_write_apdu.0
 	.size	type_4_tag_poller_iso_write, .-type_4_tag_poller_iso_write
 	.section	.rodata.type_4_tag_poller_detect_platform.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Detect NTAG4xx\000"
+@ Furi log format
 .LC5:
 	.ascii	"Detect DESFire\000"
 	.section	.text.type_4_tag_poller_detect_platform,"ax",%progbits
@@ -485,6 +490,7 @@ type_4_tag_poller_detect_platform:
 	.word	mf_desfire_poller
 	.size	type_4_tag_poller_detect_platform, .-type_4_tag_poller_detect_platform
 	.section	.rodata.type_4_tag_poller_select_app.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"Select application\000"
 	.section	.text.type_4_tag_poller_select_app,"ax",%progbits
@@ -538,12 +544,16 @@ type_4_tag_poller_select_app:
 	.word	type_4_tag_iso_df_name
 	.size	type_4_tag_poller_select_app, .-type_4_tag_poller_select_app
 	.section	.rodata.type_4_tag_poller_read_cc.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"Select CC\000"
+@ Furi log format
 .LC8:
 	.ascii	"Read CC len\000"
+@ Furi log format
 .LC9:
 	.ascii	"Read CC\000"
+@ Furi log format
 .LC10:
 	.ascii	"Detected NDEF file ID %04X\000"
 	.section	.text.type_4_tag_poller_read_cc,"ax",%progbits
@@ -638,14 +648,19 @@ type_4_tag_poller_read_cc:
 	.word	.LC10
 	.size	type_4_tag_poller_read_cc, .-type_4_tag_poller_read_cc
 	.section	.rodata.type_4_tag_poller_read_ndef.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC11:
 	.ascii	"Select NDEF\000"
+@ Furi log format
 .LC12:
 	.ascii	"Read NDEF len\000"
+@ Furi log format
 .LC13:
 	.ascii	"NDEF file is empty\000"
+@ Furi log format
 .LC14:
 	.ascii	"Read NDEF\000"
+@ Furi log format
 .LC15:
 	.ascii	"Read %hu bytes from NDEF file %04X\000"
 	.section	.text.type_4_tag_poller_read_ndef,"ax",%progbits
@@ -743,8 +758,10 @@ type_4_tag_poller_read_ndef:
 	.word	.LC15
 	.size	type_4_tag_poller_read_ndef, .-type_4_tag_poller_read_ndef
 	.section	.rodata.type_4_tag_poller_create_app.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC16:
 	.ascii	"Select DESFire PICC\000"
+@ Furi log format
 .LC17:
 	.ascii	"Create DESFire T4T app\000"
 	.section	.text.type_4_tag_poller_create_app,"ax",%progbits
@@ -826,8 +843,10 @@ type_4_tag_poller_create_app:
 	.word	mf_des_t4t_app_id
 	.size	type_4_tag_poller_create_app, .-type_4_tag_poller_create_app
 	.section	.rodata.type_4_tag_poller_create_cc.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC18:
 	.ascii	"Create DESFire CC\000"
+@ Furi log format
 .LC19:
 	.ascii	"Write DESFire CC\000"
 	.section	.text.type_4_tag_poller_create_cc,"ax",%progbits
@@ -927,6 +946,7 @@ type_4_tag_poller_create_cc:
 	.word	-519831500
 	.size	type_4_tag_poller_create_cc, .-type_4_tag_poller_create_cc
 	.section	.rodata.type_4_tag_poller_create_ndef.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC20:
 	.ascii	"Create DESFire NDEF\000"
 	.section	.text.type_4_tag_poller_create_ndef,"ax",%progbits
@@ -1007,10 +1027,13 @@ type_4_tag_poller_create_ndef:
 	.word	.LC1
 	.size	type_4_tag_poller_create_ndef, .-type_4_tag_poller_create_ndef
 	.section	.rodata.type_4_tag_poller_write_ndef.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC21:
 	.ascii	"Write NDEF len\000"
+@ Furi log format
 .LC22:
 	.ascii	"Write NDEF\000"
+@ Furi log format
 .LC23:
 	.ascii	"Wrote %hu bytes to NDEF file %04X\000"
 	.section	.text.type_4_tag_poller_write_ndef,"ax",%progbits

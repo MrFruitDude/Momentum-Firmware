@@ -49,6 +49,7 @@ ntag4xx_poller_detect:
 	b	.L4
 	.size	ntag4xx_poller_detect, .-ntag4xx_poller_detect
 	.section	.rodata.ntag4xx_poller_handler_read_success.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Read success\000"
 .LC1:
@@ -85,6 +86,7 @@ ntag4xx_poller_handler_read_success:
 	.word	.LC1
 	.size	ntag4xx_poller_handler_read_success, .-ntag4xx_poller_handler_read_success
 	.section	.rodata.ntag4xx_poller_handler_read_failed.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Read Failed\000"
 	.section	.text.ntag4xx_poller_handler_read_failed,"ax",%progbits
@@ -265,8 +267,10 @@ ntag4xx_poller_run:
 	.word	ntag4xx_poller_read_handler
 	.size	ntag4xx_poller_run, .-ntag4xx_poller_run
 	.section	.rodata.ntag4xx_poller_handler_read_version.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Read version success\000"
+@ Furi log format
 .LC4:
 	.ascii	"Failed to read version\000"
 	.section	.text.ntag4xx_poller_handler_read_version,"ax",%progbits

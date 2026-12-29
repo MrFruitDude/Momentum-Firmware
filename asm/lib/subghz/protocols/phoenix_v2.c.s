@@ -354,6 +354,7 @@ subghz_protocol_decoder_phoenix_v2_get_string:
 	.word	.LC0
 	.size	subghz_protocol_decoder_phoenix_v2_get_string, .-subghz_protocol_decoder_phoenix_v2_get_string
 	.section	.rodata.subghz_protocol_encoder_phoenix_v2_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"Button sucessfully changed to 0x%X\000"
 .LC2:

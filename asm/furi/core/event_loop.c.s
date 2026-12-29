@@ -483,6 +483,7 @@ furi_event_loop_alloc:
 	pop	{r3, r4, r5, pc}
 	.size	furi_event_loop_alloc, .-furi_event_loop_alloc
 	.section	.rodata.furi_event_loop_free.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Some events were not processed: 0x%lx\000"
 .LC1:

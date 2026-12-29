@@ -104,18 +104,24 @@ plugin_manager_free:
 	.word	.LC0
 	.size	plugin_manager_free, .-plugin_manager_free
 	.section	.rodata.plugin_manager_load_single.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"Failed to preload %s\000"
 .LC2:
 	.ascii	"PluginManager\000"
+@ Furi log format
 .LC3:
 	.ascii	"Not a plugin %s\000"
+@ Furi log format
 .LC4:
 	.ascii	"Failed to load %s\000"
+@ Furi log format
 .LC5:
 	.ascii	"Failed to get descriptor %s\000"
+@ Furi log format
 .LC6:
 	.ascii	"Application id mismatch %s\000"
+@ Furi log format
 .LC7:
 	.ascii	"API version mismatch %s\000"
 	.section	.text.plugin_manager_load_single,"ax",%progbits
@@ -247,10 +253,12 @@ plugin_manager_load_single:
 	.word	.LC7
 	.size	plugin_manager_load_single, .-plugin_manager_load_single
 	.section	.rodata.plugin_manager_load_all.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
 	.ascii	"Failed to open directory %s\000"
 .LC9:
 	.ascii	".fal\000"
+@ Furi log format
 .LC10:
 	.ascii	"Loading %s\000"
 	.section	.text.plugin_manager_load_all,"ax",%progbits

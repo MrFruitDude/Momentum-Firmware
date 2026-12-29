@@ -435,6 +435,7 @@ mf_classic_poller_halt:
 	pop	{r4, pc}
 	.size	mf_classic_poller_halt, .-mf_classic_poller_halt
 	.section	.rodata.mf_classic_poller_read_block.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"CRC error\000"
 .LC1:
@@ -526,6 +527,7 @@ mf_classic_poller_read_block:
 	.word	.LC1
 	.size	mf_classic_poller_read_block, .-mf_classic_poller_read_block
 	.section	.rodata.mf_classic_poller_write_block.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Not ACK received\000"
 	.section	.text.mf_classic_poller_write_block,"ax",%progbits

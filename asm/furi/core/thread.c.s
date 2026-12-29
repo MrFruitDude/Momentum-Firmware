@@ -1454,9 +1454,10 @@ furi_thread_get_stack_space:
 	.ascii	"Thread\000"
 .LC5:
 	.ascii	"Service threads MUST NOT return\000"
+@ Furi log format
 .LC6:
-	.ascii	"Stack watermark is too low %zu < THREAD_STACK_WATER"
-	.ascii	"MARK_MIN. Increase stack size.\000"
+	.ascii	"Stack watermark is too low %zu < THREAD"
+	.ascii	"_STACK_WATERMARK_MIN. Increase stack size.\000"
 .LC7:
 	.ascii	"%s allocation balance: %zu\000"
 .LC8:

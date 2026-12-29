@@ -204,6 +204,7 @@ mtar_compressed_file_read:
 	pop	{r4, pc}
 	.size	mtar_compressed_file_read, .-mtar_compressed_file_read
 	.section	.rodata.archive_extract_current_file.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Failed to open '%s', reties: %d\000"
 .LC1:
@@ -302,12 +303,15 @@ archive_extract_current_file:
 	.word	.LC1
 	.size	archive_extract_current_file, .-archive_extract_current_file
 	.section	.rodata.archive_extract_foreach_cb.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"filter: skipping entry \"%s\"\000"
 .LC3:
 	.ascii	"/\000"
+@ Furi log format
 .LC4:
 	.ascii	"not extracting unsupported type \"%s\"\000"
+@ Furi log format
 .LC5:
 	.ascii	"Extracting %u bytes to '%s'\000"
 	.section	.text.archive_extract_foreach_cb,"ax",%progbits
@@ -967,6 +971,7 @@ tar_archive_store_data:
 	b	.L152
 	.size	tar_archive_store_data, .-tar_archive_store_data
 	.section	.rodata.tar_archive_unpack_to.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC9:
 	.ascii	"Restoring '%s'\000"
 	.section	.text.tar_archive_unpack_to,"ax",%progbits
@@ -1111,6 +1116,7 @@ tar_archive_add_file:
 	.word	.LC0
 	.size	tar_archive_add_file, .-tar_archive_add_file
 	.section	.rodata.tar_archive_add_dir.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
 	.ascii	"Backing up '%s', '%s'\000"
 	.section	.text.tar_archive_add_dir,"ax",%progbits

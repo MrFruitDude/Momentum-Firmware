@@ -400,6 +400,7 @@ subghz_protocol_encoder_legrand_deserialize:
 	.section	.rodata.subghz_protocol_decoder_legrand_serialize.str1.1,"aMS",%progbits,1
 .LC1:
 	.ascii	"TE\000"
+@ Furi log format
 .LC2:
 	.ascii	"Unable to add TE\000"
 .LC3:

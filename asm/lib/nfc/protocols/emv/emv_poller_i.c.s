@@ -18,12 +18,15 @@
 	.file	"emv_poller_i.c"
 	.text
 	.section	.rodata.emv_response_error.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	" Wrong length. Read %02X bytes\000"
 .LC2:
 	.ascii	"EMVPoller\000"
+@ Furi log format
 .LC3:
 	.ascii	" Bytes available: %02X\000"
+@ Furi log format
 .LC4:
 	.ascii	" Error/warning code: %02X %02X\000"
 	.section	.text.emv_response_error,"ax",%progbits
@@ -80,12 +83,16 @@ emv_response_error:
 	.word	.LC4
 	.size	emv_response_error, .-emv_response_error
 	.section	.rodata.emv_parse_tag.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	" 2-byte TLV EMV tag: %x\000"
+@ Furi log format
 .LC6:
 	.ascii	" 1-byte TLV EMV tag: %x\000"
+@ Furi log format
 .LC7:
 	.ascii	" 2-byte TLV length: %d\000"
+@ Furi log format
 .LC8:
 	.ascii	" 1-byte TLV length: %d\000"
 	.section	.text.emv_parse_tag,"ax",%progbits
@@ -165,6 +172,7 @@ emv_parse_tag:
 	.word	.LC6
 	.size	emv_parse_tag, .-emv_parse_tag
 	.section	.rodata.emv_trace.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC9:
 	.ascii	"%s\000"
 .LC10:
@@ -250,16 +258,23 @@ emv_trace:
 	.section	.rodata.emv_decode_tlv_tag.isra.0.str1.1,"aMS",%progbits,1
 .LC14:
 	.ascii	"\015\012\000"
+@ Furi log format
 .LC15:
 	.ascii	"found EMV_TAG_TRACK_1_EQUIV %x : %s\000"
+@ Furi log format
 .LC16:
 	.ascii	"found EMV_TAG_TRACK_2 %X\000"
+@ Furi log format
 .LC17:
 	.ascii	"found EMV_TAG_TRACK_2 %X : %s\000"
+@ Furi log format
 .LC18:
 	.ascii	"found EMV_TAG_CARDHOLDER_NAME %x: %s\000"
+@ Furi log format
 .LC19:
-	.ascii	"found EMV_TAG_LOG_ENTRY %x: sfi 0x%x, records %d\000"
+	.ascii	"found EMV_TAG_LOG_ENTRY %x: sfi 0x%x, r"
+	.ascii	"ecords %d\000"
+@ Furi log format
 .LC20:
 	.ascii	"found EMV_TAG_PIN_TRY_COUNTER %x: %d\000"
 	.section	.text.emv_decode_tlv_tag.isra.0,"ax",%progbits
@@ -598,8 +613,10 @@ emv_decode_tlv_tag.isra.0:
 	.word	emv_tag_items
 	.size	emv_decode_tlv_tag.isra.0, .-emv_decode_tlv_tag.isra.0
 	.section	.rodata.emv_decode_response_tlv.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC21:
 	.ascii	"Constructed TLV %x\000"
+@ Furi log format
 .LC22:
 	.ascii	"Failed to decode response for %x\000"
 	.section	.text.emv_decode_response_tlv,"ax",%progbits
@@ -683,12 +700,15 @@ emv_decode_response_tlv:
 	.word	.LC22
 	.size	emv_decode_response_tlv, .-emv_decode_response_tlv
 	.section	.rodata.emv_poller_req_get_data.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC23:
 	.ascii	"Get data for tag 0x%x\000"
 .LC24:
 	.ascii	"Get log data answer:\000"
+@ Furi log format
 .LC25:
 	.ascii	"Failed to get data, error %u\000"
+@ Furi log format
 .LC26:
 	.ascii	"Failed to parse get data\000"
 	.section	.text.emv_poller_req_get_data,"ax",%progbits
@@ -791,12 +811,15 @@ emv_process_error:
 	bx	lr
 	.size	emv_process_error, .-emv_process_error
 	.section	.rodata.emv_poller_select_ppse.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC28:
 	.ascii	"Send select PPSE\000"
+@ Furi log format
 .LC29:
 	.ascii	"Failed select PPSE\000"
 .LC30:
 	.ascii	"Select PPSE answer:\000"
+@ Furi log format
 .LC31:
 	.ascii	"Failed to parse application\000"
 	.section	.text.emv_poller_select_ppse,"ax",%progbits
@@ -889,10 +912,12 @@ emv_poller_select_ppse:
 	.word	.LC31
 	.size	emv_poller_select_ppse, .-emv_poller_select_ppse
 	.section	.rodata.emv_poller_select_application.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC32:
 	.ascii	"Start application\000"
 .LC33:
 	.ascii	"Start application answer:\000"
+@ Furi log format
 .LC34:
 	.ascii	"Failed to read PAN or PDOL\000"
 	.section	.text.emv_poller_select_application,"ax",%progbits
@@ -983,14 +1008,19 @@ emv_poller_select_application:
 	.word	.LC31
 	.size	emv_poller_select_application, .-emv_poller_select_application
 	.section	.rodata.emv_poller_get_processing_options.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC35:
 	.ascii	"Parsing PDOL failed at 0x%x\000"
+@ Furi log format
 .LC36:
 	.ascii	"Get proccessing options\000"
 .LC37:
 	.ascii	"Get processing options answer:\000"
+@ Furi log format
 .LC38:
-	.ascii	"Failed to get processing options, error %u\000"
+	.ascii	"Failed to get processing options, error"
+	.ascii	" %u\000"
+@ Furi log format
 .LC39:
 	.ascii	"Failed to parse processing options\000"
 	.section	.text.emv_poller_get_processing_options,"ax",%progbits
@@ -1169,6 +1199,7 @@ emv_poller_get_processing_options:
 	.section	.rodata.emv_poller_read_sfi_record.str1.1,"aMS",%progbits,1
 .LC40:
 	.ascii	"SFI 0x%X record %d:\000"
+@ Furi log format
 .LC41:
 	.ascii	"Failed to read SFI 0x%X record %d\000"
 	.section	.text.emv_poller_read_sfi_record,"ax",%progbits
@@ -1242,10 +1273,13 @@ emv_poller_read_sfi_record:
 	.word	.LC2
 	.size	emv_poller_read_sfi_record, .-emv_poller_read_sfi_record
 	.section	.rodata.emv_poller_read_afl.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC42:
 	.ascii	"Search PAN in SFI\000"
+@ Furi log format
 .LC43:
 	.ascii	"Failed to parse SFI 0x%X record %d\000"
+@ Furi log format
 .LC44:
 	.ascii	"Bruteforce files 2-3\000"
 	.section	.text.emv_poller_read_afl,"ax",%progbits
@@ -1466,8 +1500,10 @@ emv_poller_get_last_online_atc:
 	b	emv_poller_req_get_data
 	.size	emv_poller_get_last_online_atc, .-emv_poller_get_last_online_atc
 	.section	.rodata.emv_poller_read_log_entry.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC45:
 	.ascii	"Read Transaction logs\000"
+@ Furi log format
 .LC46:
 	.ascii	"Failed to parse log SFI 0x%X record %d\000"
 	.section	.text.emv_poller_read_log_entry,"ax",%progbits

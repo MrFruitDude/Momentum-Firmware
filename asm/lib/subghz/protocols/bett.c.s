@@ -222,6 +222,7 @@ subghz_protocol_decoder_bett_get_string:
 	.word	.LC0
 	.size	subghz_protocol_decoder_bett_get_string, .-subghz_protocol_decoder_bett_get_string
 	.section	.rodata.subghz_protocol_encoder_bett_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"Deserialize error\000"
 .LC2:

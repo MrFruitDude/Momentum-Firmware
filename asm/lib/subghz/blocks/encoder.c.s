@@ -390,8 +390,10 @@ subghz_block_upload_pause:
 	bx	lr
 	.size	subghz_block_upload_pause, .-subghz_block_upload_pause
 	.section	.rodata.subghz_block_encoder_upload.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
-	.ascii	"Size upload exceeds allocated encoder buffer.\000"
+	.ascii	"Size upload exceeds allocated encoder b"
+	.ascii	"uffer.\000"
 .LC2:
 	.ascii	"SubGhzBlockEncoder\000"
 	.section	.text.subghz_block_encoder_upload,"ax",%progbits

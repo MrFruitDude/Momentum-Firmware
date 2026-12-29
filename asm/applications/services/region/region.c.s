@@ -37,14 +37,18 @@ region_loader_release_callback:
 	.ascii	"storage\000"
 .LC1:
 	.ascii	"/int/.region_data\000"
+@ Furi log format
 .LC2:
 	.ascii	"Region file missing or empty\000"
 .LC3:
 	.ascii	"RegionSrv\000"
+@ Furi log format
 .LC4:
 	.ascii	"Failed to open region file\000"
+@ Furi log format
 .LC5:
 	.ascii	"Failed to decode region file\000"
+@ Furi log format
 .LC6:
 	.ascii	"Dynamic region set: %s\000"
 	.section	.text.region_load_file,"ax",%progbits
@@ -181,11 +185,13 @@ region_istream_read:
 	.section	.rodata.region_istream_decode_band.str1.1,"aMS",%progbits,1
 .LC7:
 	.ascii	"(none)\000"
+@ Furi log format
 .LC8:
 	.ascii	"PB Region band decode error: %s\000"
+@ Furi log format
 .LC9:
-	.ascii	"Add allowed band: start %luHz, stop %luHz, power_li"
-	.ascii	"mit %ddBm, duty_cycle %u%%\000"
+	.ascii	"Add allowed band: start %luHz, stop %lu"
+	.ascii	"Hz, power_limit %ddBm, duty_cycle %u%%\000"
 	.section	.text.region_istream_decode_band,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -291,8 +297,10 @@ region_storage_callback:
 	.word	region_loader_release_callback
 	.size	region_storage_callback, .-region_storage_callback
 	.section	.rodata.region_on_system_start.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
-	.ascii	"SD Card not ready, skipping dynamic region\000"
+	.ascii	"SD Card not ready, skipping dynamic reg"
+	.ascii	"ion\000"
 	.section	.text.region_on_system_start,"ax",%progbits
 	.align	1
 	.global	region_on_system_start

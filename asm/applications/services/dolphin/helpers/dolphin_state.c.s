@@ -34,10 +34,12 @@ dolphin_state_alloc:
 	.section	.rodata.dolphin_state_save.str1.1,"aMS",%progbits,1
 .LC0:
 	.ascii	"/int/.dolphin.state\000"
+@ Furi log format
 .LC1:
 	.ascii	"State saved\000"
 .LC2:
 	.ascii	"DolphinState\000"
+@ Furi log format
 .LC3:
 	.ascii	"Failed to save state\000"
 	.section	.text.dolphin_state_save,"ax",%progbits
@@ -89,6 +91,7 @@ dolphin_state_save:
 	.word	.LC3
 	.size	dolphin_state_save, .-dolphin_state_save
 	.section	.rodata.dolphin_state_load.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Reset Dolphin state\000"
 	.section	.text.dolphin_state_load,"ax",%progbits
@@ -271,6 +274,7 @@ dolphin_state_xp_to_levelup:
 	.word	DOLPHIN_LEVELS
 	.size	dolphin_state_xp_to_levelup, .-dolphin_state_xp_to_levelup
 	.section	.rodata.dolphin_state_on_deed.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"icounter %lu, butthurt %ld\000"
 	.section	.text.dolphin_state_on_deed,"ax",%progbits

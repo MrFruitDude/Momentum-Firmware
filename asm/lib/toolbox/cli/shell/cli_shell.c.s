@@ -382,10 +382,12 @@ cli_shell_detach_pipe.isra.0:
 	.ascii	"reload_ext_cmds\000"
 .LC5:
 	.ascii	"storage\000"
+@ Furi log format
 .LC6:
 	.ascii	"Started\000"
 .LC7:
 	.ascii	"CliShell\000"
+@ Furi log format
 .LC8:
 	.ascii	"Stopped\000"
 	.section	.text.cli_shell_thread,"ax",%progbits

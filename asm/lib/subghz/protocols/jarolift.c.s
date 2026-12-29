@@ -435,6 +435,7 @@ subghz_protocol_decoder_jarolift_get_string:
 	.word	.LC1
 	.size	subghz_protocol_decoder_jarolift_get_string, .-subghz_protocol_decoder_jarolift_get_string
 	.section	.rodata.subghz_protocol_encoder_jarolift_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Button sucessfully changed to 0x%X\000"
 .LC3:

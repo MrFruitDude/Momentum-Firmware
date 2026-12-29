@@ -288,14 +288,18 @@ lfrfid_raw_file_read_header:
 	.word	1279674706
 	.size	lfrfid_raw_file_read_header, .-lfrfid_raw_file_read_header
 	.section	.rodata.lfrfid_raw_file_read_pair.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"read pair: failed to read size\000"
 .LC1:
 	.ascii	"LfRfidRawFile\000"
+@ Furi log format
 .LC2:
 	.ascii	"read pair: buffer size is too big\000"
+@ Furi log format
 .LC3:
 	.ascii	"read pair: failed to read data\000"
+@ Furi log format
 .LC4:
 	.ascii	"read pair: buffer is too small\000"
 	.section	.text.lfrfid_raw_file_read_pair,"ax",%progbits

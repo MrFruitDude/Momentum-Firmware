@@ -22,10 +22,12 @@
 	.ascii	"subghz_radio_device\000"
 .LC1:
 	.ascii	"/ext/apps_data/subghz/plugins\000"
+@ Furi log format
 .LC2:
 	.ascii	"Failed to load all libs\000"
 .LC3:
 	.ascii	"SubGhzDeviceRegistry\000"
+@ Furi log format
 .LC4:
 	.ascii	"Loaded %zu radio device\000"
 	.section	.text.subghz_device_registry_init,"ax",%progbits

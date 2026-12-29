@@ -145,6 +145,7 @@ furi_hal_nfc_release:
 	.word	furi_hal_spi_bus_handle_nfc
 	.size	furi_hal_nfc_release, .-furi_hal_nfc_release
 	.section	.rodata.furi_hal_nfc_is_hal_ready.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Wrong chip id\000"
 .LC1:
@@ -221,6 +222,7 @@ furi_hal_nfc_low_power_mode_start:
 	.word	furi_hal_spi_bus_handle_nfc
 	.size	furi_hal_nfc_low_power_mode_start, .-furi_hal_nfc_low_power_mode_start
 	.section	.rodata.furi_hal_nfc_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Adjusting regulators\000"
 	.section	.text.furi_hal_nfc_init,"ax",%progbits

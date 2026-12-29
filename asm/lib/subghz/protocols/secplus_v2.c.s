@@ -39,6 +39,7 @@ subghz_protocol_encoder_secplus_v2_alloc:
 	.word	subghz_protocol_secplus_v2
 	.size	subghz_protocol_encoder_secplus_v2_alloc, .-subghz_protocol_encoder_secplus_v2_alloc
 	.section	.rodata.subghz_protocol_secplus_v2_mix_invet.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Invert FAIL\000"
 .LC1:
@@ -125,8 +126,10 @@ subghz_protocol_secplus_v2_mix_invet:
 	.word	.LC1
 	.size	subghz_protocol_secplus_v2_mix_invet, .-subghz_protocol_secplus_v2_mix_invet
 	.section	.rodata.subghz_protocol_secplus_v2_decode_half.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Order FAIL\000"
+@ Furi log format
 .LC3:
 	.ascii	"Roll_Array FAIL\000"
 	.section	.text.subghz_protocol_secplus_v2_decode_half,"ax",%progbits
@@ -441,6 +444,7 @@ subghz_protocol_secplus_v2_encode_half:
 	.word	.LC1
 	.size	subghz_protocol_secplus_v2_encode_half, .-subghz_protocol_secplus_v2_encode_half
 	.section	.rodata.subghz_protocol_secplus_v2_remote_controller.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Rolling FAIL\000"
 	.section	.text.subghz_protocol_secplus_v2_remote_controller,"ax",%progbits
@@ -548,6 +552,7 @@ subghz_protocol_secplus_v2_remote_controller:
 	.word	.LC1
 	.size	subghz_protocol_secplus_v2_remote_controller, .-subghz_protocol_secplus_v2_remote_controller
 	.section	.rodata.subghz_protocol_secplus_v2_encode.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"Button sucessfully changed to 0x%X\000"
 	.section	.text.subghz_protocol_secplus_v2_encode,"ax",%progbits
@@ -742,7 +747,10 @@ subghz_protocol_secplus_v2_encode:
 	.section	.rodata.subghz_protocol_encoder_secplus_v2_deserialize.str1.1,"aMS",%progbits,1
 .LC6:
 	.ascii	"Secplus_packet_1\000"
+@ Furi log format
 .LC7:
+	.ascii	"Secplus_packet_1\000"
+.LC8:
 	.ascii	"Key\000"
 	.section	.text.subghz_protocol_encoder_secplus_v2_deserialize,"ax",%progbits
 	.align	1
@@ -771,8 +779,8 @@ subghz_protocol_encoder_secplus_v2_deserialize:
 	mov	r0, r6
 	bl	flipper_format_read_hex
 	cbnz	r0, .L152
-	ldr	r2, .L161
-	ldr	r1, .L161+4
+	ldr	r2, .L161+4
+	ldr	r1, .L161+8
 	movs	r0, #2
 	bl	furi_log_print_format
 .L153:
@@ -808,7 +816,7 @@ subghz_protocol_encoder_secplus_v2_deserialize:
 	movs	r1, #0
 	ldr	r0, [r4, #20]
 	bl	subghz_block_upload_manchester
-	ldr	r1, .L161+8
+	ldr	r1, .L161+12
 	bl	subghz_block_upload_pause
 	str	r8, [sp, #4]
 	ldrb	r3, [r4, #52]	@ zero_extendqisi2
@@ -816,10 +824,10 @@ subghz_protocol_encoder_secplus_v2_deserialize:
 	ldrd	r2, [r4, #32]
 	movs	r1, #0
 	bl	subghz_block_upload_manchester
-	ldr	r1, .L161+8
+	ldr	r1, .L161+12
 	bl	subghz_block_upload_pause
 	ldr	r3, [r4, #20]
-	ldr	r1, .L161+12
+	ldr	r1, .L161+16
 	subs	r0, r0, r3
 	asrs	r0, r0, #2
 	str	r0, [r4, #16]
@@ -848,12 +856,14 @@ subghz_protocol_encoder_secplus_v2_deserialize:
 	.align	2
 .L161:
 	.word	.LC6
+	.word	.LC7
 	.word	.LC1
 	.word	68000
-	.word	.LC7
+	.word	.LC8
 	.size	subghz_protocol_encoder_secplus_v2_deserialize, .-subghz_protocol_encoder_secplus_v2_deserialize
 	.section	.rodata.subghz_protocol_decoder_secplus_v2_serialize.str1.1,"aMS",%progbits,1
-.LC8:
+@ Furi log format
+.LC9:
 	.ascii	"Unable to add Secplus_packet_1\000"
 	.section	.text.subghz_protocol_decoder_secplus_v2_serialize,"ax",%progbits
 	.align	1
@@ -908,7 +918,7 @@ subghz_protocol_decoder_secplus_v2_serialize:
 	.align	2
 .L167:
 	.word	.LC6
-	.word	.LC8
+	.word	.LC9
 	.word	.LC1
 	.size	subghz_protocol_decoder_secplus_v2_serialize, .-subghz_protocol_decoder_secplus_v2_serialize
 	.section	.text.subghz_protocol_decoder_secplus_v2_alloc,"ax",%progbits
@@ -931,9 +941,11 @@ subghz_protocol_decoder_secplus_v2_alloc:
 	.word	subghz_protocol_secplus_v2
 	.size	subghz_protocol_decoder_secplus_v2_alloc, .-subghz_protocol_decoder_secplus_v2_alloc
 	.section	.rodata.subghz_protocol_decoder_secplus_v2_deserialize.str1.1,"aMS",%progbits,1
-.LC9:
-	.ascii	"Rewind error\000"
+@ Furi log format
 .LC10:
+	.ascii	"Rewind error\000"
+@ Furi log format
+.LC11:
 	.ascii	"Missing Secplus_packet_1\000"
 	.section	.text.subghz_protocol_decoder_secplus_v2_deserialize,"ax",%progbits
 	.align	1
@@ -995,13 +1007,13 @@ subghz_protocol_decoder_secplus_v2_deserialize:
 .L183:
 	.align	2
 .L182:
-	.word	.LC9
+	.word	.LC10
 	.word	.LC1
 	.word	.LC6
-	.word	.LC10
+	.word	.LC11
 	.size	subghz_protocol_decoder_secplus_v2_deserialize, .-subghz_protocol_decoder_secplus_v2_deserialize
 	.section	.rodata.subghz_protocol_decoder_secplus_v2_get_string.str1.1,"aMS",%progbits,1
-.LC11:
+.LC12:
 	.ascii	"%s %db\015\012Pk1:0x%lX%08lX\015\012Pk2:0x%lX%08lX\015"
 	.ascii	"\012Sn:0x%08lX  Btn:0x%01X\015\012Cnt:%07lX\015\012"
 	.ascii	"\000"
@@ -1052,7 +1064,7 @@ subghz_protocol_decoder_secplus_v2_get_string:
 	.align	2
 .L185:
 	.word	subghz_block_generic_global
-	.word	.LC11
+	.word	.LC12
 	.size	subghz_protocol_decoder_secplus_v2_get_string, .-subghz_protocol_decoder_secplus_v2_get_string
 	.section	.text.subghz_protocol_decoder_secplus_v2_feed,"ax",%progbits
 	.align	1
@@ -1234,7 +1246,7 @@ subghz_protocol_secplus_v2_create_data:
 	cbnz	r0, .L221
 	mov	ip, #2
 	.syntax unified
-	sukima1539:
+	sukima1540:
 	.thumb
 	.syntax unified
 	bl	__furi_crash_implementation
@@ -1289,19 +1301,19 @@ subghz_protocol_secplus_v2_create_data:
 	.align	2
 .L225:
 	.word	.LC6
-	.word	.LC8
+	.word	.LC9
 	.word	.LC1
 	.size	subghz_protocol_secplus_v2_create_data, .-subghz_protocol_secplus_v2_create_data
 	.global	subghz_protocol_secplus_v2
 	.section	.rodata.str1.1,"aMS",%progbits,1
-.LC12:
+.LC13:
 	.ascii	"Security+ 2.0\000"
 	.section	.rodata.subghz_protocol_secplus_v2,"a"
 	.align	2
 	.type	subghz_protocol_secplus_v2, %object
 	.size	subghz_protocol_secplus_v2, 20
 subghz_protocol_secplus_v2:
-	.word	.LC12
+	.word	.LC13
 	.byte	2
 	.space	1
 	.short	934

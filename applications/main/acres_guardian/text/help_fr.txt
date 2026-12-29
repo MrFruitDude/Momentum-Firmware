@@ -1,0 +1,67 @@
+MODE D'EMPLOI
+Balayage rapide (debut):
+ecoute 18 secondes la radio
+Sub-GHz, les lecteurs NFC
+et 125 kHz, et l'infrarouge.
+Il n'entend pas les
+cameras: elles utilisent
+le Wi-Fi ou le Bluetooth.
+Utilisez le telephone et la
+carte Wi-Fi.
+
+Micros espions: parcourt
+toutes les bandes et liste
+les signaux presque
+permanents. OK suit le plus
+fort: la barre monte quand
+vous approchez. Les
+antennes relais ne donnent
+jamais d'ALERTE.
+
+Mode sentinelle: laissez le
+Flipper dans une piece. Il
+l'apprend puis signale tout
+NOUVEAU signal.
+
+Spectre: image en direct
+des bandes. OK efface.
+
+Verifier la voiture:
+eteignez tous les
+telephones et attendez 10
+minutes. Des rafales avec
+tout eteint peuvent etre
+un traceur.
+
+Detecter lecteur NFC/125k:
+alerte quand un lecteur
+s'allume pres de vous.
+Normal aux caisses.
+
+Ma carte NFC et Tester
+l'etui: lecture seule, rien
+n'est copie ni garde.
+
+Wi-Fi, BT et camera: carte
+ESP32 avec Marauder sur le
+GPIO.
+
+Reglages et langue: langue,
+region (bandes Ameriques
+ou Europe) et alertes
+(vibre, lumiere ou
+silence).
+
+Tout est garde avec date
+et heure sur la carte SD:
+apps_data/acres_guardian/
+findings.log
+
+LIMITES
+Ecoute seulement: ne
+brouille et n'attaque
+jamais. Une detection est
+un indice, pas une preuve.
+Pour votre entourage et
+votre materiel, selon les
+lois locales.

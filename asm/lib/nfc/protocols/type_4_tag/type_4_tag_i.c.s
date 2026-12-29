@@ -114,10 +114,12 @@ type_4_tag_cc_dump:
 	b	.L11
 	.size	type_4_tag_cc_dump, .-type_4_tag_cc_dump
 	.section	.rodata.type_4_tag_cc_parse.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Unsupported T4T version\000"
 .LC1:
 	.ascii	"Type4Tag\000"
+@ Furi log format
 .LC2:
 	.ascii	"No NDEF file ctrl TLV\000"
 	.section	.text.type_4_tag_cc_parse,"ax",%progbits

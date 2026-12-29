@@ -322,6 +322,7 @@ subghz_protocol_decoder_somfy_keytis_feed:
 	b	.L53
 	.size	subghz_protocol_decoder_somfy_keytis_feed, .-subghz_protocol_decoder_somfy_keytis_feed
 	.section	.rodata.subghz_protocol_somfy_keytis_gen_data.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC17:
 	.ascii	"Button sucessfully changed to 0x%X\000"
 .LC18:
@@ -544,6 +545,7 @@ subghz_protocol_decoder_somfy_keytis_get_string:
 	.section	.rodata.subghz_protocol_decoder_somfy_keytis_serialize.str1.1,"aMS",%progbits,1
 .LC21:
 	.ascii	"Duration_Counter\000"
+@ Furi log format
 .LC22:
 	.ascii	"Unable to add Duration_Counter\000"
 	.section	.text.subghz_protocol_decoder_somfy_keytis_serialize,"ax",%progbits
@@ -585,8 +587,10 @@ subghz_protocol_decoder_somfy_keytis_serialize:
 	.word	.LC18
 	.size	subghz_protocol_decoder_somfy_keytis_serialize, .-subghz_protocol_decoder_somfy_keytis_serialize
 	.section	.rodata.subghz_protocol_decoder_somfy_keytis_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC23:
 	.ascii	"Rewind error\000"
+@ Furi log format
 .LC24:
 	.ascii	"Missing Duration_Counter\000"
 	.section	.text.subghz_protocol_decoder_somfy_keytis_deserialize,"ax",%progbits
@@ -638,8 +642,10 @@ subghz_protocol_decoder_somfy_keytis_deserialize:
 	.word	.LC24
 	.size	subghz_protocol_decoder_somfy_keytis_deserialize, .-subghz_protocol_decoder_somfy_keytis_deserialize
 	.section	.rodata.subghz_protocol_encoder_somfy_keytis_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC25:
-	.ascii	"Size upload exceeds allocated encoder buffer.\000"
+	.ascii	"Size upload exceeds allocated encoder b"
+	.ascii	"uffer.\000"
 	.section	.text.subghz_protocol_encoder_somfy_keytis_deserialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_encoder_somfy_keytis_deserialize

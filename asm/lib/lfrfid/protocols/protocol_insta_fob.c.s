@@ -122,8 +122,10 @@ protocol_insta_fob_decoder_start:
 	pop	{r3, r4, r5, pc}
 	.size	protocol_insta_fob_decoder_start, .-protocol_insta_fob_decoder_start
 	.section	.rodata.protocol_insta_fob_encoder_start.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
-	.ascii	"Block 1 has wrong data (%08lx). Updating to %08lx.\000"
+	.ascii	"Block 1 has wrong data (%08lx). Updatin"
+	.ascii	"g to %08lx.\000"
 .LC1:
 	.ascii	"InstaFob\000"
 	.section	.text.protocol_insta_fob_encoder_start,"ax",%progbits
@@ -297,8 +299,10 @@ protocol_insta_fob_get_encoded_data:
 	.word	.LC3
 	.size	protocol_insta_fob_get_encoded_data, .-protocol_insta_fob_get_encoded_data
 	.section	.rodata.protocol_insta_fob_decoder_feed.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Decoded %s\000"
+@ Furi log format
 .LC5:
 	.ascii	"Failed decoding %s\000"
 	.section	.text.protocol_insta_fob_decoder_feed,"ax",%progbits
@@ -512,8 +516,10 @@ protocol_insta_fob_render_brief_data:
 	.word	.LC7
 	.size	protocol_insta_fob_render_brief_data, .-protocol_insta_fob_render_brief_data
 	.section	.rodata.protocol_insta_fob_write_data.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC8:
-	.ascii	"block[0]: %08lx block[1]: %08lx block[2]: %08lx\000"
+	.ascii	"block[0]: %08lx block[1]: %08lx block[2"
+	.ascii	"]: %08lx\000"
 	.section	.text.protocol_insta_fob_write_data,"ax",%progbits
 	.align	1
 	.global	protocol_insta_fob_write_data

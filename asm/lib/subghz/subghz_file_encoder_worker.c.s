@@ -123,26 +123,34 @@ subghz_file_encoder_worker_data_parse:
 	.word	2000000
 	.size	subghz_file_encoder_worker_data_parse, .-subghz_file_encoder_worker_data_parse
 	.section	.rodata.subghz_file_encoder_worker_thread.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"Worker start\000"
 .LC2:
 	.ascii	"SubGhzFileEncoderWorker\000"
+@ Furi log format
 .LC3:
 	.ascii	"Unable to open file for read: %s\000"
 .LC4:
 	.ascii	"Protocol\000"
+@ Furi log format
 .LC5:
 	.ascii	"Missing Protocol\000"
+@ Furi log format
 .LC6:
 	.ascii	"Start transmission\000"
 .LC7:
 	.ascii	"  \012\015\011\000"
+@ Furi log format
 .LC8:
 	.ascii	"Storage is slow\000"
+@ Furi log format
 .LC9:
 	.ascii	"End read file\000"
+@ Furi log format
 .LC10:
 	.ascii	"End transmission\000"
+@ Furi log format
 .LC11:
 	.ascii	"Worker stop\000"
 	.section	.text.subghz_file_encoder_worker_thread,"ax",%progbits
@@ -342,6 +350,7 @@ subghz_file_encoder_worker_get_text_progress:
 	.word	.LC12
 	.size	subghz_file_encoder_worker_get_text_progress, .-subghz_file_encoder_worker_get_text_progress
 	.section	.rodata.subghz_file_encoder_worker_get_level_duration.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC13:
 	.ascii	"Stop transmission\000"
 	.section	.text.subghz_file_encoder_worker_get_level_duration,"ax",%progbits

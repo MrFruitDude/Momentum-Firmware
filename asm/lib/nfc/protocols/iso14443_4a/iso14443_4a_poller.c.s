@@ -227,10 +227,12 @@ iso14443_4a_poller_detect:
 	pop	{r4, r5, r6, pc}
 	.size	iso14443_4a_poller_detect, .-iso14443_4a_poller_detect
 	.section	.rodata.iso14443_4a_poller_handler_read_ats.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Read ATS success\000"
 .LC1:
 	.ascii	"Iso14443_4aPoller\000"
+@ Furi log format
 .LC2:
 	.ascii	"Failed to read ATS\000"
 	.section	.text.iso14443_4a_poller_handler_read_ats,"ax",%progbits

@@ -148,12 +148,15 @@ storage_app_alloc:
 	.word	storage_app_sd_icon_draw_callback
 	.size	storage_app_alloc, .-storage_app_alloc
 	.section	.rodata.storage_tick.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"SD card unmount\000"
 .LC2:
 	.ascii	"Storage\000"
+@ Furi log format
 .LC3:
 	.ascii	"SD card mount\000"
+@ Furi log format
 .LC4:
 	.ascii	"SD card mount error\000"
 	.section	.text.storage_tick,"ax",%progbits

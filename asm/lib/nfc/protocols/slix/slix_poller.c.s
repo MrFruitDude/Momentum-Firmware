@@ -92,11 +92,13 @@ slix_poller_handler_idle:
 	pop	{r3, r4, r5, pc}
 	.size	slix_poller_handler_idle, .-slix_poller_handler_idle
 	.section	.rodata.slix_poller_handler_privacy_unlock.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
-	.ascii	"Trying to disable privacy mode with password: %08lX"
-	.ascii	"\000"
+	.ascii	"Trying to disable privacy mode with pas"
+	.ascii	"sword: %08lX\000"
 .LC1:
 	.ascii	"SlixPoller\000"
+@ Furi log format
 .LC2:
 	.ascii	"Privacy mode disabled\000"
 	.section	.text.slix_poller_handler_privacy_unlock,"ax",%progbits
@@ -298,8 +300,11 @@ slix_poller_detect:
 	b	.L26
 	.size	slix_poller_detect, .-slix_poller_detect
 	.section	.rodata.slix_poller_handler_check_privacy_password.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
-	.ascii	"Trying to check privacy password: %08lX\000"
+	.ascii	"Trying to check privacy password: %08lX"
+	.ascii	"\000"
+@ Furi log format
 .LC4:
 	.ascii	"Found privacy password\000"
 	.section	.text.slix_poller_handler_check_privacy_password,"ax",%progbits

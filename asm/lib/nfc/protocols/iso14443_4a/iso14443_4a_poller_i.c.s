@@ -44,10 +44,12 @@ iso14443_4a_poller_halt:
 	pop	{r4, pc}
 	.size	iso14443_4a_poller_halt, .-iso14443_4a_poller_halt
 	.section	.rodata.iso14443_4a_poller_read_ats.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"ATS request failed\000"
 .LC1:
 	.ascii	"Iso14443_4aPoller\000"
+@ Furi log format
 .LC2:
 	.ascii	"Failed to parse ATS response\000"
 	.section	.text.iso14443_4a_poller_read_ats,"ax",%progbits
@@ -289,6 +291,7 @@ iso14443_4a_poller_send_supervisory_block:
 	b	iso14443_4a_poller_send_block
 	.size	iso14443_4a_poller_send_supervisory_block, .-iso14443_4a_poller_send_supervisory_block
 	.section	.rodata.iso14443_4a_poller_send_block_pwt_ext.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Attempt: %u\000"
 .LC4:

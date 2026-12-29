@@ -211,6 +211,7 @@ mf_plus_poller_handler_parse_iso4:
 	b	.L16
 	.size	mf_plus_poller_handler_parse_iso4, .-mf_plus_poller_handler_parse_iso4
 	.section	.rodata.mf_plus_poller_handler_read_success.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Read success\000"
 .LC1:
@@ -247,6 +248,7 @@ mf_plus_poller_handler_read_success:
 	.word	.LC1
 	.size	mf_plus_poller_handler_read_success, .-mf_plus_poller_handler_read_success
 	.section	.rodata.mf_plus_poller_handler_read_failed.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Read failed\000"
 	.section	.text.mf_plus_poller_handler_read_failed,"ax",%progbits

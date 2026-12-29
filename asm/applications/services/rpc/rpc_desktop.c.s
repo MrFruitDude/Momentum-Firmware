@@ -18,6 +18,7 @@
 	.file	"rpc_desktop.c"
 	.text
 	.section	.rodata.rpc_desktop_on_status_unsubscribe_request.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"StatusUnsubscribeRequest\000"
 .LC1:
@@ -60,6 +61,7 @@ rpc_desktop_on_status_unsubscribe_request:
 	.word	.LC1
 	.size	rpc_desktop_on_status_unsubscribe_request, .-rpc_desktop_on_status_unsubscribe_request
 	.section	.rodata.rpc_desktop_on_status_subscribe_request.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"StatusSubscribeRequest\000"
 	.section	.text.rpc_desktop_on_status_subscribe_request,"ax",%progbits
@@ -131,6 +133,7 @@ rpc_desktop_on_desktop_pubsub:
 	pop	{r4, r5, pc}
 	.size	rpc_desktop_on_desktop_pubsub, .-rpc_desktop_on_desktop_pubsub
 	.section	.rodata.rpc_desktop_on_unlock_request.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"UnlockRequest\000"
 	.section	.text.rpc_desktop_on_unlock_request,"ax",%progbits
@@ -163,6 +166,7 @@ rpc_desktop_on_unlock_request:
 	.word	.LC1
 	.size	rpc_desktop_on_unlock_request, .-rpc_desktop_on_unlock_request
 	.section	.rodata.rpc_desktop_on_is_locked_request.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"IsLockedRequest\000"
 	.section	.text.rpc_desktop_on_is_locked_request,"ax",%progbits

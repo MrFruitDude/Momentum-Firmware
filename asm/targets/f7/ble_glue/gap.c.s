@@ -18,14 +18,18 @@
 	.file	"gap.c"
 	.text
 	.section	.rodata.gap_advertise_start.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Start: %d\000"
 .LC1:
 	.ascii	"BleGap\000"
+@ Furi log format
 .LC2:
 	.ascii	"set_non_discoverable failed %d\000"
+@ Furi log format
 .LC3:
 	.ascii	"set_non_discoverable success\000"
+@ Furi log format
 .LC4:
 	.ascii	"set_discoverable failed %d\000"
 	.section	.text.gap_advertise_start,"ax",%progbits
@@ -137,17 +141,23 @@ gap_advertise_start:
 	.word	.LC3
 	.size	gap_advertise_start, .-gap_advertise_start
 	.section	.rodata.gap_verify_connection_parameters.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
-	.ascii	"Connection parameters: Connection Interval: %d (%d "
-	.ascii	"ms), Slave Latency: %d, Supervision Timeout: %d\000"
+	.ascii	"Connection parameters: Connection Inter"
+	.ascii	"val: %d (%d ms), Slave Latency: %d, Supervision Tim"
+	.ascii	"eout: %d\000"
+@ Furi log format
 .LC6:
-	.ascii	"Connection interval doesn't suite us. Trying to neg"
-	.ascii	"otiate, round %u\000"
+	.ascii	"Connection interval doesn't suite us. T"
+	.ascii	"rying to negotiate, round %u\000"
+@ Furi log format
 .LC7:
-	.ascii	"Failed to request connection parameters update\000"
+	.ascii	"Failed to request connection parameters"
+	.ascii	" update\000"
+@ Furi log format
 .LC8:
-	.ascii	"Connection interval suits us. Spent %u rounds to ne"
-	.ascii	"gotiate\000"
+	.ascii	"Connection interval suits us. Spent %u "
+	.ascii	"rounds to negotiate\000"
 	.section	.text.gap_verify_connection_parameters,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -250,12 +260,16 @@ gap_verify_connection_parameters:
 	.word	.LC8
 	.size	gap_verify_connection_parameters, .-gap_verify_connection_parameters
 	.section	.rodata.gap_app.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC9:
 	.ascii	"Message queue get error: %d\000"
+@ Furi log format
 .LC10:
 	.ascii	"Stop\000"
+@ Furi log format
 .LC11:
 	.ascii	"terminate failed %d\000"
+@ Furi log format
 .LC12:
 	.ascii	"terminate success\000"
 	.section	.text.gap_app,"ax",%progbits
@@ -428,47 +442,68 @@ gap_advetise_timer_callback:
 	.word	gap
 	.size	gap_advetise_timer_callback, .-gap_advetise_timer_callback
 	.section	.rodata.ble_event_app_notification.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC13:
 	.ascii	"Disconnect from client. Reason: %02X\000"
+@ Furi log format
 .LC14:
 	.ascii	"Connection parameters event complete\000"
+@ Furi log format
 .LC15:
 	.ascii	"Update PHY failed, status %d\000"
+@ Furi log format
 .LC16:
 	.ascii	"Update PHY succeed\000"
+@ Furi log format
 .LC17:
 	.ascii	"Read PHY failed, status: %d\000"
+@ Furi log format
 .LC18:
 	.ascii	"PHY Params TX = %d, RX = %d \000"
+@ Furi log format
 .LC19:
 	.ascii	"Limited discoverable event\000"
+@ Furi log format
 .LC20:
 	.ascii	"Pass key request event. Pin: ******\000"
+@ Furi log format
 .LC21:
 	.ascii	"Pass key request event. Pin: %06ld\000"
+@ Furi log format
 .LC22:
 	.ascii	"Rx MTU size: %d\000"
+@ Furi log format
 .LC23:
 	.ascii	"Authorization request event\000"
+@ Furi log format
 .LC24:
 	.ascii	"Slave security initiated\000"
+@ Furi log format
 .LC25:
 	.ascii	"Bond lost event. Start rebonding\000"
+@ Furi log format
 .LC26:
 	.ascii	"Address not resolved event\000"
+@ Furi log format
 .LC27:
 	.ascii	"Key press notification event\000"
+@ Furi log format
 .LC28:
 	.ascii	"Verify numeric comparison: %06lu\000"
+@ Furi log format
 .LC29:
-	.ascii	"Pairing failed with status: %d. Terminating connect"
-	.ascii	"ion\000"
+	.ascii	"Pairing failed with status: %d. Termina"
+	.ascii	"ting connection\000"
+@ Furi log format
 .LC30:
 	.ascii	"Pairing complete\000"
+@ Furi log format
 .LC31:
 	.ascii	"Procedure complete event\000"
+@ Furi log format
 .LC32:
 	.ascii	"Connection parameters accepted\000"
+@ Furi log format
 .LC33:
 	.ascii	"Connection parameters denied\000"
 	.section	.text.ble_event_app_notification,"ax",%progbits
@@ -852,6 +887,7 @@ ble_event_app_notification:
 	.word	.LC33
 	.size	ble_event_app_notification, .-ble_event_app_notification
 	.section	.rodata.gap_start_advertising.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC34:
 	.ascii	"Start advertising\000"
 	.section	.text.gap_start_advertising,"ax",%progbits
@@ -916,6 +952,7 @@ gap_start_advertising:
 	.word	.LC1
 	.size	gap_start_advertising, .-gap_start_advertising
 	.section	.rodata.gap_stop_advertising.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC35:
 	.ascii	"Stop advertising\000"
 	.section	.text.gap_stop_advertising,"ax",%progbits
@@ -979,10 +1016,14 @@ gap_stop_advertising:
 	.word	.LC1
 	.size	gap_stop_advertising, .-gap_stop_advertising
 	.section	.rodata.gap_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC36:
-	.ascii	"Failed updating name characteristic: %d\000"
+	.ascii	"Failed updating name characteristic: %d"
+	.ascii	"\000"
+@ Furi log format
 .LC37:
-	.ascii	"Failed updating appearence characteristic: %d\000"
+	.ascii	"Failed updating appearence characterist"
+	.ascii	"ic: %d\000"
 .LC38:
 	.ascii	"BleGapDriver\000"
 .LC39:
@@ -1361,6 +1402,7 @@ gap_thread_stop:
 	.word	gap
 	.size	gap_thread_stop, .-gap_thread_stop
 	.section	.rodata.gap_emit_ble_beacon_status_event.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC40:
 	.ascii	"Beacon status event: %d\000"
 	.section	.text.gap_emit_ble_beacon_status_event,"ax",%progbits

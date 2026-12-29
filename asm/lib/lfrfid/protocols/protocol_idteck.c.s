@@ -139,14 +139,18 @@ protocol_idteck_decoder_save:
 	ldr	pc, [sp], #4
 	.size	protocol_idteck_decoder_save, .-protocol_idteck_decoder_save
 	.section	.rodata.protocol_idteck_decoder_feed.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Positive\000"
 .LC1:
 	.ascii	"Idteck\000"
+@ Furi log format
 .LC2:
 	.ascii	"Negative\000"
+@ Furi log format
 .LC3:
 	.ascii	"Positive Corrupted\000"
+@ Furi log format
 .LC4:
 	.ascii	"Negative Corrupted\000"
 	.section	.text.protocol_idteck_decoder_feed,"ax",%progbits

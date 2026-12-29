@@ -125,6 +125,7 @@ subghz_protocol_decoder_chamb_code_get_string:
 	.word	.LC3
 	.size	subghz_protocol_decoder_chamb_code_get_string, .-subghz_protocol_decoder_chamb_code_get_string
 	.section	.rodata.subghz_protocol_decoder_chamb_code_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"Wrong number of bits in key\000"
 .LC5:
@@ -420,6 +421,7 @@ subghz_protocol_decoder_chamb_code_feed:
 	b	.L95
 	.size	subghz_protocol_decoder_chamb_code_feed, .-subghz_protocol_decoder_chamb_code_feed
 	.section	.rodata.subghz_protocol_encoder_chamb_code_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
 	.ascii	"Invalid bits count\000"
 	.section	.text.subghz_protocol_encoder_chamb_code_deserialize,"ax",%progbits

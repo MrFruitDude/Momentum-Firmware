@@ -221,6 +221,7 @@ subghz_txrx_set_tx_power:
 	.ascii	"FuriHalSubGhzPreset2FSKDev476Async\000"
 .LC13:
 	.ascii	"FuriHalSubGhzPresetCustom\000"
+@ Furi log format
 .LC14:
 	.ascii	"Unknown preset\000"
 .LC15:
@@ -898,14 +899,18 @@ subghz_txrx_stop:
 	pop	{r4, pc}
 	.size	subghz_txrx_stop, .-subghz_txrx_stop
 	.section	.rodata.subghz_txrx_tx_start.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC19:
 	.ascii	"Rewind error\000"
 .LC20:
 	.ascii	"Protocol\000"
+@ Furi log format
 .LC21:
 	.ascii	"Missing Protocol\000"
+@ Furi log format
 .LC22:
 	.ascii	"Only Rx\000"
+@ Furi log format
 .LC23:
 	.ascii	"Unknown name preset \" %s \"\000"
 	.section	.text.subghz_txrx_tx_start,"ax",%progbits

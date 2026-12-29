@@ -490,8 +490,10 @@ def share_equal_objects(path, output):
         # $d says that data begins here
         if info & 15 != 3 and name[:1] != "$" and 0 < section < len(elf.sections):
             owners[section].append(i)
-    first = {}
-    saved = 0
+    # Compare nanopb descriptors after their field and submessage tables.
+    # Two relocation symbols can then refer to the same read-only data.
+    protobuf = os.fspath(path).endswith(".pb.o")
+    tables, messages = [], []
     for section, symbols in sorted(owners.items()):
         name, value, size, info, _ = elf.symbols[symbols[0]]
         s = elf.sections[section]
@@ -500,12 +502,28 @@ def share_equal_objects(path, output):
             continue
         if len(symbols) != 1 or info != 0x11 or value or size != s[5] or s[2] != 2:
             continue
-        key = elf.content(section), s[8], tuple(relocations[section])
-        if key not in first:
-            first[key] = section
-            continue
-        struct.pack_into("<H", elf.data, elf.table + 16 * symbols[0] + 14, first[key])
-        saved += size
+        if protobuf and name.startswith("PB_") and name.endswith("_msg"):
+            messages.append(section)
+        else:
+            tables.append(section)
+
+    saved = 0
+    aliases = {}
+    for group in (tables, messages):
+        first = {}
+        for section in group:
+            refs = relocations[section]
+            if group is messages:
+                refs = [(off, kind, aliases.get(sym, sym)) for off, kind, sym in refs]
+            key = elf.content(section), elf.sections[section][8], tuple(refs)
+            if key not in first:
+                first[key] = section
+                continue
+            symbol = owners[section][0]
+            if group is tables:
+                aliases[symbol] = owners[first[key]][0]
+            struct.pack_into("<H", elf.data, elf.table + 16 * symbol + 14, first[key])
+            saved += elf.symbols[symbol][2]
     elf.write(output)
     return saved
 

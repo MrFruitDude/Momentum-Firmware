@@ -115,14 +115,17 @@ infrared_settings_save:
 	.ascii	"/ext/u2f/key.u2f\000"
 .LC36:
 	.ascii	"storage\000"
+@ Furi log format
 .LC37:
 	.ascii	"Migrate: Remove unused files\000"
 .LC38:
 	.ascii	"Flipper\000"
 .LC39:
 	.ascii	"/int/.passport.settings\000"
+@ Furi log format
 .LC40:
 	.ascii	"Migrate: Rename old paths\000"
+@ Furi log format
 .LC42:
 	.ascii	"Migrate: U2F\000"
 .LC43:
@@ -131,8 +134,11 @@ infrared_settings_save:
 	.ascii	"/int/.key.u2f\000"
 .LC45:
 	.ascii	"/ext/.config\000"
+@ Furi log format
 .LC46:
-	.ascii	"Can't remove /ext/.config/, probably not empty\000"
+	.ascii	"Can't remove /ext/.config/, probably no"
+	.ascii	"t empty\000"
+@ Furi log format
 .LC47:
 	.ascii	"Migrate: Asset Packs\000"
 .LC48:
@@ -295,6 +301,7 @@ flipper_mount_callback:
 	.word	skip_double_mount
 	.size	flipper_mount_callback, .-flipper_mount_callback
 	.section	.rodata.flipper_start_service.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC50:
 	.ascii	"Starting service %s\000"
 	.section	.text.flipper_start_service,"ax",%progbits
@@ -340,20 +347,27 @@ flipper_start_service:
 	.ascii	"rgb WB\000"
 .LC54:
 	.ascii	"Firmware\000"
+@ Furi log format
 .LC55:
-	.ascii	"\015\012\011%s version:\011%s\015\012\011Build date"
-	.ascii	":\011\011%s\015\012\011Git Commit:\011\011%s (%s)%s"
-	.ascii	"\015\012\011Git Branch:\011\011%s\000"
+	.ascii	"\015\012\011%s version:\011%s\015\012\011"
+	.ascii	"Build date:\011\011%s\015\012\011Git Commit:\011\011"
+	.ascii	"%s (%s)%s\015\012\011Git Branch:\011\011%s\000"
+@ Furi log format
 .LC56:
 	.ascii	"No build info for %s\000"
+@ Furi log format
 .LC57:
 	.ascii	"Boot mode %d\000"
+@ Furi log format
 .LC58:
 	.ascii	"SD Card not ready, skipping early init\000"
 .LC59:
 	.ascii	"rgb RB\000"
+@ Furi log format
 .LC60:
-	.ascii	"Special boot, skipping optional components\000"
+	.ascii	"Special boot, skipping optional compone"
+	.ascii	"nts\000"
+@ Furi log format
 .LC61:
 	.ascii	"Startup complete\000"
 	.section	.text.flipper_init,"ax",%progbits

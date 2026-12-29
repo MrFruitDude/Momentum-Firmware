@@ -18,6 +18,7 @@
 	.file	"furi_hal_bt.c"
 	.text
 	.section	.rodata.furi_hal_bt_init.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Start BT initialization\000"
 .LC1:
@@ -229,10 +230,15 @@ furi_hal_bt_check_profile_type:
 	bx	lr
 	.size	furi_hal_bt_check_profile_type, .-furi_hal_bt_check_profile_type
 	.section	.rodata.furi_hal_bt_start_app.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
-	.ascii	"Can't start BLE App - radio stack did not start\000"
+	.ascii	"Can't start BLE App - radio stack did n"
+	.ascii	"ot start\000"
+@ Furi log format
 .LC3:
-	.ascii	"Can't start Ble App - unsupported radio stack\000"
+	.ascii	"Can't start Ble App - unsupported radio"
+	.ascii	" stack\000"
+@ Furi log format
 .LC4:
 	.ascii	"Failed to init GAP\000"
 	.section	.text.furi_hal_bt_start_app,"ax",%progbits
@@ -497,6 +503,7 @@ furi_hal_bt_nvm_sram_sem_release:
 	.word	1476400128
 	.size	furi_hal_bt_nvm_sram_sem_release, .-furi_hal_bt_nvm_sram_sem_release
 	.section	.rodata.furi_hal_bt_clear_white_list.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC5:
 	.ascii	"Clear while list failed with status %d\000"
 	.section	.text.furi_hal_bt_clear_white_list,"ax",%progbits
@@ -795,6 +802,7 @@ furi_hal_bt_stop_rx:
 	.section	.rodata.furi_hal_bt_ensure_c2_mode.str1.1,"aMS",%progbits,1
 .LC8:
 	.ascii	"Waiting for FUS->radio stack transition\000"
+@ Furi log format
 .LC9:
 	.ascii	"Failed to switch C2 mode: %d\000"
 	.section	.text.furi_hal_bt_ensure_c2_mode,"ax",%progbits
@@ -838,10 +846,13 @@ furi_hal_bt_ensure_c2_mode:
 	.word	.LC8
 	.size	furi_hal_bt_ensure_c2_mode, .-furi_hal_bt_ensure_c2_mode
 	.section	.rodata.furi_hal_bt_start_radio_stack.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC10:
 	.ascii	"Core2 start failed\000"
+@ Furi log format
 .LC11:
 	.ascii	"Unsupported radio stack\000"
+@ Furi log format
 .LC12:
 	.ascii	"Failed to start radio stack\000"
 	.section	.text.furi_hal_bt_start_radio_stack,"ax",%progbits
@@ -943,12 +954,16 @@ furi_hal_bt_start_radio_stack:
 	.word	.LC12
 	.size	furi_hal_bt_start_radio_stack, .-furi_hal_bt_start_radio_stack
 	.section	.rodata.furi_hal_bt_reinit.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC13:
 	.ascii	"Disconnect and stop advertising\000"
+@ Furi log format
 .LC14:
 	.ascii	"Stop current profile services\000"
+@ Furi log format
 .LC15:
 	.ascii	"Stop BLE related RTOS threads\000"
+@ Furi log format
 .LC16:
 	.ascii	"Reset SHCI\000"
 	.section	.text.furi_hal_bt_reinit,"ax",%progbits

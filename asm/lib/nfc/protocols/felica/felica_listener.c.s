@@ -125,32 +125,47 @@ felica_listener_free:
 	b	free
 	.size	felica_listener_free, .-felica_listener_free
 	.section	.rodata.felica_listener_run.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Field On\000"
 .LC1:
 	.ascii	"FelicaListener\000"
+@ Furi log format
 .LC2:
 	.ascii	"Activated\000"
+@ Furi log format
 .LC3:
 	.ascii	"Field Off\000"
+@ Furi log format
 .LC4:
 	.ascii	"Rx Done\000"
+@ Furi log format
 .LC5:
 	.ascii	"Wrong CRC\000"
+@ Furi log format
 .LC6:
 	.ascii	"Wrong request length\000"
+@ Furi log format
 .LC7:
-	.ascii	"Error when handling Polling with System Code: %2X\000"
+	.ascii	"Error when handling Polling with System"
+	.ascii	" Code: %2X\000"
+@ Furi log format
 .LC8:
-	.ascii	"Hardware Polling command leaking through\000"
+	.ascii	"Hardware Polling command leaking throug"
+	.ascii	"h\000"
+@ Furi log format
 .LC9:
 	.ascii	"Wrong IDm\000"
+@ Furi log format
 .LC10:
 	.ascii	"Read cmd\000"
+@ Furi log format
 .LC11:
 	.ascii	"Write cmd\000"
+@ Furi log format
 .LC12:
 	.ascii	"FeliCa incorrect command\000"
+@ Furi log format
 .LC13:
 	.ascii	"Processing error: %2X\000"
 	.section	.text.felica_listener_run,"ax",%progbits

@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from flipper.app import App
 from fbt.asm_fold import Folder
+from fbt.asm_logs import mark_formats
 from fbt.asm_sources import (
     APP_SET_DEPENDENT,
     ASM_ROOT,
@@ -131,6 +132,8 @@ class Main(App):
         if os.path.isdir(hand_dir) and not self.args.no_hand:
             hand = sorted(os.listdir(hand_dir))
         flags = ["-S", "-g0", "-o", "-"]
+        if not self.args.no_hand:
+            flags.append("-DFURI_LOG_MARK_FORMATS")
         if hand:
             # Callers in the same file may otherwise rely on registers that the
             # compiled version of a function happens to leave alone.
@@ -139,6 +142,7 @@ class Main(App):
             [*args, *flags], check=True, capture_output=True, text=True
         ).stdout
         text = re.sub(r"^@ \d+ .*\n|^\t\.ident\t.*\n", "", text, flags=re.M)
+        text = mark_formats(text)
         for name in hand:
             with open(f"{hand_dir}/{name}") as f:
                 text = splice(text, name.removesuffix(".s"), f.read())
@@ -174,7 +178,14 @@ class Main(App):
         for src in kept:
             self.logger.info(f"stays C (uses generated data): {src}")
         inputs = set(BUILD_SETTINGS).union(*(deps for _, _, deps in results))
+        inputs.add("scripts/fbt/asm_logs.py")
         inputs.update(glob.glob("assets/protobuf/*.proto"))
+        if "applications/main/acres_guardian/ag_lang.c" in chosen:
+            # The generated ag_text.h lives under build/, so track its sources.
+            for pattern in ("pack.py", "translations.json", "help_*.txt"):
+                inputs.update(
+                    glob.glob(f"applications/main/acres_guardian/text/{pattern}")
+                )
         write_inputs(inputs)
         return 0
 

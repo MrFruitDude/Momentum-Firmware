@@ -316,16 +316,20 @@ subghz_protocol_decoder_keeloq_feed:
 	b	.L53
 	.size	subghz_protocol_decoder_keeloq_feed, .-subghz_protocol_decoder_keeloq_feed
 	.section	.rodata.subghz_protocol_decoder_keeloq_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"Deserialize error\000"
 .LC2:
 	.ascii	"SubGhzProtocolKeeloq\000"
+@ Furi log format
 .LC3:
 	.ascii	"Wrong number of bits in key\000"
 .LC4:
 	.ascii	"Seed\000"
+@ Furi log format
 .LC5:
 	.ascii	"DECODER: Missing Seed\000"
+@ Furi log format
 .LC6:
 	.ascii	"Rewind error\000"
 .LC7:
@@ -334,8 +338,11 @@ subghz_protocol_decoder_keeloq_feed:
 	.ascii	"Sommer(fsk476)\000"
 .LC9:
 	.ascii	"Sommer\000"
+@ Furi log format
 .LC10:
-	.ascii	"DECODER: Unable to fix Sommer manufacture name\000"
+	.ascii	"DECODER: Unable to fix Sommer manufactu"
+	.ascii	"re name\000"
+@ Furi log format
 .LC11:
 	.ascii	"DECODER: Missing Manufacture\000"
 	.section	.text.subghz_protocol_decoder_keeloq_deserialize,"ax",%progbits
@@ -1101,10 +1108,13 @@ subghz_protocol_keeloq_check_remote_controller:
 	.word	.LC19
 	.size	subghz_protocol_keeloq_check_remote_controller, .-subghz_protocol_keeloq_check_remote_controller
 	.section	.rodata.subghz_protocol_decoder_keeloq_serialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC20:
 	.ascii	"DECODER Serialize: Unable to add Seed\000"
+@ Furi log format
 .LC21:
-	.ascii	"DECODER Serialize: Unable to add manufacture name\000"
+	.ascii	"DECODER Serialize: Unable to add manufa"
+	.ascii	"cture name\000"
 	.section	.text.subghz_protocol_decoder_keeloq_serialize,"ax",%progbits
 	.align	1
 	.global	subghz_protocol_decoder_keeloq_serialize
@@ -1379,6 +1389,7 @@ subghz_protocol_decoder_keeloq_get_string:
 	.word	subghz_block_generic_global
 	.size	subghz_protocol_decoder_keeloq_get_string, .-subghz_protocol_decoder_keeloq_get_string
 	.section	.rodata.subghz_protocol_keeloq_gen_data.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC28:
 	.ascii	"Button sucessfully changed to 0x%X\000"
 	.global	__paritysi2
@@ -1905,8 +1916,10 @@ subghz_protocol_encoder_keeloq_encode_to_timings:
 	.word	1073742624
 	.size	subghz_protocol_encoder_keeloq_encode_to_timings, .-subghz_protocol_encoder_keeloq_encode_to_timings
 	.section	.rodata.subghz_protocol_encoder_keeloq_deserialize.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC29:
 	.ascii	"ENCODER: Missing Seed\000"
+@ Furi log format
 .LC30:
 	.ascii	"ENCODER: Missing Manufacture\000"
 .LC31:

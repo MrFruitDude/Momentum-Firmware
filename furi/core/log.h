@@ -133,16 +133,23 @@ bool furi_log_level_from_string(const char* str, FuriLogLevel* level);
  * @param      format  The format
  * @param      ...     VA Args
  */
+// Only the assembly generator tags literals. Dynamic formats use furi_log_print_format directly.
+#ifdef FURI_LOG_MARK_FORMATS
+#define FURI_LOG_FORMAT(format) "\001FuriLog:" format
+#else
+#define FURI_LOG_FORMAT(format) format
+#endif
+
 #define FURI_LOG_E(tag, format, ...) \
-    furi_log_print_format(FuriLogLevelError, tag, format, ##__VA_ARGS__)
+    furi_log_print_format(FuriLogLevelError, tag, FURI_LOG_FORMAT(format), ##__VA_ARGS__)
 #define FURI_LOG_W(tag, format, ...) \
-    furi_log_print_format(FuriLogLevelWarn, tag, format, ##__VA_ARGS__)
+    furi_log_print_format(FuriLogLevelWarn, tag, FURI_LOG_FORMAT(format), ##__VA_ARGS__)
 #define FURI_LOG_I(tag, format, ...) \
-    furi_log_print_format(FuriLogLevelInfo, tag, format, ##__VA_ARGS__)
+    furi_log_print_format(FuriLogLevelInfo, tag, FURI_LOG_FORMAT(format), ##__VA_ARGS__)
 #define FURI_LOG_D(tag, format, ...) \
-    furi_log_print_format(FuriLogLevelDebug, tag, format, ##__VA_ARGS__)
+    furi_log_print_format(FuriLogLevelDebug, tag, FURI_LOG_FORMAT(format), ##__VA_ARGS__)
 #define FURI_LOG_T(tag, format, ...) \
-    furi_log_print_format(FuriLogLevelTrace, tag, format, ##__VA_ARGS__)
+    furi_log_print_format(FuriLogLevelTrace, tag, FURI_LOG_FORMAT(format), ##__VA_ARGS__)
 
 /** Log methods
  *

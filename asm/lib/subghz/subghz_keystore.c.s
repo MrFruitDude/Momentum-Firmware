@@ -85,16 +85,20 @@ subghz_keystore_to_hex:
 	.word	.LC0
 	.size	subghz_keystore_to_hex, .-subghz_keystore_to_hex
 	.section	.rodata.subghz_keystore_open_file.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC1:
 	.ascii	"Unable to open file for read: %s\000"
 .LC2:
 	.ascii	"SubGhzKeystore\000"
+@ Furi log format
 .LC3:
 	.ascii	"Missing or incorrect header\000"
 .LC4:
 	.ascii	"Encryption\000"
+@ Furi log format
 .LC5:
 	.ascii	"Missing encryption type\000"
+@ Furi log format
 .LC6:
 	.ascii	"Type or version mismatch\000"
 	.section	.text.subghz_keystore_open_file,"ax",%progbits
@@ -210,14 +214,18 @@ subghz_keystore_from_hex:
 	b	.L20
 	.size	subghz_keystore_from_hex, .-subghz_keystore_from_hex
 	.section	.rodata.subghz_keystore_create_file.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC7:
 	.ascii	"Unable to open file for write: %s\000"
+@ Furi log format
 .LC8:
 	.ascii	"Unable to add header\000"
+@ Furi log format
 .LC9:
 	.ascii	"Unable to add Encryption\000"
 .LC10:
 	.ascii	"IV\000"
+@ Furi log format
 .LC11:
 	.ascii	"Unable to add IV\000"
 	.section	.text.subghz_keystore_create_file,"ax",%progbits
@@ -291,6 +299,7 @@ subghz_keystore_create_file:
 	.word	.LC11
 	.size	subghz_keystore_create_file, .-subghz_keystore_create_file
 	.section	.rodata.subghz_keystore_load_key.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC12:
 	.ascii	"Unable to load encryption key\000"
 	.section	.text.subghz_keystore_load_key,"ax",%progbits
@@ -324,6 +333,7 @@ subghz_keystore_load_key:
 	.section	.rodata.subghz_keystore_process_line.isra.0.str1.1,"aMS",%progbits,1
 .LC13:
 	.ascii	"%16s:%hu:%64s\000"
+@ Furi log format
 .LC14:
 	.ascii	"Failed to load line: %s\015\012\000"
 	.section	.text.subghz_keystore_process_line.isra.0,"ax",%progbits
@@ -424,12 +434,16 @@ subghz_keystore_process_line.isra.0:
 	.word	.LC2
 	.size	subghz_keystore_process_line.isra.0, .-subghz_keystore_process_line.isra.0
 	.section	.rodata.subghz_keystore_read_file.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC15:
 	.ascii	"Unable to load decryption key\000"
+@ Furi log format
 .LC16:
 	.ascii	"Decryption failed\000"
+@ Furi log format
 .LC17:
 	.ascii	"Invalid encrypted data: %s\000"
+@ Furi log format
 .LC18:
 	.ascii	"Malformed file\000"
 	.section	.text.subghz_keystore_read_file,"ax",%progbits
@@ -659,14 +673,17 @@ subghz_keystore_free:
 	b	free
 	.size	subghz_keystore_free, .-subghz_keystore_free
 	.section	.rodata.subghz_keystore_load.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC20:
 	.ascii	"Loading keystore %s\000"
 .LC21:
 	.ascii	"storage\000"
 .LC22:
 	.ascii	"Flipper SubGhz Keystore File\000"
+@ Furi log format
 .LC23:
 	.ascii	"Missing IV\000"
+@ Furi log format
 .LC24:
 	.ascii	"Unknown encryption\000"
 	.section	.text.subghz_keystore_load,"ax",%progbits
@@ -753,12 +770,15 @@ subghz_keystore_load:
 	.word	.LC24
 	.size	subghz_keystore_load, .-subghz_keystore_load
 	.section	.rodata.subghz_keystore_save.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC25:
 	.ascii	"Encryption failed\000"
 .LC26:
 	.ascii	"%08lX%08lX:%hu:%s\000"
+@ Furi log format
 .LC27:
 	.ascii	"Success. Encrypted: %zu of %zu\000"
+@ Furi log format
 .LC28:
 	.ascii	"Failure. Encrypted: %zu of %zu\000"
 	.section	.text.subghz_keystore_save,"ax",%progbits
@@ -917,12 +937,14 @@ subghz_keystore_save:
 	.section	.rodata.subghz_keystore_raw_encrypted_save.str1.1,"aMS",%progbits,1
 .LC29:
 	.ascii	"Flipper SubGhz Keystore RAW File\000"
+@ Furi log format
 .LC30:
 	.ascii	"Already encryption\000"
 .LC31:
 	.ascii	"RAW\000"
 .LC32:
 	.ascii	"Encrypt_data\000"
+@ Furi log format
 .LC33:
 	.ascii	"Unable to add Encrypt_data\000"
 	.section	.text.subghz_keystore_raw_encrypted_save,"ax",%progbits
@@ -1068,8 +1090,10 @@ subghz_keystore_raw_encrypted_save:
 	.word	.LC25
 	.size	subghz_keystore_raw_encrypted_save, .-subghz_keystore_raw_encrypted_save
 	.section	.rodata.subghz_keystore_raw_get_data.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC34:
 	.ascii	"Missing Encrypt_data\000"
+@ Furi log format
 .LC35:
 	.ascii	"Seek position exceeds file size\000"
 	.section	.text.subghz_keystore_raw_get_data,"ax",%progbits

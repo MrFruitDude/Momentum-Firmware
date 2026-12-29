@@ -1,0 +1,11 @@
+App(
+    appid="acres_guardian",
+    name="ACRES Guardian",
+    apptype=FlipperAppType.APP,
+    targets=["f7"],
+    entry_point="acres_guardian_app",
+    requires=["gui", "storage", "notification", "expansion_start"],
+    stack_size=4 * 1024,
+    icon="I_search_10px",
+    order=96,
+)

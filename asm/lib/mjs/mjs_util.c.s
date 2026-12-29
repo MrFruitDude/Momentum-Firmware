@@ -40,7 +40,7 @@ mjs_stringify_type:
 .L5:
 	.align	2
 .L4:
-	.word	CSWTCH.77
+	.word	CSWTCH.78
 	.word	.LC0
 	.size	mjs_stringify_type, .-mjs_stringify_type
 	.section	.text.mjs_typeof,"ax",%progbits
@@ -420,22 +420,24 @@ opcodetostr:
 	.size	opcodetostr, .-opcodetostr
 	.section	.rodata.mjs_disasm_single.str1.1,"aMS",%progbits,1
 .LC22:
-	.ascii	"%-3u\011%-8s\000"
+	.ascii	"typeof\000"
 .LC23:
-	.ascii	"%s %04u\000"
+	.ascii	"%-3u\011%-8s\000"
 .LC24:
-	.ascii	"%s\011%lu\000"
+	.ascii	"%s %04u\000"
 .LC25:
-	.ascii	"%s\011[%.*s] %u\000"
+	.ascii	"%s\011%lu\000"
 .LC26:
-	.ascii	"%s\011[%.*s]\000"
+	.ascii	"%s\011[%.*s] %u\000"
 .LC27:
-	.ascii	"%s\011%u\000"
+	.ascii	"%s\011[%.*s]\000"
 .LC28:
-	.ascii	"%s\011B:%lu C:%lu (%d)\000"
+	.ascii	"%s\011%u\000"
 .LC29:
-	.ascii	"%s\011%s\000"
+	.ascii	"%s\011B:%lu C:%lu (%d)\000"
 .LC30:
+	.ascii	"%s\011%s\000"
+.LC31:
 	.ascii	"%s\011[%s] end:%lu map_offset: %lu\000"
 	.section	.text.mjs_disasm_single,"ax",%progbits
 	.align	1
@@ -459,7 +461,7 @@ mjs_disasm_single:
 	str	r0, [sp]
 	mov	r7, r2
 	movs	r1, #40
-	ldr	r2, .L68
+	ldr	r2, .L69
 	add	r0, sp, #32
 	bl	snprintf
 	ldrb	r3, [r6, r4]	@ zero_extendqisi2
@@ -502,7 +504,7 @@ mjs_disasm_single:
 	cmp	r3, #36
 	beq	.L60
 .L51:
-	ldr	r1, .L68+4
+	ldr	r1, .L69+4
 	add	r2, sp, #32
 	mov	r0, r8
 	blx	r7
@@ -516,14 +518,14 @@ mjs_disasm_single:
 	add	r0, r0, r6
 	bl	cs_varint_decode
 	ldr	r3, [sp, #16]
-	ldr	r1, .L68+8
+	ldr	r1, .L69+8
 	subs	r3, r4, r3
 	add	r2, sp, #32
-.L65:
+.L66:
 	mov	r0, r8
 	blx	r7
 	ldr	r5, [sp, #8]
-.L66:
+.L67:
 	add	r5, r5, r4
 .L61:
 	subs	r0, r5, r4
@@ -538,9 +540,9 @@ mjs_disasm_single:
 	add	r0, r0, r6
 	bl	cs_varint_decode
 	ldr	r3, [sp, #16]
-	ldr	r1, .L68+12
+	ldr	r1, .L69+12
 	add	r2, sp, #32
-	b	.L65
+	b	.L66
 .L52:
 	adds	r0, r4, #1
 	add	r3, sp, #8
@@ -564,7 +566,7 @@ mjs_disasm_single:
 	add	r3, r3, r4
 	add	r3, r3, r6
 	str	r3, [sp]
-	ldr	r1, .L68+16
+	ldr	r1, .L69+16
 	ldr	r3, [sp, #16]
 	add	r2, sp, #32
 	mov	r0, r8
@@ -572,9 +574,9 @@ mjs_disasm_single:
 	ldrd	r5, r3, [sp, #8]
 	add	r5, r5, r3
 	ldr	r3, [sp, #16]
-.L67:
+.L68:
 	add	r5, r5, r3
-	b	.L66
+	b	.L67
 .L56:
 	adds	r0, r4, #1
 	add	r3, sp, #8
@@ -583,7 +585,7 @@ mjs_disasm_single:
 	add	r0, r0, r6
 	bl	cs_varint_decode
 	ldr	r3, [sp, #8]
-	ldr	r1, .L68+20
+	ldr	r1, .L69+20
 	adds	r3, r3, #1
 	add	r3, r3, r4
 	add	r3, r3, r6
@@ -594,7 +596,7 @@ mjs_disasm_single:
 	blx	r7
 	ldr	r5, [sp, #16]
 	ldr	r3, [sp, #8]
-	b	.L67
+	b	.L68
 .L58:
 	adds	r0, r4, #1
 	add	r3, sp, #8
@@ -604,12 +606,12 @@ mjs_disasm_single:
 	bl	cs_varint_decode
 	ldr	r3, [sp, #8]
 	ldr	r2, [sp, #16]
-	ldr	r1, .L68+24
+	ldr	r1, .L69+24
 	adds	r3, r3, #1
 	add	r3, r3, r2
 	add	r3, r3, r4
 	add	r2, sp, #32
-	b	.L65
+	b	.L66
 .L59:
 	adds	r0, r4, #1
 	add	r3, sp, #8
@@ -637,30 +639,38 @@ mjs_disasm_single:
 	adds	r3, r3, #1
 	add	r3, r3, r1
 	str	r2, [sp]
-	ldr	r1, .L68+28
+	ldr	r1, .L69+28
 	add	r2, sp, #32
 	mov	r0, r8
 	blx	r7
 	ldrd	r5, r3, [sp, #8]
-	b	.L67
+	b	.L68
 .L54:
 	adds	r5, r4, #1
-	ldr	r1, .L68+32
 	ldrb	r3, [r6, r5]	@ zero_extendqisi2
+	cmp	r3, #227
+	beq	.L63
 	subs	r3, r3, #5
 	uxtb	r3, r3
-	cmp	r3, #222
-	itet	ls
-	ldrls	r2, .L68+36
-	ldrhi	r3, .L68+40
-	ldrls	r3, [r2, r3, lsl #2]
-	mov	r0, r8
+	cmp	r3, #48
+	bhi	.L64
+	ldr	r2, .L69+32
+	ldr	r3, [r2, r3, lsl #2]
+.L62:
+	ldr	r1, .L69+36
 	add	r2, sp, #32
+	mov	r0, r8
 	blx	r7
 	b	.L61
+.L63:
+	ldr	r3, .L69+40
+	b	.L62
+.L64:
+	ldr	r3, .L69+44
+	b	.L62
 .L60:
 	ldr	r2, [r5, #9]	@ unaligned
-	ldr	r1, .L68+44
+	ldr	r1, .L69+48
 	add	r2, r2, r4
 	str	r2, [sp, #4]
 	ldr	r2, [r5, #1]	@ unaligned
@@ -676,21 +686,22 @@ mjs_disasm_single:
 	bl	strlen
 	add	r5, r9, r0
 	b	.L61
-.L69:
+.L70:
 	.align	2
-.L68:
-	.word	.LC22
-	.word	.LC5
+.L69:
 	.word	.LC23
+	.word	.LC5
 	.word	.LC24
 	.word	.LC25
 	.word	.LC26
 	.word	.LC27
 	.word	.LC28
 	.word	.LC29
-	.word	CSWTCH.85
-	.word	.LC0
+	.word	CSWTCH.86
 	.word	.LC30
+	.word	.LC22
+	.word	.LC0
+	.word	.LC31
 	.size	mjs_disasm_single, .-mjs_disasm_single
 	.section	.text.mjs_disasm,"ax",%progbits
 	.align	1
@@ -711,11 +722,11 @@ mjs_disasm:
 	mov	r9, r5
 	mov	r8, r5
 	mov	r4, r5
-.L71:
+.L72:
 	cmp	r4, r7
-	bcc	.L74
+	bcc	.L75
 	pop	{r3, r4, r5, r6, r7, r8, r9, r10, fp, pc}
-.L74:
+.L75:
 	mov	r3, fp
 	mov	r1, r4
 	mov	r2, r10
@@ -730,15 +741,15 @@ mjs_disasm:
 	ldreq	r5, [r3, #1]	@ unaligned
 	add	r4, r4, r0
 	cmp	r9, #0
-	beq	.L73
+	beq	.L74
 	add	r3, r8, r9
 	cmp	r3, r4
 	itt	eq
 	addeq	r4, r8, r5
 	addeq	r4, r4, #-1
-.L73:
+.L74:
 	adds	r4, r4, #1
-	b	.L71
+	b	.L72
 	.size	mjs_disasm, .-mjs_disasm
 	.section	.text.mjs_disasm_all,"ax",%progbits
 	.align	1
@@ -757,11 +768,11 @@ mjs_disasm_all:
 	bl	mjs_bcode_parts_cnt
 	movs	r4, #0
 	mov	r5, r0
-.L79:
-	cmp	r4, r5
-	blt	.L80
-	pop	{r4, r5, r6, r7, r8, pc}
 .L80:
+	cmp	r4, r5
+	blt	.L81
+	pop	{r4, r5, r6, r7, r8, pc}
+.L81:
 	mov	r1, r4
 	mov	r0, r6
 	bl	mjs_bcode_part_get
@@ -770,26 +781,26 @@ mjs_disasm_all:
 	mov	r2, r7
 	bl	mjs_disasm
 	adds	r4, r4, #1
-	b	.L79
+	b	.L80
 	.size	mjs_disasm_all, .-mjs_disasm_all
 	.section	.rodata.mjs_dump.str1.1,"aMS",%progbits,1
-.LC31:
-	.ascii	"------- MJS VM DUMP BEGIN\000"
 .LC32:
-	.ascii	"DATA_STACK\000"
+	.ascii	"------- MJS VM DUMP BEGIN\000"
 .LC33:
-	.ascii	"CALL_STACK\000"
+	.ascii	"DATA_STACK\000"
 .LC34:
-	.ascii	"SCOPES\000"
+	.ascii	"CALL_STACK\000"
 .LC35:
-	.ascii	"LOOP_OFFSETS\000"
+	.ascii	"SCOPES\000"
 .LC36:
-	.ascii	"ARG_STACK\000"
+	.ascii	"LOOP_OFFSETS\000"
 .LC37:
-	.ascii	"------- MJS VM DUMP END\000"
+	.ascii	"ARG_STACK\000"
 .LC38:
-	.ascii	"CODE:\000"
+	.ascii	"------- MJS VM DUMP END\000"
 .LC39:
+	.ascii	"CODE:\000"
+.LC40:
 	.ascii	"%23s\000"
 	.section	.text.mjs_dump,"ax",%progbits
 	.align	1
@@ -807,59 +818,59 @@ mjs_dump:
 	mov	r6, r3
 	mov	r0, r3
 	mov	r7, r1
-	ldr	r1, .L86
+	ldr	r1, .L87
 	blx	r2
-	ldr	r1, .L86+4
+	ldr	r1, .L87+4
 	str	r6, [sp]
 	mov	r3, r5
 	add	r2, r4, #28
 	mov	r0, r4
 	bl	mjs_dump_obj_stack
-	ldr	r1, .L86+8
+	ldr	r1, .L87+8
 	str	r6, [sp]
 	mov	r3, r5
 	add	r2, r4, #40
 	mov	r0, r4
 	bl	mjs_dump_obj_stack
-	ldr	r1, .L86+12
+	ldr	r1, .L87+12
 	str	r6, [sp]
 	mov	r3, r5
 	add	r2, r4, #64
 	mov	r0, r4
 	bl	mjs_dump_obj_stack
-	ldr	r1, .L86+16
+	ldr	r1, .L87+16
 	str	r6, [sp]
 	mov	r3, r5
 	add	r2, r4, #76
 	mov	r0, r4
 	bl	mjs_dump_obj_stack
-	ldr	r1, .L86+20
+	ldr	r1, .L87+20
 	str	r6, [sp]
 	mov	r3, r5
 	add	r2, r4, #52
 	mov	r0, r4
 	bl	mjs_dump_obj_stack
-	cbnz	r7, .L82
-.L85:
-	ldr	r1, .L86+24
+	cbnz	r7, .L83
+.L86:
+	ldr	r1, .L87+24
 	mov	r0, r6
 	mov	r3, r5
 	add	sp, sp, #8
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, lr}
 	bx	r3	@ indirect register sibling call
-.L82:
+.L83:
 	mov	r0, r4
 	bl	mjs_bcode_parts_cnt
-	ldr	r2, .L86+28
-	ldr	r1, .L86+32
+	ldr	r2, .L87+28
+	ldr	r1, .L87+32
 	mov	r8, r0
 	mov	r0, r6
 	blx	r5
 	movs	r7, #0
-.L83:
+.L84:
 	cmp	r7, r8
-	bge	.L85
+	bge	.L86
 	mov	r1, r7
 	mov	r0, r4
 	bl	mjs_bcode_part_get
@@ -868,11 +879,10 @@ mjs_dump:
 	mov	r2, r5
 	bl	mjs_disasm
 	adds	r7, r7, #1
-	b	.L83
-.L87:
+	b	.L84
+.L88:
 	.align	2
-.L86:
-	.word	.LC31
+.L87:
 	.word	.LC32
 	.word	.LC33
 	.word	.LC34
@@ -881,11 +891,12 @@ mjs_dump:
 	.word	.LC37
 	.word	.LC38
 	.word	.LC39
+	.word	.LC40
 	.size	mjs_dump, .-mjs_dump
 	.section	.rodata.mjs_check_arg.str1.1,"aMS",%progbits,1
-.LC40:
-	.ascii	"missing argument %s\000"
 .LC41:
+	.ascii	"missing argument %s\000"
+.LC42:
 	.ascii	"%s should be a %s, %s given\000"
 	.section	.text.mjs_check_arg,"ax",%progbits
 	.align	1
@@ -903,63 +914,63 @@ mjs_check_arg:
 	mov	r4, r0
 	mov	r7, r2
 	mov	r8, r3
-	blt	.L89
+	blt	.L90
 	bl	mjs_nargs
 	cmp	r5, r0
-	blt	.L90
-	ldr	r2, .L97
+	blt	.L91
+	ldr	r2, .L98
 	mov	r3, r7
 	movs	r1, #3
 	mov	r0, r4
 	bl	mjs_prepend_errorf
-.L91:
+.L92:
 	movs	r0, #0
-.L88:
+.L89:
 	add	sp, sp, #12
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, pc}
-.L90:
+.L91:
 	mov	r1, r5
 	mov	r0, r4
 	bl	mjs_arg
 	mov	r6, r0
 	mov	r5, r1
-.L92:
+.L93:
 	mov	r0, r6
 	mov	r1, r5
 	bl	mjs_get_type
 	cmp	r0, r8
 	mov	r2, r0
-	beq	.L93
+	beq	.L94
 	mov	r0, r8
 	bl	mjs_stringify_type
 	mov	r1, r0
 	mov	r0, r2
 	bl	mjs_stringify_type
-	ldr	r2, .L97+4
+	ldr	r2, .L98+4
 	strd	r1, r0, [sp]
 	mov	r3, r7
 	movs	r1, #3
 	mov	r0, r4
 	bl	mjs_prepend_errorf
-	b	.L91
-.L89:
-	ldrd	r6, r5, [r0, #152]
 	b	.L92
-.L93:
+.L90:
+	ldrd	r6, r5, [r0, #152]
+	b	.L93
+.L94:
 	cmp	r9, #0
-	bne	.L95
-.L96:
-	movs	r0, #1
-	b	.L88
-.L95:
-	strd	r6, r5, [r9]
-	b	.L96
-.L98:
-	.align	2
+	bne	.L96
 .L97:
-	.word	.LC40
+	movs	r0, #1
+	b	.L89
+.L96:
+	strd	r6, r5, [r9]
+	b	.L97
+.L99:
+	.align	2
+.L98:
 	.word	.LC41
+	.word	.LC42
 	.size	mjs_check_arg, .-mjs_check_arg
 	.section	.text.mjs_normalize_idx,"ax",%progbits
 	.align	1
@@ -1008,10 +1019,10 @@ mjs_get_bcode_filename_by_offset:
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r3, lr}
 	bl	mjs_bcode_part_get_by_offset
-	cbz	r0, .L102
+	cbz	r0, .L103
 	ldr	r0, [r0, #4]
 	adds	r0, r0, #13
-.L102:
+.L103:
 	pop	{r3, pc}
 	.size	mjs_get_bcode_filename_by_offset, .-mjs_get_bcode_filename_by_offset
 	.section	.text.mjs_get_lineno_by_offset,"ax",%progbits
@@ -1028,15 +1039,15 @@ mjs_get_lineno_by_offset:
 	sub	sp, sp, #32
 	mov	r5, r1
 	bl	mjs_bcode_part_get_by_offset
-	cbnz	r0, .L108
-.L113:
+	cbnz	r0, .L109
+.L114:
 	movs	r7, #1
-.L107:
+.L108:
 	mov	r0, r7
 	add	sp, sp, #32
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, pc}
-.L108:
+.L109:
 	ldr	r4, [r0, #4]
 	ldr	r3, [r0]
 	subs	r5, r5, #1
@@ -1056,9 +1067,9 @@ mjs_get_lineno_by_offset:
 	ldr	r3, [sp, #8]
 	movs	r7, #1
 	add	r8, r4, r3
-.L110:
+.L111:
 	cmp	r4, r8
-	bcs	.L113
+	bcs	.L114
 	add	r3, sp, #4
 	add	r2, sp, #16
 	mov	r1, #-1
@@ -1078,9 +1089,9 @@ mjs_get_lineno_by_offset:
 	asr	r3, r5, #31
 	sbcs	r2, r2, r3
 	add	r4, r4, r6
-	bcs	.L107
+	bcs	.L108
 	ldr	r7, [sp, #24]
-	b	.L110
+	b	.L111
 	.size	mjs_get_lineno_by_offset, .-mjs_get_lineno_by_offset
 	.section	.text.mjs_get_offset_by_call_frame_num,"ax",%progbits
 	.align	1
@@ -1095,17 +1106,17 @@ mjs_get_offset_by_call_frame_num:
 	cmp	r1, #0
 	push	{r4, lr}
 	mov	r4, r0
-	bne	.L115
+	bne	.L116
 	ldr	r0, [r0, #200]
-.L114:
-	pop	{r4, pc}
 .L115:
-	ble	.L118
+	pop	{r4, pc}
+.L116:
+	ble	.L119
 	ldr	r2, [r0, #44]
 	movs	r3, #40
 	muls	r3, r1, r3
 	cmp	r2, r3
-	bcc	.L118
+	bcc	.L119
 	subs	r1, r1, #1
 	add	r1, r1, r1, lsl #2
 	rsb	r1, r1, #-16711936
@@ -1117,18 +1128,18 @@ mjs_get_offset_by_call_frame_num:
 	mov	r0, r4
 	pop	{r4, lr}
 	b	mjs_get_int
-.L118:
+.L119:
 	mov	r0, #-1
-	b	.L114
+	b	.L115
 	.size	mjs_get_offset_by_call_frame_num, .-mjs_get_offset_by_call_frame_num
 	.section	.rodata.mjs_to_string.str1.1,"aMS",%progbits,1
-.LC42:
-	.ascii	"conversion from object to string is not supported\000"
 .LC43:
-	.ascii	"TODO_foreign\000"
+	.ascii	"conversion from object to string is not supported\000"
 .LC44:
-	.ascii	"TODO_typed_array\000"
+	.ascii	"TODO_foreign\000"
 .LC45:
+	.ascii	"TODO_typed_array\000"
+.LC46:
 	.ascii	"unknown type to convert to string\000"
 	.section	.text.mjs_to_string,"ax",%progbits
 	.align	1
@@ -1154,25 +1165,25 @@ mjs_to_string:
 	mov	r6, r2
 	bl	mjs_is_string
 	mov	r10, r0
-	cbz	r0, .L120
+	cbz	r0, .L121
 	mov	r2, r5
 	mov	r1, r4
 	mov	r0, r7
 	bl	mjs_get_string
 	str	r0, [r6]
-.L121:
+.L122:
 	movs	r0, #0
-	b	.L124
-.L120:
+	b	.L125
+.L121:
 	ldrd	r0, [r4]
 	bl	mjs_is_number
-	cbz	r0, .L122
+	cbz	r0, .L123
 	movs	r2, #46
 	mov	r1, r10
 	add	r0, sp, #24
 	str	r10, [sp, #20]
 	bl	memset
-	ldr	r3, .L136
+	ldr	r3, .L137
 	str	r3, [sp, #4]
 	movs	r3, #50
 	ldrd	r0, [r4]
@@ -1189,95 +1200,95 @@ mjs_to_string:
 	mov	r0, r4
 	bl	malloc
 	str	r0, [r6]
-	cbnz	r0, .L123
+	cbnz	r0, .L124
 	movs	r0, #4
-.L124:
+.L125:
 	add	sp, sp, #72
 	@ sp needed
 	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
-.L123:
+.L124:
 	mov	r2, r4
 	mov	r1, r8
 	bl	memcpy
 	movs	r3, #1
 	str	r3, [r9]
-	b	.L121
-.L122:
+	b	.L122
+.L123:
 	ldrd	r0, [r4]
 	bl	mjs_is_boolean
-	cbz	r0, .L125
+	cbz	r0, .L126
 	ldrd	r2, [r4]
 	mov	r0, r7
 	bl	mjs_get_bool
-	cbz	r0, .L126
-	ldr	r3, .L136+4
-.L134:
+	cbz	r0, .L127
+	ldr	r3, .L137+4
+.L135:
 	str	r3, [r6]
 	movs	r3, #4
-	b	.L133
-.L126:
-	ldr	r3, .L136+8
+	b	.L134
+.L127:
+	ldr	r3, .L137+8
 	str	r3, [r6]
 	movs	r3, #5
-.L133:
+.L134:
 	str	r3, [r5]
-	b	.L121
-.L125:
+	b	.L122
+.L126:
 	ldrd	r0, [r4]
 	bl	mjs_is_undefined
-	cbz	r0, .L127
-	ldr	r3, .L136+12
+	cbz	r0, .L128
+	ldr	r3, .L137+12
 	str	r3, [r6]
 	movs	r3, #9
-	b	.L133
-.L127:
-	ldrd	r0, [r4]
-	bl	mjs_is_null
-	cbz	r0, .L128
-	ldr	r3, .L136+16
 	b	.L134
 .L128:
 	ldrd	r0, [r4]
-	bl	mjs_is_object
+	bl	mjs_is_null
 	cbz	r0, .L129
-	ldr	r2, .L136+20
-.L135:
+	ldr	r3, .L137+16
+	b	.L135
+.L129:
+	ldrd	r0, [r4]
+	bl	mjs_is_object
+	cbz	r0, .L130
+	ldr	r2, .L137+20
+.L136:
 	movs	r1, #3
 	mov	r0, r7
 	bl	mjs_set_errorf
 	movs	r0, #3
-	b	.L124
-.L129:
+	b	.L125
+.L130:
 	ldrd	r0, [r4]
 	bl	mjs_is_foreign
-	cbz	r0, .L131
-	ldr	r3, .L136+24
+	cbz	r0, .L132
+	ldr	r3, .L137+24
 	str	r3, [r6]
 	movs	r3, #12
-	b	.L133
-.L131:
+	b	.L134
+.L132:
 	ldrd	r0, [r4]
 	bl	mjs_is_typed_array
-	cbz	r0, .L132
-	ldr	r3, .L136+28
+	cbz	r0, .L133
+	ldr	r3, .L137+28
 	str	r3, [r6]
 	movs	r3, #16
-	b	.L133
-.L132:
-	ldr	r2, .L136+32
-	b	.L135
-.L137:
+	b	.L134
+.L133:
+	ldr	r2, .L137+32
+	b	.L136
+.L138:
 	.align	2
-.L136:
+.L137:
 	.word	json_printer_buf
 	.word	.LC1
 	.word	.LC2
 	.word	.LC17
 	.word	.LC16
-	.word	.LC42
 	.word	.LC43
 	.word	.LC44
 	.word	.LC45
+	.word	.LC46
 	.size	mjs_to_string, .-mjs_to_string
 	.section	.text.mjs_to_boolean_v,"ax",%progbits
 	.align	1
@@ -1295,34 +1306,34 @@ mjs_to_boolean_v:
 	mov	r0, r2
 	strd	r2, [sp]
 	bl	mjs_is_boolean
-	cbnz	r0, .L139
-.L142:
+	cbnz	r0, .L140
+.L143:
 	ldrd	r0, [sp]
 	bl	mjs_is_number
-	cbnz	r0, .L140
-.L141:
+	cbnz	r0, .L141
+.L142:
 	ldrd	r0, [sp]
 	bl	mjs_is_string
-	cbnz	r0, .L144
-.L145:
+	cbnz	r0, .L145
+.L146:
 	ldrd	r0, [sp]
 	bl	mjs_is_function
-	cbnz	r0, .L146
+	cbnz	r0, .L147
 	ldrd	r0, [sp]
 	bl	mjs_is_foreign
-	cbnz	r0, .L146
+	cbnz	r0, .L147
 	ldrd	r0, [sp]
 	bl	mjs_is_object
 	mov	r1, r0
-	cbnz	r0, .L146
-	b	.L143
-.L139:
+	cbnz	r0, .L147
+	b	.L144
+.L140:
 	ldrd	r2, [sp]
 	mov	r0, r4
 	bl	mjs_get_bool
 	cmp	r0, #0
-	beq	.L142
-.L146:
+	beq	.L143
+.L147:
 	ldr	r3, [sp, #4]
 	ldr	r2, [sp]
 	add	r3, r3, #720896
@@ -1330,13 +1341,13 @@ mjs_to_boolean_v:
 	ite	ne
 	movne	r1, #1
 	moveq	r1, #0
-.L143:
+.L144:
 	mov	r0, r4
 	bl	mjs_mk_boolean
 	add	sp, sp, #16
 	@ sp needed
 	pop	{r4, pc}
-.L140:
+.L141:
 	ldrd	r2, [sp]
 	mov	r0, r4
 	bl	mjs_get_double
@@ -1345,19 +1356,19 @@ mjs_to_boolean_v:
 	movs	r3, #0
 	bl	__aeabi_dcmpeq
 	cmp	r0, #0
-	beq	.L146
-	b	.L141
-.L144:
+	beq	.L147
+	b	.L142
+.L145:
 	add	r2, sp, #12
 	mov	r1, sp
 	mov	r0, r4
 	bl	mjs_get_string
 	cmp	r0, #0
-	beq	.L145
+	beq	.L146
 	ldr	r3, [sp, #12]
 	cmp	r3, #0
-	bne	.L146
-	b	.L145
+	bne	.L147
+	b	.L146
 	.size	mjs_to_boolean_v, .-mjs_to_boolean_v
 	.section	.text.mjs_is_truthy,"ax",%progbits
 	.align	1
@@ -1379,103 +1390,100 @@ mjs_is_truthy:
 	b	mjs_get_bool
 	.size	mjs_is_truthy, .-mjs_is_truthy
 	.section	.rodata.str1.1,"aMS",%progbits,1
-.LC46:
-	.ascii	"=\000"
 .LC47:
-	.ascii	"*\000"
+	.ascii	"=\000"
 .LC48:
-	.ascii	"+\000"
+	.ascii	"*\000"
 .LC49:
-	.ascii	"-\000"
+	.ascii	"+\000"
 .LC50:
-	.ascii	"/\000"
+	.ascii	"-\000"
 .LC51:
-	.ascii	"%\000"
+	.ascii	"/\000"
 .LC52:
-	.ascii	"&\000"
+	.ascii	"%\000"
 .LC53:
-	.ascii	"|\000"
+	.ascii	"&\000"
 .LC54:
-	.ascii	"^\000"
+	.ascii	"|\000"
 .LC55:
-	.ascii	".\000"
+	.ascii	"^\000"
 .LC56:
-	.ascii	"!\000"
+	.ascii	".\000"
 .LC57:
-	.ascii	"~\000"
+	.ascii	"!\000"
 .LC58:
-	.ascii	"<\000"
+	.ascii	"~\000"
 .LC59:
-	.ascii	"<<\000"
+	.ascii	"<\000"
 .LC60:
-	.ascii	">>\000"
+	.ascii	"<<\000"
 .LC61:
-	.ascii	"--\000"
+	.ascii	">>\000"
 .LC62:
-	.ascii	"++\000"
+	.ascii	"--\000"
 .LC63:
-	.ascii	"+=\000"
+	.ascii	"++\000"
 .LC64:
-	.ascii	"-=\000"
+	.ascii	"+=\000"
 .LC65:
-	.ascii	"*=\000"
+	.ascii	"-=\000"
 .LC66:
-	.ascii	"/=\000"
+	.ascii	"*=\000"
 .LC67:
-	.ascii	"&=\000"
+	.ascii	"/=\000"
 .LC68:
-	.ascii	"|=\000"
+	.ascii	"&=\000"
 .LC69:
-	.ascii	"%=\000"
+	.ascii	"|=\000"
 .LC70:
-	.ascii	"^=\000"
+	.ascii	"%=\000"
 .LC71:
-	.ascii	"==\000"
+	.ascii	"^=\000"
 .LC72:
-	.ascii	"!=\000"
+	.ascii	"==\000"
 .LC73:
-	.ascii	"<=\000"
+	.ascii	"!=\000"
 .LC74:
-	.ascii	">=\000"
+	.ascii	"<=\000"
 .LC75:
-	.ascii	"&&\000"
+	.ascii	">=\000"
 .LC76:
-	.ascii	"||\000"
+	.ascii	"&&\000"
 .LC77:
-	.ascii	"===\000"
+	.ascii	"||\000"
 .LC78:
-	.ascii	"!==\000"
+	.ascii	"===\000"
 .LC79:
-	.ascii	"<<=\000"
+	.ascii	"!==\000"
 .LC80:
-	.ascii	">>=\000"
+	.ascii	"<<=\000"
 .LC81:
-	.ascii	">>>\000"
+	.ascii	">>=\000"
 .LC82:
-	.ascii	">>>=\000"
+	.ascii	">>>\000"
 .LC83:
-	.ascii	"+ (unary)\000"
+	.ascii	">>>=\000"
 .LC84:
-	.ascii	"- (unary)\000"
+	.ascii	"+ (unary)\000"
 .LC85:
-	.ascii	"++ (postfix)\000"
+	.ascii	"- (unary)\000"
 .LC86:
-	.ascii	"-- (postfix)\000"
+	.ascii	"++ (postfix)\000"
 .LC87:
-	.ascii	"typeof\000"
-	.section	.rodata.CSWTCH.85,"a"
+	.ascii	"-- (postfix)\000"
+	.section	.rodata.CSWTCH.86,"a"
 	.align	2
-	.type	CSWTCH.85, %object
-	.size	CSWTCH.85, 892
-CSWTCH.85:
-	.word	.LC46
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
+	.type	CSWTCH.86, %object
+	.size	CSWTCH.86, 196
+CSWTCH.86:
 	.word	.LC47
+	.word	.LC0
+	.word	.LC0
+	.word	.LC0
+	.word	.LC0
+	.word	.LC0
+	.word	.LC0
 	.word	.LC48
 	.word	.LC49
 	.word	.LC50
@@ -1484,12 +1492,12 @@ CSWTCH.85:
 	.word	.LC53
 	.word	.LC54
 	.word	.LC55
-	.word	.LC0
 	.word	.LC56
+	.word	.LC0
 	.word	.LC57
 	.word	.LC58
-	.word	.LC13
 	.word	.LC59
+	.word	.LC13
 	.word	.LC60
 	.word	.LC61
 	.word	.LC62
@@ -1517,179 +1525,6 @@ CSWTCH.85:
 	.word	.LC84
 	.word	.LC85
 	.word	.LC86
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
-	.word	.LC0
 	.word	.LC87
 	.section	.rodata.str1.1
 .LC88:
@@ -1710,11 +1545,11 @@ CSWTCH.85:
 	.ascii	"array\000"
 .LC96:
 	.ascii	"function\000"
-	.section	.rodata.CSWTCH.77,"a"
+	.section	.rodata.CSWTCH.78,"a"
 	.align	2
-	.type	CSWTCH.77, %object
-	.size	CSWTCH.77, 44
-CSWTCH.77:
+	.type	CSWTCH.78, %object
+	.size	CSWTCH.78, 44
+CSWTCH.78:
 	.word	.LC17
 	.word	.LC16
 	.word	.LC88

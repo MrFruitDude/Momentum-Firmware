@@ -130,6 +130,7 @@ mf_ultralight_poller_free:
 	b	free
 	.size	mf_ultralight_poller_free, .-mf_ultralight_poller_free
 	.section	.rodata.mf_ultralight_poller_handler_write_success.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"Write success\000"
 .LC1:
@@ -166,6 +167,7 @@ mf_ultralight_poller_handler_write_success:
 	.word	.LC1
 	.size	mf_ultralight_poller_handler_write_success, .-mf_ultralight_poller_handler_write_success
 	.section	.rodata.mf_ultralight_poller_handler_write_fail.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"Write failed\000"
 	.section	.text.mf_ultralight_poller_handler_write_fail,"ax",%progbits
@@ -203,6 +205,7 @@ mf_ultralight_poller_handler_write_fail:
 	.word	.LC1
 	.size	mf_ultralight_poller_handler_write_fail, .-mf_ultralight_poller_handler_write_fail
 	.section	.rodata.mf_ultralight_poller_handler_read_fail.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC3:
 	.ascii	"Read Failed\000"
 	.section	.text.mf_ultralight_poller_handler_read_fail,"ax",%progbits
@@ -241,8 +244,10 @@ mf_ultralight_poller_handler_read_fail:
 	.word	.LC1
 	.size	mf_ultralight_poller_handler_read_fail, .-mf_ultralight_poller_handler_read_fail
 	.section	.rodata.mf_ultralight_poller_handler_check_ntag_203.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC4:
 	.ascii	"NTAG203 detected\000"
+@ Furi log format
 .LC5:
 	.ascii	"Original Ultralight detected\000"
 	.section	.text.mf_ultralight_poller_handler_check_ntag_203,"ax",%progbits
@@ -298,9 +303,11 @@ mf_ultralight_poller_handler_check_ntag_203:
 	.word	.LC5
 	.size	mf_ultralight_poller_handler_check_ntag_203, .-mf_ultralight_poller_handler_check_ntag_203
 	.section	.rodata.mf_ultralight_poller_handler_write_pages.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC6:
-	.ascii	"Writing KEY page %d (byte-order corrected): %02X %0"
-	.ascii	"2X %02X %02X\000"
+	.ascii	"Writing KEY page %d (byte-order correct"
+	.ascii	"ed): %02X %02X %02X %02X\000"
+@ Furi log format
 .LC7:
 	.ascii	"Writing page %d\000"
 	.section	.text.mf_ultralight_poller_handler_write_pages,"ax",%progbits
@@ -417,28 +424,39 @@ mf_ultralight_poller_handler_write_pages:
 	.ascii	"kept (target unchanged)\000"
 .LC9:
 	.ascii	"overwrite with source\000"
+@ Furi log format
 .LC10:
 	.ascii	"Check writing capability\000"
+@ Furi log format
 .LC11:
 	.ascii	"Incorrect tag type\000"
+@ Furi log format
 .LC12:
 	.ascii	"Unknown password\000"
+@ Furi log format
 .LC13:
 	.ascii	"Static lock bits are set\000"
+@ Furi log format
 .LC14:
 	.ascii	"Dynamic lock bits are set\000"
+@ Furi log format
 .LC15:
 	.ascii	"ULC write: all keys exhausted\000"
+@ Furi log format
 .LC16:
-	.ascii	"ULC write: card not responding (locked out?)\000"
+	.ascii	"ULC write: card not responding (locked "
+	.ascii	"out?)\000"
 .LC17:
 	.ascii	"success\000"
+@ Furi log format
 .LC18:
 	.ascii	"ULC write auth attempt: %s\000"
 .LC19:
 	.ascii	"fail\000"
+@ Furi log format
 .LC20:
 	.ascii	"ULC write auth failed - card locked\000"
+@ Furi log format
 .LC21:
 	.ascii	"ULC write: key %s\000"
 	.section	.text.mf_ultralight_poller_handler_request_write_data,"ax",%progbits
@@ -672,20 +690,26 @@ mf_ultralight_poller_handler_request_write_data:
 	.word	.LC19
 	.size	mf_ultralight_poller_handler_request_write_data, .-mf_ultralight_poller_handler_request_write_data
 	.section	.rodata.mf_ultralight_poller_handler_auth_ultralight_c.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC22:
 	.ascii	"MfulC auth\000"
+@ Furi log format
 .LC23:
 	.ascii	"Trying to authenticate with 3des key\000"
+@ Furi log format
 .LC24:
-	.ascii	"No initial key provided, requesting key from dictio"
-	.ascii	"nary\000"
+	.ascii	"No initial key provided, requesting key"
+	.ascii	" from dictionary\000"
+@ Furi log format
 .LC25:
-	.ascii	"Key data: %02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%"
-	.ascii	"02X%02X%02X%02X%02X%02X\000"
+	.ascii	"Key data: %02X%02X%02X%02X%02X%02X%02X%"
+	.ascii	"02X%02X%02X%02X%02X%02X%02X%02X%02X\000"
 .LC26:
 	.ascii	"TAG\000"
+@ Furi log format
 .LC27:
 	.ascii	"Auth success\000"
+@ Furi log format
 .LC28:
 	.ascii	"Auth failed\000"
 	.section	.text.mf_ultralight_poller_handler_auth_ultralight_c,"ax",%progbits
@@ -897,9 +921,11 @@ mf_ultralight_poller_handler_auth_ultralight_c:
 	.word	.LC24
 	.size	mf_ultralight_poller_handler_auth_ultralight_c, .-mf_ultralight_poller_handler_auth_ultralight_c
 	.section	.rodata.mf_ultralight_poller_handler_try_default_pass.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC29:
-	.ascii	"No limits in authentication. Trying default passwor"
-	.ascii	"d\000"
+	.ascii	"No limits in authentication. Trying def"
+	.ascii	"ault password\000"
+@ Furi log format
 .LC30:
 	.ascii	"Default password detected\000"
 	.section	.text.mf_ultralight_poller_handler_try_default_pass,"ax",%progbits
@@ -1001,8 +1027,10 @@ mf_ultralight_poller_handler_try_default_pass:
 	.word	.LC30
 	.size	mf_ultralight_poller_handler_try_default_pass, .-mf_ultralight_poller_handler_try_default_pass
 	.section	.rodata.mf_ultralight_poller_handler_auth.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC31:
-	.ascii	"Trying to authenticate with password %08lX\000"
+	.ascii	"Trying to authenticate with password %0"
+	.ascii	"8lX\000"
 	.section	.text.mf_ultralight_poller_handler_auth,"ax",%progbits
 	.align	1
 	.syntax unified
@@ -1092,10 +1120,13 @@ mf_ultralight_poller_handler_auth:
 	.word	.LC28
 	.size	mf_ultralight_poller_handler_auth, .-mf_ultralight_poller_handler_auth
 	.section	.rodata.mf_ultralight_poller_handler_read_tearing_flags.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC32:
 	.ascii	"Reading tearing flag %d\000"
+@ Furi log format
 .LC33:
 	.ascii	"Reading tearing flag %d failed\000"
+@ Furi log format
 .LC34:
 	.ascii	"Skip reading tearing flags\000"
 	.section	.text.mf_ultralight_poller_handler_read_tearing_flags,"ax",%progbits
@@ -1179,12 +1210,17 @@ mf_ultralight_poller_handler_read_tearing_flags:
 	.word	.LC34
 	.size	mf_ultralight_poller_handler_read_tearing_flags, .-mf_ultralight_poller_handler_read_tearing_flags
 	.section	.rodata.mf_ultralight_poller_handler_read_counters.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC35:
 	.ascii	"Skip reading counters\000"
+@ Furi log format
 .LC36:
-	.ascii	"Counter reading is protected with password\000"
+	.ascii	"Counter reading is protected with passw"
+	.ascii	"ord\000"
+@ Furi log format
 .LC37:
 	.ascii	"Reading counter %d\000"
+@ Furi log format
 .LC38:
 	.ascii	"Failed to read %d counter\000"
 	.section	.text.mf_ultralight_poller_handler_read_counters,"ax",%progbits
@@ -1279,10 +1315,13 @@ mf_ultralight_poller_handler_read_counters:
 	.word	.LC38
 	.size	mf_ultralight_poller_handler_read_counters, .-mf_ultralight_poller_handler_read_counters
 	.section	.rodata.mf_ultralight_poller_handler_read_signature.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC39:
 	.ascii	"Reading signature\000"
+@ Furi log format
 .LC40:
 	.ascii	"Read signature failed\000"
+@ Furi log format
 .LC41:
 	.ascii	"Skip reading signature\000"
 	.section	.text.mf_ultralight_poller_handler_read_signature,"ax",%progbits
@@ -1342,6 +1381,7 @@ mf_ultralight_poller_handler_read_signature:
 	.word	.LC41
 	.size	mf_ultralight_poller_handler_read_signature, .-mf_ultralight_poller_handler_read_signature
 	.section	.rodata.mf_ultralight_poller_handler_get_feature_set.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC42:
 	.ascii	"%s detected. Total pages: %d\000"
 	.section	.text.mf_ultralight_poller_handler_get_feature_set,"ax",%progbits
@@ -1388,8 +1428,10 @@ mf_ultralight_poller_handler_get_feature_set:
 	.word	.LC1
 	.size	mf_ultralight_poller_handler_get_feature_set, .-mf_ultralight_poller_handler_get_feature_set
 	.section	.rodata.mf_ultralight_poller_handler_check_ultralight_c.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC43:
 	.ascii	"Ultralight C detected\000"
+@ Furi log format
 .LC44:
 	.ascii	"Didn't respond. Check NTAG 203\000"
 	.section	.text.mf_ultralight_poller_handler_check_ultralight_c,"ax",%progbits
@@ -1552,6 +1594,7 @@ mf_ultralight_poller_detect:
 	b	.L174
 	.size	mf_ultralight_poller_detect, .-mf_ultralight_poller_detect
 	.section	.rodata.mf_ultralight_poller_handler_read_success.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC45:
 	.ascii	"Read success\000"
 	.section	.text.mf_ultralight_poller_handler_read_success,"ax",%progbits
@@ -1594,6 +1637,7 @@ mf_ultralight_poller_handler_read_success:
 	.word	.LC1
 	.size	mf_ultralight_poller_handler_read_success, .-mf_ultralight_poller_handler_read_success
 	.section	.rodata.mf_ultralight_poller_handler_check_mfuc_auth_status.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC46:
 	.ascii	"Skip 3des key populating\000"
 	.section	.text.mf_ultralight_poller_handler_check_mfuc_auth_status,"ax",%progbits
@@ -1644,8 +1688,10 @@ mf_ultralight_poller_handler_check_mfuc_auth_status:
 	.word	.LC1
 	.size	mf_ultralight_poller_handler_check_mfuc_auth_status, .-mf_ultralight_poller_handler_check_mfuc_auth_status
 	.section	.rodata.mf_ultralight_poller_handler_read_version.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC47:
 	.ascii	"Read version success\000"
+@ Furi log format
 .LC48:
 	.ascii	"Didn't respond. Check Ultralight C\000"
 	.section	.text.mf_ultralight_poller_handler_read_version,"ax",%progbits
@@ -1812,10 +1858,14 @@ mf_ultralight_poller_ntag_i2c_addr_lin_to_tag:
 	b	.L220
 	.size	mf_ultralight_poller_ntag_i2c_addr_lin_to_tag, .-mf_ultralight_poller_ntag_i2c_addr_lin_to_tag
 	.section	.rodata.mf_ultralight_poller_handler_read_pages.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC49:
-	.ascii	"Failed to calculate sector and tag from %d page\000"
+	.ascii	"Failed to calculate sector and tag from"
+	.ascii	" %d page\000"
+@ Furi log format
 .LC50:
 	.ascii	"Read page %d success\000"
+@ Furi log format
 .LC51:
 	.ascii	"Read page %d failed\000"
 	.section	.text.mf_ultralight_poller_handler_read_pages,"ax",%progbits

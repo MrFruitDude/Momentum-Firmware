@@ -56,6 +56,7 @@ SK6805_get_led_count:
 	bx	lr
 	.size	SK6805_get_led_count, .-SK6805_get_led_count
 	.section	.rodata.SK6805_set_led_color.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"led: %d, r: %d, g: %d, b: %d\000"
 .LC1:
@@ -109,6 +110,7 @@ SK6805_set_led_color:
 	.word	led_buffer
 	.size	SK6805_set_led_color, .-SK6805_set_led_color
 	.section	.rodata.SK6805_update.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC2:
 	.ascii	"update\000"
 	.section	.text.SK6805_update,"ax",%progbits

@@ -18,6 +18,7 @@
 	.file	"subghz_frequency_analyzer.c"
 	.text
 	.section	.rodata.subghz_frequency_analyzer_input.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC0:
 	.ascii	"trigger = %.1f\000"
 .LC1:
@@ -762,6 +763,7 @@ round_int:
 	b	.L107
 	.size	round_int, .-round_int
 	.section	.rodata.subghz_frequency_analyzer_pair_callback.str1.1,"aMS",%progbits,1
+@ Furi log format
 .LC11:
 	.ascii	"rssi = %.2f, frequency = %ld Hz\000"
 	.section	.text.subghz_frequency_analyzer_pair_callback,"ax",%progbits
