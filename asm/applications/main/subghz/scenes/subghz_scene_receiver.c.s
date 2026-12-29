@@ -1145,19 +1145,6 @@ subghz_scene_receiver_on_event:
 	.word	subghz_sequence_rx
 	.word	subghz_sequence_rx_locked
 	.size	subghz_scene_receiver_on_event, .-subghz_scene_receiver_on_event
-	.section	.text.subghz_scene_receiver_on_exit,"ax",%progbits
-	.align	1
-	.global	subghz_scene_receiver_on_exit
-	.syntax unified
-	.thumb
-	.thumb_func
-	.type	subghz_scene_receiver_on_exit, %function
-subghz_scene_receiver_on_exit:
-	@ args = 0, pretend = 0, frame = 0
-	@ frame_needed = 0, uses_anonymous_args = 0
-	@ link register save eliminated.
-	bx	lr
-	.size	subghz_scene_receiver_on_exit, .-subghz_scene_receiver_on_exit
 	.global	subghz_sequence_tx_beep
 	.section	.rodata.subghz_sequence_tx_beep,"a"
 	.align	2
@@ -1202,14 +1189,3 @@ subghz_sequence_rx:
 	.word	message_vibro_off
 	.word	message_delay_50
 	.word	0
-@ The same code is also used as:
-	.global	desktop_scene_locked_on_exit
-	.thumb_set	desktop_scene_locked_on_exit, subghz_scene_receiver_on_exit
-	.global	desktop_scene_pin_timeout_on_exit
-	.thumb_set	desktop_scene_pin_timeout_on_exit, subghz_scene_receiver_on_exit
-	.global	view_dispatcher_enable_queue
-	.thumb_set	view_dispatcher_enable_queue, subghz_scene_receiver_on_exit
-	.global	view_stack_get_view
-	.thumb_set	view_stack_get_view, subghz_scene_receiver_on_exit
-	.global	update_task_get_state
-	.thumb_set	update_task_get_state, subghz_scene_receiver_on_exit

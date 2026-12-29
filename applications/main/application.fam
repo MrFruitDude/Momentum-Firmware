@@ -16,6 +16,7 @@ App(
         "main_apps_on_start",
         "nfc_relay_lab",
         "acres_guardian",
+        "evil_portal_builtin",
     ],
 )
 
