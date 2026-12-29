@@ -298,7 +298,9 @@ Alias(fwenv["FIRMWARE_BUILD_CFG"] + "_dfu", fwdfu)
 if fwenv["ASM_ONLY"] and not fwenv["USE_ASM_SOURCES"]:
 
     def refuse_c_firmware(target, source, env):
-        print("ASM=0 is only for making asm/ again: ./fbt firmware_elf firmware_cdb ASM=0")
+        print(
+            "ASM=0 is only for making asm/ again: ./fbt firmware_elf firmware_cdb ASM=0"
+        )
         return 1
 
     AddPreAction([fwhex, fwbin, fwdfu], Action(refuse_c_firmware, None))
