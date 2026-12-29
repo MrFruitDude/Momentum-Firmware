@@ -5,7 +5,7 @@ App(
     targets=["f7"],
     entry_point="evil_portal_app",
     requires=["gui", "storage", "expansion_start"],
-    stack_size=1 * 1024,
+    stack_size=4 * 1024,
     icon="I_search_10px",
     order=97,
     resources="resources",

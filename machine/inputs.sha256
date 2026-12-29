@@ -772,7 +772,7 @@ c0d8c5c6a18c2f4094c0607cafbc8ee18488e30a6f67dc55d9821d37f1144e90  asm/targets/f7
 e17684c7b91a6d8b0482b64f6265e88387fcd5455dc8a2c9d285c4c8887cfdbd  asm/targets/f7/src/recovery.c.s
 b664c78d59162473de19ea31ce07d36f8c0d30ec1c09a03a814ec9bf1dcf8032  asm/targets/f7/src/stm32wb55_startup.c.s
 a3946cf3b66b14a7e1cede52654c4f363c043652f27159ad863e76a0febbb4d5  asm/targets/f7/src/update.c.s
-1e2da7a8d96d03b4ed8bc48f3d86886264b2d138054242653a521d7629569534  build/f7-firmware-C/applications/applications.c
+a69a90755c23010c22e8ac71f167f0016dea5c00fb6f0136bf557dc9765d4123  build/f7-firmware-C/applications/applications.c
 f0aeb5fe7fea81317d7191bd81698a71963a061aa017afe22568e720f14bd874  build/f7-firmware-C/assets/compiled/application.pb.c
 624d848b0e8e183655534fb5aaa4fbc535ef759d2c3e06609ed053955433ea75  build/f7-firmware-C/assets/compiled/application.pb.h
 81f42e63fabfa92395a54453f4938c7fe21a24ecfca00a1f1c85fa75db4a4860  build/f7-firmware-C/assets/compiled/assets_dolphin_blocking.c
