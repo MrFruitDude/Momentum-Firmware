@@ -191,7 +191,7 @@ void evil_portal_scene_console_output_on_enter(void* context) {
             for(uint8_t t = 0; t < 20 && !captured(app, "\n>"); t++)
                 furi_delay_ms(100);
             furi_string_reset(app->captured_line);
-            evil_portal_uart_tx(app->uart, (uint8_t*)"sniffbeacon\n", strlen("sniffbeacon\n"));
+            evil_portal_uart_tx(app->uart, (uint8_t*)"scanall\n", strlen("scanall\n"));
             for(uint8_t t = 0; t < 80; t++)
                 furi_delay_ms(100);
             furi_string_reset(app->captured_line);

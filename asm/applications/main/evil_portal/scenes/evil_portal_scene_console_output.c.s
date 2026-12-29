@@ -124,7 +124,7 @@ captured.isra.0:
 .LC13:
 	.ascii	"stopscan\012\000"
 .LC14:
-	.ascii	"sniffbeacon\012\000"
+	.ascii	"scanall\012\000"
 .LC15:
 	.ascii	"\012>\000"
 .LC16:
@@ -344,7 +344,7 @@ evil_portal_scene_console_output_on_enter:
 	bl	furi_string_reset
 	ldr	r1, .L141+60
 	ldr	r0, [r4, #36]
-	movs	r2, #12
+	movs	r2, #8
 	bl	evil_portal_uart_tx
 	movs	r5, #80
 .L25:
