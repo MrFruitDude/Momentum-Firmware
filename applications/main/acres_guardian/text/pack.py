@@ -1,4 +1,5 @@
 """Pack Guardian's English keys, translated labels and help for the firmware."""
+
 import json
 import re
 import sys

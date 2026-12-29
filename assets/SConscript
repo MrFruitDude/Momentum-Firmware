@@ -80,7 +80,11 @@ if assetsenv["IS_BASE_FIRMWARE"]:
     text = assetsenv.Dir("#/applications/main/acres_guardian/text")
     guardian = assetsenv.Command(
         "${ASSETS_WORK_DIR}/ag_text.h",
-        [text.File("pack.py"), text.File("translations.json"), *text.glob("help_*.txt")],
+        [
+            text.File("pack.py"),
+            text.File("translations.json"),
+            *text.glob("help_*.txt"),
+        ],
         Action("${PYTHON3} $SOURCE $TARGET", "\tTEXT\t$TARGET"),
     )
     env.Replace(FW_ASSETS_HEADERS=(*assets_parts, guardian))
