@@ -66,6 +66,7 @@ struct Evil_PortalApp {
     char text_store[2][128 + 1];
 
     bool capture_line;
+    bool quiet_console;
     FuriString* captured_line;
 
     uint8_t* index_html;

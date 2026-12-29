@@ -81,7 +81,7 @@ evil_portal_app_alloc:
 	str	r0, [r4, #12]
 	movs	r0, #1
 	bl	furi_mutex_alloc
-	strb	r5, [r4, #354]
+	strh	r5, [r4, #354]	@ movhi
 	str	r0, [r4, #16]
 	bl	furi_string_alloc
 	str	r0, [r4, #356]

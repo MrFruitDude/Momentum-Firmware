@@ -6,26 +6,44 @@ void evil_portal_console_output_handle_rx_data_cb(uint8_t* buf, size_t len, void
     furi_assert(context);
     Evil_PortalApp* app = context;
 
-    // If text box store gets too big, then truncate it
-    app->text_box_store_strlen += len;
-    if(app->text_box_store_strlen >= EVIL_PORTAL_TEXT_BOX_STORE_SIZE - 1) {
-        furi_string_right(app->text_box_store, app->text_box_store_strlen / 2);
-        app->text_box_store_strlen = furi_string_size(app->text_box_store) + len;
-    }
-
     // Null-terminate buf and append to text box store
     buf[len] = '\0';
-    furi_string_cat_printf(app->text_box_store, "%s", buf);
+    if(!app->quiet_console) {
+        app->text_box_store_strlen += len;
+        if(app->text_box_store_strlen >= EVIL_PORTAL_TEXT_BOX_STORE_SIZE - 1) {
+            furi_string_right(app->text_box_store, app->text_box_store_strlen / 2);
+            app->text_box_store_strlen = furi_string_size(app->text_box_store) + len;
+        }
+
+        furi_string_cat_printf(app->text_box_store, "%s", buf);
+    }
 
     if(app->capture_line) {
         furi_string_cat_printf(app->captured_line, "%s", buf);
     }
 
-    text_box_set_text(app->text_box, furi_string_get_cstr(app->text_box_store));
+    if(!app->quiet_console) {
+        text_box_set_text(app->text_box, furi_string_get_cstr(app->text_box_store));
+    }
 }
 
 static inline bool captured(Evil_PortalApp* app, const char* str) {
     return furi_string_search_str(app->captured_line, str) != STRING_FAILURE;
+}
+
+static void evil_portal_console_progress(Evil_PortalApp* app, const char* step, uint8_t percent) {
+    if(percent > 100) percent = 100;
+    uint8_t filled = (uint8_t)((percent * 10 + 50) / 100);
+    char bar[13];
+    bar[0] = '[';
+    for(uint8_t i = 0; i < 10; ++i)
+        bar[1 + i] = (i < filled) ? '#' : '-';
+    bar[11] = ']';
+    bar[12] = '\0';
+    furi_string_printf(
+        app->text_box_store, "Evil Portal\n%s\n%s %u%%\n\nPlease wait...", step, bar, percent);
+    app->text_box_store_strlen = furi_string_size(app->text_box_store);
+    text_box_set_text(app->text_box, furi_string_get_cstr(app->text_box_store));
 }
 
 static void evil_portal_scan_parse(Evil_PortalApp* app) {
@@ -155,15 +173,6 @@ void evil_portal_scene_console_output_on_enter(void* context) {
             app->text_box_store_strlen += strlen(msg);
         }
 
-        if(0 == strncmp(SET_HTML_CMD, app->selected_tx_string, strlen(SET_HTML_CMD))) {
-            if(app->show_stopscan_tip) {
-                const char* msg =
-                    "Starting portal\nMarauder takes a few secs to start\nPress BACK to return\n";
-                furi_string_cat_str(app->text_box_store, msg);
-                app->text_box_store_strlen += strlen(msg);
-            }
-        }
-
         if(0 == strncmp(RESET_CMD, app->selected_tx_string, strlen(RESET_CMD))) {
             app->sent_reset = true;
             if(app->show_stopscan_tip) {
@@ -219,13 +228,21 @@ void evil_portal_scene_console_output_on_enter(void* context) {
         if(0 == strncmp(SET_HTML_CMD, app->selected_tx_string, strlen(SET_HTML_CMD))) {
             FuriString* data = furi_string_alloc();
             app->capture_line = true;
+            app->quiet_console = true;
+            app->sent_reset = true;
             furi_string_reset(app->captured_line);
+            evil_portal_console_progress(app, "Restarting board", 5);
             // A scan stops the WiFi driver in Marauder; restart it so the portal can start
             evil_portal_uart_tx(app->uart, (uint8_t*)"reboot\n", strlen("reboot\n"));
-            for(uint8_t t = 0; t < 150 && !captured(app, "\n>"); t++)
+            for(uint8_t t = 0; t < 150 && !captured(app, "\n>"); t++) {
                 furi_delay_ms(100);
+                if(t % 10 == 9) {
+                    evil_portal_console_progress(app, "Restarting board", 5 + (t / 10) * 3);
+                }
+            }
             furi_string_reset(app->captured_line);
 
+            evil_portal_console_progress(app, "Configuring portal", 55);
             evil_portal_read_ap_name(context);
             // Test evil portal syntax and response, marauder ignores it
             furi_string_printf(data, "setap=%s\n", (char*)app->ap_name);
@@ -233,8 +250,12 @@ void evil_portal_scene_console_output_on_enter(void* context) {
             evil_portal_uart_tx(
                 app->uart, (uint8_t*)(furi_string_get_cstr(data)), furi_string_size(data));
             // TODO: move timeouts and commands elsewhere, can't block input cycle
-            for(uint8_t t = 0; t < 69 && !captured(app, "ap set") && !captured(app, "\n>"); t++)
+            for(uint8_t t = 0; t < 69 && !captured(app, "ap set") && !captured(app, "\n>"); t++) {
                 furi_delay_ms(100);
+                if(t % 10 == 9) {
+                    evil_portal_console_progress(app, "Configuring portal", 55 + (t / 10) * 2);
+                }
+            }
             bool icanhazmarauder = !captured(app, "ap set") && // Evil portal didn't respond
                                    captured(app, "\n>"); // Marauder did respond
             // Not evil portal, set up marauder
@@ -249,6 +270,7 @@ void evil_portal_scene_console_output_on_enter(void* context) {
             }
             free(app->ap_name);
 
+            evil_portal_console_progress(app, "Loading page", 75);
             evil_portal_read_index_html(context);
             if(icanhazmarauder) {
                 furi_string_reset(app->captured_line);
@@ -263,15 +285,19 @@ void evil_portal_scene_console_output_on_enter(void* context) {
                 // Check for active attack
                 if(!(captured(app, "\n>") && !captured(app, "Setting HTML from serial..."))) {
                     furi_string_reset(app->captured_line);
+                    evil_portal_console_progress(app, "Sending page", 85);
                     evil_portal_uart_tx(
                         app->uart, app->index_html, strlen((char*)app->index_html));
                     evil_portal_uart_tx(app->uart, (uint8_t*)("\n"), 1);
                     for(uint8_t t = 0; t < 20 && !captured(app, "html set"); t++)
                         furi_delay_ms(100);
+                    evil_portal_console_progress(app, "Starting portal", 95);
                     evil_portal_uart_tx(
                         app->uart,
                         (uint8_t*)("evilportal -c start\n"),
                         strlen("evilportal -c start\n"));
+                    for(uint8_t t = 0; t < 40 && !captured(app, "Evil Portal READY"); t++)
+                        furi_delay_ms(100);
                 }
             } else {
                 furi_string_set(data, "sethtml=");
@@ -285,7 +311,19 @@ void evil_portal_scene_console_output_on_enter(void* context) {
 
             free(app->index_html);
             app->capture_line = false;
+            app->sent_reset = false;
             furi_string_reset(app->captured_line);
+            if(icanhazmarauder) {
+                furi_string_printf(
+                    app->text_box_store,
+                    "Portal ready\nSSID: %s\n\nLive data:\n",
+                    app->text_store[0]);
+            } else {
+                furi_string_printf(app->text_box_store, "Evil Portal\nPortal started\n");
+            }
+            app->text_box_store_strlen = furi_string_size(app->text_box_store);
+            text_box_set_text(app->text_box, furi_string_get_cstr(app->text_box_store));
+            app->quiet_console = false;
             furi_string_free(data);
         } else if(0 == strncmp(RESET_CMD, app->selected_tx_string, strlen(RESET_CMD))) {
             evil_portal_uart_tx(
@@ -313,6 +351,9 @@ bool evil_portal_scene_console_output_on_event(void* context, SceneManagerEvent 
 
 void evil_portal_scene_console_output_on_exit(void* context) {
     Evil_PortalApp* app = context;
+
+    app->quiet_console = false;
+    app->capture_line = false;
 
     // Unregister rx callback
     evil_portal_uart_set_handle_rx_data_cb(app->uart, NULL);

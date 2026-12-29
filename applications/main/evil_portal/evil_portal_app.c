@@ -31,6 +31,7 @@ Evil_PortalApp* evil_portal_app_alloc() {
     app->portal_logs_mutex = furi_mutex_alloc(FuriMutexTypeRecursive);
 
     app->capture_line = false;
+    app->quiet_console = false;
     app->captured_line = furi_string_alloc();
 
     app->dialogs = furi_record_open(RECORD_DIALOGS);
