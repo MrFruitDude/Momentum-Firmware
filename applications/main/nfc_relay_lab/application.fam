@@ -1,0 +1,10 @@
+App(
+    appid="nfc_relay_lab",
+    name="NFC Relay Lab",
+    apptype=FlipperAppType.APP,
+    entry_point="nfc_relay_lab_app",
+    requires=["bt", "gui"],
+    stack_size=6 * 1024,
+    icon="A_NFC_14",
+    order=95,
+)

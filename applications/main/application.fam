@@ -14,6 +14,7 @@ App(
         "momentum_app",
         "archive",
         "main_apps_on_start",
+        "nfc_relay_lab",
     ],
 )
 
